@@ -5,6 +5,9 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
+  "bin": {
+    "wishproof": "./src/cli.js"
+  },
   "engines": {
     "node": ">=20"
   },
