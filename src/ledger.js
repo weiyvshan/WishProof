@@ -1,0 +1,254 @@
+// 需求契约：把“许愿”拆成带编号、可锁定、可追溯的约束，并记录每个校验闸门
+// 是在哪一版需求上通过的。纯本地文件，不依赖编辑器和模型。
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { isAbsolute, join } from 'node:path'
+
+export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
+export const SOURCES = ['user', 'derived', 'assumed']
+// 出制造文件前必须在当前版本上通过的闸门，顺序即执行顺序。
+export const GATES = ['selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
+export const GATE_STATUS = ['pass', 'fail', 'waived']
+export const ACTIONS = ['init', 'upsert', 'lock', 'revise', 'gate', 'status']
+
+const ID_PATTERN = /^[A-Z]{1,4}\d{1,3}$/
+
+export class LedgerError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.name = 'LedgerError'
+    this.code = code
+  }
+}
+
+function fail(code, message) {
+  throw new LedgerError(code, message)
+}
+
+function paths(projectDir) {
+  if (typeof projectDir !== 'string' || !isAbsolute(projectDir)) fail('BAD_DIR', 'project_dir 必须是绝对路径')
+  const dir = join(projectDir, 'wish')
+  return { dir, json: join(dir, 'contract.json'), md: join(dir, 'contract.md') }
+}
+
+/** 读出完整契约（只读）；没有契约时抛 NO_CONTRACT。 */
+export async function readContract(projectDir) {
+  return load(projectDir)
+}
+
+async function load(projectDir) {
+  const p = paths(projectDir)
+  let raw
+  try {
+    raw = await readFile(p.json, 'utf8')
+  } catch (error) {
+    if (error.code === 'ENOENT') fail('NO_CONTRACT', `没有找到 ${p.json}，先执行 init`)
+    throw error
+  }
+  const contract = JSON.parse(raw)
+  if (contract.schema !== 1) fail('BAD_SCHEMA', `不认识的契约版本 ${contract.schema}`)
+  return contract
+}
+
+async function save(projectDir, contract) {
+  const p = paths(projectDir)
+  await mkdir(p.dir, { recursive: true })
+  const tmp = `${p.json}.tmp`
+  await writeFile(tmp, `${JSON.stringify(contract, null, 2)}\n`, 'utf8')
+  await rename(tmp, p.json)
+  await writeFile(p.md, renderMarkdown(contract), 'utf8')
+}
+
+function checkItem(item) {
+  if (item === null || typeof item !== 'object') fail('BAD_ITEM', '约束必须是对象')
+  if (!ID_PATTERN.test(item.id ?? '')) fail('BAD_ITEM', `约束编号 ${JSON.stringify(item.id)} 不合法，形如 F1、E12、M3`)
+  if (!KINDS.includes(item.kind)) fail('BAD_ITEM', `${item.id}: kind 只能是 ${KINDS.join(' / ')}`)
+  if (!SOURCES.includes(item.source)) fail('BAD_ITEM', `${item.id}: source 只能是 ${SOURCES.join(' / ')}`)
+  if (typeof item.text !== 'string' || item.text.trim() === '') fail('BAD_ITEM', `${item.id}: text 不能为空`)
+}
+
+function applyItems(contract, items, { unlockApprovedBy } = {}) {
+  const changed = []
+  for (const item of items) {
+    checkItem(item)
+    const old = contract.items[item.id]
+    if (old?.locked && unlockApprovedBy === undefined) {
+      fail('LOCKED', `${item.id} 已锁定（${old.text}）。只有用户明确同意才能改，同意后带上 unlock_approved_by（用户原话）`)
+    }
+    contract.items[item.id] = {
+      id: item.id,
+      kind: item.kind,
+      text: item.text.trim(),
+      ...(item.value !== undefined ? { value: String(item.value) } : {}),
+      source: item.source,
+      locked: old?.locked ?? false,
+      since: old?.since ?? contract.revision,
+      changed: contract.revision,
+    }
+    changed.push(item.id)
+  }
+  return changed
+}
+
+function removeItems(contract, ids, { unlockApprovedBy } = {}) {
+  for (const id of ids) {
+    const old = contract.items[id]
+    if (old === undefined) fail('NO_ITEM', `没有约束 ${id}`)
+    if (old.locked && unlockApprovedBy === undefined) fail('LOCKED', `${id} 已锁定，不能删除`)
+    delete contract.items[id]
+  }
+}
+
+/** 汇总当前状态：哪些假设没确认、哪些闸门失效、能不能交付。 */
+export function summarize(contract) {
+  const items = Object.values(contract.items)
+  const assumed = items.filter(item => item.source === 'assumed').map(item => item.id)
+  const gates = GATES.map((name) => {
+    const record = contract.gates[name]
+    if (record === undefined) return { gate: name, state: 'missing' }
+    if (record.revision < contract.revision) return { gate: name, state: 'stale', passedAt: record.revision }
+    return { gate: name, state: record.status, evidence: record.evidence }
+  })
+  const blocking = gates.filter(gate => gate.state !== 'pass' && gate.state !== 'waived').map(gate => gate.gate)
+  return {
+    revision: contract.revision,
+    items: items.length,
+    locked: items.filter(item => item.locked).map(item => item.id),
+    unconfirmedAssumptions: assumed,
+    gates,
+    nextGate: blocking[0] ?? null,
+    deliverable: blocking.length === 0 && assumed.length === 0,
+  }
+}
+
+export function renderMarkdown(contract) {
+  const summary = summarize(contract)
+  const lines = [
+    '# 需求契约',
+    '',
+    `> ${contract.wish}`,
+    '',
+    `当前版本：第 ${contract.revision} 版。${summary.deliverable ? '可以交付。' : '尚不能交付。'}`,
+    '',
+    '## 约束',
+    '',
+    '| 编号 | 类别 | 内容 | 取值 | 来源 | 锁定 | 改于 |',
+    '|---|---|---|---|---|---|---|',
+    ...Object.values(contract.items).map(item =>
+      `| ${item.id} | ${item.kind} | ${item.text} | ${item.value ?? ''} | ${item.source} | ${item.locked ? '是' : ''} | 第 ${item.changed} 版 |`),
+    '',
+    '## 闸门',
+    '',
+    '| 闸门 | 状态 | 证据 |',
+    '|---|---|---|',
+    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''} | ${gate.evidence ?? ''} |`),
+    '',
+    '## 版本记录',
+    '',
+    ...contract.history.map(entry => `- 第 ${entry.revision} 版（${entry.at}）：${entry.reason}`),
+    '',
+  ]
+  return lines.join('\n')
+}
+
+const handlers = {
+  async init(args) {
+    if (typeof args.wish !== 'string' || args.wish.trim() === '') fail('BAD_ARGS', 'init 需要 wish（用户的原话）')
+    const p = paths(args.project_dir)
+    const existing = await readFile(p.json, 'utf8').catch(() => undefined)
+    if (existing !== undefined) fail('EXISTS', `${p.json} 已存在。改需求用 revise，不要重新 init`)
+    const contract = {
+      schema: 1,
+      wish: args.wish.trim(),
+      revision: 1,
+      items: {},
+      gates: {},
+      history: [{ revision: 1, at: new Date().toISOString(), reason: '初始许愿' }],
+    }
+    applyItems(contract, args.items ?? [])
+    return contract
+  },
+
+  // 同一版本内补充、细化约束（需求本身没变）。需求变了用 revise。
+  async upsert(args) {
+    const contract = await load(args.project_dir)
+    if (!Array.isArray(args.items) || args.items.length === 0) fail('BAD_ARGS', 'upsert 需要 items')
+    applyItems(contract, args.items, { unlockApprovedBy: args.unlock_approved_by })
+    return contract
+  },
+
+  async lock(args) {
+    const contract = await load(args.project_dir)
+    if (!Array.isArray(args.ids) || args.ids.length === 0) fail('BAD_ARGS', 'lock 需要 ids')
+    for (const id of args.ids) {
+      const item = contract.items[id]
+      if (item === undefined) fail('NO_ITEM', `没有约束 ${id}`)
+      if (item.source === 'assumed') fail('ASSUMED', `${id} 还是假设，先向用户确认并把 source 改成 user 再锁定`)
+      item.locked = true
+    }
+    return contract
+  },
+
+  // 需求变更：版本加一，受影响的闸门全部失效，必须在新版本上重跑。
+  async revise(args) {
+    const contract = await load(args.project_dir)
+    if (typeof args.reason !== 'string' || args.reason.trim() === '') fail('BAD_ARGS', 'revise 需要 reason（用户提出的变更）')
+    const affects = args.affects ?? GATES
+    for (const gate of affects) if (!GATES.includes(gate)) fail('BAD_ARGS', `不认识的闸门 ${gate}`)
+    const previous = contract.revision
+    contract.revision += 1
+    const unlock = { unlockApprovedBy: args.unlock_approved_by }
+    removeItems(contract, args.remove ?? [], unlock)
+    applyItems(contract, args.items ?? [], unlock)
+    // 不受影响的闸门把结果带到新版本，并留下记录，方便评审追查。
+    for (const [name, record] of Object.entries(contract.gates)) {
+      if (!affects.includes(name) && record.revision === previous) {
+        record.revision = contract.revision
+        record.carriedFrom = record.carriedFrom ?? previous
+      }
+    }
+    contract.history.push({
+      revision: contract.revision,
+      at: new Date().toISOString(),
+      reason: args.reason.trim(),
+      affects,
+      ...(args.unlock_approved_by !== undefined ? { unlockApprovedBy: args.unlock_approved_by } : {}),
+    })
+    return contract
+  },
+
+  async gate(args) {
+    const contract = await load(args.project_dir)
+    if (!GATES.includes(args.gate)) fail('BAD_ARGS', `gate 只能是 ${GATES.join(' / ')}`)
+    if (!GATE_STATUS.includes(args.status)) fail('BAD_ARGS', `status 只能是 ${GATE_STATUS.join(' / ')}`)
+    if (typeof args.evidence !== 'string' || args.evidence.trim() === '') {
+      fail('BAD_ARGS', 'gate 需要 evidence：检查结果文件的路径，或一句可核对的结论')
+    }
+    if (args.status === 'waived' && (typeof args.note !== 'string' || args.note.trim() === '')) {
+      fail('BAD_ARGS', '豁免闸门需要 note 写明用户同意的原话')
+    }
+    contract.gates[args.gate] = {
+      status: args.status,
+      revision: contract.revision,
+      evidence: args.evidence.trim(),
+      at: new Date().toISOString(),
+      ...(args.note ? { note: args.note } : {}),
+    }
+    return contract
+  },
+
+  async status(args) {
+    return load(args.project_dir)
+  },
+}
+
+/**
+ * 执行一个契约操作并落盘。
+ * @returns {{summary: ReturnType<typeof summarize>, file: string}}
+ */
+export async function runLedger(action, args = {}) {
+  const handler = handlers[action]
+  if (handler === undefined) fail('BAD_ACTION', `action 只能是 ${ACTIONS.join(' / ')}`)
+  const contract = await handler(args)
+  if (action !== 'status') await save(args.project_dir, contract)
+  return { summary: summarize(contract), file: paths(args.project_dir).json }
+}
