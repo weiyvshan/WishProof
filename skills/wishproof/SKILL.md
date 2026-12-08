@@ -22,7 +22,10 @@ wishproof run    --dir <工程目录> --wish "<用户原话>"   # 新工程
 wishproof run    --dir <工程目录> --args items.json     # 交回约束：{"wish":"<用户原话>","items":[...]}
 wishproof run    --dir <工程目录>                       # 续跑
 wishproof answer --dir <工程目录> --args answers.json   # {"answers":[{"id":"M1","value":"50x30mm"},{"id":"MF1"}]}
+wishproof run    --dir <工程目录> --args data.json      # 交回闸门数据：{"data":{"selection":{"parts":[...]}}}
 ```
+
+用到编辑器的命令都可以加 `--session <会话ID>`（`lceda-pro session list` 查），默认用第一个打开的窗口。
 
 `run` 返回的 `state` 决定你下一步做什么：
 
@@ -30,7 +33,8 @@ wishproof answer --dir <工程目录> --args answers.json   # {"answers":[{"id":
 |---|---|---|
 | `needs_items` | 新工程还没有契约 | 按返回的 `instructions` 和 `schema` 把 `wish` 拆成约束，带上同样的 `wish` 交回 `items`。有 `rejected` 时是上次被退回的原因，改正后重交全部约束 |
 | `needs_input` | 有假设等用户确认，`questions` 里逐条列出，`proposed` 是建议值 | 把 `questions` 整理成一张表一次问完。用户同意建议值的只回 `id`，给了新值的带 `value`，用 `answer` 提交；全部确认后再 `run`。不替用户回答 |
-| `blocked` | `gate` 这个闸门还没有自动化 | 按下面“未自动化的闸门”里对应的一节手工完成，用 `wish_contract` 的 `gate` 登记结果和证据，再 `run` |
+| `needs_data` | `gate` 这个闸门要你产出数据 | 按返回的 `instructions` 和 `schema` 产出，用 `run` 的 `data.<gate>` 交回。有 `rejected` 时逐条改正后重交全部数据；有 `previous` 时是上一版的结果，只改受需求变更影响的部分 |
+| `blocked` | `gate` 这个闸门还没有自动化，或外部条件不满足（`reason` 里写明，如编辑器没连上） | 外部条件不满足就先解决再 `run`；还没自动化的，按下面对应的一节手工完成，用 `wish_contract` 的 `gate` 登记结果和证据，再 `run` |
 | `failed` | 闸门没过，`evidence`、`note` 里是原因 | 向用户说明原因，修正后再 `run` |
 | `done` | 所有闸门在当前版本上都过了 | 按“汇报”一节交付 |
 
@@ -59,21 +63,33 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 
 锁定的约束改不动。用户明确同意修改时，带上 `unlock_approved_by`，值是用户同意的原话。
 
-## 未自动化的闸门
+## 各闸门
 
-`run` 报 `blocked` 时，按对应的一节手工完成。每做完一个闸门就登记，然后回到 `run`，由它决定下一步。
+已自动化的闸门由 `run` 核对并登记，你只按 `needs_data` 交数据。还没自动化的，`run` 报 `blocked`，按对应的一节手工完成，每做完一个就登记，然后回到 `run`，由它决定下一步。
 
 ### 1. 许愿 → 契约（由 run 驱动）
 
 拆约束的规则在 `run` 返回的 `instructions` 里，照着做。用户全部确认后，`run` 把用户给出的约束全部锁定。
 
-### 2. 选型（闸门 `selection`）
+### 2. 选型（闸门 `selection`，已自动化）
 
-1. 运行 `wishproof doctor` 确认编辑器已连接。
-2. 为每个功能块选主器件，从嘉立创系统器件库查到 C 编号再定：`lceda-pro invoke` 调用 `lib_Device.search` 或 `lib_Device.getByLcscIds`。
-3. 关键器件（电源芯片、接口芯片、模组、MCU）读数据手册的典型应用，外围器件和取值按手册来，写进 `wish/selection.md`：功能块、型号、C 编号、依据的约束编号、手册页码。
-4. API 读不到库存和价格。选型表里注明“库存和价格未核对”，成本约束由用户核对后才算满足。
-5. 登记 `selection`，证据是 `wish/selection.md`。
+`run` 返回 `needs_data`，选型规则在 `instructions` 里。查器件和下载手册用这几条命令：
+
+```bash
+wishproof doctor                                              # 确认编辑器已连接
+wishproof lib search --key <型号或系列料号> [--size 20]        # 搜嘉立创系统器件库，停产的排最后，社区器件默认滤掉
+wishproof lib get    --lcsc C7593,C25744                       # 按 C 编号核对，库里没有的列在 missing
+wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手册到 <工程目录>/datasheets/<型号>.pdf，先征得用户同意
+```
+
+交回后 `run` 会核对以下几项：
+- 约束编号是否存在，每条 function、interface 约束是否都有器件落实。
+- 每个 C 编号是否在系统库里，型号对不对得上，有没有停产器件、C99 社区器件。
+- 位号前缀是 U 的器件有没有附工程目录里的手册和典型应用页码。
+
+核对不过会逐条退回，全部通过才写 `wish/selection.md`（给人看）和 `wish/selection.json`（后面的 BOM 核对要用），并登记闸门。
+
+选型表会注明“库存和价格未核对”；没附手册的其他关键器件（二极管、连接器、电感等）列在“未按手册核对”里，汇报时照实转告用户。下载手册前要征得用户同意，读手册用 Read 按页读。
 
 ### 3. 原理图（闸门 `erc`、`netlist`）
 

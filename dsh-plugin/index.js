@@ -118,12 +118,13 @@ export const contractTool = {
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。 */
 export const runTool = {
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；blocked 某个闸门还没自动化；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回；blocked 闸门还没自动化或编辑器没连上；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
   parameters: {
     action: { type: 'string', required: true, enum: ['run', 'answer'], description: 'run 推进流程 | answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
     wish: { type: 'string', description: 'run：新工程时用户许愿的原话；交回 items 时也要带上' },
     items: { type: 'array', items: itemSchema, description: 'run：state 为 needs_items 时，按返回的 instructions 拆出的全部约束' },
+    data: { type: 'object', description: 'run：state 为 needs_data 时交回的数据，键是返回里的 gate，如 {"selection":{"parts":[...]}}' },
     answers: {
       type: 'array',
       description: 'answer：用户对每个问题的回答。用户同意建议值时只给 id；给了新取值时带 value',
@@ -145,8 +146,8 @@ export const runTool = {
   async execute(args) {
     try {
       if (args.action === 'answer') return JSON.stringify(await answerWish(args))
-      const { project_dir, wish, items } = args
-      return JSON.stringify(await runWish({ project_dir, wish, items }))
+      const { project_dir, wish, items, data } = args
+      return JSON.stringify(await runWish({ project_dir, wish, items, data }))
     } catch (error) {
       if (error instanceof LedgerError) return JSON.stringify({ rejected: error.code, reason: error.message })
       throw error

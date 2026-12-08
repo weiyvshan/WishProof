@@ -5,7 +5,9 @@
 // 或没过的闸门就停下来，返回一个结果对象；处理后再调用一次即可续跑。
 import { appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
+import { editorLibrary } from './eda.js'
+import { createSelectionRunner } from './gates/selection.js'
+import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
 
 export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用户对一块电路板的一句话描述拆成需求约束。
 - 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
@@ -36,10 +38,18 @@ export const INTAKE_SCHEMA = {
 }
 
 /**
- * 每个闸门的自动执行器：async ({ projectDir, contract }) => { status, evidence, note? }。
+ * 每个闸门的自动执行器：async ({ projectDir, contract, data }) => 下面三种结果之一：
+ * - { status, evidence, note? }：闸门结果，登记进契约；
+ * - { needs: { instructions, schema, hint, rejected?, previous? } }：要 Agent 产出数据，用 run 的 data.<闸门> 交回；
+ * - { blocked: 原因 }：外部条件不满足（如编辑器没连上），不登记。
+ * data 是 Agent 交回的这个闸门的数据，没交时为 undefined。
  * 还没实现的闸门不在这里，run 走到它时停下并报告 blocked。
  */
-export const GATE_RUNNERS = {}
+export function defaultRunners({ session } = {}) {
+  return {
+    selection: createSelectionRunner({ library: editorLibrary({ session }) }),
+  }
+}
 
 async function log(projectDir, entry) {
   const dir = join(projectDir, 'wish')
@@ -91,9 +101,14 @@ function questionsFor(contract) {
 
 /**
  * 从当前状态往前推，直到需要用户输入、遇到没实现的步骤、闸门没过或可以交付。
- * @param {{project_dir: string, wish?: string, items?: object[], runners?: object}} args
+ * @param {{project_dir: string, wish?: string, items?: object[], data?: object, runners?: object}} args
+ *   data：交给闸门的数据，键是闸门名，如 {"selection": {"parts": [...]}}；只能交给下一个要过的闸门。
  */
-export async function runWish({ project_dir: projectDir, wish, items, runners = GATE_RUNNERS }) {
+export async function runWish({ project_dir: projectDir, wish, items, data, runners = defaultRunners() }) {
+  if (data !== undefined) {
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new LedgerError('BAD_ARGS', 'data 要写成 {"<闸门>": {...}}')
+    for (const gate of Object.keys(data)) if (!GATES.includes(gate)) throw new LedgerError('BAD_ARGS', `data 里不认识的闸门 ${gate}`)
+  }
   let contract = await readContract(projectDir).catch((error) => {
     if (error instanceof LedgerError && error.code === 'NO_CONTRACT') return undefined
     throw error
@@ -128,15 +143,29 @@ export async function runWish({ project_dir: projectDir, wish, items, runners = 
     await log(projectDir, { stage: 'lock', locked: unlocked })
   }
 
+  let pending = data
   for (;;) {
     const { summary } = await runLedger('status', { project_dir: projectDir })
     if (summary.deliverable) return { state: 'done', revision: summary.revision, gates: summary.gates }
     const gate = summary.nextGate
+    // 数据只交给下一个要过的闸门，防止交错地方。
+    const extra = Object.keys(pending ?? {}).filter(name => name !== gate)
+    if (extra.length > 0) throw new LedgerError('BAD_ARGS', `现在要过的闸门是 ${gate}，不收 ${extra.join('、')} 的数据`)
     const runner = runners[gate]
     if (runner === undefined) {
       return { state: 'blocked', revision: summary.revision, gate, reason: `闸门 ${gate} 还没有自动化实现`, gates: summary.gates }
     }
-    const result = await runner({ projectDir, contract: await readContract(projectDir) })
+    const result = await runner({ projectDir, contract: await readContract(projectDir), data: pending?.[gate] })
+    pending = undefined
+    if (result.needs !== undefined) {
+      const rejected = result.needs.rejected
+      await log(projectDir, { stage: gate, ...(rejected !== undefined ? { ok: false, rejected } : { requested: true }) })
+      return { state: 'needs_data', revision: summary.revision, gate, ...result.needs }
+    }
+    if (result.blocked !== undefined) {
+      await log(projectDir, { stage: gate, blocked: result.blocked })
+      return { state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates }
+    }
     await log(projectDir, { stage: gate, status: result.status, evidence: result.evidence })
     await runLedger('gate', { project_dir: projectDir, gate, ...result })
     if (result.status === 'fail') {

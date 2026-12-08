@@ -59,7 +59,7 @@ test('不合法的约束被退回，改正后重交可以通过', async (t) => {
   assert.deepEqual(log.map(entry => entry.ok), [false, false, true])
 })
 
-test('确认假设后锁定，run 停在第一个还没实现的闸门', async (t) => {
+test('确认假设后锁定，run 停在第一个没有执行器的闸门', async (t) => {
   const dir = await project(t)
   await intake(dir)
   const partial = await answerWish({ project_dir: dir, answers: [{ id: 'M1', value: '50x30mm' }] })
@@ -67,7 +67,7 @@ test('确认假设后锁定，run 停在第一个还没实现的闸门', async (
   assert.equal((await runWish({ project_dir: dir })).state, 'needs_input')
   await answerWish({ project_dir: dir, answers: [{ id: 'MF1' }] })
 
-  const result = await runWish({ project_dir: dir })
+  const result = await runWish({ project_dir: dir, runners: {} })
   assert.equal(result.state, 'blocked')
   assert.equal(result.gate, 'selection')
   const contract = await readContract(dir)
