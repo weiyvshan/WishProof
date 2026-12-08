@@ -1,0 +1,4 @@
+- insert:
+    - id: wishproof
+      name: '@local/dsh-wishproof'
+      config: {}
