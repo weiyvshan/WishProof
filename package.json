@@ -1,0 +1,14 @@
+{
+  "name": "@local/dsh-wishproof",
+  "version": "0.1.0",
+  "description": "许愿式硬件开发 Agent：需求契约、增量改版、闭环复验",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
