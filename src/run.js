@@ -6,6 +6,8 @@
 import { appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { editorLibrary } from './eda.js'
+import { editorSchematic } from './eda-schematic.js'
+import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
 
@@ -46,8 +48,11 @@ export const INTAKE_SCHEMA = {
  * 还没实现的闸门不在这里，run 走到它时停下并报告 blocked。
  */
 export function defaultRunners({ session } = {}) {
+  const schematic = editorSchematic({ session })
   return {
     selection: createSelectionRunner({ library: editorLibrary({ session }) }),
+    erc: createErcRunner({ editor: schematic }),
+    netlist: createNetlistRunner({ editor: schematic }),
   }
 }
 

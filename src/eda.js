@@ -2,8 +2,8 @@
 // 这里只放只读的器件库查询；写工程的操作以后按闸门分别加。
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 export class EdaError extends Error {
@@ -50,9 +50,7 @@ export function cli(args, { timeoutMs = 60000 } = {}) {
 
 /** 选一个存活的编辑器会话：优先用参数或环境变量 WISHPROOF_SESSION 指定的。 */
 export async function pickSession(preferred = process.env.WISHPROOF_SESSION) {
-  const listed = await cli(['session', 'list'], { timeoutMs: 20000 })
-  if (!listed.ok) throw new EdaError(`读不到编辑器会话：${listed.error?.message ?? '未知错误'}`, listed.error)
-  const alive = (listed.value ?? []).filter(session => session.status === 'alive')
+  const alive = await aliveSessions()
   if (preferred) {
     const hit = alive.find(session => session.sessionId === preferred || String(session.renderId) === String(preferred))
     if (hit === undefined) throw new EdaError(`会话 ${preferred} 不存在或已关闭`)
@@ -62,22 +60,88 @@ export async function pickSession(preferred = process.env.WISHPROOF_SESSION) {
   return alive[0].sessionId
 }
 
-/** 在编辑器里执行一段 async 函数体（通过 __CLI__.args 取参数），返回它的返回值。 */
+/**
+ * 在编辑器里执行一段 async 函数体，返回它的返回值。
+ * 参数以常量 ARGS 注入源码开头（不走 --args，避开 Windows 命令行约 32 KB 的长度上限）。
+ */
 export async function invoke(code, args, { session, timeoutMs = 60000 } = {}) {
   const sessionId = await pickSession(session)
-  // 源码走文件，避开 Windows 命令行长度和引号转义。
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-eda-'))
   try {
     const file = join(dir, 'code.js')
-    await writeFile(file, code, 'utf8')
+    await writeFile(file, `const ARGS = ${JSON.stringify(args ?? {})};\n${code}`, 'utf8')
     const argv = ['invoke', '--session', sessionId, '--ext-uuid', 'eda', '--timeout', String(timeoutMs), '--code-file', file]
-    if (args !== undefined) argv.push('--args', JSON.stringify(args))
     const result = await cli(argv, { timeoutMs: timeoutMs + 30000 })
     if (!result.ok) throw new EdaError(`编辑器执行失败：${result.error?.message ?? '未知错误'}`, result.error)
     return result.value
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+}
+
+/** 列出存活的会话。 */
+export async function aliveSessions() {
+  const listed = await cli(['session', 'list'], { timeoutMs: 20000 })
+  if (!listed.ok) throw new EdaError(`读不到编辑器会话：${listed.error?.message ?? '未知错误'}`, listed.error)
+  return (listed.value ?? []).filter(session => session.status === 'alive')
+}
+
+/** 列出全部会话（含已结束的），每个带 sessionId、status、origin（cli / user）、headless、title。 */
+export async function listSessions({ run = cli } = {}) {
+  const listed = await run(['session', 'list'], { timeoutMs: 20000 })
+  if (!listed.ok) throw new EdaError(`读不到编辑器会话：${listed.error?.message ?? '未知错误'}`, listed.error)
+  return listed.value ?? []
+}
+
+/**
+ * 关掉程序自己开的窗口。按 lceda-pro 帮助：`session close` 对命令行开的可见窗口只结束会话、窗口留着，
+ * 要加 --destroy 才连窗口一起关；关不掉（卡住）时用 `session abort` 强制关。只能用在自己开的会话上。
+ */
+export async function closeWindow(sessionId, { run = cli } = {}) {
+  const closed = await run(['session', 'close', '--session', sessionId, '--destroy', 'true'], { timeoutMs: 30000 })
+  if (closed.ok) return true
+  const aborted = await run(['session', 'abort', '--session', sessionId], { timeoutMs: 30000 })
+  return aborted.ok
+}
+
+// 程序专用窗口的登记：current 是在用的会话，opened 是程序开过、还没确认关掉的会话。
+// 放在用户目录下，所有许愿工程共用一个窗口，换工程在同一窗口里切换。
+const registryFile = () => join(process.env.WISHPROOF_HOME ?? join(homedir(), '.wishproof'), 'editor.json')
+async function readRegistry() {
+  const raw = await readFile(registryFile(), 'utf8').catch(() => undefined)
+  try { return { current: undefined, opened: [], ...(raw ? JSON.parse(raw) : {}) } } catch { return { current: undefined, opened: [] } }
+}
+async function writeRegistry(registry) {
+  await mkdir(join(registryFile(), '..'), { recursive: true })
+  await writeFile(registryFile(), `${JSON.stringify(registry, null, 2)}
+`, 'utf8')
+}
+
+/**
+ * 返回程序专用窗口的会话 ID，整个程序只用这一个窗口。
+ * 登记的窗口还活着、可见/隐藏也对得上就接着用；否则先把程序开过的窗口都关掉（--destroy），再新开一个。
+ * 开发阶段默认开可见窗口，方便看着它画；环境变量 WISHPROOF_HEADLESS=1 时开隐藏窗口。
+ * 只关自己登记过的会话，不动用户打开的窗口。
+ */
+export async function programWindow({ headless = process.env.WISHPROOF_HEADLESS === '1', run = cli } = {}) {
+  const registry = await readRegistry()
+  const sessions = await listSessions({ run })
+  const current = sessions.find(s => s.sessionId === registry.current && s.status === 'alive' && s.origin === 'cli')
+  if (current && Boolean(current.headless) === headless) return current.sessionId
+  for (const id of new Set([...registry.opened, ...(registry.current ? [registry.current] : [])])) await closeWindow(id, { run })
+  const opened = await run(headless ? ['open', '--headless', 'true'] : ['open'], { timeoutMs: 120000 })
+  if (!opened.ok || !opened.value?.sessionId) throw new EdaError(`打不开编辑器窗口：${opened.error?.message ?? '没有返回会话'}`, opened.error)
+  await writeRegistry({ current: opened.value.sessionId, opened: [opened.value.sessionId] })
+  return opened.value.sessionId
+}
+
+/** 程序专用窗口卡住时关掉它，下次用时重开。 */
+export async function dropProgramWindow(sessionId, { run = cli } = {}) {
+  const registry = await readRegistry()
+  if (registry.current !== sessionId && !registry.opened.includes(sessionId)) return false
+  const closed = await closeWindow(sessionId, { run })
+  await writeRegistry({ current: undefined, opened: closed ? registry.opened.filter(id => id !== sessionId) : registry.opened })
+  return closed
 }
 
 // ---- 器件库 ----
@@ -113,10 +177,10 @@ export function normalizeDevice(raw) {
   }
 }
 
-const GET_CODE = `const r = await eda.lib_Device.getByLcscIds(__CLI__.args.ids);
+const GET_CODE = `const r = await eda.lib_Device.getByLcscIds(ARGS.ids);
 return [].concat(r || []).map(i => ({ name: i.name, supplierId: i.supplierId, manufacturer: i.manufacturer, footprintName: i.footprintName, otherProperty: i.otherProperty }));`
 
-const SEARCH_CODE = `const a = __CLI__.args;
+const SEARCH_CODE = `const a = ARGS;
 const r = await eda.lib_Device.search(a.key, undefined, undefined, undefined, a.size, a.page);
 return [].concat(r || []).map(i => ({ name: i.name, supplierId: i.supplierId, manufacturer: i.manufacturer, footprintName: i.footprintName, otherProperty: i.otherProperty }));`
 

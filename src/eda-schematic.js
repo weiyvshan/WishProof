@@ -1,0 +1,368 @@
+// 原理图在编辑器里的读写。每个许愿工程在程序自己开的窗口里有一个独立的嘉立创工程，
+// 记录在 wish/eda.json；不在用户打开的窗口里新建或打开工程。
+//
+// 画图用画布图元接口（sch_Primitive*.create）在打开的图页上画，再 sch_Document.save() 保存。
+// 不用源数据接口（sch_Source*）：全在线模式下工程在云端，源数据接口画的导线、文字关掉窗口就丢（V4.1.126 实测）。
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import { EdaError, closeWindow, dropProgramWindow, invoke, listSessions, programWindow } from './eda.js'
+
+// 器件库符号：外形包围盒和引脚（坐标相对锚点，旋转 0 时）。
+const SYMBOLS_CODE = `const out = {};
+const devs = [].concat((await eda.lib_Device.getByLcscIds(ARGS.ids)) || []);
+for (const d of devs) {
+  const lcsc = (d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId;
+  try {
+    const g = await eda.lib_Symbol.getGeometry(d.symbol.uuid, d.symbol.libraryUuid);
+    out[lcsc] = {
+      deviceName: d.name,
+      libraryUuid: d.libraryUuid,
+      bbox: g.fullBBox,
+      pins: g.pins.map(p => ({ number: String(p.pinNumber), name: p.pinName, x: p.x, y: p.y, side: p.side })),
+    };
+  } catch (e) {
+    out[lcsc] = { error: String((e && e.message) || e) };
+  }
+}
+return out;`
+
+const PROJECT_CODE = `const p = await eda.dmt_Project.getCurrentProjectInfo();
+return p ? { uuid: p.uuid } : null;`
+
+/**
+ * 给编辑器脚本套一层限时：脚本里每次 eda.xxx.yyy() 调用都限时，超时就报错并让整段脚本停下，
+ * 之后的编辑器调用一律不再执行。实测编辑器偶尔会卡在某次编辑上（如删除器件）不返回，
+ * 这时同一窗口里别的编辑全部失败；卡住的调用过一阵又会自己接着跑，不停下就会在图上多画一份。
+ */
+const OP_TIMEOUT_MS = 30000
+const SLOW_OP_TIMEOUT_MS = 120000
+const SLOW_OPS = ['save', 'check', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject']
+export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
+  return `const __eda = eda;
+let __aborted;
+const __guard = new Proxy(__eda, { get(root, space) {
+  const target = root[space];
+  if (target === null || typeof target !== 'object') return target;
+  return new Proxy(target, { get(obj, name) {
+    const member = obj[name];
+    if (typeof member !== 'function') return member;
+    return (...args) => {
+      if (__aborted) return Promise.reject(new Error(__aborted));
+      const result = member.apply(obj, args);
+      if (!result || typeof result.then !== 'function') return result;
+      const ms = ${JSON.stringify(SLOW_OPS)}.includes(name) ? ${slow} : ${op};
+      let timer;
+      return Promise.race([result, new Promise((_, reject) => { timer = setTimeout(() => {
+        __aborted = '编辑器 ' + ms / 1000 + ' 秒没有响应（' + String(space) + '.' + String(name) + '），已停止画图；关掉这个编辑器窗口后重新运行';
+        reject(new Error(__aborted));
+      }, ms); })]).finally(() => clearTimeout(timer));
+    };
+  } });
+} });
+{
+const eda = __guard;
+${code}
+}`
+}
+
+// 新建工程：createProject 自带 Board1（原理图 + PCB），不要再建。
+// 窗口刚打开时账户信息还没加载完，createProject 会抛错（实测 V4.1.126），隔一秒重试。
+const CREATE_CODE = `let uuid, last;
+for (let i = 0; i < 15 && !uuid; i++) {
+  try {
+    uuid = await eda.dmt_Project.createProject(ARGS.friendly, ARGS.name, undefined, undefined, ARGS.description, undefined, EDMT_ProjectFileFormat.EPRJ3);
+  } catch (e) {
+    last = e;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+}
+if (!uuid) throw new Error('createProject 失败：' + String((last && last.message) || last || '没有返回工程 UUID'));
+await eda.dmt_Project.openProject(uuid);
+await eda.dmt_Project.waitForReady(uuid);
+return uuid;`
+
+// 在程序窗口里切换到这个工程。openProject 会丢掉原工程未保存的改动（文档原话），程序每次画完都保存，所以可以直接切。
+// 窗口刚打开时 openProject 也会不生效（实测 V4.1.126），打开后核对，不对就隔一秒重试。
+const OPEN_CODE = `for (let i = 0; i < 15; i++) {
+  try {
+    await eda.dmt_Project.openProject(ARGS.uuid);
+    await eda.dmt_Project.waitForReady(ARGS.uuid);
+  } catch (e) {}
+  const p = await eda.dmt_Project.getCurrentProjectInfo();
+  if (p && p.uuid === ARGS.uuid) return p.uuid;
+  await new Promise(r => setTimeout(r, 1000));
+}
+throw new Error('打开工程 ' + ARGS.uuid + ' 失败');`
+
+// 公共前缀：核对当前工程，取原理图页的上下文，打开页面（DRC、网表只在打开的页面上可用）。
+const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
+if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
+const board = p.data.find(d => d.itemType === 'Board' && d.schematic && d.schematic.page && d.schematic.page.length);
+if (!board) throw new Error('工程里没有带原理图的板子');
+const page = board.schematic.page[0];
+const ctx = { projectId: p.uuid, schematicName: board.schematic.name, pageName: page.name };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 打开图页并等它就绪。按文档：openDocument 返回标签页 ID（undefined 即失败），之后要 waitForDocumentReady，
+// 否则读写会静默失败或让 create 挂起；超时返回 false。
+async function settle() {
+  let last;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const tab = await eda.dmt_EditorControl.openDocument(page.uuid);
+      if (tab === undefined) throw new Error('openDocument 没有返回标签页');
+      if (!(await eda.dmt_EditorControl.waitForDocumentReady(tab, 20000))) throw new Error('图页 20 秒内没有就绪');
+      await eda.sch_PrimitiveComponent.getAll();
+      return;
+    } catch (e) { if (__aborted) throw e; last = e; await sleep(1000); }
+  }
+  throw new Error('打不开原理图页（常见原因：这个工程同时开在别的窗口里，或屏幕锁定时可见窗口不渲染）：' + String((last && last.message) || last));
+}
+async function readNetlist() {
+  const nl = JSON.parse(await eda.sch_Netlist.getNetlist());
+  return Object.values(nl.components || {})
+    .filter(c => c.props && c.props.Designator)
+    .map(c => ({
+      ref: c.props.Designator,
+      lcsc: c.props['Supplier Part'] || '',
+      pins: Object.fromEntries(Object.values(c.pinInfoMap || {}).map(v => [String(v.number), v.net || ''])),
+    }));
+}
+`
+
+// 画图：打开图页，先删掉上一次自己画的图元，再照计划放器件（核对引脚位置与计划一致）、画线、
+// 写网络名、放电源和地符号、写说明文字、标不连接，保存后跑 DRC、读网表、导出截图。
+// 计划由 src/schematic-plan.js 算好，这里不做判断。中途出错也把已经建出来的图元 ID 带回去，下一次重画时删掉。
+//
+// 实测于 V4.1.126：
+// - createNetLabel 不另建标签，而是在导线上加一条网络名文字（Name 属性），返回 undefined；要按网络名和坐标找到它再改方向、对齐。
+// - 编辑器会把同网络的导线合并成一组，导线 ID 会变；所以画完按“画之前没有的导线”记下 ID。
+// - 取消或设置引脚“不连接”时要带上原坐标，否则引脚的 Y 会取反。
+const DRAW_CODE = `${CONTEXT}
+const created = { components: {}, wires: [], labels: [], flags: [], texts: [], frames: [] };
+const remove = ARGS.remove || {};
+const attempt = async (f) => { try { return await f(); } catch (e) { return undefined; } };
+let before;
+let step = '准备';
+const newWires = async () => (await eda.sch_PrimitiveWire.getAll()).map(w => w.getState_PrimitiveId()).filter(id => before && !before.has(id));
+try {
+  await settle();
+  step = '删除上一版图元';
+  for (const id of remove.texts || []) await attempt(() => eda.sch_PrimitiveText.delete(id));
+  for (const id of remove.frames || []) await attempt(() => eda.sch_PrimitiveRectangle.delete(id));
+  // 用户在图上改过的线 ID 会变，按 ID 删不掉：凡是接在自己上次画的器件引脚上（直接或经别的线）的线和电源、地符号也一并删掉。
+  const points = new Set();
+  for (const id of remove.components || []) {
+    for (const pin of (await attempt(() => eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(id))) || []) points.add(pin.getState_X() + ',' + pin.getState_Y());
+  }
+  const allWires = await eda.sch_PrimitiveWire.getAll();
+  const vertices = w => { const l = [].concat(w.getState_Line()).flat(2); const out = []; for (let i = 0; i + 1 < l.length; i += 2) out.push(l[i] + ',' + l[i + 1]); return out; };
+  const doomed = new Set(remove.wires || []);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const w of allWires) {
+      const id = w.getState_PrimitiveId();
+      const vs = vertices(w);
+      if (!doomed.has(id) && vs.some(v => points.has(v))) { doomed.add(id); changed = true; }
+      if (doomed.has(id)) for (const v of vs) if (!points.has(v)) { points.add(v); changed = true; }
+    }
+  }
+  const strayFlags = (await eda.sch_PrimitiveComponent.getAll()).filter(c => c.getState_ComponentType() === 'netflag' && points.has(c.getState_X() + ',' + c.getState_Y())).map(c => c.getState_PrimitiveId());
+  remove.flags = [...new Set([...(remove.flags || []), ...strayFlags])];
+  for (const id of doomed) await attempt(() => eda.sch_PrimitiveWire.delete(id));
+  for (const id of [...(remove.flags || []), ...(remove.components || [])]) await attempt(() => eda.sch_PrimitiveComponent.delete(id));
+  before = new Set((await eda.sch_PrimitiveWire.getAll()).map(w => w.getState_PrimitiveId()));
+
+  // 图幅：改图框的宽、高（标题栏跟着贴到右下角），尺寸文字一起改。
+  step = '设置图幅 ' + ARGS.page.size;
+  const sheet = (await eda.sch_PrimitiveComponent.getAll()).find(c => c.getState_ComponentType() === 'sheet');
+  if (sheet) {
+    const want = { Width: String(ARGS.page.width), Height: String(ARGS.page.height), Size: ARGS.page.size, 'Page Size': ARGS.page.size };
+    for (const a of await eda.sch_PrimitiveAttribute.getAll()) {
+      if (a.getState_ParentPrimitiveId() !== sheet.getState_PrimitiveId()) continue;
+      const value = want[a.getState_Key()];
+      if (value !== undefined && String(a.getState_Value()) !== value) await eda.sch_PrimitiveAttribute.modify(a.getState_PrimitiveId(), { value });
+    }
+  }
+  // 功能块的框。
+  for (const f of ARGS.frames) {
+    step = '画框 (' + f.x + ', ' + f.y + ')';
+    const rect = await eda.sch_PrimitiveRectangle.create(f.x, f.y, f.width, f.height);
+    if (!rect) throw new Error('画框失败');
+    created.frames.push(rect.getState_PrimitiveId());
+  }
+  const devices = {};
+  for (const d of [].concat((await eda.lib_Device.getByLcscIds([...new Set(ARGS.components.map(c => c.lcsc))])) || [])) {
+    devices[(d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId] = d;
+  }
+  const pinIds = {};
+  for (const c of ARGS.components) {
+    step = '放置 ' + c.ref;
+    if (!devices[c.lcsc]) throw new Error('器件库里取不到 ' + c.lcsc);
+    const placed = await eda.sch_PrimitiveComponent.create(devices[c.lcsc], c.x, c.y, undefined, c.rotation, c.mirror, true, true);
+    if (!placed) throw new Error('放置 ' + c.ref + ' 失败');
+    const id = placed.getState_PrimitiveId();
+    created.components[c.ref] = id;
+    // 预留、不贴：不进 BOM，编辑器把它画成灰色斜线。
+    await eda.sch_PrimitiveComponent.modify(id, c.dnp ? { designator: c.ref, addIntoBom: false } : { designator: c.ref });
+    pinIds[c.ref] = {};
+    for (const pin of await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(id)) {
+      const number = String(pin.getState_PinNumber());
+      const want = c.pins[number];
+      const x = pin.getState_X();
+      const y = pin.getState_Y();
+      if (!want || Math.abs(want[0] - x) > 0.5 || Math.abs(want[1] - y) > 0.5) {
+        throw new Error(c.ref + '.' + number + ' 实际在 (' + x + ', ' + y + ')，计划是 ' + JSON.stringify(want) + '；旋转或镜像的换算与编辑器不一致');
+      }
+      pinIds[c.ref][number] = { id: pin.getState_PrimitiveId(), x, y };
+    }
+  }
+  // 芯片的位号、型号文字挪到计划的位置（左下角对齐），避开导线。
+  const attrs = await eda.sch_PrimitiveAttribute.getAll();
+  for (const c of ARGS.components) {
+    if (!c.attrs) continue;
+    step = '摆放 ' + c.ref + ' 的位号、型号文字';
+    const mine = attrs.filter(a => a.getState_ParentPrimitiveId() === created.components[c.ref]);
+    const designator = mine.find(a => a.getState_Key() === 'Designator');
+    const name = mine.find(a => a.getState_Key() === 'Name' && String(a.getState_Value()).startsWith('={'));
+    if (designator) await eda.sch_PrimitiveAttribute.modify(designator.getState_PrimitiveId(), { x: c.attrs.designator[0], y: c.attrs.designator[1], alignMode: 3 });
+    if (name) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3 });
+  }
+  for (const group of ARGS.wires) {
+    step = '画线 ' + JSON.stringify(group);
+    const w = await eda.sch_PrimitiveWire.create(group);
+    if (!w) throw new Error('画线失败：' + JSON.stringify(group));
+  }
+  for (const l of ARGS.labels) {
+    step = '网络标签 ' + l.net + ' (' + l.x + ', ' + l.y + ')';
+    await eda.sch_PrimitiveAttribute.createNetLabel(l.x, l.y, l.net);
+    const name = (await eda.sch_PrimitiveAttribute.getAll()).find(a => a.getState_Key() === 'Name' && a.getState_Value() === l.net && a.getState_X() === l.x && a.getState_Y() === l.y);
+    if (!name) throw new Error('网络名 ' + l.net + ' 没写上（' + l.x + ', ' + l.y + '）');
+    await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { rotation: l.rotation, alignMode: l.align });
+  }
+  for (const f of ARGS.flags) {
+    step = f.net + ' 符号 (' + f.x + ', ' + f.y + ')';
+    const flag = await eda.sch_PrimitiveComponent.createNetFlag(f.type, f.net, f.x, f.y, f.rotation, false);
+    if (!flag) throw new Error(f.net + ' 符号放置失败');
+    created.flags.push(flag.getState_PrimitiveId());
+  }
+  for (const t of ARGS.texts) {
+    step = '说明文字 ' + t.text;
+    const text = await eda.sch_PrimitiveText.create(t.x, t.y, t.text, 0, undefined, undefined, undefined, undefined, undefined, undefined, t.align || 3);
+    if (!text) throw new Error('说明文字写入失败');
+    created.texts.push(text.getState_PrimitiveId());
+  }
+  for (const n of ARGS.noConnect) {
+    step = '不连接标记 ' + n.ref + '.' + n.pin;
+    const pin = pinIds[n.ref] && pinIds[n.ref][n.pin];
+    if (!pin) throw new Error('找不到引脚 ' + n.ref + '.' + n.pin);
+    await eda.sch_PrimitivePin.modify(pin.id, { x: pin.x, y: pin.y, noConnected: true });
+  }
+  step = '保存和检查';
+  created.wires = await newWires();
+  const saved = await eda.sch_Document.save();
+  await settle();
+  const drc = JSON.parse(JSON.stringify((await eda.sch_Drc.check(true, false, true)) || []));
+  const netlist = await readNetlist();
+  let png;
+  try {
+    const f = await eda.sch_ManufactureData.getExportDocumentFile('schematic', 'PNG', undefined, 'Current Schematic Page');
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    png = btoa(s);
+  } catch (e) {}
+  return { created, saved, drc, netlist, png };
+} catch (e) {
+  created.wires = (await attempt(newWires)) || created.wires;
+  return { created, error: step + '：' + String((e && e.message) || e) };
+}`
+
+const NETLIST_CODE = `${CONTEXT}
+await settle();
+return await readNetlist();`
+
+function slug(text) {
+  const ascii = String(text).toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '').slice(0, 30)
+  return `wishproof-${ascii || 'board'}-${Date.now().toString(36)}`
+}
+
+async function readRecord(projectDir) {
+  const raw = await readFile(join(projectDir, 'wish', 'eda.json'), 'utf8').catch(() => undefined)
+  return raw === undefined ? undefined : JSON.parse(raw)
+}
+
+/**
+ * 找到或建好这个许愿工程对应的编辑器工程，返回 {sessionId, projectUuid, projectName}。
+ * 全程只用程序专用的一个窗口（见 programWindow），换工程在这个窗口里切换，不为每个工程新开窗口。
+ * 同一个云端工程开在两个窗口里时图页激活不了，所以这个工程开在用户自己的窗口里时不画，报出来请用户关掉。
+ */
+export async function ensureProject(projectDir, { description = '' } = {}) {
+  const record = await readRecord(projectDir)
+  const showing = sessions => sessions.filter(s => s.status === 'alive' && record?.projectName && String(s.title ?? '').startsWith(`${record.projectName} |`))
+  const mine = showing(await listSessions()).find(s => s.origin === 'user')
+  if (mine) throw new EdaError(`工程 ${record.projectName} 开在你自己的编辑器窗口里，同一个工程开在两个窗口里时程序画不了：请先关掉那个窗口（或在那个窗口里切到别的工程）再运行`)
+  const sessionId = await programWindow()
+  // 工程名是程序起的（wishproof-…），命令行开的其他窗口还停在这个工程上，只能是程序以前漏下的：连窗口一起关掉。
+  for (const stray of showing(await listSessions()).filter(s => s.origin === 'cli' && s.sessionId !== sessionId)) await closeWindow(stray.sessionId)
+  let next
+  if (record?.projectUuid) {
+    const current = await invoke(PROJECT_CODE, {}, { session: sessionId }).catch(() => null)
+    if (current?.uuid !== record.projectUuid) await invoke(OPEN_CODE, { uuid: record.projectUuid }, { session: sessionId, timeoutMs: 120000 })
+    next = { ...record, sessionId }
+  } else {
+    const name = slug(basename(projectDir))
+    const uuid = await invoke(CREATE_CODE, { friendly: name, name, description: description.slice(0, 200) }, { session: sessionId, timeoutMs: 120000 })
+    next = { projectUuid: uuid, projectName: name, sessionId, createdAt: new Date().toISOString() }
+  }
+  if (next.sessionId !== record?.sessionId || record?.projectUuid === undefined) {
+    await mkdir(join(projectDir, 'wish'), { recursive: true })
+    await writeFile(join(projectDir, 'wish', 'eda.json'), `${JSON.stringify(next, null, 2)}
+`, 'utf8')
+  }
+  return next
+}
+
+/** 编辑器卡住（单次调用超时被 guarded 停下，或整段脚本超时）时关掉程序窗口，下次重开；返回给用户看的说明。 */
+const STUCK = /没有响应|timed out/u
+async function recover(project, message) {
+  if (!STUCK.test(message)) return message
+  const closed = await dropProgramWindow(project.sessionId).catch(() => false)
+  return `${message.replace(/；?关掉这个编辑器窗口后重新运行/u, '')}；${closed ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行'}`
+}
+
+/** 默认的原理图编辑器接入。测试时换成假的。 */
+export function editorSchematic({ session } = {}) {
+  return {
+    /** 按 C 编号取符号的外形和引脚；读不到的编号不出现，取不到几何的带 error。 */
+    async symbols(lcscs) {
+      if (lcscs.length === 0) return {}
+      return invoke(SYMBOLS_CODE, { ids: lcscs }, { session, timeoutMs: 120000 })
+    },
+    /** 按 plan 画图，返回 {project, created, drc, netlist, png?} 或带 error。 */
+    async draw(projectDir, plan, { description } = {}) {
+      const project = await ensureProject(projectDir, { description })
+      let value
+      try {
+        value = await invoke(guarded(DRAW_CODE), { ...plan, projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 600000 })
+      } catch (error) {
+        if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
+        throw error
+      }
+      if (value === null || typeof value !== 'object') throw new EdaError('画图脚本没有返回结果')
+      if (typeof value.error === 'string') value.error = await recover(project, value.error)
+      return { project, ...value }
+    },
+    /** 读当前原理图的网表：[{ref, lcsc, pins: {引脚号: 网络}}]。 */
+    async netlist(projectDir) {
+      const record = await readRecord(projectDir)
+      if (record?.projectUuid === undefined) throw new EdaError('还没有画过原理图（缺 wish/eda.json）')
+      const project = await ensureProject(projectDir)
+      try {
+        return await invoke(guarded(NETLIST_CODE), { projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 120000 })
+      } catch (error) {
+        if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
+        throw error
+      }
+    },
+  }
+}
