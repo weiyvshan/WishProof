@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "WishProof",
-    "description": "Wish-driven hardware design: describe a board to the agent in one sentence. It loads the wishproof skill and drives the flow with the wish_run tool: the session model turns the requirements into a numbered, lockable contract that the program validates, assumptions are confirmed with you, then the verification gates run in order. The wish_contract tool records manually completed gates and requirement revisions. No separate model or API key is needed; schematic and PCB work needs JLCEDA Pro installed and running. Turning it off removes the skill and tools; existing wish folders stay untouched."
+    "description": "Wish-driven hardware design: describe a board to the agent in one sentence. It loads the wishproof skill and drives the flow with the wish_run tool: the session model turns the requirements into a numbered, lockable contract that the program validates, assumptions are confirmed with you, then the verification gates run in order. The wish_contract tool records manually completed gates and requirement revisions; wish_lib searches the JLC system parts library, and wish_datasheet downloads a part's datasheet into the project folder after you agree. No separate model or API key is needed; parts lookup, schematic and PCB work need JLCEDA Pro installed and running. Turning it off removes the skill and tools; existing wish folders stay untouched."
   }
 }

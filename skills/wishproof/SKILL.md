@@ -73,7 +73,7 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 
 ### 2. 选型（闸门 `selection`，已自动化）
 
-`run` 返回 `needs_data`，选型规则在 `instructions` 里。查器件和下载手册用这几条命令：
+`run` 返回 `needs_data`，选型规则在 `instructions` 里。查器件和下载手册，有 `wish_lib`、`wish_datasheet` 工具时直接调用；没有时用这几条命令，参数相同：
 
 ```bash
 wishproof doctor                                              # 确认编辑器已连接

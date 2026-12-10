@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { LedgerError } from './ledger.js'
 
 export class EdaError extends Error {
   constructor(message, detail) {
@@ -207,4 +208,30 @@ export function editorLibrary({ session } = {}) {
       return { count: items.length, hiddenCommunity: all.length - visible.length, items }
     },
   }
+}
+
+/**
+ * 器件库查询，命令行 `wishproof lib` 和工具 `wish_lib` 共用。
+ * search 按关键字搜；get 按 C 编号核对，库里没有的列在 missing。
+ * @param {object} library
+ * @param {{action: string, key?: string, size?: number, page?: number, community?: boolean, lcsc?: string[] | string}} query
+ */
+export async function queryLibrary(library, { action, key, size = 20, page = 1, community = false, lcsc } = {}) {
+  if (action === 'search') {
+    const word = String(key ?? '').trim()
+    if (word === '') throw new LedgerError('BAD_ARGS', 'search 需要 key（型号或料号）')
+    for (const [name, value] of [['size', size], ['page', page]]) {
+      if (!Number.isInteger(value) || value < 1) throw new LedgerError('BAD_ARGS', `${name} 要是正整数`)
+    }
+    return library.search(word, { size, page, community: community === true })
+  }
+  if (action === 'get') {
+    const list = Array.isArray(lcsc) ? lcsc : String(lcsc ?? '').split(/[,\s]+/u)
+    const ids = [...new Set(list.map(id => String(id).trim().toUpperCase()).filter(Boolean))]
+    if (ids.length === 0) throw new LedgerError('BAD_ARGS', 'get 需要 lcsc（C 编号，可以多个）')
+    const items = await library.getByLcscIds(ids)
+    const found = new Set(items.map(item => item.lcsc))
+    return { items, missing: ids.filter(id => !found.has(id)) }
+  }
+  throw new LedgerError('BAD_ARGS', 'action 取 search 或 get')
 }

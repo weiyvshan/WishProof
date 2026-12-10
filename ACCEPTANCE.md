@@ -18,7 +18,7 @@
 | A8 | 导出 Gerber、BOM、坐标文件 | 案例的 `wish/out-r*/` | 未开始 |
 | A9 | 增量改版：在原工程上修改，改前改后网表逐引脚对比 | 案例二的网表差异文件 | 未开始 |
 | A10 | 通用内核：命令行可在任意宿主使用；`wishproof run` 由程序驱动流程 | 按 [README](README.md) 的命令运行 | 进行中（契约、run 的许愿和确认阶段、selection、erc、netlist 执行器已完成；其余闸门执行器未做） |
-| A11 | DSH 插件：安装后出现技能和 `wish_run`、`wish_contract` 工具 | 按 [README](README.md) 安装，新建会话检查 | 进行中（未在界面验证） |
+| A11 | DSH 插件：安装后出现技能和 `wish_run`、`wish_contract`、`wish_lib`、`wish_datasheet` 工具 | 按 [README](README.md) 安装，新建会话检查 | 通过（2026-12-10 真机：技能和四个工具可见，各调用一次返回正常，见 [审计记录](docs/dsh-plugin-audit.md)） |
 | A12 | 案例一：锂电池供电、Type-C 充电的 555 呼吸灯板（两层） | 按案例说明复现 | 未开始 |
 | A13 | 案例二：MCU 最小系统加传感器板（两层），含一次需求改版 | 按案例说明复现 | 未开始 |
 | A14 | 至少一个宿主及其会话模型实测通过，附运行记录（`wish/run-log.jsonl`） | README 的“模型兼容性”一节 | 未开始 |

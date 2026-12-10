@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fetchDatasheet } from './datasheet.js'
-import { cli, editorLibrary } from './eda.js'
+import { cli, editorLibrary, queryLibrary } from './eda.js'
 import { ACTIONS, LedgerError, runLedger } from './ledger.js'
 import { answerWish, defaultRunners, runWish } from './run.js'
 
@@ -64,24 +64,15 @@ async function run(argv) {
 
 async function lib(argv) {
   const [action, ...rest] = argv
-  const library = editorLibrary({ session: option(rest, '--session') })
-  if (action === 'search') {
-    const key = option(rest, '--key')
-    if (!key) throw new LedgerError('BAD_ARGS', 'lib search 需要 --key')
-    return library.search(key, {
-      size: Number(option(rest, '--size') ?? 20),
-      page: Number(option(rest, '--page') ?? 1),
-      community: rest.includes('--community'),
-    })
-  }
-  if (action === 'get') {
-    const ids = (option(rest, '--lcsc') ?? '').split(/[,\s]+/u).map(id => id.trim().toUpperCase()).filter(Boolean)
-    if (ids.length === 0) throw new LedgerError('BAD_ARGS', 'lib get 需要 --lcsc C编号，多个用逗号隔开')
-    const items = await library.getByLcscIds(ids)
-    const found = new Set(items.map(item => item.lcsc))
-    return { items, missing: ids.filter(id => !found.has(id)) }
-  }
-  throw new LedgerError('BAD_ARGS', 'lib 后面跟 search 或 get')
+  if (action !== 'search' && action !== 'get') throw new LedgerError('BAD_ARGS', 'lib 后面跟 search 或 get')
+  return queryLibrary(editorLibrary({ session: option(rest, '--session') }), {
+    action,
+    key: option(rest, '--key'),
+    size: Number(option(rest, '--size') ?? 20),
+    page: Number(option(rest, '--page') ?? 1),
+    community: rest.includes('--community'),
+    lcsc: option(rest, '--lcsc'),
+  })
 }
 
 async function datasheet(argv) {

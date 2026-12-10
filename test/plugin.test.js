@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { apply, contractTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { TOOLS, apply, contractTool, createDatasheetTool, createLibTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { EdaError } from '../src/eda.js'
 
 const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url))
 
@@ -56,6 +57,138 @@ test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) =
   assert.equal(rejected.rejected, 'NO_ITEM')
 })
 
+const fakeLibrary = (calls = []) => ({ session } = {}) => ({
+  async search(key, options) {
+    calls.push({ session, key, options })
+    return { count: 1, hiddenCommunity: 0, items: [{ lcsc: 'C7593', mpn: 'NE555DR', flags: [] }] }
+  },
+  async getByLcscIds(ids) {
+    calls.push({ session, ids })
+    return ids.includes('C7593') ? [{ lcsc: 'C7593', mpn: 'NE555DR', datasheet: '' }] : []
+  },
+})
+
+test('wish_lib 搜索和按 C 编号核对，参数不对和编辑器没连上都作为结果返回', async () => {
+  const calls = []
+  const tool = createLibTool({ library: fakeLibrary(calls) })
+
+  const found = JSON.parse(await tool.execute({ action: 'search', key: ' NE555 ', session: 's1' }))
+  assert.equal(found.items[0].lcsc, 'C7593')
+  assert.deepEqual(calls[0], { session: 's1', key: 'NE555', options: { size: 20, page: 1, community: false } })
+
+  const got = JSON.parse(await tool.execute({ action: 'get', lcsc: ['c7593', 'C1', 'C7593'] }))
+  assert.deepEqual(got.items.map(item => item.lcsc), ['C7593'])
+  assert.deepEqual(got.missing, ['C1'])
+  assert.deepEqual(calls[1].ids, ['C7593', 'C1'])
+
+  assert.equal(JSON.parse(await tool.execute({ action: 'search' })).rejected, 'BAD_ARGS')
+  assert.equal(JSON.parse(await tool.execute({ action: 'search', key: 'NE555', size: 0 })).rejected, 'BAD_ARGS')
+  assert.equal(JSON.parse(await tool.execute({ action: 'get', lcsc: [] })).rejected, 'BAD_ARGS')
+  assert.equal(JSON.parse(await tool.execute({ action: 'buy' })).rejected, 'BAD_ARGS')
+
+  const offline = createLibTool({ library: () => ({ async search() { throw new EdaError('没有打开的嘉立创EDA专业版窗口') } }) })
+  const blocked = JSON.parse(await offline.execute({ action: 'search', key: 'NE555' }))
+  assert.equal(blocked.rejected, 'EDITOR')
+  assert.match(blocked.reason, /没有打开/)
+})
+
+test('wish_datasheet 把手册存进工程目录，拒绝的情况作为结果返回', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const pdf = Buffer.from('%PDF-1.7\nbody\n%%EOF\n')
+  const fetchImpl = async url => (url === 'https://datasheet.lcsc.com/lcsc/C7593.pdf' ? new Response(pdf) : new Response('no', { status: 404 }))
+  const tool = createDatasheetTool({ library: fakeLibrary(), fetchImpl })
+
+  const saved = JSON.parse(await tool.execute({ project_dir: dir, lcsc: 'c7593' }))
+  assert.equal(saved.status, 'downloaded')
+  assert.equal(saved.file, 'datasheets/NE555DR.pdf')
+  assert.ok((await readFile(join(dir, saved.file))).equals(pdf))
+
+  assert.equal(JSON.parse(await tool.execute({ project_dir: dir, lcsc: 'C1' })).rejected, 'NOT_FOUND')
+  assert.equal(JSON.parse(await tool.execute({ project_dir: dir, lcsc: 'C7593', out: '../x' })).rejected, 'BAD_ARGS')
+  assert.equal(JSON.parse(await tool.execute({ project_dir: 'relative/dir', lcsc: 'C7593' })).rejected, 'BAD_ARGS')
+  assert.equal(JSON.parse(await tool.execute({ project_dir: dir, lcsc: 'C7593', mpn: 'LM358' })).rejected, 'BAD_ARGS')
+})
+
+// DSH 的 defineTool 要求每个 object 类型的参数显式写 additionalProperties，否则整个工具注册不上。
+test('工具参数里的每个 object 都显式声明 additionalProperties', () => {
+  const missing = []
+  function visit(schema, path) {
+    if (schema === null || typeof schema !== 'object') return
+    if (schema.type === 'object' && typeof schema.additionalProperties !== 'boolean') missing.push(path)
+    for (const [key, child] of Object.entries(schema.properties ?? {})) visit(child, `${path}.${key}`)
+    if (schema.items !== undefined) visit(schema.items, `${path}[]`)
+  }
+  for (const tool of TOOLS) {
+    for (const [key, schema] of Object.entries(tool.parameters)) visit(schema, `${tool.name}.${key}`)
+  }
+  assert.deepEqual(missing, [])
+})
+
+test('一个工具的定义被宿主拒绝时，其余工具照常注册', async () => {
+  const registered = []
+  const warnings = []
+  const sections = []
+  const pending = []
+  const ctx = {
+    logger: { warn: message => warnings.push(message) },
+    skills: { registerProvider() {} },
+    systemPrompt: { section: section => sections.push(section) },
+    tools: { register: tool => registered.push(tool.name) },
+    inject(_services, callback) { pending.push(callback(ctx)) },
+  }
+  const previous = process.env.DSH_INSTALL_DIR
+  const install = await mkdtemp(join(tmpdir(), 'wishproof-dsh-'))
+  try {
+    const pkg = join(install, 'node_modules', '@deepseek-ai', 'dsh-tools')
+    await mkdir(pkg, { recursive: true })
+    await writeFile(join(install, 'package.json'), '{}')
+    await writeFile(join(pkg, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-tools', type: 'module', main: './index.js' }))
+    await writeFile(join(pkg, 'index.js'), "export const defineTool = (tool) => { if (tool.name === 'wish_run') throw new Error('unsupported JSON schema'); return tool }\n")
+    process.env.DSH_INSTALL_DIR = install
+    apply(ctx)
+    await Promise.all(pending)
+  } finally {
+    if (previous === undefined) delete process.env.DSH_INSTALL_DIR
+    else process.env.DSH_INSTALL_DIR = previous
+    await rm(install, { recursive: true, force: true })
+  }
+  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet'])
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /wish_run（unsupported JSON schema）/)
+  // 原因也写进系统提示，Agent 和用户都看得到。
+  assert.deepEqual(sections.map(section => section.name), ['wishproof:routing', 'wishproof:tools-missing'])
+  assert.equal(sections[1].text, warnings[0])
+  assert.doesNotMatch(sections[1].text, /wish_contract/)
+})
+
+test('apply 注册四个工具', async () => {
+  const registered = []
+  const pending = []
+  const ctx = {
+    skills: { registerProvider() {} },
+    tools: { register: tool => registered.push(tool.name) },
+    inject(services, callback) { if (services[0] === 'tools') pending.push(callback(ctx)) },
+  }
+  const previous = process.env.DSH_INSTALL_DIR
+  const install = await mkdtemp(join(tmpdir(), 'wishproof-dsh-'))
+  try {
+    const pkg = join(install, 'node_modules', '@deepseek-ai', 'dsh-tools')
+    await mkdir(pkg, { recursive: true })
+    await writeFile(join(install, 'package.json'), '{}')
+    await writeFile(join(pkg, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-tools', type: 'module', main: './index.js' }))
+    await writeFile(join(pkg, 'index.js'), 'export const defineTool = tool => tool\n')
+    process.env.DSH_INSTALL_DIR = install
+    apply(ctx)
+    await Promise.all(pending)
+  } finally {
+    if (previous === undefined) delete process.env.DSH_INSTALL_DIR
+    else process.env.DSH_INSTALL_DIR = previous
+    await rm(install, { recursive: true, force: true })
+  }
+  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet'])
+})
+
 test('apply 在没有 tools 和 systemPrompt 服务时仍注册技能', async () => {
   const providers = []
   const warnings = []
@@ -82,5 +215,5 @@ test('apply 在 defineTool 解析不到时给出警告而不是抛错', async ()
   apply(ctx)
   await Promise.all(pending)
   assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /wish_contract 工具未注册/)
+  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet（找不到宿主的 defineTool/)
 })

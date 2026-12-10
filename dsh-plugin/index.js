@@ -2,8 +2,10 @@
 // 业务逻辑都在 ../src，这里只做接线。
 import { readdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fetchDatasheet } from '../src/datasheet.js'
+import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES, runLedger } from '../src/ledger.js'
 import { answerWish, runWish } from '../src/run.js'
 
@@ -124,7 +126,7 @@ export const runTool = {
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
     wish: { type: 'string', description: 'run：新工程时用户许愿的原话；交回 items 时也要带上' },
     items: { type: 'array', items: itemSchema, description: 'run：state 为 needs_items 时，按返回的 instructions 拆出的全部约束' },
-    data: { type: 'object', description: 'run：state 为 needs_data 时交回的数据，键是返回里的 gate，如 {"selection":{"parts":[...]}}' },
+    data: { type: 'object', additionalProperties: true, description: 'run：state 为 needs_data 时交回的数据，键是返回里的 gate，如 {"selection":{"parts":[...]}}' },
     answers: {
       type: 'array',
       description: 'answer：用户对每个问题的回答。用户同意建议值时只给 id；给了新取值时带 value',
@@ -155,18 +157,96 @@ export const runTool = {
   },
 }
 
-// 本地目录安装时，插件所在位置没有 node_modules，按包名解析可能失败；
-// 这时从 DSH 安装目录解析同一个模块。
-async function loadDefineTool() {
+const textOutput = {
+  schema: { type: 'string' },
+  render: (_args, value) => [{ type: 'text', text: value }],
+}
+
+// 参数不对、库里没有、编辑器没连上，都是模型需要读到的正常结果，其余错误照常抛出。
+async function asResult(work) {
   try {
-    return (await import('@deepseek-ai/dsh-tools')).defineTool
-  } catch (first) {
-    const anchor = process.env.DSH_INSTALL_DIR
-    if (!anchor) throw first
-    const resolved = createRequire(join(anchor, 'package.json')).resolve('@deepseek-ai/dsh-tools')
-    return (await import(pathToFileURL(resolved).href)).defineTool
+    return JSON.stringify(await work())
+  } catch (error) {
+    if (error instanceof LedgerError || error instanceof EdaError) return JSON.stringify({ rejected: error.code, reason: error.message })
+    throw error
   }
 }
+
+const sessionParameter = { type: 'string', description: '编辑器会话 ID。省略时用第一个打开的窗口' }
+
+/** `wish_lib` 的定义：查嘉立创系统器件库。library 在测试时换成假的。 */
+export function createLibTool({ library = editorLibrary } = {}) {
+  return {
+    name: 'wish_lib',
+    description: '查嘉立创EDA专业版的系统器件库，选型时找器件、核对 C 编号用。需要本机已打开嘉立创EDA专业版。返回每个器件的 C 编号、型号、厂家、封装、手册地址和 flags（discontinued 停产、community 社区器件、exact 型号与关键字完全相同）；库存和价格查不到。',
+    parameters: {
+      action: { type: 'string', required: true, enum: ['search', 'get'], description: 'search 按关键字搜，停产的排最后 | get 按 C 编号核对，库里没有的列在 missing' },
+      key: { type: 'string', description: 'search：型号或系列料号，如 NE555、TP4056' },
+      size: { type: 'number', description: 'search：每页条数，默认 20' },
+      page: { type: 'number', description: 'search：页码，默认 1' },
+      community: { type: 'boolean', description: 'search：是否包含社区器件，默认不包含（选型不接受社区器件）' },
+      lcsc: { type: 'array', items: { type: 'string' }, description: 'get：C 编号，如 ["C7593","C25744"]' },
+      session: sessionParameter,
+    },
+    output: textOutput,
+    execute({ session, ...query }) {
+      return asResult(() => queryLibrary(library({ session }), query))
+    },
+  }
+}
+
+/** `wish_datasheet` 的定义：下载器件手册到工程目录。library、fetchImpl 在测试时换成假的。 */
+export function createDatasheetTool({ library = editorLibrary, fetchImpl } = {}) {
+  return {
+    name: 'wish_datasheet',
+    description: '把一个器件的数据手册（PDF）下载到 <project_dir>/<out>/<型号>.pdf，返回文件的相对路径、来源地址、大小和 SHA-256。会访问外网并在工程目录里写文件，调用前先征得用户同意。型号由器件库按 C 编号查出，需要本机已打开嘉立创EDA专业版。同名文件已存在且内容不同时拒绝覆盖。',
+    parameters: {
+      project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
+      lcsc: { type: 'string', required: true, description: '立创 C 编号，如 C7593' },
+      mpn: { type: 'string', description: '核实过的型号。给了就与器件库核对，不一致则拒绝' },
+      out: { type: 'string', description: '工程目录里的子目录，默认 datasheets' },
+      session: sessionParameter,
+    },
+    output: textOutput,
+    execute({ project_dir, lcsc, mpn, out, session }) {
+      return asResult(() => {
+        if (typeof project_dir !== 'string' || !isAbsolute(project_dir)) throw new LedgerError('BAD_ARGS', 'project_dir 要是绝对路径')
+        return fetchDatasheet({ projectDir: project_dir, lcsc, mpn, out: out || 'datasheets', library: library({ session }), ...(fetchImpl ? { fetchImpl } : {}) })
+      })
+    },
+  }
+}
+
+export const libTool = createLibTool()
+export const datasheetTool = createDatasheetTool()
+
+/** 插件注册的全部工具。 */
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool]
+
+// 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
+// 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。
+async function loadDefineTool() {
+  const errors = []
+  try {
+    return (await import('@deepseek-ai/dsh-tools')).defineTool
+  } catch (error) {
+    errors.push(`按包名：${error.message}`)
+  }
+  const anchors = []
+  if (process.env.DSH_INSTALL_DIR) anchors.push(process.env.DSH_INSTALL_DIR)
+  if (process.resourcesPath) anchors.push(join(process.resourcesPath, 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh'))
+  for (const anchor of anchors) {
+    try {
+      const resolved = createRequire(join(anchor, 'package.json')).resolve('@deepseek-ai/dsh-tools')
+      return (await import(pathToFileURL(resolved).href)).defineTool
+    } catch (error) {
+      errors.push(`从 ${anchor}：${error.message}`)
+    }
+  }
+  throw new Error(errors.join('；'))
+}
+
+const oneLine = text => String(text).replace(/\s+/gu, ' ').slice(0, 300)
 
 export function apply(ctx, config = {}) {
   const root = config.skillRoot ?? DEFAULT_SKILL_ROOT
@@ -177,17 +257,37 @@ export function apply(ctx, config = {}) {
       name: 'wishproof:routing',
       order: 5000,
       interpolate: false,
-      text: '用户用一句话描述想要的电路板或硬件产品，或对已有的许愿工程变更需求时，先加载 `wishproof` 技能，再用 `wish_run` 推进流程。',
+      text: '用户用一句话描述想要的电路板或硬件产品，或对已有的许愿工程变更需求时，先加载 `wishproof` 技能，再按技能说明推进流程。',
     })
   })
 
+  // 桌面版不把插件的警告写进日志文件，所以工具没注册上时，把原因也写进系统提示：
+  // Agent 知道该改用命令行，用户问一句就能看到原因。
+  function reportMissing(failures) {
+    const text = `wishproof 插件有工具没注册上：${failures.map(f => `${f.name}（${oneLine(f.reason)}）`).join('；')}。这些工具不可用，按 wishproof 技能说明改用命令行。`
+    ctx.logger?.warn(text)
+    ctx.inject(['systemPrompt'], (inner) => {
+      inner.systemPrompt.section({ name: 'wishproof:tools-missing', order: 5001, interpolate: false, text })
+    })
+  }
+
   ctx.inject(['tools'], async (inner) => {
+    let defineTool
     try {
-      const defineTool = await loadDefineTool()
-      inner.tools.register(defineTool(runTool))
-      inner.tools.register(defineTool(contractTool))
+      defineTool = await loadDefineTool()
     } catch (error) {
-      inner.logger?.warn(`wishproof: wish_run / wish_contract 工具未注册（${error.message}）。技能仍可用，改用命令行 wishproof run / contract`)
+      reportMissing([{ name: TOOLS.map(tool => tool.name).join('、'), reason: `找不到宿主的 defineTool：${error.message}` }])
+      return
     }
+    // 逐个注册：一个工具的定义被宿主拒绝时，不连累其余几个。
+    const failures = []
+    for (const tool of TOOLS) {
+      try {
+        inner.tools.register(defineTool(tool))
+      } catch (error) {
+        failures.push({ name: tool.name, reason: error.message })
+      }
+    }
+    if (failures.length > 0) reportMissing(failures)
   })
 }

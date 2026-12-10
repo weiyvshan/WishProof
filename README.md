@@ -91,7 +91,7 @@ node src/cli.js run --dir demo --wish "做一块锂电池供电的 555 呼吸灯
 
 ### DSH 插件
 
-在 DSH 里打开 **Plugins → Add plugin**，选择本仓库的根目录。安装后新建会话，技能目录里会出现 `wishproof`，工具里会出现 `wish_run` 和 `wish_contract`。
+在 DSH 里打开 **Plugins → Add plugin**，选择本仓库的根目录。安装后新建会话，技能目录里会出现 `wishproof`，工具里会出现 `wish_run`、`wish_contract`、`wish_lib`（查器件库）和 `wish_datasheet`（下载手册）。
 
 ## 当前进度
 

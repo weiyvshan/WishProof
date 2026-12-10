@@ -55,7 +55,7 @@ export async function fetchDatasheet({ projectDir, lcsc, mpn, url, out = 'datash
     label = device.mpn
     if (sources.length === 0 && /^https?:\/\//iu.test(device.datasheet)) sources.push(device.datasheet)
   }
-  if (!label) throw new LedgerError('BAD_ARGS', '缺少型号：连上编辑器自动查，或用 --mpn 给出核实过的型号')
+  if (!label) throw new LedgerError('BAD_ARGS', '缺少型号：连上编辑器自动查，或用 mpn 给出核实过的型号')
   sources.push(`https://datasheet.lcsc.com/lcsc/${code}.pdf`)
 
   const dir = resolve(projectDir, out)
@@ -78,7 +78,7 @@ export async function fetchDatasheet({ projectDir, lcsc, mpn, url, out = 'datash
     } catch (error) {
       if (error.code !== 'EEXIST') throw error
       if (!(await readFile(path)).equals(got.data)) {
-        throw new LedgerError('EXISTS', `${relative(projectDir, path)} 已存在且内容不同。核对后删掉旧文件，或用 --out 换个目录`)
+        throw new LedgerError('EXISTS', `${relative(projectDir, path)} 已存在且内容不同。核对后删掉旧文件，或用 out 换个目录`)
       }
       status = 'already_present'
     }
