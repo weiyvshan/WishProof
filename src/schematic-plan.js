@@ -1,30 +1,41 @@
-// 原理图画图计划：按功能块排版，块内直接连线，跨块用网络标签，电源、地用符号。
-// 只算坐标，不碰编辑器。坐标单位 10 mil，原点在图页左下角，Y 向上；所有坐标落在 5 的格点上。
+// 原理图画法核对：Agent 逐张图编排（图幅、器件坐标和朝向、功能块的框、导线、网络标签、电源和地符号），
+// 程序不摆放、不布线，只把画法换算成编辑器的画图计划，并逐条核对连接和画图规范。不符合的退回给 Agent 改。
+// 坐标单位 10 mil，原点在图页左下角，Y 向上；所有坐标落在 5 的格点上。
 //
 // 实测于 V4.1.126：
 // - 器件旋转（画布图元接口，与编辑器界面显示的角度一致）是顺时针，先旋转再水平镜像（x 取反）。
 // - 网络名是导线上的名称文字（createNetLabel 落在导线上）。锚点放在引出线外端，
 //   横线 0°、竖线 90°，对齐方式取右下（9）或左下（3），文字就在线的上方（竖线在左侧）、与外端对齐。
-// - 电源、地符号的锚点就是它的引脚；0° 时地符号朝下、电源符号朝上，180° 反过来；
-//   地符号 90° 朝左、270° 朝右；电源符号 270° 朝左、90° 朝右。
+// - 电源、地符号的锚点就是它的引脚；0° 时地符号朝下、电源符号朝上，旋转同样是顺时针
+//   （地符号 90° 朝左、180° 朝上、270° 朝右；电源符号 90° 朝右、180° 朝下、270° 朝左）。
 // - 文本的锚点在文字左下。
-// - 分开创建的导线即使端点重合也不连通（实测），所以一个网络里连在一起的线段放进同一根导线（导线组），
+// - 分开创建的导线即使端点重合也不连通（实测；例外是端点落在已有的 T 形接点上，十字接点靠这个画），所以端点相接的线段放进同一根导线（导线组），
 //   每段单独一条两点折线。连接点圆点由编辑器按端点数自动画：没有引脚时 ≥ 3 个线段端点才画，拐角不画。
 import { pageGeometry } from './layout.js'
+import { loadStyle } from './schematic-style.js'
 
-const GRID = 5
+export const GRID = 5
 const D = { left: [-1, 0], right: [1, 0], top: [0, 1], bottom: [0, -1] }
-const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
 const ROT = { 0: [1, 0, 0, 1], 90: [0, 1, -1, 0], 180: [-1, 0, 0, -1], 270: [0, -1, 1, 0] } // 顺时针
 const FLAG_TYPE = { power: 'Power', ground: 'Ground', analog_ground: 'AnalogGround' }
-const SIDE_FLAG_ROT = { power: { left: 270, right: 90 }, ground: { left: 90, right: 270 } }
-const FLAG_STUB = 20
 const FLAG_LEN = 30 // 符号本身加网络名沿出线方向的长度
+const ALIGN = { LEFT_BOTTOM: 3, RIGHT_BOTTOM: 9 }
+const ATTR_CHAR = 4.5 // 位号、型号文字每个字符约 4.5（大写和数字，按导出图量），字高按 8 算（V4.1.126 默认字号）
+const ATTR_HEIGHT = 8
+const TEXT_HEIGHT = 10
+const LABEL_HEIGHT = 8
 
-const snap = value => Math.round(value / GRID) * GRID
+// 功能块的框：标题在右下，说明和公式由 Agent 放在所说明的电路旁。
+export const LINE = 15 // 文字的行距
+// 框边留白、框多大算太大、标签离里端多远、符号能朝哪些方向等，都是画图风格，见 schematic-style.js。
+const GROUND_ROTATION = { bottom: 0, left: 90, top: 180, right: 270 }
+const POWER_ROTATION = { top: 0, right: 90, bottom: 180, left: 270 }
+const SIDE_CN = { left: '左', right: '右', top: '上', bottom: '下' }
+
 const same = (a, b) => a[0] === b[0] && a[1] === b[1]
-const add = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k]
 const key = p => `${p[0]},${p[1]}`
+const fmt = p => `(${p[0]}, ${p[1]})`
+const onGrid = p => p[0] % GRID === 0 && p[1] % GRID === 0
 
 /** 估算文字宽度：汉字按 8，其他字符按 5。 */
 export function textWidth(text) {
@@ -82,7 +93,16 @@ function crossesRect([a, b], r) {
   return a[0] >= r.minX && a[0] <= r.maxX && Math.max(Math.min(a[1], b[1]), r.minY) < Math.min(Math.max(a[1], b[1]), r.maxY)
 }
 
+/** 横线或竖线与矩形在同一方向上重合的长度。 */
+function edgeOverlap([a, b], r) {
+  if (a[1] === b[1]) return Math.min(Math.max(a[0], b[0]), r.maxX) - Math.max(Math.min(a[0], b[0]), r.minX)
+  return Math.min(Math.max(a[1], b[1]), r.maxY) - Math.max(Math.min(a[1], b[1]), r.minY)
+}
+
 const rectsOverlap = (a, b) => a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
+const contains = (outer, r) => r.minX >= outer.minX && r.maxX <= outer.maxX && r.minY >= outer.minY && r.maxY <= outer.maxY
+const segBox = ([a, b]) => ({ minX: Math.min(a[0], b[0]), maxX: Math.max(a[0], b[0]), minY: Math.min(a[1], b[1]), maxY: Math.max(a[1], b[1]) })
+const union = boxes => ({ minX: Math.min(...boxes.map(b => b.minX)), maxX: Math.max(...boxes.map(b => b.maxX)), minY: Math.min(...boxes.map(b => b.minY)), maxY: Math.max(...boxes.map(b => b.maxY)) })
 
 /** 两条线段共线且有重叠的一段。 */
 function overlaps([a, b], [c, d]) {
@@ -95,831 +115,349 @@ function overlaps([a, b], [c, d]) {
   return false
 }
 
-/** 一横一竖两条线段在彼此内部相交。 */
-function crosses(s, t) {
-  const hs = s[0][1] === s[1][1]
-  const ht = t[0][1] === t[1][1]
-  if (hs === ht) return false
-  const [h, v] = hs ? [s, t] : [t, s]
-  const p = [v[0][0], h[0][1]]
-  return inside(p, h) && inside(p, v)
-}
-
-// ---- 一个功能块里的图 ----
-
-class Sheet {
-  constructor() {
-    this.rects = [] // 器件外形、文字、符号占的地方
-    this.pins = [] // {at, net, ref}
-    this.segs = [] // {seg: [a, b], net}
-    this.labels = []
-    this.flags = []
-    this.texts = []
-    this.attrs = new Map() // 位号 → {designator: [x, y], name: [x, y]}
-    this.warnings = []
-  }
-
-  /** 新线段能不能画：不穿器件和文字，不碰别的网络，不和同网络的线重叠或交叉。 */
-  free(seg, net) {
-    if (same(seg[0], seg[1])) return false
-    if (this.rects.some(r => crossesRect(seg, r))) return false
-    for (const pin of this.pins) {
-      if (pin.net !== net && onSegment(pin.at, seg)) return false
-      if (pin.net === net && inside(pin.at, seg)) return false
-    }
-    for (const other of this.segs) {
-      if (overlaps(seg, other.seg)) return false
-      if (other.net !== net) {
-        if (seg.some(p => onSegment(p, other.seg)) || other.seg.some(p => onSegment(p, seg))) return false
-      } else {
-        if (other.seg.some(p => inside(p, seg))) return false
-        if (crosses(seg, other.seg)) return false
-      }
-    }
-    return true
-  }
-
-  boxFree(box) {
-    return !this.rects.some(r => rectsOverlap(r, box)) && !this.segs.some(s => crossesRect(s.seg, box))
-  }
-
-  /** 画一段线；终点落在同网络线段中间时把那段拆开，让连接点有端点。 */
-  wire(seg, net) {
-    for (const end of seg) {
-      const hit = this.segs.find(other => other.net === net && inside(end, other.seg))
-      if (hit !== undefined) {
-        this.segs.splice(this.segs.indexOf(hit), 1, { seg: [hit.seg[0], end], net }, { seg: [end, hit.seg[1]], net })
-      }
-    }
-    this.segs.push({ seg, net })
-  }
-
-  bounds() {
-    const xs = []
-    const ys = []
-    for (const r of this.rects) { xs.push(r.minX, r.maxX); ys.push(r.minY, r.maxY) }
-    for (const s of this.segs) for (const p of s.seg) { xs.push(p[0]); ys.push(p[1]) }
-    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
-  }
-}
-
-const ALIGN = { LEFT_BOTTOM: 3, RIGHT_BOTTOM: 9 }
-
-/** 网络标签：短线从引脚向外引，文字在线的上方（竖线在左侧），与外端对齐。 */
-function labelPlan(net, pin) {
+/**
+ * 网络标签：at 是引出线外端，inner 是这段线的里端，dir 是从里往外的方向。文字在线的上方（竖线在左侧）。
+ * 朝右的短线按风格：outer 时文字右端对齐外端，inner 时从离里端 gap 处写起；其余方向从外端往里写。
+ */
+function labelAt(net, [x, y], dir, inner, { textAt = 'outer', gap = 10 } = {}) {
   const width = textWidth(net)
-  const length = Math.max(30, Math.ceil((width + 20) / 10) * 10)
-  const end = add(pin.at, D[pin.side], length)
-  const [x, y] = end
-  const label = (rotation, align) => ({ net, x, y, rotation, align })
-  switch (pin.side) {
-    case 'right': return { seg: [pin.at, end], label: label(0, ALIGN.RIGHT_BOTTOM), box: { minX: x - width, maxX: x, minY: y, maxY: y + 10 } }
-    case 'left': return { seg: [pin.at, end], label: label(0, ALIGN.LEFT_BOTTOM), box: { minX: x, maxX: x + width, minY: y, maxY: y + 10 } }
-    case 'top': return { seg: [pin.at, end], label: label(90, ALIGN.RIGHT_BOTTOM), box: { minX: x - 10, maxX: x, minY: y - width, maxY: y } }
-    default: return { seg: [pin.at, end], label: label(90, ALIGN.LEFT_BOTTOM), box: { minX: x - 10, maxX: x, minY: y, maxY: y + width } }
+  // 网络名的字比框里的说明小，约 8 高，离线 1：相邻引脚（间距 10）各挂一个标签也不压到上面那根线。
+  const across = (at, sign) => (sign > 0 ? { min: at + 1, max: at + 1 + LABEL_HEIGHT } : { min: at - 1 - LABEL_HEIGHT, max: at - 1 })
+  const above = across(y, 1)
+  const leftOf = across(x, -1)
+  switch (dir) {
+    case 'right': {
+      if (textAt === 'outer') return { label: { net, x, y, rotation: 0, align: ALIGN.RIGHT_BOTTOM }, box: { minX: x - width, maxX: x, minY: above.min, maxY: above.max } }
+      const start = inner[0] + gap
+      return { label: { net, x: start, y, rotation: 0, align: ALIGN.LEFT_BOTTOM }, box: { minX: start, maxX: start + width, minY: above.min, maxY: above.max } }
+    }
+    case 'left': return { label: { net, x, y, rotation: 0, align: ALIGN.LEFT_BOTTOM }, box: { minX: x, maxX: x + width, minY: above.min, maxY: above.max } }
+    case 'top': return { label: { net, x, y, rotation: 90, align: ALIGN.RIGHT_BOTTOM }, box: { minX: leftOf.min, maxX: leftOf.max, minY: y - width, maxY: y } }
+    default: return { label: { net, x, y, rotation: 90, align: ALIGN.LEFT_BOTTOM }, box: { minX: leftOf.min, maxX: leftOf.max, minY: y, maxY: y + width } }
   }
 }
 
-function flagBox(at, dir, net) {
-  // 横放时网络名顺着线写在符号外侧，只算符号本身的宽度。
-  const half = dir === 'left' || dir === 'right' ? 9 : Math.max(12, textWidth(net) / 2 + 2)
-  const far = add(at, D[dir], FLAG_LEN)
-  return dir === 'left' || dir === 'right'
-    ? { minX: Math.min(at[0], far[0]), maxX: Math.max(at[0], far[0]), minY: at[1] - half, maxY: at[1] + half }
-    : { minX: at[0] - half, maxX: at[0] + half, minY: Math.min(at[1], far[1]), maxY: Math.max(at[1], far[1]) }
-}
-
-/** 符号朝向：地朝下、电源朝上；朝向与默认相反时转 180°，横放时按左右取角度。 */
-function flagRotation(kind, dir) {
-  const group = kind === 'power' ? 'power' : 'ground'
-  const want = group === 'power' ? 'top' : 'bottom'
-  if (dir === want) return 0
-  if (dir === OPPOSITE[want]) return 180
-  return SIDE_FLAG_ROT[group][dir]
-}
-
-/** 试几种画法，返回第一种放得下的：{segs, at, dir}。loose 时只要求不碰别的线，不管挤不挤。 */
-function tryFlag(sheet, net, options, { loose = false } = {}) {
-  for (const option of options) {
-    if (option.segs.every(seg => sheet.free(seg, net)) && (loose || sheet.boxFree(flagBox(option.at, option.dir, net)))) return option
+/** 电源、地符号占的地方：从锚点沿 dir 伸出符号和网络名。 */
+function flagBox([x, y], dir, net) {
+  // 网络名的字每个约 4.7（按导出图量），地符号的横杠宽约 13。
+  const half = Math.max(7, textWidth(net) * 0.47)
+  switch (dir) {
+    case 'top': return { minX: x - half, maxX: x + half, minY: y, maxY: y + FLAG_LEN }
+    case 'left': return { minX: x - FLAG_LEN, maxX: x, minY: y - half, maxY: y + half }
+    case 'right': return { minX: x, maxX: x + FLAG_LEN, minY: y - half, maxY: y + half }
+    default: return { minX: x - half, maxX: x + half, minY: y - FLAG_LEN, maxY: y }
   }
-  return undefined
 }
 
-function commitFlag(sheet, net, kind, option) {
-  for (const seg of option.segs) sheet.wire(seg, net)
-  sheet.flags.push({ type: FLAG_TYPE[kind], net, x: option.at[0], y: option.at[1], rotation: flagRotation(kind, option.dir) })
-  sheet.rects.push(flagBox(option.at, option.dir, net))
+/** 功能块的框：标题在右下角；说明、公式在 Agent 给的位置（左下角）。返回各文字的位置和所占地方，以及框里能放东西的区域。 */
+export function frameLayout(block, pad = loadStyle().config.frame.pad) {
+  const f = block.frame
+  const texts = [
+    ...block.notes.map(n => ({ text: n.text, x: n.at[0], y: n.at[1], align: ALIGN.LEFT_BOTTOM, kind: '说明' })),
+    ...block.formulas.map(n => ({ text: n.text, x: n.at[0], y: n.at[1], align: ALIGN.LEFT_BOTTOM, kind: '公式' })),
+    { text: block.name, x: f.maxX - pad, y: f.minY + pad - 5, align: ALIGN.RIGHT_BOTTOM, kind: '标题' },
+  ]
+  const boxed = texts.map(t => ({ ...t, box: t.align === ALIGN.RIGHT_BOTTOM
+    ? { minX: t.x - textWidth(t.text), maxX: t.x, minY: t.y, maxY: t.y + TEXT_HEIGHT }
+    : { minX: t.x, maxX: t.x + textWidth(t.text), minY: t.y, maxY: t.y + TEXT_HEIGHT } }))
+  const region = { minX: f.minX + pad, maxX: f.maxX - pad, minY: f.minY + pad - 5, maxY: f.maxY - pad }
+  return { texts: boxed, region }
 }
 
 /**
- * 单个引脚接电源或地符号：顺着引脚出去一段，横向引脚再拐向符号该朝的方向。
- * 拐弯那一侧紧挨着别的引出线时（引脚间距只有 20），拐过去会碰上，这时符号直接横放在线端。
+ * 把 Agent 编排的画法换算成画图计划，并核对。circuit 来自 checkCircuit（格式已核对、网络名已转大写）：
+ * {page, components: [{ref, lcsc, x, y, rotation, mirror, dnp, attrs}], blocks: [{name, notes: [{text, at}], formulas: [{text, at}], frame, refs}],
+ *  nets, no_connect, wires: [[[x, y], ...]], labels: [{net, at}], flags: [{net, at}]}。
+ * symbols：{C编号: {bbox, pins, libraryUuid, deviceName}}。values：{C编号: 取值}，有取值的器件（电阻、电容）第二行显示取值，其余显示型号。
+ * style：画图风格（loadStyle()），规范类的核对按它的参数来，退回时标“规范「条目名」：”。
+ * 返回 {plan, problems, named, pins}：problems 是退回给 Agent 的问题；pins 是按图算出的各引脚网络（给网表对照用）。
  */
-function singleFlag(sheet, net, kind, pin, neighbors) {
-  const want = kind === 'power' ? 'top' : 'bottom'
-  const d = D[pin.side]
-  const straight = []
-  for (const k of [FLAG_STUB, FLAG_STUB + 10, FLAG_STUB + 20, FLAG_STUB + 40]) straight.push({ segs: [[pin.at, add(pin.at, d, k)]], at: add(pin.at, d, k), dir: pin.side })
-  let options = straight
-  if (pin.side !== want && pin.side !== OPPOSITE[want]) {
-    const bent = []
-    for (const k of [FLAG_STUB, FLAG_STUB + 10, FLAG_STUB + 20]) {
-      const a = add(pin.at, d, k)
-      const b = add(a, D[want], FLAG_STUB)
-      bent.push({ segs: [[pin.at, a], [a, b]], at: b, dir: want })
-    }
-    const sideways = straight
-    const crowded = neighbors.some(other => other.at[0] === pin.at[0] && (other.at[1] - pin.at[1]) * D[want][1] > 0 && Math.abs(other.at[1] - pin.at[1]) <= 30)
-    // 挤的时候，最上面的地引脚往上拐、用朝上的地符号，比横放的符号好看；电源符号不倒过来画。
-    const away = OPPOSITE[want]
-    const outermost = !neighbors.some(other => other.at[0] === pin.at[0] && (other.at[1] - pin.at[1]) * D[away][1] > 0)
-    const flipped = []
-    if (crowded && outermost && kind !== 'power') {
-      for (const k of [FLAG_STUB, FLAG_STUB + 10, FLAG_STUB + 20]) {
-        const a = add(pin.at, d, k)
-        const b = add(a, D[away], FLAG_STUB / 2)
-        flipped.push({ segs: [[pin.at, a], [a, b]], at: b, dir: away })
-      }
-    }
-    options = crowded ? [...flipped, ...sideways, ...bent] : [...bent, ...sideways]
-  }
-  let chosen = tryFlag(sheet, net, options)
-  if (chosen === undefined) {
-    chosen = tryFlag(sheet, net, options, { loose: true }) ?? options[0]
-    sheet.warnings.push(`${pin.ref}.${pin.number} 的 ${net} 符号和别的东西挤在一起`)
-  }
-  commitFlag(sheet, net, kind, chosen)
-}
-
-/** 同一侧相邻的几个引脚接同一个电源或地：线端并成一排，只放一个符号。 */
-function runFlag(sheet, net, kind, run) {
-  const side = run[0].side
-  const d = D[side]
-  const want = kind === 'power' ? 'top' : 'bottom'
-  // 竖排的引脚：汇流线离引脚越近越好，碰到别的线或符号就往外让。
-  const stubs = side === 'left' || side === 'right' ? [20, 25, 30, 35, 40, 45, 50, 55, 60] : [FLAG_STUB]
-  const options = stubs.map(stub => {
-    const ends = run.map(pin => add(pin.at, d, stub))
-    const segs = run.map((pin, i) => [pin.at, ends[i]])
-    for (let i = 1; i < ends.length; i++) segs.push([ends[i - 1], ends[i]])
-    if (side === 'left' || side === 'right') {
-      const extreme = ends.reduce((best, p) => (want === 'top' ? p[1] > best[1] : p[1] < best[1]) ? p : best)
-      const tip = add(extreme, D[want], FLAG_STUB)
-      return { segs: [...segs, [extreme, tip]], at: tip, dir: want }
-    }
-    const mid = ends[Math.floor((ends.length - 1) / 2)]
-    const tip = add(mid, d, FLAG_STUB)
-    return { segs: [...segs, [mid, tip]], at: tip, dir: side }
-  })
-  const option = tryFlag(sheet, net, options)
-  if (option === undefined) return false
-  commitFlag(sheet, net, kind, option)
-  return true
-}
-
-/**
- * 几个器件上朝同一方向的同网络引脚：各自引到同一高度，用一条横线连起来，中间那根再伸出去放一个符号。
- * 放不下返回 false，交给逐个引脚的画法。
- */
-function busFlag(sheet, net, kind, cluster, pinCount) {
-  const want = kind === 'power' ? 'top' : 'bottom'
-  const sign = D[want][1]
-  const busY = sign > 0 ? Math.max(...cluster.map(pin => pin.at[1])) + FLAG_STUB : Math.min(...cluster.map(pin => pin.at[1])) - FLAG_STUB
-  const xs = cluster.map(pin => pin.at[0])
-  const segs = []
-  for (const pin of cluster) segs.push([pin.at, [pin.at[0], busY]])
-  for (let i = 1; i < xs.length; i++) if (xs[i] !== xs[i - 1]) segs.push([[xs[i - 1], busY], [xs[i], busY]])
-  // 符号放在横线靠芯片那一端的引脚正上方，接成 T 形（放在中间引脚上方会成十字交叉，编辑器不让画）。
-  const size = pin => pinCount.get(pin.ref) ?? 0
-  const first = cluster[0]
-  const last = cluster.at(-1)
-  const x = size(last) >= size(first) ? last.at[0] : first.at[0]
-  const tip = [x, busY + sign * FLAG_STUB]
-  const option = { segs: [...segs, [[x, busY], tip]], at: tip, dir: want }
-  if (tryFlag(sheet, net, [option]) === undefined) return false
-  commitFlag(sheet, net, kind, option)
-  return true
-}
-
-/** 一个引脚接进同网络已经连好的那部分（tree）：先顺着引脚出去，再至多拐两次。返回线段或 undefined。 */
-function route(sheet, net, pin, tree) {
-  const d = D[pin.side]
-  const targets = []
-  for (const member of tree.pins) {
-    if (sheet.segs.some(s => s.net === net && s.seg.some(p => same(p, member.at)))) continue
-    for (const k of [0, 10, 20, 30, 40]) targets.push({ at: add(member.at, D[member.side], k), tail: k === 0 ? undefined : [add(member.at, D[member.side], k), member.at], into: k === 0 ? member : undefined })
-  }
-  for (const s of sheet.segs) {
-    if (s.net !== net) continue
-    const [a, b] = s.seg
-    const horizontal = a[1] === b[1]
-    const from = horizontal ? Math.min(a[0], b[0]) : Math.min(a[1], b[1])
-    const to = horizontal ? Math.max(a[0], b[0]) : Math.max(a[1], b[1])
-    for (let v = from; v <= to; v += GRID) {
-      const at = horizontal ? [v, a[1]] : [a[0], v]
-      if (!sheet.pins.some(p => same(p.at, at))) targets.push({ at })
-    }
-  }
-  // 已经有三根线交汇的点不能再接，否则成十字交叉。
-  const usedX = new Set(sheet.segs.filter(s => s.net === net && s.seg[0][0] === s.seg[1][0]).map(s => s.seg[0][0]))
-  const usedY = new Set(sheet.segs.filter(s => s.net === net && s.seg[0][1] === s.seg[1][1]).map(s => s.seg[0][1]))
-  let best
-  for (const target of targets) {
-    const t = target.at
-    if (degree(sheet, t) >= 3) continue
-    const paths = []
-    for (const k of [10, 20, 30, 40, 50, 60]) {
-      const q = add(pin.at, d, k)
-      paths.push([pin.at, q, [t[0], q[1]], t], [pin.at, q, [q[0], t[1]], t])
-    }
-    // 目标正好在引脚的出线方向上：直接拉过去。
-    const dx = t[0] - pin.at[0]
-    const dy = t[1] - pin.at[1]
-    if ((dx === 0 || dy === 0) && dx * d[0] + dy * d[1] > 0) paths.push([pin.at, t])
-    for (const raw of paths) {
-      const points = simplify(target.tail ? [...raw, target.tail[1]] : raw)
-      if (points === undefined) continue
-      const segs = points.slice(1).map((p, i) => [points[i], p])
-      const first = segs[0]
-      if (sideOf([first[1][0] - first[0][0], first[1][1] - first[0][1]]) !== pin.side) continue
-      const into = target.into ?? (target.tail ? tree.pins.find(m => same(m.at, target.tail[1])) : undefined)
-      if (into !== undefined) {
-        const last = segs.at(-1)
-        if (sideOf([last[0][0] - last[1][0], last[0][1] - last[1][1]]) !== into.side) continue
-      }
-      const length = segs.reduce((sum, [a, b]) => sum + Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]), 0)
-      const crossings = segs.reduce((n, seg) => n + sheet.segs.filter(other => other.net !== net && crosses(seg, other.seg)).length, 0)
-      // 能顺着同网络已有的线走就不另起一根平行线（例如侧挂电阻那一竖直接当汇流线）。
-      const fresh = segs.slice(1).filter(([a, b]) => (a[0] === b[0] ? !usedX.has(a[0]) : !usedY.has(a[1]))).length
-      const cost = length + 20 * (segs.length - 1) + 40 * crossings + 25 * fresh
-      if (best !== undefined && cost >= best.cost) continue
-      if (!segs.every(seg => sheet.free(seg, net))) continue
-      // 中途不能碰到同网络已有的线，只有终点可以。
-      if (points.slice(0, -1).some(p => sheet.segs.some(s => s.net === net && onSegment(p, s.seg)))) continue
-      best = { cost, segs }
-    }
-  }
-  return best?.segs
-}
-
-/** 去掉重复点和共线的中间点；出现折返时返回 undefined。 */
-function simplify(points) {
-  const out = []
-  for (const p of points) if (out.length === 0 || !same(out.at(-1), p)) out.push(p)
-  for (let i = 1; i < out.length - 1;) {
-    const [a, b, c] = [out[i - 1], out[i], out[i + 1]]
-    if ((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])) {
-      if ((b[0] - a[0]) * (c[0] - b[0]) < 0 || (b[1] - a[1]) * (c[1] - b[1]) < 0) return undefined
-      out.splice(i, 1)
-    } else i += 1
-  }
-  if (out.length < 2) return undefined
-  for (let i = 1; i < out.length; i++) if (out[i][0] !== out[i - 1][0] && out[i][1] !== out[i - 1][1]) return undefined
-  return out
-}
-
-const ATTR_CHAR = 6 // 位号、型号文字每个字符约 6，字高约 8（V4.1.126 默认字号实测）
-const ATTR_HEIGHT = 8
-
-/**
- * 位号和型号文字的位置（文字左下角）：位号优先放左上，型号优先放左下；压到线、符号、标签时沿上下两排左右挪，
- * 可以略伸出器件外形 20。返回 {designator: [x, y], name: [x, y]}，放不下返回 undefined。
- */
-function placeAttributes(sheet, [x0, y0], bbox, designator, name) {
-  const box = { minX: x0 + bbox.minX, maxX: x0 + bbox.maxX, minY: y0 + bbox.minY, maxY: y0 + bbox.maxY }
-  const rows = { top: box.maxY + 3, bottom: box.minY - 3 - ATTR_HEIGHT }
-  const candidates = (text, preferred) => {
-    const width = textWidth(text) / 5 * ATTR_CHAR
-    const out = []
-    for (const [row, y] of Object.entries(rows)) {
-      for (let x = box.minX; x <= box.maxX - width + 20; x += GRID) {
-        const rect = { minX: x, maxX: x + width, minY: y, maxY: y + ATTR_HEIGHT }
-        if (sheet.boxFree(rect)) out.push({ at: [snap(x), snap(y)], rect, score: (row === preferred ? 0 : 1000) + x - box.minX })
-      }
-    }
-    return out.sort((a, b) => a.score - b.score)
-  }
-  let best
-  for (const d of candidates(designator, 'top')) {
-    for (const n of candidates(name, 'bottom')) {
-      if (rectsOverlap(d.rect, n.rect)) continue
-      if (best === undefined || d.score + n.score < best.score) best = { score: d.score + n.score, d, n }
-      break
-    }
-  }
-  if (best === undefined) return undefined
-  sheet.rects.push(best.d.rect, best.n.rect)
-  return { designator: best.d.at, name: best.n.at }
-}
-
-/** 一个点上已经接了几根线：线端算 1，从中间穿过算 2。 */
-function degree(sheet, p) {
-  return sheet.segs.reduce((n, s) => n + (s.seg.some(q => same(q, p)) ? 1 : inside(p, s.seg) ? 2 : 0), 0)
-}
-
-/**
- * 在已经连好的线上找一处引出标签：拐角、线端顺着延长，或线中间垂直引出成 T 形；不从引脚上引，不成十字。
- * directions 按优先顺序；同一方向里先用拐角和线端，再取最靠外的点。返回 labelPlan 的结果或 undefined。
- */
-function labelLeg(sheet, net, directions) {
-  const candidates = []
-  for (const s of sheet.segs) {
-    if (s.net !== net) continue
-    const [a, b] = s.seg
-    const horizontal = a[1] === b[1]
-    const from = horizontal ? Math.min(a[0], b[0]) : Math.min(a[1], b[1])
-    const to = horizontal ? Math.max(a[0], b[0]) : Math.max(a[1], b[1])
-    for (let v = from; v <= to; v += GRID) {
-      const at = horizontal ? [v, a[1]] : [a[0], v]
-      if (sheet.pins.some(p => same(p.at, at))) continue
-      const deg = degree(sheet, at)
-      if (deg >= 3) continue
-      const end = v === from || v === to
-      for (const dir of directions) {
-        const d = D[dir]
-        // 不能沿着已有的线往回走。
-        if (sheet.segs.some(o => o.net === net && (o.seg.some(q => same(q, at)) || inside(at, o.seg)) && onSegment(add(at, d, GRID), o.seg))) continue
-        candidates.push({ at, dir, rank: directions.indexOf(dir), corner: end ? 0 : 1 })
-      }
-    }
-  }
-  const outward = c => (c.dir === 'left' ? c.at[0] : c.dir === 'right' ? -c.at[0] : c.dir === 'top' ? -c.at[1] : c.at[1])
-  candidates.sort((x, y) => x.rank - y.rank || x.corner - y.corner || outward(x) - outward(y))
-  for (const c of candidates) {
-    const plan = labelPlan(net, { at: c.at, side: c.dir })
-    if (sheet.free(plan.seg, net) && sheet.boxFree(plan.box)) return plan
-  }
-  return undefined
-}
-
-/** 单个引脚放网络标签；挤的时候照放并记一条提醒。 */
-function labelPin(sheet, net, pin) {
-  const plan = labelPlan(net, pin)
-  if (!sheet.free(plan.seg, net) || !sheet.boxFree(plan.box)) sheet.warnings.push(`${pin.ref}.${pin.number} 的网络标签 ${net} 和别的东西挤在一起`)
-  sheet.wire(plan.seg, net)
-  sheet.labels.push(plan.label)
-  sheet.rects.push(plan.box)
-}
-
-// ---- 引脚的画法和每边要留的空间 ----
-
-function treatment(pinRef, context) {
-  const net = context.netOf.get(pinRef)
-  if (net === undefined) return { kind: 'nc' }
-  if (net.kind !== 'signal') return { kind: 'flag', net }
-  const [ref] = pinRef.split('.')
-  const here = net.pins.filter(p => context.blockOf.get(p.split('.')[0]) === context.blockOf.get(ref))
-  return here.length >= 2 ? { kind: 'wire', net } : { kind: 'label', net }
-}
-
-function need(how, side, crowded) {
-  // 横向引脚上的符号：拐弯时只占出线那一段；挨着别的引出线时符号横放，要留出整个符号的长度。
-  if (how.kind === 'flag') return side === 'left' || side === 'right' ? (crowded ? FLAG_STUB + FLAG_LEN + 5 : FLAG_STUB + 15) : FLAG_STUB + FLAG_LEN
-  if (how.kind === 'label') return Math.max(30, Math.ceil((textWidth(how.net.name) + 20) / 10) * 10) + 10
-  if (how.kind === 'wire') return 15
-  return 5
-}
-
-function sideNeeds(ref, shape, context) {
-  const needs = { left: 10, right: 10, top: 10, bottom: 10 }
-  const pins = [...shape.pins.values()]
-  for (const pin of pins) {
-    const how = treatment(`${ref}.${pin.number}`, context)
-    let crowded = false
-    if (how.kind === 'flag' && (pin.side === 'left' || pin.side === 'right')) {
-      const down = how.net.kind === 'power' ? 1 : -1
-      crowded = pins.some(other => other !== pin && other.side === pin.side && treatment(`${ref}.${other.number}`, context).kind !== 'nc'
-        && (other.at[1] - pin.at[1]) * down > 0 && Math.abs(other.at[1] - pin.at[1]) <= 30
-        && context.netOf.get(`${ref}.${other.number}`) !== how.net)
-    }
-    needs[pin.side] = Math.max(needs[pin.side], need(how, pin.side, crowded))
-  }
-  return needs
-}
-
-/** 两个引脚是不是在同一功能块里用线直接相连的同一网络。 */
-function wired(a, b, context) {
-  const how = treatment(a, context)
-  return how.kind === 'wire' && context.netOf.get(b) === how.net
-}
-
-// ---- 功能块 ----
-
-/** 块内按行摆器件：行从上到下，行内从左到右；能对齐的引脚尽量对齐，让连线是直的。返回锚点（块内坐标）。 */
-function placeBlock(block, context) {
-  const at = new Map()
-  const absolute = (ref, pin) => add(at.get(ref), pin.at, 1)
-  let top = 0
-  for (const row of block.rows) {
-    const items = row.map(ref => ({ ref, shape: context.shapes.get(ref), needs: sideNeeds(ref, context.shapes.get(ref), context) }))
-    const height = Math.max(...items.map(({ shape, needs }) => needs.top + shape.bbox.maxY - shape.bbox.minY + needs.bottom))
-    const center = top - height / 2
-    let cursor = 0
-    const placedInRow = []
-    for (const item of items) {
-      const { shape, needs, ref } = item
-      let x = snap(cursor + needs.left - shape.bbox.minX)
-      let y = snap(center - (shape.bbox.minY + shape.bbox.maxY) / 2)
-      // 竖向对齐：本器件顶边的引脚和上面几行器件底边的引脚直接相连时，左右挪到正下方。
-      for (const pin of shape.pins.values()) {
-        if (pin.side !== 'top') continue
-        for (const [other, pos] of at) {
-          if (placedInRow.includes(other)) continue
-          for (const up of context.shapes.get(other).pins.values()) {
-            if (up.side !== 'bottom' || !wired(`${ref}.${pin.number}`, `${other}.${up.number}`, context)) continue
-            const aligned = pos[0] + up.at[0] - pin.at[0]
-            if (aligned >= x) x = aligned
-          }
-        }
-      }
-      // 横向对齐：本器件左边的引脚和同一行前面器件右边的引脚直接相连时，上下挪到同一高度。
-      let aligned = false
-      for (const pin of shape.pins.values()) {
-        if (aligned || pin.side !== 'left') continue
-        for (const other of placedInRow) {
-          const left = context.shapes.get(other)
-          const hit = [...left.pins.values()].find(p => p.side === 'right' && wired(`${ref}.${pin.number}`, `${other}.${p.number}`, context))
-          if (hit === undefined) continue
-          const candidate = absolute(other, hit)[1] - pin.at[1]
-          if (candidate + shape.bbox.maxY + needs.top <= top) { y = candidate; aligned = true }
-          break
-        }
-      }
-      at.set(ref, [x, y])
-      placedInRow.push(ref)
-      cursor = x + shape.bbox.maxX + needs.right
-    }
-    // 侧挂的竖放器件（上拉、下拉、定时电阻）：顶端引脚接旁边芯片的引脚时挂在那条线下方，底端引脚接时立在那条线上方，
-    // 这样芯片引脚水平引出、拐一下就进器件，不绕圈。
-    for (const { ref, shape, needs } of items) {
-      const pins = [...shape.pins.values()]
-      if (pins.length !== 2 || pins.some(pin => pin.side === 'left' || pin.side === 'right')) continue
-      const [x] = at.get(ref)
-      let best
-      for (const pin of pins) {
-        for (const other of placedInRow) {
-          if (other === ref) continue
-          const facing = at.get(other)[0] > x ? 'left' : 'right'
-          for (const p of context.shapes.get(other).pins.values()) {
-            if (p.side !== facing || !wired(`${ref}.${pin.number}`, `${other}.${p.number}`, context)) continue
-            const lineY = absolute(other, p)[1]
-            const y = pin.side === 'top' ? lineY - FLAG_STUB - pin.at[1] : lineY + FLAG_STUB - pin.at[1]
-            // 挂在下方取最低的那条线，立在上方取最高的那条线，免得线从器件身上穿过。
-            if (best === undefined || (pin.side === 'top' ? y < best : y > best)) best = y
-          }
-        }
-      }
-      if (best === undefined) continue
-      if (top < 0 && best + shape.bbox.maxY + needs.top > top) continue // 上面还有一排，不能顶上去
-      at.set(ref, [x, snap(best)])
-    }
-    top = Math.min(...items.map(({ ref, shape, needs }) => at.get(ref)[1] + shape.bbox.minY - needs.bottom))
-  }
-  return at
-}
-
-function drawBlock(block, index, context) {
-  const sheet = new Sheet()
-  const at = placeBlock(block, context)
-  const refs = block.rows.flat()
-  const pinsOf = new Map()
-  for (const ref of refs) {
-    const shape = context.shapes.get(ref)
-    const [x, y] = at.get(ref)
-    sheet.rects.push({ minX: x + shape.bbox.minX, maxX: x + shape.bbox.maxX, minY: y + shape.bbox.minY, maxY: y + shape.bbox.maxY })
-    for (const pin of shape.pins.values()) {
-      const placed = { ...pin, ref, at: [x + pin.at[0], y + pin.at[1]] }
-      pinsOf.set(`${ref}.${pin.number}`, placed)
-      sheet.pins.push({ at: placed.at, net: context.netOf.get(`${ref}.${pin.number}`)?.name ?? `nc:${ref}.${pin.number}`, ref })
-    }
-  }
-
-  // 1. 电源和地：几个器件上朝同一方向（电源朝上、地朝下）、离得近的同网络引脚用一条横线连起来共用一个符号；
-  //    同一侧相邻的同网络引脚并成一排；其余每个引脚一个符号。
-  const handled = new Set()
-  const pinCount = new Map(refs.map(ref => [ref, context.shapes.get(ref).pins.size]))
-  for (const net of context.nets) {
-    if (net.kind === 'signal') continue
-    const want = net.kind === 'power' ? 'top' : 'bottom'
-    const facing = net.pins.filter(p => refs.includes(p.split('.')[0])).map(p => pinsOf.get(p)).filter(pin => pin.side === want)
-      .sort((a, b) => a.at[0] - b.at[0])
-    const clusters = []
-    for (const pin of facing) {
-      const last = clusters.at(-1)
-      if (last !== undefined && pin.at[0] - last.at(-1).at[0] <= 120) last.push(pin)
-      else clusters.push([pin])
-    }
-    for (const cluster of clusters) {
-      if (new Set(cluster.map(pin => pin.ref)).size < 2) continue
-      if (busFlag(sheet, net.name, net.kind, cluster, pinCount)) for (const pin of cluster) handled.add(`${pin.ref}.${pin.number}`)
-    }
-  }
-  for (const ref of refs) {
-    const shape = context.shapes.get(ref)
-    for (const side of Object.keys(D)) {
-      const along = side === 'left' || side === 'right' ? 1 : 0
-      const onSide = [...shape.pins.values()]
-        .filter(pin => pin.side === side && treatment(`${ref}.${pin.number}`, context).kind !== 'nc' && !handled.has(`${ref}.${pin.number}`))
-        .map(pin => pinsOf.get(`${ref}.${pin.number}`))
-        .sort((a, b) => a.at[along] - b.at[along])
-      const runs = []
-      for (let i = 0; i < onSide.length;) {
-        const how = treatment(`${ref}.${onSide[i].number}`, context)
-        let j = i + 1
-        if (how.kind === 'flag') {
-          while (j < onSide.length && context.netOf.get(`${ref}.${onSide[j].number}`) === how.net) j += 1
-          runs.push({ net: how.net, pins: onSide.slice(i, j) })
-        }
-        i = j
-      }
-      // 单个引脚先放（两端的引脚可能要向外拐），并成一排的再找让得开的位置。
-      runs.sort((a, b) => (a.pins.length > 1) - (b.pins.length > 1))
-      for (const { net, pins } of runs) {
-        if (pins.length < 2 || !runFlag(sheet, net.name, net.kind, pins)) {
-          for (const pin of pins) singleFlag(sheet, net.name, net.kind, pin, onSide.filter(other => other !== pin))
-        }
-      }
-    }
-  }
-
-  // 2. 块内直接相连的信号网络：跨块的先引出一段带标签的线，其余引脚逐个接进来；接不进去就整组改用标签。
-  const groups = []
-  for (const net of context.nets) {
-    if (net.kind !== 'signal') continue
-    const here = net.pins.filter(p => context.blockOf.get(p.split('.')[0]) === index)
-    if (here.length >= 2) groups.push({ net, pins: here.map(p => pinsOf.get(p)) })
-  }
-  groups.sort((a, b) => a.pins.length - b.pins.length)
-  const center = sheet.bounds()
-  const middle = (center.minX + center.maxX) / 2
-  for (const { net, pins } of groups) {
-    const spans = net.pins.some(p => context.blockOf.get(p.split('.')[0]) !== index)
-    const before = { segs: sheet.segs.length, labels: sheet.labels.length, rects: sheet.rects.length }
-    const tree = { pins: [] }
-    let rest = [...pins]
-    // 从两脚器件（侧挂的电阻、电容）的引脚连起，它那一竖就成了汇流线，芯片引脚水平接进来。
-    const twoPin = pin => context.shapes.get(pin.ref).pins.size === 2 ? 0 : 1
-    const first = [...rest].sort((a, b) => twoPin(a) - twoPin(b) || Math.abs(a.at[0] - middle) - Math.abs(b.at[0] - middle))[0]
-    tree.pins.push(first)
-    rest = rest.filter(pin => pin !== first)
-    let failed = false
-    while (rest.length > 0) {
-      const distance = pin => Math.min(...tree.pins.map(m => Math.abs(m.at[0] - pin.at[0]) + Math.abs(m.at[1] - pin.at[1])))
-      rest.sort((a, b) => distance(a) - distance(b))
-      const pin = rest.shift()
-      const segs = route(sheet, net.name, pin, tree)
-      if (segs === undefined) { failed = true; break }
-      for (const seg of segs) sheet.wire(seg, net.name)
-      tree.pins.push(pin)
-    }
-    if (!failed && spans) {
-      // 跨块的网络：连好之后从拐角或 T 点再引出一段线放标签，优先水平、朝其他块所在的方向。
-      const others = net.pins.map(p => context.blockOf.get(p.split('.')[0])).filter(b => b !== index)
-      const toward = others.some(b => b < index) ? 'left' : 'right'
-      const leg = labelLeg(sheet, net.name, [toward, OPPOSITE[toward], 'top', 'bottom'])
-      if (leg === undefined) failed = true
-      else {
-        sheet.wire(leg.seg, net.name)
-        sheet.labels.push(leg.label)
-        sheet.rects.push(leg.box)
-      }
-    }
-    if (failed) {
-      sheet.segs.length = before.segs
-      sheet.labels.length = before.labels
-      sheet.rects.length = before.rects
-      for (const pin of pins) labelPin(sheet, net.name, pin)
-      sheet.warnings.push(`${block.name} 里 ${net.name} 连不成直线，改用网络标签`)
-    }
-  }
-
-  // 3. 块内只有一个引脚的信号网络：网络标签。
-  for (const [pinRef, pin] of pinsOf) {
-    if (treatment(pinRef, context).kind === 'label') labelPin(sheet, context.netOf.get(pinRef).name, pin)
-  }
-
-  // 4. 芯片的位号和型号文字：放在器件上方或下方，避开导线、符号和标签。
-  for (const ref of refs) {
-    const shape = context.shapes.get(ref)
-    if (shape.pins.size <= 2) continue // 两脚器件的文字在侧面，编辑器默认的位置就不挡线
-    const placed = placeAttributes(sheet, at.get(ref), shape.bbox, ref, context.names.get(ref))
-    if (placed === undefined) sheet.warnings.push(`${ref} 的位号、型号文字找不到不压线的位置`)
-    else sheet.attrs.set(ref, placed)
-  }
-
-  // 块的主轴：最大那个器件的水平中线。同一排的块按主轴对齐，主信号就在一条水平线上。
-  const main = refs.map(ref => ({ ref, box: context.shapes.get(ref).bbox }))
-    .sort((a, b) => (b.box.maxX - b.box.minX) * (b.box.maxY - b.box.minY) - (a.box.maxX - a.box.minX) * (a.box.maxY - a.box.minY))[0]
-  const axis = at.get(main.ref)[1] + (main.box.minY + main.box.maxY) / 2
-  return { sheet, at, axis }
-}
-
-// ---- 整页构图 ----
-
-const FRAME_GAP = 10 // 框与框之间的空
-const FRAME_PAD = 15 // 框边到里面的器件、文字
-const LINE = 15 // 框内文字的行距
-const TITLE_GAP = 30 // 最下一行公式和右下角标题之间至少留的空
-
-/** 一个块的框里要放什么、自然大小是多少。 */
-function frameShape(block) {
-  const { bounds, notes, formulas, title } = block
-  const top = notes.length > 0 ? notes.length * LINE + 10 : 0
-  const bottom = Math.max(formulas.length, 1) * LINE + 10
-  const width = Math.max(
-    bounds.maxX - bounds.minX,
-    ...notes.map(textWidth),
-    ...formulas.slice(1).map(textWidth),
-    (formulas.length > 0 ? textWidth(formulas[0]) + TITLE_GAP : 0) + textWidth(title),
-  ) + 2 * FRAME_PAD
-  const height = bounds.maxY - bounds.minY + top + bottom + 2 * FRAME_PAD
-  return { top, bottom, width, height }
-}
-
-/** 按顺序把块分成几排，每排的自然宽度不超过 limit（最后一排可以另给 lastLimit）。 */
-function groupRows(shapes, limit, lastLimit = limit) {
-  const rows = []
-  // 最后一排从后往前取，取到放不下为止；其余从前往后排。
-  const last = []
-  let used = -FRAME_GAP
-  for (let i = shapes.length - 1; i >= 0; i--) {
-    if (used + FRAME_GAP + shapes[i].width > lastLimit) break
-    used += FRAME_GAP + shapes[i].width
-    last.unshift(i)
-  }
-  if (last.length === 0) return undefined
-  const rest = shapes.length - last.length
-  for (let i = 0; i < rest; i++) {
-    const row = rows.at(-1)
-    const width = row ? row.reduce((sum, k) => sum + shapes[k].width + FRAME_GAP, 0) + shapes[i].width : Infinity
-    if (row && width <= limit) row.push(i)
-    else if (shapes[i].width > limit) return undefined
-    else rows.push([i])
-  }
-  rows.push(last)
-  return rows
-}
-
-/**
- * 整页构图：每个功能块一个框，框按顺序排成几排、连成一片铺满图框；同一排的框等高，宽度按自然宽度的比例拉满。
- * 标题栏在右下角：放得下时框都在标题栏上方；放不下时最后一排让出标题栏，往下铺到底。
- * 框里：说明在左上，公式在左下，标题在右下；器件居中，同一排按主轴对齐。
- * 返回 {offsets: Map(块序号 → [dx, dy]), frames, texts} 或 undefined（这个图幅放不下）。
- */
-function composePage(blocks, page) {
-  const area = { minX: page.area.minX + FRAME_GAP, maxX: page.area.maxX - FRAME_GAP, minY: page.area.minY + FRAME_GAP, maxY: page.area.maxY - FRAME_GAP }
-  const shapes = blocks.map(frameShape)
-  const full = area.maxX - area.minX
-  const narrow = page.titleBlock.minX - FRAME_GAP - area.minX
-  const heightOf = rows => rows.reduce((sum, row) => sum + Math.max(...row.map(i => shapes[i].height)), 0) + FRAME_GAP * (rows.length - 1)
-  let layout
-  const above = groupRows(shapes, full)
-  if (above && heightOf(above) <= area.maxY - (page.titleBlock.maxY + FRAME_GAP)) {
-    layout = { rows: above, floor: page.titleBlock.maxY + FRAME_GAP, lastWidth: full }
-  } else {
-    const beside = groupRows(shapes, full, narrow)
-    if (beside && heightOf(beside) <= area.maxY - area.minY) layout = { rows: beside, floor: area.minY, lastWidth: narrow }
-  }
-  if (layout === undefined) return undefined
-
-  const { rows, floor } = layout
-  const natural = rows.map(row => Math.max(...row.map(i => shapes[i].height)))
-  const spare = area.maxY - floor - heightOf(rows)
-  const total = natural.reduce((a, b) => a + b, 0)
-  const offsets = new Map()
-  const frames = []
-  const texts = []
-  let top = area.maxY
-  rows.forEach((row, r) => {
-    const height = snap(natural[r] + spare * natural[r] / total)
-    const bottomEdge = r === rows.length - 1 ? floor : top - height
-    const width = r === rows.length - 1 ? layout.lastWidth : full
-    const sum = row.reduce((s, i) => s + shapes[i].width, 0)
-    const stretch = (width - FRAME_GAP * (row.length - 1) - sum) / row.length
-    // 同一排：说明、公式两条带取最高的，器件区按主轴对齐。
-    const topBand = Math.max(...row.map(i => shapes[i].top))
-    const bottomBand = Math.max(...row.map(i => shapes[i].bottom))
-    const up = Math.max(...row.map(i => blocks[i].bounds.maxY - blocks[i].axis))
-    const down = Math.max(...row.map(i => blocks[i].axis - blocks[i].bounds.minY))
-    const regionTop = top - FRAME_PAD - topBand
-    const regionBottom = bottomEdge + FRAME_PAD + bottomBand
-    const axisY = regionTop - (regionTop - regionBottom - up - down) / 2 - up
-    let left = area.minX
-    row.forEach((i, k) => {
-      const frame = { index: i, minX: snap(left), maxX: snap(k === row.length - 1 ? area.minX + width : left + shapes[i].width + stretch), minY: snap(bottomEdge), maxY: snap(top) }
-      frames.push(frame)
-      const block = blocks[i]
-      const contentWidth = block.bounds.maxX - block.bounds.minX
-      offsets.set(i, [snap((frame.minX + frame.maxX - contentWidth) / 2 - block.bounds.minX), snap(axisY - block.axis)])
-      block.notes.forEach((text, n) => texts.push({ text, x: frame.minX + FRAME_PAD, y: snap(frame.maxY - FRAME_PAD - LINE * (n + 1) + 5), align: ALIGN.LEFT_BOTTOM }))
-      block.formulas.forEach((text, n) => texts.push({ text, x: frame.minX + FRAME_PAD, y: snap(frame.minY + FRAME_PAD - 5 + LINE * n), align: ALIGN.LEFT_BOTTOM }))
-      texts.push({ text: block.title, x: frame.maxX - FRAME_PAD, y: snap(frame.minY + FRAME_PAD - 5), align: ALIGN.RIGHT_BOTTOM })
-      left = frame.maxX + FRAME_GAP
-    })
-    top = bottomEdge - FRAME_GAP
-  })
-  return { offsets, frames, texts }
-}
-
-/** 同一网络里端点相接的线段归成一组，每组画成一根导线：[[x1, y1, x2, y2], ...]。 */
-export function wireGroups(segs) {
-  const groups = []
-  const groupOf = new Map()
-  for (const { seg, net } of segs) {
-    const hits = [...new Set(seg.map(p => groupOf.get(`${net}|${key(p)}`)).filter(g => g !== undefined))]
-    let group = hits[0] ?? []
-    if (hits.length === 0) groups.push(group)
-    for (const other of hits.slice(1)) {
-      group.push(...other)
-      groups.splice(groups.indexOf(other), 1)
-      for (const [k, g] of groupOf) if (g === other) groupOf.set(k, group)
-    }
-    group.push([...seg[0], ...seg[1]])
-    for (const p of seg) groupOf.set(`${net}|${key(p)}`, group)
-  }
-  return groups
-}
-
-/**
- * 生成画图计划。circuit 来自 checkCircuit：{components, blocks, nets, no_connect}。
- * symbols：{C编号: {bbox, pins, libraryUuid, deviceName}}。
- * 返回 {plan, overflow, warnings, named}；overflow 是一页放不下的功能块名。
- */
-export function planSchematic(circuit, symbols) {
-  const shapes = new Map(circuit.components.map(c => [c.ref, placedShape(symbols[c.lcsc], c.rotation ?? 0, c.mirror ?? false)]))
+export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
+  const problems = []
+  const S = style.config
+  const R = key => `规范「${S.rules[key]}」：`
+  const PAD = S.frame.pad
+  const page = pageGeometry(circuit.page)
+  const kindOf = new Map(circuit.nets.map(net => [net.name, net.kind]))
   const blockOf = new Map()
-  circuit.blocks.forEach((block, index) => block.rows.flat().forEach(ref => blockOf.set(ref, index)))
-  const netOf = new Map()
-  for (const net of circuit.nets) for (const pin of net.pins) netOf.set(pin, net)
-  // 型号文字显示的是器件的型号（器件名去掉 _C 编号后缀）。
-  const names = new Map(circuit.components.map(c => [c.ref, String(symbols[c.lcsc].deviceName ?? '').replace(/_C\d+$/u, '')]))
-  const context = { shapes, blockOf, netOf, nets: circuit.nets, names }
+  circuit.blocks.forEach((block, index) => block.refs.forEach(ref => blockOf.set(ref, index)))
 
-  const drawn = circuit.blocks.map((block, index) => drawBlock(block, index, context))
-  const blocks = drawn.map(({ sheet, axis }, index) => {
-    const block = circuit.blocks[index]
-    return { bounds: sheet.bounds(), axis, title: block.name, notes: block.notes ?? [], formulas: block.formulas ?? [] }
+  // 器件：引脚的绝对坐标和外形。
+  const placed = new Map()
+  const pinAt = new Map() // "x,y" → "U1.8"
+  for (const c of circuit.components) {
+    const shape = placedShape(symbols[c.lcsc], c.rotation, c.mirror)
+    const at = [c.x, c.y]
+    if (!onGrid(at)) problems.push(`${c.ref} 的坐标 ${fmt(at)} 不在 5 的格点上`)
+    const pins = new Map()
+    for (const pin of shape.pins.values()) {
+      const p = [c.x + pin.at[0], c.y + pin.at[1]]
+      if (!onGrid(p)) problems.push(`${c.ref}.${pin.number} 落在 ${fmt(p)}，不在 5 的格点上：挪动 ${c.ref}，让引脚落在格点上`)
+      const other = pinAt.get(key(p))
+      if (other !== undefined) problems.push(`${c.ref}.${pin.number} 和 ${other} 落在同一点 ${fmt(p)}`)
+      pinAt.set(key(p), `${c.ref}.${pin.number}`)
+      pins.set(pin.number, { ...pin, at: p })
+    }
+    const body = { minX: c.x + shape.bbox.minX, maxX: c.x + shape.bbox.maxX, minY: c.y + shape.bbox.minY, maxY: c.y + shape.bbox.maxY }
+    placed.set(c.ref, { ...c, pins, body })
+  }
+
+  // 功能块的框。
+  const layouts = circuit.blocks.map(block => frameLayout(block, PAD))
+  circuit.blocks.forEach((block, i) => {
+    const f = block.frame
+    if (![[f.minX, f.minY], [f.maxX, f.maxY]].every(onGrid)) problems.push(`${block.name} 的框 ${JSON.stringify([f.minX, f.minY, f.maxX, f.maxY])} 不在 5 的格点上`)
+    if (!contains(page.area, f)) problems.push(`${block.name} 的框超出了 ${page.size} 图框（可画区域 x ${page.area.minX}～${page.area.maxX}，y ${page.area.minY}～${page.area.maxY}）`)
+    if (rectsOverlap(f, page.titleBlock)) problems.push(`${block.name} 的框压到了右下角的标题栏（x ${page.titleBlock.minX}～${page.titleBlock.maxX}，y ${page.titleBlock.minY}～${page.titleBlock.maxY}）`)
+    for (const other of circuit.blocks.slice(i + 1)) {
+      const g = other.frame
+      if (rectsOverlap(f, g)) { problems.push(`${block.name} 和 ${other.name} 的框重叠`); continue }
+      // 框排成网格：横着并排的是同一排，上下边对齐；竖着叠放的是同一列，左右边对齐。
+      if (S.frame.grid && f.minY < g.maxY && g.minY < f.maxY && (f.minY !== g.minY || f.maxY !== g.maxY)) {
+        problems.push(`${R('frame')}${block.name} 和 ${other.name} 并排在同一排，上下边要对齐（现在 y ${f.minY}～${f.maxY} 和 ${g.minY}～${g.maxY}）`)
+      }
+      if (S.frame.grid && f.minX < g.maxX && g.minX < f.maxX && (f.minX !== g.minX || f.maxX !== g.maxX)) {
+        problems.push(`${R('frame')}${block.name} 和 ${other.name} 上下叠在同一列，左右边要对齐（现在 x ${f.minX}～${f.maxX} 和 ${g.minX}～${g.maxX}）`)
+      }
+    }
   })
-  // 先试 A4，放不下换 A3；A3 也放不下就把整套退回。
-  let page
-  let composed
-  for (const size of ['A4', 'A3']) {
-    page = pageGeometry(size)
-    composed = composePage(blocks, page)
-    if (composed !== undefined) break
-  }
-  if (composed === undefined) {
-    return { plan: undefined, overflow: circuit.blocks.map(block => block.name), warnings: [], named: [] }
-  }
-  const offset = composed.offsets
+  const frameAt = p => circuit.blocks.findIndex(block => p[0] >= block.frame.minX && p[0] <= block.frame.maxX && p[1] >= block.frame.minY && p[1] <= block.frame.maxY)
 
+  // 导线：折线拆成线段，只能横竖走。
+  let segs = []
+  circuit.wires.forEach((line, w) => {
+    const name = `wires[${w}]`
+    line.forEach((p, i) => { if (!onGrid(p)) problems.push(`${name} 的第 ${i + 1} 点 ${fmt(p)} 不在 5 的格点上`) })
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1]
+      const b = line[i]
+      if (same(a, b)) { problems.push(`${name} 的第 ${i} 点和第 ${i + 1} 点重合`); continue }
+      if (a[0] !== b[0] && a[1] !== b[1]) { problems.push(`${name} 从 ${fmt(a)} 到 ${fmt(b)} 是斜线，导线只能横竖走`); continue }
+      segs.push([a, b])
+    }
+  })
+  segs.forEach((s, i) => {
+    for (const t of segs.slice(i + 1)) if (overlaps(s, t)) problems.push(`导线在 ${fmt(s[0])}～${fmt(s[1])} 和 ${fmt(t[0])}～${fmt(t[1])} 重叠了一段`)
+  })
+  // 一段的端点落在另一段中间（T 形接点）：把那段在接点处拆开，编辑器才连通。
+  for (let changed = true; changed;) {
+    changed = false
+    const ends = segs.flatMap(s => s)
+    for (const [i, s] of segs.entries()) {
+      const hit = ends.find(e => inside(e, s))
+      if (hit !== undefined) { segs.splice(i, 1, [s[0], hit], [hit, s[1]]); changed = true; break }
+    }
+  }
+  for (const [p, pin] of [...pinAt].map(([k, pin]) => [k.split(',').map(Number), pin])) {
+    if (segs.some(s => inside(p, s))) problems.push(`${pin}（${fmt(p)}）落在一段导线中间：导线要在引脚处断开，从引脚引出`)
+  }
+  // 引线：引脚上不做接点、拐角，引线先顺着引脚方向直着伸出一段再拐弯或分叉。
+  const minLead = S.pinLead.min
+  for (const [k, pin] of pinAt) {
+    const list = segs.filter(s => s.some(p => key(p) === k))
+    if (list.length > 1 && S.pinLead.noJunctionAtPin) { problems.push(`${R('pinLead')}${pin}（(${k.replace(',', ', ')})）上接了 ${list.length} 段线：引脚上不做接点，先顺着引脚方向引出一段（至少 ${minLead}）再分叉`); continue }
+    if (list.length !== 1) continue
+    const [a, b] = list[0]
+    const p = key(a) === k ? a : b
+    const other = p === a ? b : a
+    const dir = sideOf([other[0] - p[0], other[1] - p[1]])
+    const side = placed.get(pin.split('.')[0]).pins.get(pin.split('.')[1]).side
+    if (S.pinLead.alongPin && dir !== side) { problems.push(`${R('pinLead')}${pin}（${fmt(p)}）的引线要顺着引脚方向朝${SIDE_CN[side]}伸出，引脚上不做拐角：先直着引出一段（至少 ${minLead}）再拐`); continue }
+    // 直着伸出的长度：顺着同一方向接着走（中间经过 T 形接点也算）。
+    let tip = other
+    for (let next; (next = segs.find(s => s.some(q => same(q, tip)) && sideOf([(same(s[0], tip) ? s[1] : s[0])[0] - tip[0], (same(s[0], tip) ? s[1] : s[0])[1] - tip[1]]) === dir));) tip = same(next[0], tip) ? next[1] : next[0]
+    const run = Math.abs(tip[0] - p[0]) + Math.abs(tip[1] - p[1])
+    if (run < minLead) problems.push(`${R('pinLead')}${pin}（${fmt(p)}）的引线直着伸出 ${run} 就拐了，至少要 ${minLead}`)
+  }
+  // 端点相接的线段归成一根导线。
+  const groupOf = segs.map((_, i) => i)
+  const find = i => (groupOf[i] === i ? i : (groupOf[i] = find(groupOf[i])))
+  const endsAt = new Map()
+  segs.forEach((s, i) => { for (const p of s) endsAt.set(key(p), [...(endsAt.get(key(p)) ?? []), i]) })
+  for (const list of endsAt.values()) for (const i of list.slice(1)) groupOf[find(i)] = find(list[0])
+  const groups = new Map()
+  segs.forEach((s, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]))
+  const pinGroup = new Map()
+  for (const [k, pin] of pinAt) if (endsAt.has(k)) pinGroup.set(pin, find(endsAt.get(k)[0]))
+
+  /** 引出线的外端：恰好是一段线的端点、不接引脚和别的线，返回 {seg, dir}。 */
+  const freeEnd = (p) => {
+    const list = endsAt.get(key(p)) ?? []
+    if (list.length !== 1 || pinAt.has(key(p))) return undefined
+    const s = segs[list[0]]
+    const other = same(s[0], p) ? s[1] : s[0]
+    return { index: list[0], dir: sideOf([p[0] - other[0], p[1] - other[1]]) }
+  }
+
+  const boxes = [] // {box, what, group?, ref?}
   const plan = {
     page: { size: page.size, width: page.width, height: page.height },
     components: [],
-    wires: [],
+    wires: [...groups.values()].map(list => list.map(i => [...segs[i][0], ...segs[i][1]])),
     labels: [],
     flags: [],
-    frames: composed.frames.map(f => ({ x: f.minX, y: f.maxY, width: f.maxX - f.minX, height: f.maxY - f.minY })),
-    texts: composed.texts,
-    noConnect: [],
+    frames: circuit.blocks.map(({ frame: f }) => ({ x: f.minX, y: f.maxY, width: f.maxX - f.minX, height: f.maxY - f.minY })),
+    texts: layouts.flatMap(l => l.texts.map(({ box, kind, ...t }) => t)),
+    noConnect: circuit.no_connect.map(pin => ({ ref: pin.split('.')[0], pin: pin.split('.')[1] })),
   }
-  const warnings = []
-  const byRef = new Map(circuit.components.map(c => [c.ref, c]))
-  drawn.forEach(({ sheet, at }, index) => {
-    const shift = offset.get(index)
-    if (shift === undefined) return
-    const move = p => [p[0] + shift[0], p[1] + shift[1]]
-    for (const [ref, local] of at) {
-      const component = byRef.get(ref)
-      const symbol = symbols[component.lcsc]
-      const [x, y] = move(local)
-      plan.components.push({
-        ref,
-        lcsc: component.lcsc,
-        libraryUuid: symbol.libraryUuid,
-        name: symbol.deviceName,
-        x,
-        y,
-        rotation: component.rotation ?? 0,
-        mirror: component.mirror ?? false,
-        ...(component.dnp ? { dnp: true } : {}),
-        pins: Object.fromEntries([...shapes.get(ref).pins.values()].map(pin => [pin.number, [x + pin.at[0], y + pin.at[1]]])),
-        ...(sheet.attrs.has(ref) ? { attrs: { designator: move(sheet.attrs.get(ref).designator), name: move(sheet.attrs.get(ref).name) } } : {}),
-      })
+  layouts.forEach((l, i) => l.texts.forEach(t => boxes.push({ box: t.box, what: `${circuit.blocks[i].name} 的${t.kind}“${t.text}”`, block: i, title: t.kind === '标题' })))
+
+  for (const { net, at } of circuit.labels) {
+    const kind = kindOf.get(net)
+    if (kind === undefined) { problems.push(`标签 ${net}（${fmt(at)}）不是交回的网络`); continue }
+    if (kind !== 'signal') { problems.push(`${R('symbolUse')}${net} 是${kind === 'power' ? '电源' : '地'}网络，用符号，不用网络标签（${fmt(at)}）`); continue }
+    const end = freeEnd(at)
+    if (end === undefined) { problems.push(`${R('label')}标签 ${net} 要放在引出的一段短线朝外的那一端，${fmt(at)} 要恰好是一段线的端点、不接引脚和别的线`); continue }
+    const s = segs[end.index]
+    const inner = same(s[0], at) ? s[1] : s[0]
+    const length = Math.abs(at[0] - inner[0]) + Math.abs(at[1] - inner[1])
+    const need = textWidth(net) + (end.dir === 'right' ? S.label.innerGap : 0)
+    if (length < need) problems.push(`${R('label')}标签 ${net}（${fmt(at)}）的短线长 ${length}，文字放不下：${end.dir === 'right' ? (S.label.textAt === 'outer' ? `朝右的短线文字右端贴着外端，离里端至少留 ${S.label.innerGap}，` : `朝右的短线文字从离里端 ${S.label.innerGap} 处写起，`) : ''}短线至少要 ${Math.ceil(need / GRID) * GRID}`)
+    const { label, box } = labelAt(net, at, end.dir, inner, { textAt: S.label.textAt, gap: S.label.innerGap })
+    plan.labels.push(label)
+    boxes.push({ box, what: `标签 ${net}（${fmt(at)}）`, group: find(end.index) })
+  }
+  for (const { net, at } of circuit.flags) {
+    const kind = kindOf.get(net)
+    if (kind === undefined) { problems.push(`符号 ${net}（${fmt(at)}）不是交回的网络`); continue }
+    if (kind === 'signal') { problems.push(`${R('symbolUse')}${net} 是信号网络，用导线或网络标签，不用电源或地符号（${fmt(at)}）`); continue }
+    const end = freeEnd(at)
+    if (end === undefined) { problems.push(`${net} 符号要接在一段引线的末端，${fmt(at)} 要恰好是一段线的端点、不接引脚和别的线`); continue }
+    // 符号朝向就是引线伸出的方向，按风格允许的方向核对；风格允许时，引线从侧边引脚顺着引脚方向直接伸出的也可以横放。
+    const s = segs[end.index]
+    const from = pinAt.get(key(same(s[0], at) ? s[1] : s[0]))
+    const fromSide = from && placed.get(from.split('.')[0]).pins.get(from.split('.')[1]).side
+    const allowed = kind === 'power' ? S.symbols.power : S.symbols.ground
+    if (!allowed.includes(end.dir) && !(S.symbols.sidewaysFromPin && end.dir === fromSide)) {
+      problems.push(`${R('symbolDirection')}${net} 符号（${fmt(at)}）朝${SIDE_CN[end.dir]}了：${kind === 'power' ? '电源' : '地'}符号只能朝${allowed.map(d => SIDE_CN[d]).join('或')}${S.symbols.sidewaysFromPin ? '，引线从侧边引脚顺着引脚方向直接伸出时可以横放朝外' : ''}`)
+      continue
     }
-    for (const group of wireGroups(sheet.segs)) plan.wires.push(group.map(([x1, y1, x2, y2]) => [...move([x1, y1]), ...move([x2, y2])]))
-    for (const label of sheet.labels) plan.labels.push({ ...label, x: label.x + shift[0], y: label.y + shift[1] })
-    for (const flag of sheet.flags) plan.flags.push({ ...flag, x: flag.x + shift[0], y: flag.y + shift[1] })
-    warnings.push(...sheet.warnings)
+    plan.flags.push({ type: FLAG_TYPE[kind], net, x: at[0], y: at[1], rotation: (kind === 'power' ? POWER_ROTATION : GROUND_ROTATION)[end.dir] })
+    boxes.push({ box: flagBox(at, end.dir, net), what: `${net} 符号（${fmt(at)}）`, group: find(end.index) })
+  }
+
+  for (const c of placed.values()) {
+    const symbol = symbols[c.lcsc]
+    const name = values[c.lcsc] ?? String(symbol.deviceName ?? '').replace(/_C\d+$/u, '')
+    plan.components.push({
+      ref: c.ref,
+      lcsc: c.lcsc,
+      libraryUuid: symbol.libraryUuid,
+      name: symbol.deviceName,
+      x: c.x,
+      y: c.y,
+      rotation: c.rotation,
+      mirror: c.mirror,
+      ...(c.dnp ? { dnp: true } : {}),
+      pins: Object.fromEntries([...c.pins.values()].map(pin => [pin.number, pin.at])),
+      ...(c.attrs ? { attrs: c.attrs } : {}),
+    })
+    if (!c.attrs) problems.push(`${R('attrs')}${c.ref} 要写 attrs，定好位号“${c.ref}”和“${name}”两行文字的位置，不压器件、导线和别的文字`)
+    else {
+      const length = text => textWidth(text) / 5 * ATTR_CHAR
+      const [dx, dy] = c.attrs.designator
+      const [nx, ny] = c.attrs.name
+      const nameBox = c.attrs.vertical
+        ? { minX: nx - ATTR_HEIGHT, maxX: nx, minY: ny, maxY: ny + length(name) }
+        : { minX: nx, maxX: nx + length(name), minY: ny, maxY: ny + ATTR_HEIGHT }
+      boxes.push({ box: { minX: dx, maxX: dx + length(c.ref), minY: dy, maxY: dy + ATTR_HEIGHT }, what: `${c.ref} 的位号文字`, ref: c.ref })
+      boxes.push({ box: nameBox, what: `${c.ref} 的${values[c.lcsc] ? '取值' : '型号'}文字“${name}”`, ref: c.ref })
+      if (S.attrs.lineGap > 0 && !c.attrs.vertical && dy - ny < S.attrs.lineGap) problems.push(`${R('attrs')}${c.ref} 的位号和${values[c.lcsc] ? '取值' : '型号'}分两行写，位号在上：位号的 y 要比第二行至少高 ${S.attrs.lineGap}（现在 ${dy} 和 ${ny}）`)
+    }
+  }
+
+  // 导线的端头要接到东西上：引脚、别的线、标签或符号。
+  const marked = new Set([...circuit.labels, ...circuit.flags].map(item => key(item.at)))
+  for (const [k, list] of endsAt) {
+    if (list.length === 1 && !pinAt.has(k) && !marked.has(k)) problems.push(`导线的一端 (${k.replace(',', ', ')}) 悬空：接到引脚或别的线上，或在这里放标签、符号`)
+  }
+
+  // 不连接的引脚不能接线。
+  for (const pin of circuit.no_connect) if (pinGroup.has(pin)) problems.push(`${pin} 列在 no_connect 里，却接了线`)
+
+  // ---- 画图规范 ----
+
+  // 连线：块与块之间不拉线，跨块用网络标签；导线不交叉（按风格开关）。
+  for (const list of groups.values()) {
+    const touched = new Set([...pinGroup].filter(([, g]) => g === find(list[0])).map(([pin]) => blockOf.get(pin.split('.')[0])))
+    if (S.wiring.noWiresBetweenBlocks && touched.size > 1) problems.push(`${R('wiring')}${[...touched].map(b => circuit.blocks[b].name).join('、')} 之间拉了导线（${fmt(segs[list[0]][0])} 附近），跨块的连接用网络标签`)
+  }
+  segs.forEach((s, i) => {
+    for (const t of segs.slice(i + 1)) {
+      const [h, v] = s[0][1] === s[1][1] ? [s, t] : [t, s]
+      if (h[0][1] !== h[1][1] || v[0][0] !== v[1][0]) continue
+      const p = [v[0][0], h[0][1]]
+      if (S.wiring.noCrossing && inside(p, h) && inside(p, v)) problems.push(`${R('wiring')}导线 ${fmt(s[0])}～${fmt(s[1])} 和 ${fmt(t[0])}～${fmt(t[1])} 在 ${fmt(p)} 交叉：重新摆放让线绕开，或一端改用网络标签`)
+    }
   })
-  plan.noConnect = circuit.no_connect.map((pin) => {
-    const [ref, number] = pin.split('.')
-    return { ref, pin: number }
+
+  // 器件外形、导线、文字互不相压。
+  const bodies = [...placed.values()]
+  bodies.forEach((a, i) => {
+    for (const b of bodies.slice(i + 1)) if (rectsOverlap(a.body, b.body)) problems.push(`${a.ref} 和 ${b.ref} 的外形重叠`)
   })
+  // 线不穿进器件外形，也不贴着外形的边走；在引脚端点从侧面接进来、只擦过边缘的不算。
+  const shrink = r => ({ minX: r.minX + 0.5, maxX: r.maxX - 0.5, minY: r.minY + 0.5, maxY: r.maxY - 0.5 })
+  for (const s of segs) {
+    for (const c of bodies) {
+      if (crossesRect(s, shrink(c.body))) problems.push(`导线 ${fmt(s[0])}～${fmt(s[1])} 穿过了 ${c.ref} 的外形`)
+      else if (crossesRect(s, c.body) && !(edgeOverlap(s, c.body) <= 10 && [...c.pins.values()].some(pin => s.some(p => same(p, pin.at))))) problems.push(`导线 ${fmt(s[0])}～${fmt(s[1])} 贴着 ${c.ref} 的外形边走`)
+    }
+  }
+  boxes.forEach((item, i) => {
+    for (const c of bodies) if (rectsOverlap(item.box, c.body)) problems.push(`${item.what}压到了 ${c.ref}`)
+    for (const [j, s] of segs.entries()) {
+      if (item.group !== undefined && find(j) === item.group) continue
+      if (crossesRect(s, item.box)) { problems.push(`${item.what}压到了导线 ${fmt(s[0])}～${fmt(s[1])}`); break }
+    }
+    for (const other of boxes.slice(i + 1)) if (rectsOverlap(item.box, other.box)) problems.push(`${item.what}和 ${other.what}重叠`)
+  })
+
+  // 框：器件、导线、标签、符号、文字都在自己块的框里；框贴着里面的东西，不大出太多。
+  const content = circuit.blocks.map(() => [])
+  for (const c of bodies) {
+    const b = blockOf.get(c.ref)
+    content[b].push(c.body)
+    if (!contains(layouts[b].region, c.body)) problems.push(`${R('frame')}${c.ref} 超出了 ${circuit.blocks[b].name} 框里的区域 ${regionText(layouts[b].region)}（框边留 ${PAD}）`)
+  }
+  for (const s of segs) {
+    const b = frameAt(s[0])
+    if (b === -1 || !contains(layouts[b].region, segBox(s))) { problems.push(`${R('frame')}导线 ${fmt(s[0])}～${fmt(s[1])} 不在任何功能块的框里（框边留 ${PAD}）`); continue }
+    content[b].push(segBox(s))
+  }
+  for (const item of boxes) {
+    const center = [(item.box.minX + item.box.maxX) / 2, (item.box.minY + item.box.maxY) / 2]
+    const b = item.block ?? (item.ref !== undefined ? blockOf.get(item.ref) : frameAt(center))
+    if (b === -1 || !contains(layouts[b].region, item.box)) { problems.push(`${R('frame')}${item.what}不在${b === -1 ? '功能块' : ` ${circuit.blocks[b].name} `}的框里（框边留 ${PAD}）`); continue }
+    if (!item.title) content[b].push(item.box) // 标题贴着框的右下角，不算进“里面的东西”，否则框再宽也量不出空
+  }
+  circuit.blocks.forEach((block, b) => {
+    if (content[b].length === 0) return
+    const used = union(content[b])
+    const { region } = layouts[b]
+    const wide = (region.maxX - region.minX) - Math.max(used.maxX - used.minX, textWidth(block.name))
+    const tall = (region.maxY - region.minY) - (used.maxY - used.minY)
+    // 为对齐撑大的不算：有别的框和它左右边（上下边）都对齐，或者它在一排（一列）的头尾、外边贴着可画区域的边
+    // （网格对齐到可画区域，这一列只有它一个框时也会撑宽）。
+    const f = block.frame
+    const all = circuit.blocks.map(o => o.frame)
+    const others = all.filter((_, j) => j !== b)
+    const inRow = others.some(g => g.minY === f.minY && g.maxY === f.maxY)
+    const inColumn = others.some(g => g.minX === f.minX && g.maxX === f.maxX)
+    const near = (v, edge) => Math.abs(v - edge) <= 10
+    const gridEdgeX = (f.minX === Math.min(...all.map(g => g.minX)) && near(f.minX, page.area.minX)) || (f.maxX === Math.max(...all.map(g => g.maxX)) && near(f.maxX, page.area.maxX))
+    const gridEdgeY = (f.minY === Math.min(...all.map(g => g.minY)) && near(f.minY, page.area.minY)) || (f.maxY === Math.max(...all.map(g => g.maxY)) && near(f.maxY, page.area.maxY))
+    if (wide > S.frame.fitSlack && !inColumn && !(inRow && gridEdgeX)) problems.push(`${R('frame')}${block.name} 的框比里面的东西宽出 ${Math.round(wide)}，框收窄到贴住（电路和文字占 x ${Math.round(used.minX)}～${Math.round(used.maxX)}）`)
+    if (tall > S.frame.fitSlack && !inRow && !(inColumn && gridEdgeY)) problems.push(`${R('frame')}${block.name} 的框比里面的东西高出 ${Math.round(tall)}，框收矮到贴住（电路和文字占 y ${Math.round(used.minY)}～${Math.round(used.maxY)}）`)
+  })
+
+  const { pins, issues } = traceNets(plan)
+  problems.push(...issues)
   const named = [...new Set([...plan.labels, ...plan.flags].map(item => item.net))]
-  return { plan, overflow: [], warnings, named }
+  return { plan, problems: [...new Set(problems)], named, pins }
 }
+
+const regionText = r => `x ${r.minX}～${r.maxX}、y ${r.minY}～${r.maxY}`
 
 /**
  * 按计划算连通关系（与编辑器的规则一致：线段端点相接才连通，标签落在线上、符号落在线端点上即带上网络名）。
@@ -950,7 +488,6 @@ export function traceNets(plan) {
   segs.forEach((seg, i) => { for (const p of seg) ends.set(key(p), [...(ends.get(key(p)) ?? []), i]) })
   for (const [point, list] of ends) {
     if (new Set(list.map(i => wireOf[i])).size > 1) issues.push(`不同导线的端点在 ${point} 相接，编辑器里不连通`)
-    if (list.length >= 4) issues.push(`${point} 有四根线交成十字，编辑器画不出来`)
   }
   const pinKeys = []
   for (const c of plan.components) {

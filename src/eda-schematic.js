@@ -36,7 +36,7 @@ return p ? { uuid: p.uuid } : null;`
  */
 const OP_TIMEOUT_MS = 30000
 const SLOW_OP_TIMEOUT_MS = 120000
-const SLOW_OPS = ['save', 'check', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject']
+const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject']
 export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
   return `const __eda = eda;
 let __aborted;
@@ -137,18 +137,36 @@ async function readNetlist() {
 // - createNetLabel 不另建标签，而是在导线上加一条网络名文字（Name 属性），返回 undefined；要按网络名和坐标找到它再改方向、对齐。
 // - 编辑器会把同网络的导线合并成一组，导线 ID 会变；所以画完按“画之前没有的导线”记下 ID。
 // - 取消或设置引脚“不连接”时要带上原坐标，否则引脚的 Y 会取反。
+// - 一点接四段的十字接点，sch_PrimitiveWire.create 一律失败（modify 也不生效）；单独再画一段、端点落在接点上，是连通的。
 const DRAW_CODE = `${CONTEXT}
 const created = { components: {}, wires: [], labels: [], flags: [], texts: [], frames: [] };
 const remove = ARGS.remove || {};
 const attempt = async (f) => { try { return await f(); } catch (e) { return undefined; } };
 let before;
 let step = '准备';
+// 分步计时（毫秒），随结果返回，排查哪一步慢。
+const timings = {};
+const stats = {};
+let phase = '打开图页';
+let phaseAt = Date.now();
+const enter = name => { timings[phase] = (timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); };
+// 批量删除：逐个删每个约 0.8 秒（V4.1.126 实测，124 个图元 95 秒），一次传一组快得多。
+// 只删当前还在的 ID（失效的 ID 可能让整批失败）；删完核对，没删掉的再逐个补删。
+async function wipe(api, ids) {
+  const live = new Set(await api.getAllPrimitiveId());
+  const todo = [...new Set(ids)].filter(id => live.has(id));
+  if (todo.length === 0) return;
+  await attempt(() => api.delete(todo));
+  const left = new Set(await api.getAllPrimitiveId());
+  for (const id of todo) if (left.has(id)) await attempt(() => api.delete(id));
+}
 const newWires = async () => (await eda.sch_PrimitiveWire.getAll()).map(w => w.getState_PrimitiveId()).filter(id => before && !before.has(id));
 try {
   await settle();
   step = '删除上一版图元';
-  for (const id of remove.texts || []) await attempt(() => eda.sch_PrimitiveText.delete(id));
-  for (const id of remove.frames || []) await attempt(() => eda.sch_PrimitiveRectangle.delete(id));
+  enter('删除上一版图元');
+  await wipe(eda.sch_PrimitiveText, remove.texts || []);
+  await wipe(eda.sch_PrimitiveRectangle, remove.frames || []);
   // 用户在图上改过的线 ID 会变，按 ID 删不掉：凡是接在自己上次画的器件引脚上（直接或经别的线）的线和电源、地符号也一并删掉。
   const points = new Set();
   for (const id of remove.components || []) {
@@ -168,12 +186,16 @@ try {
   }
   const strayFlags = (await eda.sch_PrimitiveComponent.getAll()).filter(c => c.getState_ComponentType() === 'netflag' && points.has(c.getState_X() + ',' + c.getState_Y())).map(c => c.getState_PrimitiveId());
   remove.flags = [...new Set([...(remove.flags || []), ...strayFlags])];
-  for (const id of doomed) await attempt(() => eda.sch_PrimitiveWire.delete(id));
-  for (const id of [...(remove.flags || []), ...(remove.components || [])]) await attempt(() => eda.sch_PrimitiveComponent.delete(id));
+  stats.wiresOnPage = allWires.length;
+  stats.wiresToDelete = doomed.size;
+  await wipe(eda.sch_PrimitiveWire, [...doomed]);
+  await wipe(eda.sch_PrimitiveComponent, [...(remove.flags || []), ...(remove.components || [])]);
   before = new Set((await eda.sch_PrimitiveWire.getAll()).map(w => w.getState_PrimitiveId()));
+  stats.wiresAfterDelete = before.size;
 
   // 图幅：改图框的宽、高（标题栏跟着贴到右下角），尺寸文字一起改。
   step = '设置图幅 ' + ARGS.page.size;
+  enter('设置图幅');
   const sheet = (await eda.sch_PrimitiveComponent.getAll()).find(c => c.getState_ComponentType() === 'sheet');
   if (sheet) {
     const want = { Width: String(ARGS.page.width), Height: String(ARGS.page.height), Size: ARGS.page.size, 'Page Size': ARGS.page.size };
@@ -184,12 +206,14 @@ try {
     }
   }
   // 功能块的框。
+  enter('画框');
   for (const f of ARGS.frames) {
     step = '画框 (' + f.x + ', ' + f.y + ')';
     const rect = await eda.sch_PrimitiveRectangle.create(f.x, f.y, f.width, f.height);
     if (!rect) throw new Error('画框失败');
     created.frames.push(rect.getState_PrimitiveId());
   }
+  enter('放置器件');
   const devices = {};
   for (const d of [].concat((await eda.lib_Device.getByLcscIds([...new Set(ARGS.components.map(c => c.lcsc))])) || [])) {
     devices[(d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId] = d;
@@ -217,6 +241,7 @@ try {
     }
   }
   // 芯片的位号、型号文字挪到计划的位置（左下角对齐），避开导线。
+  enter('摆放位号文字');
   const attrs = await eda.sch_PrimitiveAttribute.getAll();
   for (const c of ARGS.components) {
     if (!c.attrs) continue;
@@ -225,13 +250,30 @@ try {
     const designator = mine.find(a => a.getState_Key() === 'Designator');
     const name = mine.find(a => a.getState_Key() === 'Name' && String(a.getState_Value()).startsWith('={'));
     if (designator) await eda.sch_PrimitiveAttribute.modify(designator.getState_PrimitiveId(), { x: c.attrs.designator[0], y: c.attrs.designator[1], alignMode: 3 });
-    if (name) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3 });
+    if (name) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}) });
   }
+  enter('画线');
+  // 十字接点（一点接四段）：create 不接受（V4.1.126 实测，界面里手画可以），先画其余各段，再把每个十字处的一段单独画上。
   for (const group of ARGS.wires) {
     step = '画线 ' + JSON.stringify(group);
-    const w = await eda.sch_PrimitiveWire.create(group);
-    if (!w) throw new Error('画线失败：' + JSON.stringify(group));
+    const count = {};
+    for (const s of group) for (const p of [s[0] + ',' + s[1], s[2] + ',' + s[3]]) count[p] = (count[p] || 0) + 1;
+    // 拿出来的一段选另一头不再接别的线的（如标签短线、接引脚的一段），剩下的仍连成一片。
+    const ends = s => [s[0] + ',' + s[1], s[2] + ',' + s[3]];
+    const extra = [];
+    for (const p of Object.keys(count).filter(p => count[p] >= 4)) {
+      const s = group.find(s => !extra.includes(s) && ends(s).includes(p) && ends(s).some(q => q !== p && count[q] === 1));
+      if (s) extra.push(s);
+    }
+    const main = group.filter(s => !extra.includes(s));
+    const w = await eda.sch_PrimitiveWire.create(main);
+    if (!w) throw new Error('画线失败：' + JSON.stringify(main));
+    for (const s of extra) {
+      step = '画十字接点的一段 ' + JSON.stringify(s);
+      if (!(await eda.sch_PrimitiveWire.create(s))) throw new Error('画线失败：' + JSON.stringify(s));
+    }
   }
+  enter('网络标签');
   for (const l of ARGS.labels) {
     step = '网络标签 ' + l.net + ' (' + l.x + ', ' + l.y + ')';
     await eda.sch_PrimitiveAttribute.createNetLabel(l.x, l.y, l.net);
@@ -239,18 +281,21 @@ try {
     if (!name) throw new Error('网络名 ' + l.net + ' 没写上（' + l.x + ', ' + l.y + '）');
     await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { rotation: l.rotation, alignMode: l.align });
   }
+  enter('电源和地符号');
   for (const f of ARGS.flags) {
     step = f.net + ' 符号 (' + f.x + ', ' + f.y + ')';
     const flag = await eda.sch_PrimitiveComponent.createNetFlag(f.type, f.net, f.x, f.y, f.rotation, false);
     if (!flag) throw new Error(f.net + ' 符号放置失败');
     created.flags.push(flag.getState_PrimitiveId());
   }
+  enter('说明文字');
   for (const t of ARGS.texts) {
     step = '说明文字 ' + t.text;
     const text = await eda.sch_PrimitiveText.create(t.x, t.y, t.text, 0, undefined, undefined, undefined, undefined, undefined, undefined, t.align || 3);
     if (!text) throw new Error('说明文字写入失败');
     created.texts.push(text.getState_PrimitiveId());
   }
+  enter('不连接标记');
   for (const n of ARGS.noConnect) {
     step = '不连接标记 ' + n.ref + '.' + n.pin;
     const pin = pinIds[n.ref] && pinIds[n.ref][n.pin];
@@ -258,11 +303,30 @@ try {
     await eda.sch_PrimitivePin.modify(pin.id, { x: pin.x, y: pin.y, noConnected: true });
   }
   step = '保存和检查';
+  enter('保存');
   created.wires = await newWires();
+  stats.wiresDrawn = created.wires.length;
   const saved = await eda.sch_Document.save();
+  // 检查取的是画布重建后的结果。画完当场检查时，刚改的图幅、刚标的不连接还没落到画布上，
+  // 会误报“对象在图纸外”“引脚悬空”（V4.1.126 实测：同一份图当场报 39 项，重开后 0 项）。
+  // 所以保存后等画布落稳，关掉图页再打开，按保存下来的图检查。
+  step = '重开图页';
+  enter('重开图页');
+  await eda.sch_Document.waitForAllDocsConsistent();
+  if (saved) {
+    const tab = await eda.dmt_EditorControl.openDocument(page.uuid);
+    if (tab !== undefined) await eda.dmt_EditorControl.closeDocument(tab);
+  }
   await settle();
+  await eda.sch_Document.waitForAllDocsConsistent();
+  // 新画的导线 ID 也要等画布落稳再读：删过上一版之后马上读，导线列表还是旧的（V4.1.126 实测读到 0 根）。
+  created.wires = await newWires();
+  stats.wiresDrawn = created.wires.length;
+  step = '保存和检查';
+  enter('检查和网表');
   const drc = JSON.parse(JSON.stringify((await eda.sch_Drc.check(true, false, true)) || []));
   const netlist = await readNetlist();
+  enter('截图');
   let png;
   try {
     const f = await eda.sch_ManufactureData.getExportDocumentFile('schematic', 'PNG', undefined, 'Current Schematic Page');
@@ -271,14 +335,27 @@ try {
     for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     png = btoa(s);
   } catch (e) {}
-  return { created, saved, drc, netlist, png };
+  enter('结束');
+  return { created, saved, drc, netlist, png, timings, stats };
 } catch (e) {
   created.wires = (await attempt(newWires)) || created.wires;
-  return { created, error: step + '：' + String((e && e.message) || e) };
+  enter('结束');
+  return { created, error: step + '：' + String((e && e.message) || e), timings, stats };
 }`
+
+// 图页上现有图元的 ID（图纸框除外）。画之前记下来，画到一半整段超时时，下次重画据此找出画了一半的图元。
+const SNAPSHOT_CODE = `${CONTEXT}
+await settle();
+return {
+  components: (await eda.sch_PrimitiveComponent.getAll()).filter(c => c.getState_ComponentType() !== 'sheet').map(c => c.getState_PrimitiveId()),
+  wires: await eda.sch_PrimitiveWire.getAllPrimitiveId(),
+  texts: await eda.sch_PrimitiveText.getAllPrimitiveId(),
+  frames: await eda.sch_PrimitiveRectangle.getAllPrimitiveId(),
+};`
 
 const NETLIST_CODE = `${CONTEXT}
 await settle();
+await eda.sch_Document.waitForAllDocsConsistent();
 return await readNetlist();`
 
 function slug(text) {
@@ -331,19 +408,29 @@ async function recover(project, message) {
 }
 
 /** 默认的原理图编辑器接入。测试时换成假的。 */
-export function editorSchematic({ session } = {}) {
+export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
   return {
     /** 按 C 编号取符号的外形和引脚；读不到的编号不出现，取不到几何的带 error。 */
     async symbols(lcscs) {
       if (lcscs.length === 0) return {}
       return invoke(SYMBOLS_CODE, { ids: lcscs }, { session, timeoutMs: 120000 })
     },
+    /** 图页上现有图元的 ID：{components（含电源、地符号）, wires, texts, frames}。 */
+    async snapshot(projectDir, { description } = {}) {
+      const project = await ensureProject(projectDir, { description })
+      try {
+        return await invoke(guarded(SNAPSHOT_CODE), { projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 120000 })
+      } catch (error) {
+        if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
+        throw error
+      }
+    },
     /** 按 plan 画图，返回 {project, created, drc, netlist, png?} 或带 error。 */
     async draw(projectDir, plan, { description } = {}) {
       const project = await ensureProject(projectDir, { description })
       let value
       try {
-        value = await invoke(guarded(DRAW_CODE), { ...plan, projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 600000 })
+        value = await invoke(guarded(DRAW_CODE), { ...plan, projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: drawTimeoutMs })
       } catch (error) {
         if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
         throw error

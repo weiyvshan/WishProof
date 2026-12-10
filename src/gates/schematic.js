@@ -1,29 +1,42 @@
 // 原理图阶段的两个闸门。
-// erc：Agent 交回电路的连接关系（器件位号、网络、不连接的引脚）和画法（功能块、摆放、朝向），
-//      程序先在本地核对，再按功能块排版、块内直接连线、跨块放网络标签、电源和地放符号，保存后跑编辑器的原理图检查。
+// erc：Agent 交回电路的连接关系（器件位号、网络、不连接的引脚），并亲自编排整张图（图幅、器件坐标和朝向、
+//      功能块的框、导线、网络标签、电源和地符号）。程序不摆放、不布线，只在本地核对连接和画图规范，
+//      不符合的退回；核对通过才按坐标画进编辑器，保存后跑编辑器的原理图检查。
 // netlist：从编辑器导出网表，逐引脚对照交回的连接关系。
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
-import { planSchematic, traceNets } from '../schematic-plan.js'
+import { buildPlan, LINE } from '../schematic-plan.js'
+import { loadStyle, StyleError } from '../schematic-style.js'
+import { PAGE_SIZES } from '../layout.js'
 
-export const CIRCUIT_INSTRUCTIONS = `以资深硬件工程师的身份，按选型表和数据手册的典型应用写出电路的连接关系和画法，交回 components、blocks、nets、no_connect。画线和检查由程序完成。
+/**
+ * 给 Agent 的说明：字段和坐标的写法在这里；画成什么样（画图规范）来自风格文件，原样附在后面。
+ */
+export function circuitInstructions(style = loadStyle()) {
+  const S = style.config
+  return `以资深硬件工程师的身份，按选型表和数据手册的典型应用写出电路的连接关系，并像手绘一样亲自编排整张原理图：每个器件摆在哪、朝哪，每根线怎么走，标签和电源、地符号放在哪。程序不替你摆放、布线，只按你给的坐标画，画之前逐条核对连接和画图规范，不符合的列在 rejected 里退回。
 连接关系：
 - components：每个实际器件一个位号（ref，如 U1、R3、C2），lcsc 取选型表里的 C 编号。同一个 C 编号的器件个数，要等于选型表里这个编号的数量之和。
 - nets：每个网络写网络名和它连接的全部引脚。引脚写成“位号.引脚号”，如 U1.8。引脚号以 parts 里各器件的引脚表为准，不要按引脚名去猜。
 - 网络名只用大写字母、数字和 _ + - . /。电源和地用常见名称，如 GND、VBAT、VBUS、3V3；其他网络也要起有意义的名字，如 TRIG、LED_K。
-- kind：power 画电源符号，ground 画地符号，analog_ground 画模拟地符号，signal 在同一功能块里直接连线、跨块放网络标签。省略时按网络名推断：GND、DGND、PGND、VSS 开头的是 ground，AGND 开头的是 analog_ground，VCC、VDD、VBUS、VBAT、VIN、VSYS 开头的和 3V3、5V、+12V 这类是 power，其余是 signal。推断不对时显式写 kind。
-- 每个网络至少连两个引脚。每个引脚要么属于一个网络，要么列进 no_connect（有意悬空，例如不用的 555 CONT 脚）；一个引脚只能属于一个网络。
+- kind：power、ground、analog_ground 用电源、地符号，signal 用导线或网络标签。省略时按网络名推断：GND、DGND、PGND、VSS 开头的是 ground，AGND 开头的是 analog_ground，VCC、VDD、VBUS、VBAT、VIN、VSYS 开头的和 3V3、5V、+12V 这类是 power，其余是 signal。推断不对时显式写 kind。
+- 每个网络至少连两个引脚。每个引脚要么属于一个网络，要么列进 no_connect（有意悬空，程序打不连接标记，不接线）；一个引脚只能属于一个网络。
 - 外围器件和接法按手册的典型应用来，取值以选型表为准。
-画法（照工程师手绘的习惯）：
-- blocks：按信号从左到右的顺序列出功能块，如 接口 → 保护、滤波 → 检测、控制 → 电源转换 → 输出、指示。每个器件只属于一个块；接口放第一块，输出和指示灯放最后一块。
-- 每块画成一个框，框连框铺满整页。name 是框右下角的标题，写这块的功能，如“USB 电源路径切换”“掉电保持电源 MP5493”。
-- notes（可选，至多 3 行）写在框内左上，讲工作条件和关键行为，如“掉电保持时 +5V 为 8~11V”“PWR_EN 低：+5P 经 U1 到 VUSB”。
-- formulas（可选，至多 3 行）写在框内左下，列出决定关键参数的计算，代入选型表里的实际取值并算出结果，如“VCC = 0.8V × (1 + R16/R14) = 3.31V”“限流 = 600 / R4 = 1.8A”。公式要和手册一致。
-- 预留、不贴的器件在 components 里写 dnp: true，画成灰色；它仍按正常器件写连接关系。
-- rows：块内的摆放，行从上到下，行内从左到右，如 [["R6","R7"],["D2","R10","Q1"]]。串在通路上的器件放同一行、按信号顺序排；竖放的上拉、下拉、定时电阻和去耦电容与它服务的芯片放在同一行，排在所接引脚那一侧（接芯片左边的引脚就排在芯片前面），程序会把它对齐到那根引脚的引出线上。
-- 同一块里的信号网络由程序直接连线，跨块的放网络标签；所以关系紧的器件放在同一块里，块与块之间只留少数几根信号。
-- components 的 rotation（0、90、180、270，顺时针，与编辑器里显示的角度一致）和 mirror（水平镜像，先旋转后镜像）决定朝向。parts 里给出各引脚在 rotation 0 时朝哪边（side）。让芯片的输入引脚朝左、输出朝右；串在通路上的电阻、电感横放（两个引脚一左一右）；上拉、下拉电阻和去耦电容竖放（引脚一上一下），电源端朝上、地端朝下。`
+坐标：
+- 单位 10 mil，原点在图页左下角，Y 向上；所有坐标都落在 5 的格点上。
+- page 写 A4（宽 1170、高 825）或 A3（宽 1654、高 1169）。合理布局能放进一张 A4 就用 A4，不为宽松改用 A3。可画区域是四周各缩进 30；右下角标题栏占 x 从“宽 − 720”到“宽 − 30”、y 30～220，框不能压上去。框不必铺满整页。
+- parts 里给出每个器件符号在 rotation 0、不镜像时的外形 bbox，和各引脚相对锚点的坐标 x、y 与朝向 side。器件放在 (x, y)，引脚的绝对坐标 = (x, y) + 变换后的相对坐标。rotation 顺时针（与编辑器显示一致）：90 时 (px, py) → (py, −px)，180 时 → (−px, −py)，270 时 → (−py, px)；mirror 在旋转之后把横坐标取反。外形同样变换。引脚要落在 5 的格点上。
+- components 写 ref、lcsc、x、y，以及 rotation（0、90、180、270）、mirror；预留不贴的写 dnp: true，画成灰色，仍按正常器件写连接关系。attrs 定好器件旁两行文字的左下角 {"designator":[x,y],"name":[x,y]}：位号在上，第二行在下（parts 里有 value 的显示取值，如“10kΩ”，其余显示型号 mpn），位号的 y 比第二行至少高 10。字高约 8、每个字符约宽 4.5。竖长的器件（如多脚连接器）可加 "vertical": true，第二行转 90° 竖着写在本体外侧，从左下角往上写。文字不压器件、导线、引脚号、标签、符号和别的文字。
+画法（字段写法；画成什么样看后面的画图规范）：
+- blocks：按信号从左到右列出功能块。每块写 name（框右下角的标题，写这块的功能，程序放在框内右下角，右边、下边各离框 ${S.frame.pad}）、refs（这块的器件位号，每个器件只属于一块）、frame（框的 [minX, minY, maxX, maxY]）；notes（可选，至多 3 条）讲工作条件和关键行为，formulas（可选，至多 3 条）列出决定关键参数的计算，代入实际取值并算出结果，公式要和手册一致。每条写成 {"text":"...","at":[x,y]}，at 是文字左下角；文字每个字符约宽 5、汉字 8、字高 10，行距 ${LINE}。
+- 框里四周留 ${S.frame.pad}，器件外形、导线、标签、符号和所有文字都在这个范围里；框不重叠。
+- wires：每根线写成一串拐点 [[x1,y1],[x2,y2],...]，只能横竖走。线的端点落在引脚上、别的线的端点上或别的线中间（T 形，程序会在接点处断开，让它连通）；引脚不能落在线段中间；一个接点可以接三根线（T 形）或四根线（十字）；线不能穿过或贴着器件外形走。
+- labels：[{"net":"OUT","at":[x,y]}]，只用于信号网络。at 是引出的一段短线朝外的那一端，这一端不接别的东西。文字写在线的上方（竖线写在左侧），${S.label.textAt === 'outer' ? '朝右的短线文字右端对齐外端' : `朝右的短线文字从离里端 ${S.label.innerGap} 处写起`}，朝左、朝上、朝下的短线从外端往里写；每个字符约宽 5、汉字 8、字高 10，文字不伸出短线，短线不够长就退回；文字不能压到器件、别的线和别的文字。
+- flags：[{"net":"GND","at":[x,y]}]，只用于电源和地。符号接在一段引线的末端，朝向就是这段引线伸出的方向。符号沿引线方向占 30、两侧各约 7～10（网络名长时更宽）。
+画图规范（来自风格文件 ${style.source}；退回时标“规范「条目名」：”）：
+${style.rules}`
+}
 
 const REF = /^[A-Z]{1,6}\d{1,3}$/u
 const PIN_REF = /^([A-Z]{1,6}\d{1,3})\.([A-Za-z0-9_+-]+)$/u
@@ -39,24 +52,37 @@ export function inferNetKind(name) {
   return 'signal'
 }
 
+const POINT = { type: 'array', minItems: 2, maxItems: 2, items: { type: 'integer' } }
+const TEXT_ITEM = { type: 'object', additionalProperties: false, required: ['text', 'at'], properties: { text: { type: 'string', minLength: 1, maxLength: 60 }, at: { ...POINT, description: '文字左下角' } } }
+
 export const CIRCUIT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['components', 'blocks', 'nets'],
+  required: ['page', 'components', 'blocks', 'nets', 'wires'],
   properties: {
+    page: { type: 'string', enum: Object.keys(PAGE_SIZES), description: '图幅' },
     components: {
       type: 'array',
       minItems: 1,
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['ref', 'lcsc'],
+        required: ['ref', 'lcsc', 'x', 'y', 'attrs'],
         properties: {
           ref: { type: 'string', pattern: REF.source },
           lcsc: { type: 'string', pattern: '^C\\d+$' },
+          x: { type: 'integer', description: '锚点横坐标，5 的倍数' },
+          y: { type: 'integer', description: '锚点纵坐标，5 的倍数，Y 向上' },
           rotation: { type: 'integer', enum: ROTATIONS, description: '顺时针旋转角度（与编辑器显示一致），缺省 0' },
           mirror: { type: 'boolean', description: '水平镜像（先旋转后镜像），缺省 false' },
           dnp: { type: 'boolean', description: '预留、不贴，画成灰色；缺省 false' },
+          attrs: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['designator', 'name'],
+            properties: { designator: POINT, name: POINT, vertical: { type: 'boolean', description: '第二行转 90° 竖着写，缺省 false' } },
+            description: '位号文字和第二行文字（有取值的显示取值，其余显示型号）的左下角',
+          },
         },
       },
     },
@@ -67,12 +93,13 @@ export const CIRCUIT_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'rows'],
+        required: ['name', 'refs', 'frame'],
         properties: {
           name: { type: 'string', minLength: 1, maxLength: 30, description: '框右下角的标题' },
-          notes: { type: 'array', maxItems: 3, items: { type: 'string', minLength: 1, maxLength: 60 }, description: '框内左上的说明：工作条件、关键行为' },
-          formulas: { type: 'array', maxItems: 3, items: { type: 'string', minLength: 1, maxLength: 60 }, description: '框内左下的计算公式，代入实际取值' },
-          rows: { type: 'array', minItems: 1, items: { type: 'array', minItems: 1, items: { type: 'string', pattern: REF.source } }, description: '块内摆放：行从上到下，行内从左到右' },
+          notes: { type: 'array', maxItems: 3, items: TEXT_ITEM, description: '说明：工作条件、关键行为，写在所说明的电路旁' },
+          formulas: { type: 'array', maxItems: 3, items: TEXT_ITEM, description: '计算公式，代入实际取值，写在所说明的电路旁' },
+          refs: { type: 'array', minItems: 1, items: { type: 'string', pattern: REF.source }, description: '这块的器件位号' },
+          frame: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'integer' }, description: '框的 [minX, minY, maxX, maxY]' },
         },
       },
     },
@@ -91,10 +118,17 @@ export const CIRCUIT_SCHEMA = {
       },
     },
     no_connect: { type: 'array', items: { type: 'string', pattern: PIN_REF.source } },
+    wires: { type: 'array', description: '导线，每根是一串拐点，只横竖走', items: { type: 'array', minItems: 2, items: POINT } },
+    labels: { type: 'array', description: '网络标签，放在引出短线的外端', items: { type: 'object', additionalProperties: false, required: ['net', 'at'], properties: { net: { type: 'string', pattern: NET_NAME.source }, at: POINT } } },
+    flags: { type: 'array', description: '电源、地符号，放在引线末端', items: { type: 'object', additionalProperties: false, required: ['net', 'at'], properties: { net: { type: 'string', pattern: NET_NAME.source }, at: POINT } } },
   },
 }
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
+const CREATED_KEYS = ['components', 'wires', 'labels', 'flags', 'texts', 'frames']
+const SNAPSHOT_KEYS = ['components', 'wires', 'texts', 'frames']
+/** 几组图元 ID 按类合并、去重。 */
+const unionIds = (...groups) => Object.fromEntries(CREATED_KEYS.map(key => [key, [...new Set(groups.flatMap(group => group?.[key] ?? []))]]))
 
 async function readJson(projectDir, file) {
   const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
@@ -110,7 +144,7 @@ async function writeWish(projectDir, name, content) {
 function selectedParts(selection) {
   const parts = new Map()
   for (const row of selection.parts) {
-    const part = parts.get(row.lcsc) ?? { lcsc: row.lcsc, mpn: row.library?.mpn ?? row.mpn, qty: 0, roles: [], block: row.block }
+    const part = parts.get(row.lcsc) ?? { lcsc: row.lcsc, mpn: row.library?.mpn ?? row.mpn, qty: 0, roles: [], block: row.block, ...(row.value ? { value: row.value } : {}) }
     part.qty += row.qty
     part.roles.push(`${row.block}/${row.role}${row.value ? ` ${row.value}` : ''}`)
     parts.set(row.lcsc, part)
@@ -125,9 +159,10 @@ function selectedParts(selection) {
 export function checkCircuit(data, parts, symbols) {
   const problems = []
   if (data === null || typeof data !== 'object' || !Array.isArray(data.components) || !Array.isArray(data.nets)) {
-    return { problems: ['需要 {"components":[...],"blocks":[...],"nets":[...],"no_connect":[...]}'] }
+    return { problems: ['需要 {"page":"A4","components":[...],"blocks":[...],"nets":[...],"no_connect":[...],"wires":[...],"labels":[...],"flags":[...]}'] }
   }
-  for (const key of Object.keys(data)) if (!['components', 'blocks', 'nets', 'no_connect'].includes(key)) problems.push(`不认识的字段 ${key}`)
+  for (const key of Object.keys(data)) if (!['page', 'components', 'blocks', 'nets', 'no_connect', 'wires', 'labels', 'flags'].includes(key)) problems.push(`不认识的字段 ${key}${key === 'rows' ? '（现在由你直接给出器件坐标和导线，不再写 rows）' : ''}`)
+  if (!Object.hasOwn(PAGE_SIZES, data.page)) problems.push(`page 要写 ${Object.keys(PAGE_SIZES).join(' 或 ')}`)
 
   const components = new Map()
   const counts = new Map()
@@ -135,7 +170,10 @@ export function checkCircuit(data, parts, symbols) {
     const at = `components[${index}]`
     if (!REF.test(component?.ref ?? '')) { problems.push(`${at}.ref 要写成大写字母加数字，如 U1、R12`); continue }
     if (components.has(component.ref)) { problems.push(`位号 ${component.ref} 重复`); continue }
-    for (const key of Object.keys(component)) if (!['ref', 'lcsc', 'rotation', 'mirror', 'dnp'].includes(key)) problems.push(`${component.ref} 有不认识的字段 ${key}`)
+    for (const key of Object.keys(component)) if (!['ref', 'lcsc', 'x', 'y', 'rotation', 'mirror', 'dnp', 'attrs'].includes(key)) problems.push(`${component.ref} 有不认识的字段 ${key}`)
+    if (!Number.isInteger(component.x) || !Number.isInteger(component.y)) problems.push(`${component.ref} 要写坐标 x、y（整数，5 的倍数）`)
+    const attrs = component.attrs
+    if (attrs !== undefined && !(isPoint(attrs?.designator) && isPoint(attrs?.name) && Object.keys(attrs).every(k => ['designator', 'name', 'vertical'].includes(k)) && [undefined, true, false].includes(attrs.vertical))) problems.push(`${component.ref} 的 attrs 要写成 {"designator":[x,y],"name":[x,y]}，竖长器件可加 "vertical": true`)
     if (component.rotation !== undefined && !ROTATIONS.includes(component.rotation)) problems.push(`${component.ref} 的 rotation 只能是 0、90、180、270`)
     if (component.mirror !== undefined && typeof component.mirror !== 'boolean') problems.push(`${component.ref} 的 mirror 要写 true 或 false`)
     if (component.dnp !== undefined && typeof component.dnp !== 'boolean') problems.push(`${component.ref} 的 dnp 要写 true 或 false`)
@@ -147,9 +185,12 @@ export function checkCircuit(data, parts, symbols) {
     components.set(component.ref, {
       ref: component.ref,
       lcsc: component.lcsc,
+      x: Number.isInteger(component.x) ? component.x : 0,
+      y: Number.isInteger(component.y) ? component.y : 0,
       rotation: ROTATIONS.includes(component.rotation) ? component.rotation : 0,
       mirror: component.mirror === true,
       dnp: component.dnp === true,
+      ...(isPoint(attrs?.designator) && isPoint(attrs?.name) ? { attrs: { designator: attrs.designator, name: attrs.name, ...(attrs.vertical === true ? { vertical: true } : {}) } } : {}),
       pins: new Set(symbol.pins.map(pin => pin.number)),
     })
     counts.set(component.lcsc, (counts.get(component.lcsc) ?? 0) + 1)
@@ -195,21 +236,49 @@ export function checkCircuit(data, parts, symbols) {
     const missing = [...component.pins].filter(pin => !used.has(`${component.ref}.${pin}`))
     if (missing.length > 0) problems.push(`${component.ref} 的引脚 ${missing.join('、')} 没有接，也没列进 no_connect`)
   }
+
+  // 画法：导线、标签、符号的格式。
+  const wires = []
+  if (!Array.isArray(data.wires)) problems.push('wires 要写成导线的数组，每根是一串拐点 [[x1,y1],[x2,y2],...]')
+  else data.wires.forEach((line, i) => {
+    if (!Array.isArray(line) || line.length < 2 || !line.every(isPoint)) problems.push(`wires[${i}] 要写成至少两个点的折线 [[x1,y1],[x2,y2],...]，坐标是整数`)
+    else wires.push(line.map(([x, y]) => [x, y]))
+  })
+  const marks = (field) => {
+    const out = []
+    const list = data[field] ?? []
+    if (!Array.isArray(list)) { problems.push(`${field} 要写成 [{"net":"...","at":[x,y]}]`); return out }
+    list.forEach((item, i) => {
+      const net = String(item?.net ?? '').trim().toUpperCase()
+      if (!isPoint(item?.at) || net === '' || Object.keys(item).some(k => k !== 'net' && k !== 'at')) { problems.push(`${field}[${i}] 要写成 {"net":"...","at":[x,y]}`); return }
+      if (!names.has(net)) { problems.push(`${field}[${i}] 的 ${net} 不在 nets 里`); return }
+      out.push({ net, at: [item.at[0], item.at[1]] })
+    })
+    return out
+  }
+  const labels = marks('labels')
+  const flags = marks('flags')
   return {
     problems,
     circuit: {
-      components: [...components.values()].map(({ ref, lcsc, rotation, mirror, dnp }) => ({ ref, lcsc, rotation, mirror, ...(dnp ? { dnp: true } : {}) })),
+      page: Object.hasOwn(PAGE_SIZES, data.page) ? data.page : 'A4',
+      components: [...components.values()].map(({ pins, dnp, attrs, ...rest }) => ({ ...rest, ...(dnp ? { dnp: true } : {}), ...(attrs ? { attrs } : {}) })),
       blocks,
       nets,
       no_connect: noConnect,
+      wires,
+      labels,
+      flags,
     },
   }
 }
 
-/** 核对功能块：每块有名字、说明和摆放，每个器件恰好出现一次。 */
+const isPoint = p => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)
+
+/** 核对功能块：每块有名字、框和器件，每个器件恰好属于一块。 */
 function checkBlocks(blocks, components, problems) {
   if (!Array.isArray(blocks) || blocks.length === 0) {
-    problems.push('blocks 要按信号从左到右列出功能块：[{"name":"...","notes":["..."],"formulas":["..."],"rows":[["U1","R1"]]}]')
+    problems.push('blocks 要按信号从左到右列出功能块：[{"name":"...","notes":[{"text":"...","at":[x,y]}],"formulas":[{"text":"...","at":[x,y]}],"refs":["U1","R1"],"frame":[minX,minY,maxX,maxY]}]')
     return []
   }
   const seen = new Map()
@@ -220,45 +289,51 @@ function checkBlocks(blocks, components, problems) {
     if (name === '' || name.length > 30) problems.push(`${at}.name 要写块名，不超过 30 字`)
     const lines = key => {
       const value = block?.[key] ?? []
-      if (!Array.isArray(value) || value.length > 3 || value.some(line => typeof line !== 'string' || line.trim() === '' || line.trim().length > 60)) {
-        problems.push(`${at}（${name}）的 ${key} 要写成至多 3 行的字符串数组，每行不超过 60 字`)
+      const ok = item => typeof item?.text === 'string' && item.text.trim() !== '' && item.text.trim().length <= 60 && isPoint(item.at) && Object.keys(item).length === 2
+      if (!Array.isArray(value) || value.length > 3 || !value.every(ok)) {
+        problems.push(`${at}（${name}）的 ${key} 要写成至多 3 条 {"text":"...","at":[x,y]}，at 是文字左下角，放在所说明的电路旁，每条不超过 60 字`)
         return []
       }
-      return value.map(line => line.trim())
+      return value.map(item => ({ text: item.text.trim(), at: item.at }))
     }
     const notes = lines('notes')
     const formulas = lines('formulas')
-    for (const key of Object.keys(block ?? {})) if (!['name', 'notes', 'formulas', 'rows'].includes(key)) problems.push(`${at} 有不认识的字段 ${key}${key === 'note' ? '（说明改写在 notes 里）' : ''}`)
-    if (!Array.isArray(block?.rows) || block.rows.length === 0 || block.rows.some(row => !Array.isArray(row) || row.length === 0)) {
-      problems.push(`${at}（${name}）的 rows 要写成非空的行，如 [["U1","R1"],["C1"]]`)
+    for (const key of Object.keys(block ?? {})) if (!['name', 'notes', 'formulas', 'refs', 'frame'].includes(key)) problems.push(`${at} 有不认识的字段 ${key}${key === 'rows' ? '（现在由你直接给出器件坐标，用 refs 列出这块的器件、frame 给出框）' : key === 'note' ? '（说明改写在 notes 里）' : ''}`)
+    const f = block?.frame
+    if (!Array.isArray(f) || f.length !== 4 || !f.every(Number.isInteger) || f[0] >= f[2] || f[1] >= f[3]) {
+      problems.push(`${at}（${name}）的 frame 要写成框的 [minX, minY, maxX, maxY]，整数，min 小于 max`)
       continue
     }
-    const rows = []
-    for (const row of block.rows) {
-      const kept = []
-      for (const ref of row) {
-        if (!components.has(ref)) { problems.push(`${at}（${name}）里的 ${ref} 不在 components 里`); continue }
-        if (seen.has(ref)) { problems.push(`${ref} 同时出现在 ${seen.get(ref)} 和 ${name}`); continue }
-        seen.set(ref, name)
-        kept.push(ref)
-      }
-      if (kept.length > 0) rows.push(kept)
+    if (!Array.isArray(block?.refs) || block.refs.length === 0) {
+      problems.push(`${at}（${name}）的 refs 要列出这块的器件位号，如 ["U1","R1"]`)
+      continue
     }
-    if (rows.length > 0) out.push({ name, notes, formulas, rows })
+    const refs = []
+    for (const ref of block.refs) {
+      if (!components.has(ref)) { problems.push(`${at}（${name}）里的 ${ref} 不在 components 里`); continue }
+      if (seen.has(ref)) { problems.push(`${ref} 同时出现在 ${seen.get(ref)} 和 ${name}`); continue }
+      seen.set(ref, name)
+      refs.push(ref)
+    }
+    out.push({ name, notes, formulas, refs, frame: { minX: f[0], minY: f[1], maxX: f[2], maxY: f[3] } })
   }
   const missing = [...components.keys()].filter(ref => !seen.has(ref))
   if (missing.length > 0) problems.push(`${missing.join('、')} 没放进任何功能块`)
   return out
 }
 
-/** 生成画图计划，并按计划自检连通关系。 */
-export function planDrawing(circuit, symbols) {
-  const result = planSchematic(circuit, symbols)
-  if (result.plan === undefined) return { ...result, selfCheck: [] }
-  const { pins, issues } = traceNets(result.plan)
-  const named = { ...circuit, nets: circuit.nets.map(net => ({ ...net, named: result.named.includes(net.name) })) }
-  const diffs = compareNetlist(named, groupByRef(pins, circuit))
-  return { ...result, selfCheck: [...issues, ...diffs] }
+/**
+ * 按 Agent 的画法生成画图计划，并核对：画法和画图规范的问题（buildPlan），
+ * 以及按图算出的连通关系与交回的连接关系是否一致。返回 {plan, problems, named}。
+ */
+export function planDrawing(circuit, symbols, parts = new Map(), style = loadStyle()) {
+  const values = Object.fromEntries([...parts.values()].filter(part => part.value).map(part => [part.lcsc, part.value]))
+  const { plan, problems, named, pins } = buildPlan(circuit, symbols, values, style)
+  const withNamed = { ...circuit, nets: circuit.nets.map(net => ({ ...net, named: named.includes(net.name) })) }
+  const at = new Map(plan.components.flatMap(c => Object.entries(c.pins).map(([n, p]) => [`${c.ref}.${n}`, p])))
+  // 网表差异里的引脚带上坐标，方便对着图改。
+  const diffs = compareNetlist(withNamed, groupByRef(pins, circuit)).map(diff => diff.replace(/^([A-Z]{1,6}\d{1,3}\.[A-Za-z0-9_+-]+)(?= )/u, pin => (at.has(pin) ? `${pin}（在 (${at.get(pin).join(', ')})）` : pin)))
+  return { plan, problems: [...problems, ...diffs.map(diff => `连接：${diff}`)], named }
 }
 
 function groupByRef(pins, circuit) {
@@ -269,6 +344,9 @@ function groupByRef(pins, circuit) {
   }
   return [...byRef.values()]
 }
+
+/** 上一版的画法原样交回给 Agent，去掉程序加的 named。 */
+const withoutNamed = circuit => ({ ...circuit, nets: circuit.nets.map(({ named, ...net }) => net), blocks: circuit.blocks.map(({ frame: f, ...block }) => ({ ...block, frame: [f.minX, f.minY, f.maxX, f.maxY] })) })
 
 const describe = violation => `${violation.rule}（${violation.type}）：${(violation.primitives ?? []).map(p => (p.designator ? `${p.designator}.${p.name}` : p.name)).join('、')}`
 
@@ -281,6 +359,13 @@ export function createErcRunner({ editor }) {
     const selection = await readJson(projectDir, 'wish/selection.json')
     if (selection === undefined) return { blocked: '缺 wish/selection.json，先过选型闸门' }
     const parts = selectedParts(selection)
+    let style
+    try {
+      style = loadStyle()
+    } catch (error) {
+      if (error instanceof StyleError) return { blocked: `原理图风格文件不能用：${error.message}` }
+      throw error
+    }
 
     let symbols
     try {
@@ -292,38 +377,56 @@ export function createErcRunner({ editor }) {
     const previous = await readJson(projectDir, SCHEMATIC_JSON)
     const needs = rejected => ({
       needs: {
-        instructions: CIRCUIT_INSTRUCTIONS,
+        instructions: circuitInstructions(style),
         schema: CIRCUIT_SCHEMA,
         parts: [...parts.values()].map(part => ({
           ...part,
-          pins: symbols[part.lcsc]?.pins?.map(({ number, name, side }) => ({ number, name, side })) ?? [],
+          ...(symbols[part.lcsc]?.bbox ? { bbox: symbols[part.lcsc].bbox } : {}),
+          pins: symbols[part.lcsc]?.pins?.map(({ number, name, side, x, y }) => ({ number, name, side, x, y })) ?? [],
           ...(symbols[part.lcsc]?.error ? { error: symbols[part.lcsc].error } : {}),
         })),
         ...(rejected !== undefined ? { rejected } : {}),
-        ...(previous?.circuit ? { previous: { revision: previous.revision, ...previous.circuit } } : {}),
+        ...(previous?.circuit ? { previous: { revision: previous.revision, ...withoutNamed(previous.circuit) } } : {}),
         hint: rejected !== undefined
-          ? '连接关系被退回，按 rejected 逐条改正后，用 run 重新交回全部内容：{"data":{"erc":{...}}}'
-          : '按 instructions 和 parts 里的引脚表写出连接关系和画法，用 run 交回：{"data":{"erc":{"components":[...],"blocks":[...],"nets":[...],"no_connect":[...]}}}。有 previous 时是上一版，只改受影响的部分',
+          ? '被退回了：按 rejected 逐条改连接关系或画法（坐标、导线、标签、符号、框），用 run 重新交回全部内容：{"data":{"erc":{...}}}'
+          : '按 instructions 写出连接关系，并按 parts 里的外形和引脚坐标亲自编排整张图，用 run 交回：{"data":{"erc":{"page":"A4","components":[...],"blocks":[...],"nets":[...],"no_connect":[...],"wires":[...],"labels":[...],"flags":[...]}}}。有 previous 时是上一版，只改受影响的部分',
       },
     })
     if (data === undefined) return needs()
 
     const { problems, circuit } = checkCircuit(data, parts, symbols)
     if (problems.length > 0) return needs(problems)
-    const { plan, overflow, warnings, named, selfCheck } = planDrawing(circuit, symbols)
-    if (overflow.length > 0) return needs([`一页 A3 也放不下这些功能块（${overflow.join('、')}），还不支持多页原理图：减少块内的行数、缩短说明和公式，让各块更紧凑`])
-    if (selfCheck.length > 0) return { blocked: `画图计划自检不过（程序的问题，不是连接关系的问题）：${selfCheck.slice(0, 5).join('；')}` }
+    const { plan, problems: drawing, named } = planDrawing(circuit, symbols, parts, style)
+    if (drawing.length > 0) return needs(drawing)
+
+    // 画之前先记下要删的图元和图页现状（标记 pending）。整段画图超时时，脚本里新建的图元 ID 传不回来，
+    // 下次重画时，现在图上有、而上次快照里没有的图元，就是画了一半的那些，和要删的一起删掉。
+    let remove = previous?.created ?? {}
+    if (editor.snapshot !== undefined) {
+      let now
+      try {
+        now = await editor.snapshot(projectDir, { description: contract.wish })
+      } catch (error) {
+        if (error instanceof EdaError) return { blocked: `读原理图现状时${error.message}` }
+        throw error
+      }
+      if (previous?.pending?.before !== undefined) {
+        const before = previous.pending.before
+        remove = unionIds(remove, Object.fromEntries(SNAPSHOT_KEYS.map(key => [key, (now[key] ?? []).filter(id => !(before[key] ?? []).includes(id))])))
+      }
+      await writeWish(projectDir, 'schematic.json', { ...(previous ?? {}), created: unionIds(remove), pending: { at: new Date().toISOString(), revision: contract.revision, before: now } })
+    }
 
     let drawn
     try {
-      drawn = await editor.draw(projectDir, { ...plan, remove: previous?.created ?? {} }, { description: contract.wish })
+      drawn = await editor.draw(projectDir, { ...plan, remove }, { description: contract.wish })
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `画原理图时${error.message}` }
       throw error
     }
     const revision = contract.revision
-    // 中途出错时上一版的图元未必删完，把上一版记录的 ID 并进来，下次重画一起删（已删掉的再删一次无害）。
-    const kept = drawn.error !== undefined ? previous?.created ?? {} : {}
+    // 中途出错时要删的图元未必删完，把它们并进来，下次重画一起删（已删掉的再删一次无害）。
+    const kept = drawn.error !== undefined ? remove : {}
     const merge = (key, ids) => [...new Set([...(kept[key] ?? []), ...ids])]
     const created = {
       components: merge('components', Object.values(drawn.created?.components ?? {})),
@@ -338,9 +441,9 @@ export function createErcRunner({ editor }) {
       at: new Date().toISOString(),
       project: { uuid: drawn.project.projectUuid, name: drawn.project.projectName },
       circuit: { ...circuit, nets: circuit.nets.map(net => ({ ...net, named: named.includes(net.name) })) },
-      placements: plan.components.map(({ ref, x, y, rotation, mirror, dnp }) => ({ ref, x, y, rotation, mirror, ...(dnp ? { dnp } : {}) })),
-      warnings,
       created,
+      ...(drawn.timings ? { timings: drawn.timings } : {}),
+      ...(drawn.stats ? { stats: drawn.stats } : {}),
     })
     if (drawn.error !== undefined) {
       return { status: 'fail', evidence: SCHEMATIC_JSON, note: `画图中途出错：${drawn.error}。已画的图元记在 ${SCHEMATIC_JSON}，下次重画会先删掉` }
@@ -354,8 +457,7 @@ export function createErcRunner({ editor }) {
     if (drawn.drc.length > 0) {
       return { status: 'fail', evidence, note: `编辑器原理图检查有 ${drawn.drc.length} 项：${drawn.drc.slice(0, 5).map(describe).join('；')}` }
     }
-    const crowded = warnings.length > 0 ? `；版面提醒：${warnings.slice(0, 5).join('；')}` : ''
-    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，编辑器原理图检查无违规；原理图截图 wish/schematic-r${revision}.png${crowded}` }
+    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题；原理图截图 wish/schematic-r${revision}.png，用 Read 看一遍，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）` }
   }
 }
 

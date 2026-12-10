@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { CIRCUIT_SCHEMA, checkCircuit, compareNetlist, createErcRunner, createNetlistRunner, inferNetKind, planDrawing } from '../src/gates/schematic.js'
-import { pageGeometry } from '../src/layout.js'
-import { placedShape, planSchematic, traceNets } from '../src/schematic-plan.js'
+import { placedShape, traceNets } from '../src/schematic-plan.js'
 import { guarded } from '../src/eda-schematic.js'
+import { DEFAULT_STYLE_PATH, parseStyle } from '../src/schematic-style.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { runWish } from '../src/run.js'
 
@@ -38,11 +38,20 @@ const SELECTION = {
   ],
 }
 
+// 手工编排的一张图（A4）。坐标都按符号算过：
+// U1（555）放在 (200, 500)：8 脚 (190, 550)、4 脚 (210, 550) 朝上，7、2、6 脚 (160, 515/500/485) 朝左，
+// 3 脚 (240, 510)、5 脚 (240, 490) 朝右，1 脚 (200, 450) 朝下。R1 竖放在 (140, 545)：1 脚 (140, 565)、2 脚 (140, 525)。
+// R2 横放在 (460, 510)：1 脚 (440, 510)、2 脚 (480, 510)。
 const CIRCUIT = {
-  components: [{ ref: 'U1', lcsc: 'C7593' }, { ref: 'R1', lcsc: 'C25744', rotation: 90 }, { ref: 'R2', lcsc: 'C25744', dnp: true }],
+  page: 'A4',
+  components: [
+    { ref: 'U1', lcsc: 'C7593', x: 200, y: 500, attrs: { designator: [215, 555], name: [205, 440] } },
+    { ref: 'R1', lcsc: 'C25744', x: 140, y: 545, rotation: 90, attrs: { designator: [120, 550], name: [110, 535] } },
+    { ref: 'R2', lcsc: 'C25744', x: 460, y: 510, dnp: true, attrs: { designator: [450, 520], name: [450, 490] } },
+  ],
   blocks: [
-    { name: '555 自激振荡', notes: ['R1 定时'], formulas: ['f = 1.44 / ((R1 + 2R2) C)'], rows: [['R1'], ['U1']] },
-    { name: '输出', rows: [['R2']] },
+    { name: '555 自激振荡', notes: [{ text: 'R1 定时', at: [95, 630] }], formulas: [{ text: 'f = 1.44 / ((R1 + 2R2) C)', at: [95, 385] }], refs: ['R1', 'U1'], frame: [80, 360, 320, 660] },
+    { name: '输出', refs: ['R2'], frame: [395, 360, 530, 660] },
   ],
   nets: [
     { name: 'vbat', pins: ['U1.8', 'U1.4', 'R1.1'] },
@@ -51,12 +60,39 @@ const CIRCUIT = {
     { name: 'OUT', pins: ['U1.3', 'R2.1'] },
   ],
   no_connect: ['U1.5'],
+  wires: [
+    // TH：R1 下端竖下来当汇流线，7、2 脚横着接上，6 脚在拐角。
+    [[140, 525], [140, 485], [160, 485]],
+    [[160, 515], [140, 515]],
+    [[160, 500], [140, 500]],
+    // VBAT：8、4 脚在芯片上方并在一起，中间引上去接电源符号；R1 顶端直接接电源符号。
+    [[190, 550], [190, 570], [210, 570], [210, 550]],
+    [[200, 570], [200, 590]],
+    [[140, 565], [140, 585]],
+    // GND：1 脚引下去接地符号；R2 右端横着引出再拐下去接地符号。
+    [[200, 450], [200, 430]],
+    [[480, 510], [500, 510], [500, 480]],
+    // OUT：跨块，两头各引一段短线放标签（文字贴着外端）。
+    [[240, 510], [270, 510]],
+    [[440, 510], [410, 510]],
+  ],
+  labels: [{ net: 'out', at: [270, 510] }, { net: 'OUT', at: [410, 510] }],
+  flags: [{ net: 'VBAT', at: [200, 590] }, { net: 'VBAT', at: [140, 585] }, { net: 'GND', at: [200, 430] }, { net: 'GND', at: [500, 480] }],
+}
+
+/** 在 CIRCUIT 上改一处，返回画法核对的问题。 */
+function rejectedBy(change) {
+  const data = structuredClone(CIRCUIT)
+  change(data)
+  const { problems, circuit } = checkCircuit(data, parts(), SYMBOLS)
+  if (problems.length > 0) return problems.join('\n')
+  return planDrawing(circuit, SYMBOLS, parts()).problems.join('\n')
 }
 
 const parts = () => {
   const map = new Map()
   for (const row of SELECTION.parts) {
-    const part = map.get(row.lcsc) ?? { lcsc: row.lcsc, mpn: row.mpn, qty: 0, roles: [], block: row.block }
+    const part = map.get(row.lcsc) ?? { lcsc: row.lcsc, mpn: row.mpn, qty: 0, roles: [], block: row.block, ...(row.value ? { value: row.value } : {}) }
     part.qty += row.qty
     map.set(row.lcsc, part)
   }
@@ -109,50 +145,6 @@ async function ready(t) {
   return dir
 }
 
-/** n 个 555 各成一块的电路，用来试图幅。 */
-function manyBlocks(n) {
-  const refs = Array.from({ length: n }, (_, i) => `U${i + 1}`)
-  return {
-    components: refs.map(ref => ({ ref, lcsc: 'C7593' })),
-    blocks: refs.map(ref => ({ name: `${ref} 振荡`, notes: ['说明'], formulas: ['f = 1.44 / (R C)'], rows: [[ref]] })),
-    nets: [
-      { name: 'VBAT', kind: 'power', pins: refs.flatMap(ref => [`${ref}.8`, `${ref}.4`]) },
-      { name: 'GND', kind: 'ground', pins: refs.map(ref => `${ref}.1`) },
-    ],
-    no_connect: refs.flatMap(ref => ['2', '3', '5', '6', '7'].map(pin => `${ref}.${pin}`)),
-  }
-}
-
-test('整页构图：每块一个框，框连成一片铺满图框、不压标题栏，器件和文字都在框里；A4 放不下换 A3，再放不下退回', () => {
-  const overlap = (a, b) => a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
-  for (const [n, size] of [[3, 'A4'], [20, 'A3']]) {
-    const { plan, overflow } = planSchematic(manyBlocks(n), SYMBOLS)
-    assert.deepEqual(overflow, [])
-    assert.equal(plan.page.size, size, `${n} 块用 ${size}`)
-    const page = pageGeometry(size)
-    const boxes = plan.frames.map(f => ({ minX: f.x, maxX: f.x + f.width, minY: f.y - f.height, maxY: f.y }))
-    assert.equal(boxes.length, n)
-    for (const [i, box] of boxes.entries()) {
-      assert.ok(box.minX >= page.area.minX && box.maxX <= page.area.maxX && box.minY >= page.area.minY && box.maxY <= page.area.maxY, `框 ${i} 出了图框`)
-      assert.ok(!overlap(box, page.titleBlock), `框 ${i} 压到标题栏`)
-      for (const other of boxes.slice(i + 1)) assert.ok(!overlap(box, other), '框重叠')
-      const c = plan.components[i]
-      assert.ok(c.x > box.minX && c.x < box.maxX && c.y > box.minY && c.y < box.maxY, `${c.ref} 不在自己的框里`)
-    }
-    // 铺满：最上一排顶到图框上沿附近，每排最右的框顶到右沿附近。
-    assert.ok(Math.max(...boxes.map(b => b.maxY)) >= page.area.maxY - 15)
-    assert.ok(Math.max(...boxes.map(b => b.maxX)) >= page.area.maxX - 15)
-    // 标题在框右下角右对齐，说明在左上，公式在左下。
-    const title = plan.texts.find(t => t.text === 'U1 振荡')
-    assert.equal(title.align, 9)
-    assert.ok(Math.abs(title.x - boxes[0].maxX) <= 20 && Math.abs(title.y - boxes[0].minY) <= 20)
-    assert.ok(plan.texts.find(t => t.text === '说明').y > plan.texts.find(t => t.text.startsWith('f =')).y)
-  }
-  const { plan, overflow } = planSchematic(manyBlocks(200), SYMBOLS)
-  assert.equal(plan, undefined)
-  assert.equal(overflow.length, 200)
-})
-
 test('连接关系核对：网络名转大写，引脚全部有着落', () => {
   const { problems, circuit } = checkCircuit(CIRCUIT, parts(), SYMBOLS)
   assert.deepEqual(problems, [])
@@ -203,64 +195,132 @@ test('符号旋转、镜像后的引脚位置与编辑器实测一致', () => {
   assert.deepEqual(placedShape(SYMBOLS.C7593, 270, true).pins.get('8').at, [50, -10])
 })
 
-test('画图计划：块内直接连线，跨块放标签，电源和地用符号，连通关系与连接关系一致', () => {
-  const { circuit } = checkCircuit(CIRCUIT, parts(), SYMBOLS)
-  const { plan, overflow, selfCheck, named, warnings } = planDrawing(circuit, SYMBOLS)
-  assert.deepEqual(overflow, [])
-  assert.deepEqual(selfCheck, [])
-  assert.deepEqual(warnings, [])
-  assert.deepEqual(plan.components.map(c => c.ref), ['R1', 'U1', 'R2'])
-  assert.equal(plan.components[0].rotation, 90)
-  assert.deepEqual(plan.texts.map(t => t.text), ['R1 定时', 'f = 1.44 / ((R1 + 2R2) C)', '555 自激振荡', '输出'])
-  assert.equal(plan.frames.length, 2)
+test('画法核对：按 Agent 的坐标生成画图计划，连通关系与连接关系一致，规范都满足', () => {
+  const { problems: format, circuit } = checkCircuit(CIRCUIT, parts(), SYMBOLS)
+  assert.deepEqual(format, [])
+  const { plan, problems, named } = planDrawing(circuit, SYMBOLS, parts())
+  assert.deepEqual(problems, [])
   assert.equal(plan.page.size, 'A4')
+  assert.deepEqual(plan.components.map(c => [c.ref, c.x, c.y, c.rotation]), [['U1', 200, 500, 0], ['R1', 140, 545, 90], ['R2', 460, 510, 0]])
+  assert.deepEqual(plan.components.find(c => c.ref === 'R1').pins, { 2: [140, 525], 1: [140, 565] })
   assert.equal(plan.components.find(c => c.ref === 'R2').dnp, true)
-  // TH 在同一块里直接连线，不放标签；OUT 跨块，两头各一个标签。
-  assert.deepEqual(plan.labels.map(l => l.net).sort(), ['OUT', 'OUT'])
+  // 框按 Agent 给的位置画；说明、公式在 Agent 给的位置，标题在框内右下。
+  assert.deepEqual(plan.frames[0], { x: 80, y: 660, width: 240, height: 300 })
+  assert.deepEqual(plan.texts.map(t => [t.text, t.x, t.y]), [['R1 定时', 95, 630], ['f = 1.44 / ((R1 + 2R2) C)', 95, 385], ['555 自激振荡', 305, 370], ['输出', 515, 370]])
+  // 标签文字贴着外端：朝右的短线右对齐外端，朝左的短线从外端写起。
+  assert.deepEqual(plan.labels, [{ net: 'OUT', x: 270, y: 510, rotation: 0, align: 9 }, { net: 'OUT', x: 410, y: 510, rotation: 0, align: 3 }])
+  assert.deepEqual(plan.flags.map(f => [f.net, f.type, f.rotation]), [['VBAT', 'Power', 0], ['VBAT', 'Power', 0], ['GND', 'Ground', 0], ['GND', 'Ground', 0]])
+  // T 形接点处断开：TH 的汇流线拆成三段，和三根横线同属一根导线。
+  const th = plan.wires.find(group => group.some(([x1, y1, x2, y2]) => x1 === 160 && y1 === 515 && x2 === 140 && y2 === 515))
+  assert.equal(th.length, 6)
   assert.ok(!named.includes('TH'))
-  assert.deepEqual([...new Set(plan.flags.map(f => `${f.net}:${f.type}`))].sort(), ['GND:Ground', 'VBAT:Power'])
-  // 地符号朝下、电源符号朝上。
-  for (const flag of plan.flags) assert.equal(flag.rotation, 0, `${flag.net} 的符号朝向`)
-  // 所有坐标落在 5 的格点上，R1 在 U1 上方，说明文字在块下方。
-  for (const v of plan.wires.flat(2)) assert.equal(v % 5, 0)
-  const at = Object.fromEntries(plan.components.map(c => [c.ref, c]))
-  assert.ok(at.R1.y > at.U1.y)
-  assert.ok(at.R2.x > at.U1.x, '第二块在右边')
-  assert.ok(plan.texts[0].y > at.R1.y, '说明在框内上方')
   assert.deepEqual(plan.noConnect, [{ ref: 'U1', pin: '5' }])
+  const { pins } = traceNets(plan)
+  assert.equal(pins['U1.7'], pins['R1.2'])
+  assert.equal(pins['U1.3'], 'OUT')
+  assert.equal(pins['R2.2'], 'GND')
 })
 
-test('画图计划：侧挂电阻立在所接引脚的线上方，和芯片共用一个电源符号', () => {
-  const beside = { ...CIRCUIT, blocks: [{ ...CIRCUIT.blocks[0], rows: [['R1', 'U1']] }, CIRCUIT.blocks[1]] }
-  const { circuit } = checkCircuit(beside, parts(), SYMBOLS)
-  const { plan, overflow, selfCheck, warnings } = planDrawing(circuit, SYMBOLS)
-  assert.deepEqual(overflow, [])
-  assert.deepEqual(selfCheck, [])
-  assert.deepEqual(warnings, [])
-  const pins = Object.fromEntries(plan.components.map(c => [c.ref, c.pins]))
-  // R1 底端接 TH，在 U1 的 TH 引脚里最高的是 7 脚：R1 底端比它高一段出线。
-  assert.equal(pins.R1['2'][1], pins.U1['7'][1] + 20)
-  assert.ok(pins.R1['2'][0] < pins.U1['7'][0])
-  // R1 顶端、U1 的 8 脚和 4 脚都接 VBAT，连成一条线只放一个符号。
-  assert.equal(plan.flags.filter(f => f.net === 'VBAT').length, 1)
-  // 共用的符号放在横线靠芯片那一端的引脚（4 脚）正上方，成 T 形。
-  const vbat = plan.flags.find(f => f.net === 'VBAT')
-  assert.equal(vbat.x, pins.U1['4'][0])
-  // R1 那一竖直接当 TH 的汇流线：7、2、6 脚水平接到 R1 的 x 上。
-  const segs = plan.wires.flat()
-  for (const n of ['7', '2', '6']) {
-    const [x, y] = pins.U1[n]
-    assert.ok(segs.some(([x1, y1, x2, y2]) => y1 === y && y2 === y && Math.min(x1, x2) === pins.R1['2'][0] && Math.max(x1, x2) === x), `U1.${n} 水平接到 R1 那一竖`)
+test('画法核对：不符合画图规范、连错、坐标不对的都退回，说清楚哪里不对', () => {
+  const cases = [
+    [d => { d.wires.splice(2, 1) }, /连接：/],
+    [d => { d.wires.splice(8, 2, [[240, 510], [440, 510]]); d.labels = [] }, /规范「连线」：555 自激振荡、输出 之间拉了导线/],
+    [d => { d.wires.push([[150, 480], [150, 530]]) }, /规范「连线」：导线 .* 在 \(150, 485\) 交叉/],
+    [d => { d.wires[6] = [[200, 450], [200, 430], [220, 430]]; d.flags[2].at = [220, 430] }, /规范「符号朝向」：GND 符号（\(220, 430\)）朝右了/],
+    [d => { d.wires[5] = [[140, 565], [140, 585], [120, 585]]; d.flags[1].at = [120, 585] }, /规范「符号朝向」：VBAT 符号（\(120, 585\)）朝左了/],
+    [d => { d.wires[5] = [[140, 565], [120, 565], [120, 585]]; d.flags[1].at = [120, 585] }, /规范「引线」：R1\.1（\(140, 565\)）的引线要顺着引脚方向朝上伸出/],
+    [d => { d.wires[1] = [[160, 515], [150, 515], [150, 525], [140, 525]] }, /规范「引线」：R1\.2（\(140, 525\)）上接了 2 段线/],
+    [d => { d.labels.push({ net: 'GND', at: [500, 480] }) }, /规范「电源和地用符号」：GND 是地网络，用符号/],
+    [d => { d.flags.push({ net: 'OUT', at: [410, 510] }) }, /规范「电源和地用符号」：OUT 是信号网络/],
+    [d => { d.labels[0].at = [240, 510] }, /规范「网络名」：标签 OUT 要放在引出的一段短线朝外的那一端/],
+    [d => { d.wires[9] = [[440, 510], [430, 510]]; d.labels[1].at = [430, 510] }, /规范「网络名」：标签 OUT（\(430, 510\)）的短线长 10，文字放不下/],
+    [d => { d.components[2].attrs.name = [470, 520] }, /规范「位号文字」：R2 的位号和取值分两行写，位号在上/],
+    [d => { d.blocks[1].frame = [395, 360, 630, 660] }, /规范「框」：输出 的框比里面的东西宽出 108/],
+    [d => { d.blocks[0].frame = [80, 360, 320, 760] }, /规范「框」：555 自激振荡 的框比里面的东西高出 120/],
+    [d => { d.blocks[1].frame = [425, 360, 530, 660] }, /规范「框」：标签 OUT（\(410, 510\)）不在功能块的框里/],
+    [d => { d.blocks[1].frame = [395, 410, 530, 545] }, /规范「框」：555 自激振荡 和 输出 并排在同一排，上下边要对齐/],
+    [d => { d.blocks[1].frame = [90, 100, 320, 345] }, /规范「框」：555 自激振荡 和 输出 上下叠在同一列，左右边要对齐/],
+    [d => { d.blocks[1].frame = [300, 410, 530, 535] }, /555 自激振荡 和 输出 的框重叠/],
+    [d => { d.page = 'A4'; d.blocks[1].frame = [395, 150, 530, 535] }, /输出 的框压到了右下角的标题栏/],
+    [d => { d.wires.push([[150, 520], [250, 520]]) }, /导线 \(150, 520\)～\(250, 520\) 穿过了 U1 的外形/],
+    [d => { d.wires.push([[100, 400], [110, 410]]) }, /斜线/],
+    [d => { d.wires.push([[200, 550], [230, 550]]) }, /导线 \(210, 550\)～\(230, 550\) 贴着 U1 的外形边走/],
+    [d => { d.wires.push([[100, 400], [100, 420]]) }, /导线的一端 \(100, 400\) 悬空/],
+    [d => { d.components[2].x = 462 }, /R2 的坐标 \(462, 510\) 不在 5 的格点上/],
+    [d => { d.components[2].attrs = { designator: [255, 512], name: [440, 520] } }, /标签 OUT（\(270, 510\)）和 R2 的位号文字重叠/],
+    [d => { d.nets[2].pins = ['U1.1', 'R2.1']; d.nets[3].pins = ['U1.3', 'R2.2'] }, /连接：网络 .* 断开了|连接：网络 .* 连在了一起/],
+    [d => { d.wires.push([[240, 490], [260, 490]]) }, /U1\.5 列在 no_connect 里，却接了线/],
+  ]
+  for (const [change, pattern] of cases) assert.match(rejectedBy(change), pattern)
+  // 块内也可以用网络标签：TH 从拐角再引一段短线挂标签。
+  assert.equal(rejectedBy(d => { d.wires.push([[140, 485], [120, 485]]); d.labels.push({ net: 'TH', at: [120, 485] }) }), '')
+  // 地脚在器件侧边、引线顺着引脚方向直接伸出时，地符号可以横放朝外：R2 的 2 脚朝右，地符号朝右（270°）。
+  const sideways = structuredClone(CIRCUIT)
+  sideways.wires[7] = [[480, 510], [500, 510]]
+  sideways.flags[3].at = [500, 510]
+  sideways.blocks[1].frame = [395, 360, 545, 660]
+  const side = planDrawing(checkCircuit(sideways, parts(), SYMBOLS).circuit, SYMBOLS, parts())
+  assert.deepEqual(side.problems, [])
+  assert.equal(side.plan.flags[3].rotation, 270)
+  // 符号朝向跟着引线走：引线往上接的地符号朝上（180°），不为朝下绕线。
+  const up = structuredClone(CIRCUIT)
+  up.wires[7] = [[480, 510], [500, 510], [500, 530]]
+  up.flags[3].at = [500, 530]
+  const upward = planDrawing(checkCircuit(up, parts(), SYMBOLS).circuit, SYMBOLS, parts())
+  assert.deepEqual(upward.problems, [])
+  assert.equal(upward.plan.flags[3].rotation, 180)
+  // 同网络的引脚并不并线由 Agent 决定：U1 的 8、4 脚各接一个电源符号也可以（符号离远一点，不互相压）。
+  assert.equal(rejectedBy(d => { d.wires.splice(3, 2, [[190, 550], [190, 570], [175, 570], [175, 585]], [[210, 550], [210, 570], [225, 570], [225, 585]]); d.flags.splice(0, 1, { net: 'VBAT', at: [175, 585] }, { net: 'VBAT', at: [225, 585] }) }), '')
+  // 格式问题在核对画法之前就退回。
+  assert.match(rejectedBy(d => { delete d.page }), /page 要写 A4 或 A3/)
+  assert.match(rejectedBy(d => { delete d.components[1].attrs }), /规范「位号文字」：R1 要写 attrs，定好位号“R1”和“10kΩ”两行文字的位置/)
+  assert.match(rejectedBy(d => { d.components[0].attrs.name = [175, 440] }), /U1 的型号文字“NE555DR”压到了导线/)
+  assert.match(rejectedBy(d => { d.blocks[0].rows = [['U1']] }), /不认识的字段 rows（现在由你直接给出器件坐标/)
+  assert.match(rejectedBy(d => { d.blocks[0].notes = ['R1 定时'] }), /notes 要写成至多 3 条 \{"text":"...","at":\[x,y\]\}/)
+  assert.match(rejectedBy(d => { d.labels.push({ net: 'NOPE', at: [0, 0] }) }), /labels\[2\] 的 NOPE 不在 nets 里/)
+})
+
+/** 在默认风格文件的参数上改几项，得到另一份风格。 */
+async function variantStyle(change, text = s => s) {
+  const raw = text(await readFile(DEFAULT_STYLE_PATH, 'utf8'))
+  const config = JSON.parse(/```json([\s\S]*?)```/u.exec(raw)[1])
+  change(config)
+  return parseStyle(raw.replace(/```json[\s\S]*?```/u, '```json\n' + JSON.stringify(config) + '\n```'), 'variant.md')
+}
+
+test('换风格：核对按风格文件的参数来，退回时标风格里的条目名', async () => {
+  const plan = async (style, change = () => {}) => {
+    const data = structuredClone(CIRCUIT)
+    change(data)
+    return planDrawing(checkCircuit(data, parts(), SYMBOLS).circuit, SYMBOLS, parts(), style)
   }
-  // U1 的位号、型号文字不压线：1 脚接地线竖着穿过下方，型号放到它右边。
-  const u1 = plan.components.find(c => c.ref === 'U1')
-  assert.ok(u1.attrs.name[0] > pins.U1['1'][0])
-  assert.ok(u1.attrs.designator[1] > u1.y)
+  // 朝右短线的文字改成从离里端 10 处写起。
+  const inner = await plan(await variantStyle(c => { c.label.textAt = 'inner' }))
+  assert.deepEqual(inner.problems, [])
+  assert.deepEqual(inner.plan.labels[0], { net: 'OUT', x: 250, y: 510, rotation: 0, align: 3 })
+  // 地符号只许朝下、不许横放：默认风格下可以横放的 R2 地符号被退回。
+  const sideways = d => { d.wires[7] = [[480, 510], [500, 510]]; d.flags[3].at = [500, 510]; d.blocks[1].frame = [395, 360, 545, 660] }
+  assert.deepEqual((await plan(undefined, sideways)).problems, [])
+  const strict = await plan(await variantStyle(c => { c.symbols.ground = ['bottom']; c.symbols.sidewaysFromPin = false }), sideways)
+  assert.match(strict.problems.join('\n'), /规范「符号朝向」：GND 符号（\(500, 510\)）朝右了：地符号只能朝下/)
+  // 不要求网格：框上下边不对齐也不退回；条目改名后，退回时用新名字。
+  const misaligned = d => { d.blocks[1].frame = [395, 410, 530, 545] }
+  assert.match((await plan(undefined, misaligned)).problems.join('\n'), /规范「框」：555 自激振荡 和 输出 并排在同一排/)
+  assert.doesNotMatch((await plan(await variantStyle(c => { c.frame.grid = false }), misaligned)).problems.join('\n'), /并排在同一排/)
+  const renamed = await variantStyle(c => { c.rules.frame = '分块框' }, raw => raw.replace('**框**', '**分块框**'))
+  assert.match((await plan(renamed, misaligned)).problems.join('\n'), /规范「分块框」：555 自激振荡 和 输出 并排在同一排/)
 })
 
-test('连通关系自检：四根线交成十字时报出来', () => {
-  const plan = { components: [], labels: [], flags: [], wires: [[[0, 0, 10, 0], [10, 0, 20, 0], [10, 0, 10, 10], [10, 0, 10, -10]]] }
-  assert.match(traceNets(plan).issues.join(), /十字/)
+test('连通关系自检：四根线交成十字的接点连通', () => {
+  const plan = {
+    components: [{ ref: 'R1', pins: { 1: [0, 0] } }, { ref: 'R2', pins: { 1: [20, 0] } }, { ref: 'R3', pins: { 1: [10, 10] } }, { ref: 'R4', pins: { 1: [10, -10] } }],
+    labels: [], flags: [],
+    wires: [[[0, 0, 10, 0], [10, 0, 20, 0], [10, 0, 10, 10], [10, 0, 10, -10]]],
+  }
+  const { pins, issues } = traceNets(plan)
+  assert.deepEqual(issues, [])
+  assert.ok(pins['R1.1'] !== undefined)
+  assert.equal(new Set(['R1.1', 'R2.1', 'R3.1', 'R4.1'].map(p => pins[p])).size, 1)
 })
 
 test('连通关系自检：线段端点相接才连通，不同网络连在一起时报出来', () => {
@@ -314,7 +374,8 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   assert.deepEqual(asked.schema, CIRCUIT_SCHEMA)
   const r = asked.parts.find(part => part.lcsc === 'C25744')
   assert.equal(r.qty, 2)
-  assert.deepEqual(r.pins, [{ number: '2', name: '2', side: 'right' }, { number: '1', name: '1', side: 'left' }])
+  assert.deepEqual(r.pins, [{ number: '2', name: '2', side: 'right', x: 20, y: 0 }, { number: '1', name: '1', side: 'left', x: -20, y: 0 }])
+  assert.deepEqual(r.bbox, SYMBOLS.C25744.bbox, '给出外形，Agent 按它摆放')
 
   const rejected = await runWish({ project_dir: dir, runners, data: { erc: { ...CIRCUIT, no_connect: [] } } })
   assert.match(rejected.rejected.join('\n'), /U1 的引脚 5 没有接/)
@@ -328,12 +389,13 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   assert.equal(contract.gates.erc.evidence, 'wish/erc-r1.json')
   assert.equal(contract.gates.netlist.status, 'pass')
   const saved = JSON.parse(await readFile(join(dir, 'wish', 'schematic.json'), 'utf8'))
-  assert.deepEqual(saved.created.components, ['R1-id1', 'U1-id1', 'R2-id1'])
+  assert.deepEqual(saved.created.components, ['U1-id1', 'R1-id1', 'R2-id1'])
   assert.equal(saved.created.texts.length, 4)
   assert.equal(saved.created.frames.length, 2)
-  assert.equal(saved.placements.find(p => p.ref === 'R2').dnp, true)
+  assert.equal(saved.circuit.components.find(c => c.ref === 'R2').dnp, true)
   assert.equal(saved.circuit.nets.find(net => net.name === 'TH').named, false)
-  assert.equal(saved.placements[0].rotation, 90)
+  assert.equal(saved.circuit.components.find(c => c.ref === 'R1').rotation, 90)
+  assert.deepEqual(saved.circuit.wires, CIRCUIT.wires)
   assert.equal(saved.project.uuid, 'p1')
   assert.match(await readFile(join(dir, 'wish', 'netlist-check-r1.md'), 'utf8'), /结论：一致/)
   assert.equal((await readFile(join(dir, 'wish', 'schematic-r1.png'), 'utf8')), 'png')
@@ -349,11 +411,13 @@ test('改版重画：返回上一版连接关系，只删自己上次画的图�
   const again = await runWish({ project_dir: dir, runners })
   assert.equal(again.previous.revision, 1)
   assert.equal(again.previous.nets[0].name, 'VBAT')
-  const { components, blocks, nets, no_connect } = again.previous
-  await runWish({ project_dir: dir, runners, data: { erc: { components, blocks, nets: nets.map(({ named, ...net }) => net), no_connect } } })
+  assert.deepEqual(again.previous.blocks[0].frame, [80, 360, 320, 660], '上一版的画法原样交回')
+  const { revision, ...drawing } = again.previous
+  const resubmitted = await runWish({ project_dir: dir, runners, data: { erc: drawing } })
+  assert.notEqual(resubmitted.state, 'needs_data', JSON.stringify(resubmitted.rejected))
   const first = editor.calls.draw[0]
   const remove = editor.calls.draw[1].remove
-  assert.deepEqual(remove.components, ['R1-id1', 'U1-id1', 'R2-id1'])
+  assert.deepEqual(remove.components, ['U1-id1', 'R1-id1', 'R2-id1'])
   assert.equal(remove.wires.length, first.wires.length)
   assert.equal(remove.labels.length, first.labels.length)
   assert.equal(remove.flags.length, first.flags.length)
@@ -361,6 +425,61 @@ test('改版重画：返回上一版连接关系，只删自己上次画的图�
   assert.equal(remove.frames.length, 2)
   assert.deepEqual(editor.calls.draw[0].remove, {}, '第一次画没有要删的')
   assert.equal((await readContract(dir)).gates.erc.revision, 2)
+})
+
+test('整段画图超时后重画：画之前留的快照找出画了一半的图元，一起删掉，不叠出第二套', async (t) => {
+  const dir = await ready(t)
+  // 假编辑器记着图页上有哪些图元；超时那次先删旧图、新画一半，然后报错，新图元 ID 传不回来。
+  const page = { components: new Set(), wires: new Set() }
+  let n = 0
+  let timeoutNext = false
+  const base = fakeEditor()
+  const editor = {
+    ...base,
+    async snapshot() {
+      return { components: [...page.components], wires: [...page.wires], texts: [], frames: [] }
+    },
+    async draw(projectDir, plan) {
+      for (const key of ['components', 'wires']) for (const id of plan.remove[key] ?? []) page[key].delete(id)
+      n += 1
+      const fresh = { components: plan.components.map(c => `${c.ref}-d${n}`), wires: plan.wires.map((_, i) => `w-d${n}-${i}`) }
+      if (timeoutNext) {
+        timeoutNext = false
+        page.components.add(fresh.components[0])
+        page.wires.add(fresh.wires[0])
+        throw new EdaError('编辑器执行失败：invoke timed out after 599750ms')
+      }
+      for (const key of ['components', 'wires']) for (const id of fresh[key]) page[key].add(id)
+      const drawn = await base.draw(projectDir, plan)
+      return { ...drawn, created: { ...drawn.created, components: Object.fromEntries(plan.components.map((c, i) => [c.ref, fresh.components[i]])), wires: fresh.wires } }
+    },
+  }
+  const runners = { erc: createErcRunner({ editor }), netlist: createNetlistRunner({ editor }) }
+  const record = async () => JSON.parse(await readFile(join(dir, 'wish', 'schematic.json'), 'utf8'))
+
+  await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
+  assert.equal((await record()).pending, undefined, '画完清掉未完成标记')
+  const first = [...page.components]
+  assert.equal(first.length, 3)
+
+  await runLedger('revise', { project_dir: dir, reason: '改接法', affects: ['erc', 'netlist'] })
+  timeoutNext = true
+  const stuck = await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
+  assert.equal(stuck.state, 'blocked')
+  const left = await record()
+  assert.ok(left.pending, '超时后留着未完成标记')
+  assert.deepEqual(left.created.components, first, '要删的旧图元记在 created 里')
+  const half = [...page.components, ...page.wires]
+  assert.equal(half.length, 2, '图上留着画了一半的图元')
+
+  await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
+  const last = base.calls.draw.at(-1).remove
+  for (const id of half) assert.ok([...last.components, ...last.wires].includes(id), `重画时删掉画了一半的 ${id}`)
+  assert.equal(page.components.size, 3, '图上只剩新画的一套器件')
+  assert.ok([...page.components].every(id => id.endsWith('-d3')))
+  const done = await record()
+  assert.equal(done.pending, undefined)
+  assert.equal((await readContract(dir)).gates.erc.status, 'pass')
 })
 
 test('编辑器检查有违规、画图中途出错时闸门不过；连不上编辑器时报 blocked', async (t) => {
