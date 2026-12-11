@@ -1,0 +1,550 @@
+{
+  "revision": 1,
+  "at": "2026-12-09T12:00:21.616Z",
+  "parts": [
+    {
+      "block": "充电",
+      "role": "Type-C 母座（只取电）",
+      "lcsc": "C165948",
+      "mpn": "TYPE-C-31-M-12",
+      "qty": 1,
+      "constraints": [
+        "I1",
+        "E2"
+      ],
+      "basis": "16P 卧贴 Type-C，取 VBUS、GND、CC1、CC2，数据脚不接；5V 输入满足 E2",
+      "library": {
+        "lcsc": "C165948",
+        "mpn": "TYPE-C-31-M-12",
+        "manufacturer": "韩国韩荣",
+        "footprint": "SMD",
+        "partClass": "Extended Part",
+        "lcscName": "Type-C 母 卧贴",
+        "datasheet": "https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html",
+        "designator": "USBC",
+        "key": true,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "CC1、CC2 下拉（声明受电端）",
+      "lcsc": "C23186",
+      "mpn": "0603WAF5101T5E",
+      "qty": 2,
+      "value": "5.1kΩ",
+      "constraints": [
+        "I1"
+      ],
+      "basis": "Type-C 规范受电端 Rd=5.1kΩ，接 C-to-C 线时电源端才会输出 5V",
+      "library": {
+        "lcsc": "C23186",
+        "mpn": "0603WAF5101T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "厚膜电阻 5.1kΩ ±1%",
+        "value": "5.1kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF5101T5E/23913.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "锂电池充电芯片",
+      "lcsc": "C21417",
+      "mpn": "TP4056-42-EMSOP8",
+      "qty": 1,
+      "constraints": [
+        "F2",
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "basis": "单节锂电 4.2V 恒压恒流线性充电，输入 4.0~8V 覆盖 5V；按手册 p.3 图 5 接法：TEMP 接地关闭测温，CE 接 VCC",
+      "datasheet": {
+        "file": "datasheets/TP4056-42-EMSOP8.pdf",
+        "pages": "p.3 图 5；p.5 电气特性；p.9 RPROG"
+      },
+      "library": {
+        "lcsc": "C21417",
+        "mpn": "TP4056-42-EMSOP8",
+        "manufacturer": "TOPPOWER(南京拓微)",
+        "footprint": "MSOP-8-EP",
+        "partClass": "Extended Part",
+        "lcscName": "单节锂离子电池1A独立线性充电器",
+        "datasheet": "https://item.szlcsc.com/datasheet/TP4056-42-EMSOP8/22134.html",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "PROG 电阻 RPROG",
+      "lcsc": "C4190",
+      "mpn": "0603WAF2201T5E",
+      "qty": 1,
+      "value": "2.2kΩ",
+      "constraints": [
+        "E3"
+      ],
+      "basis": "手册 p.9 RPROG=1100/IBAT，p.5 电气特性 RPROG=2.2k 时 IBAT=500mA（425~575），满足 E3 500mA",
+      "library": {
+        "lcsc": "C4190",
+        "mpn": "0603WAF2201T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "厚膜电阻 2.2kΩ ±1%",
+        "value": "2.2kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF2201T5E/4597.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "VCC 输入、BAT 输出电容",
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "qty": 2,
+      "value": "10uF",
+      "constraints": [
+        "F2"
+      ],
+      "basis": "手册典型应用 VCC、BAT 各 10uF；25V 耐压，工作 5V 和 4.2V 都不超过一半",
+      "library": {
+        "lcsc": "C15850",
+        "mpn": "CL21A106KAYNNNE",
+        "manufacturer": "SAMSUNG(三星)",
+        "footprint": "0805",
+        "partClass": "Basic Part",
+        "lcscName": "10uF ±10% 25V",
+        "value": "10uF",
+        "datasheet": "https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html",
+        "designator": "C",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "充电中指示灯（红，接 CHRG）",
+      "lcsc": "C84256",
+      "mpn": "NCD0805R1",
+      "qty": 1,
+      "constraints": [
+        "F3"
+      ],
+      "basis": "手册 p.3 图 5：红灯接 CHRG 表示充电中",
+      "library": {
+        "lcsc": "C84256",
+        "mpn": "NCD0805R1",
+        "manufacturer": "国星光电",
+        "footprint": "0805",
+        "partClass": "Basic Part",
+        "lcscName": "片式发光二极管",
+        "datasheet": "https://item.szlcsc.com/datasheet/NCD0805R1/85425.html",
+        "designator": "LED",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "充满指示灯（绿，接 STDBY）",
+      "lcsc": "C2297",
+      "mpn": "KT-0805G",
+      "qty": 1,
+      "constraints": [
+        "F3"
+      ],
+      "basis": "手册 p.3 图 5：绿灯接 STDBY 表示充满",
+      "library": {
+        "lcsc": "C2297",
+        "mpn": "KT-0805G",
+        "manufacturer": "KENTO",
+        "footprint": "0805",
+        "partClass": "Basic Part",
+        "lcscName": "0805 翠绿 高亮",
+        "datasheet": "https://item.szlcsc.com/datasheet/KT-0805G/2670.html",
+        "designator": "LED",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "充电",
+      "role": "指示灯限流电阻",
+      "lcsc": "C21190",
+      "mpn": "0603WAF1001T5E",
+      "qty": 2,
+      "value": "1kΩ",
+      "constraints": [
+        "F3"
+      ],
+      "basis": "手册典型应用 1kΩ；(5V-2V)/1k≈3mA，低于 CHRG/STDBY 的 5mA 测试条件",
+      "library": {
+        "lcsc": "C21190",
+        "mpn": "0603WAF1001T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "1kΩ ±1% 100mW 厚膜电阻",
+        "value": "1kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF1001T5E/21904.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "电池与开关",
+      "role": "电池插座",
+      "lcsc": "C131337",
+      "mpn": "B2B-PH-K-S(LF)(SN)",
+      "qty": 1,
+      "constraints": [
+        "I2",
+        "E1"
+      ],
+      "basis": "JST PH 2.0mm 2P 直插，对应 I2；接带保护板的单节锂电池（E6）",
+      "library": {
+        "lcsc": "C131337",
+        "mpn": "B2B-PH-K-S(LF)(SN)",
+        "manufacturer": "JST",
+        "footprint": "插件,P=2mm",
+        "partClass": "Extended Part",
+        "lcscName": "1x2P 间距:2mm 直插 系列:PH",
+        "datasheet": "https://item.szlcsc.com/datasheet/B2B-PH-K-S(LF)(SN)/142630.html",
+        "designator": "CN",
+        "key": true,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "电池与开关",
+      "role": "电源拨动开关",
+      "lcsc": "C431540",
+      "mpn": "MSK12C02",
+      "qty": 1,
+      "constraints": [
+        "I3"
+      ],
+      "basis": "单刀双掷贴片拨动开关，串在电池到 555 电路之间，只切断呼吸灯供电，不影响 TP4056 充电",
+      "library": {
+        "lcsc": "C431540",
+        "mpn": "MSK12C02",
+        "manufacturer": "SHOU HAN(首韩)",
+        "footprint": "SMD,8x2.8mm",
+        "partClass": "Extended Part",
+        "lcscName": "MSK12C02 白柄1.5编带",
+        "datasheet": "https://item.szlcsc.com/datasheet/MSK12C02/427897.html",
+        "designator": "SW",
+        "key": true,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "CMOS 555 定时器",
+      "lcsc": "C6986",
+      "mpn": "TLC555CDR",
+      "qty": 1,
+      "constraints": [
+        "F1",
+        "E4"
+      ],
+      "basis": "TLC555 单电源 2~15V，覆盖电池 3.0~4.2V（E4）；按手册 p.17 图 6-5 无稳态接法",
+      "datasheet": {
+        "file": "datasheets/TLC555CDR.pdf",
+        "pages": "p.3 引脚；p.17 图 6-5 及式 1~4"
+      },
+      "library": {
+        "lcsc": "C6986",
+        "mpn": "TLC555CDR",
+        "manufacturer": "TI(德州仪器)",
+        "footprint": "SOIC-8",
+        "partClass": "Extended Part",
+        "lcscName": "单片计时电路",
+        "datasheet": "https://www.ti.com/cn/lit/gpn/tlc555",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "定时电阻 RA",
+      "lcsc": "C25804",
+      "mpn": "0603WAF1002T5E",
+      "qty": 1,
+      "value": "10kΩ",
+      "constraints": [
+        "E5"
+      ],
+      "basis": "RA 远小于 RB，使占空比接近 50%：tH=0.693(RA+RB)C=1.59s，tL=0.693·RB·C=1.52s",
+      "library": {
+        "lcsc": "C25804",
+        "mpn": "0603WAF1002T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "厚膜电阻 10kΩ ±1% 100mW",
+        "value": "10kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF1002T5E/26547.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "定时电阻 RB",
+      "lcsc": "C22961",
+      "mpn": "0603WAF2203T5E",
+      "qty": 1,
+      "value": "220kΩ",
+      "constraints": [
+        "E5"
+      ],
+      "basis": "周期 T=0.693(RA+2RB)C=0.693×450k×10uF=3.1s，满足 E5 约 3s",
+      "library": {
+        "lcsc": "C22961",
+        "mpn": "0603WAF2203T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "220kΩ ±1% 100mW 厚膜电阻",
+        "value": "220kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF2203T5E/23688.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "定时电容 C",
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "qty": 1,
+      "value": "10uF",
+      "constraints": [
+        "E5"
+      ],
+      "basis": "电容电压在 1/3~2/3 VDD（≤2.8V），25V 耐压余量足",
+      "library": {
+        "lcsc": "C15850",
+        "mpn": "CL21A106KAYNNNE",
+        "manufacturer": "SAMSUNG(三星)",
+        "footprint": "0805",
+        "partClass": "Basic Part",
+        "lcscName": "10uF ±10% 25V",
+        "value": "10uF",
+        "datasheet": "https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html",
+        "designator": "C",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "CONT 旁路电容",
+      "lcsc": "C57112",
+      "mpn": "0603B103K500NT",
+      "qty": 1,
+      "value": "10nF",
+      "constraints": [
+        "F1"
+      ],
+      "basis": "手册 p.17 图 6-5：CONT 接 0.01uF 到地，改善运行",
+      "library": {
+        "lcsc": "C57112",
+        "mpn": "0603B103K500NT",
+        "manufacturer": "FH(风华)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "10nF ±10% 50V",
+        "value": "10nF",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603B103K500NT/58143.html",
+        "designator": "C",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "VDD 去耦电容",
+      "lcsc": "C14663",
+      "mpn": "CC0603KRX7R9BB104",
+      "qty": 1,
+      "value": "100nF",
+      "constraints": [
+        "E4"
+      ],
+      "basis": "芯片电源脚就近去耦，50V 耐压",
+      "library": {
+        "lcsc": "C14663",
+        "mpn": "CC0603KRX7R9BB104",
+        "manufacturer": "YAGEO(国巨)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "100nF ±10% 50V",
+        "value": "100nF",
+        "datasheet": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+        "designator": "C",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "呼吸驱动",
+      "role": "基极积分电阻",
+      "lcsc": "C22790",
+      "mpn": "0603WAF1202T5E",
+      "qty": 1,
+      "value": "12kΩ",
+      "constraints": [
+        "F1",
+        "E5"
+      ],
+      "basis": "与 100uF 构成 τ=1.2s 的 RC，把 555 方波变成缓升缓降的基极电压，半周期 1.5s 内走完大部分",
+      "library": {
+        "lcsc": "C22790",
+        "mpn": "0603WAF1202T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "厚膜电阻 12kΩ ±1%",
+        "value": "12kΩ",
+        "datasheet": "https://item.szlcsc.com/datasheet/0603WAF1202T5E/23517.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "呼吸驱动",
+      "role": "基极积分电容",
+      "lcsc": "C52922",
+      "mpn": "CL31A107MPHNNNE",
+      "qty": 1,
+      "value": "100uF",
+      "constraints": [
+        "F1",
+        "E5"
+      ],
+      "basis": "1206 10V，最高 4.2V 未超过额定一半太多（42%）",
+      "library": {
+        "lcsc": "C52922",
+        "mpn": "CL31A107MPHNNNE",
+        "manufacturer": "SAMSUNG(三星)",
+        "footprint": "1206",
+        "partClass": "Extended Part",
+        "lcscName": "100uF ±20% 10V",
+        "value": "100uF",
+        "datasheet": "https://item.szlcsc.com/datasheet/CL31A107MPHNNNE/53937.html",
+        "designator": "C",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "呼吸驱动",
+      "role": "LED 驱动三极管",
+      "lcsc": "C20526",
+      "mpn": "MMBT3904",
+      "qty": 1,
+      "constraints": [
+        "F1"
+      ],
+      "basis": "NPN 40V 200mA，hFE 100~300；发射极带电阻，Ic≈(Vb-0.65V)/330Ω，基极电压线性控制亮度",
+      "library": {
+        "lcsc": "C20526",
+        "mpn": "MMBT3904(RANGE:100-300)",
+        "manufacturer": "CJ(江苏长电/长晶)",
+        "footprint": "SOT-23",
+        "partClass": "Basic Part",
+        "lcscName": "hfe=100~300 NPN 电流:200mA 电压:40V",
+        "datasheet": "https://item.szlcsc.com/datasheet/MMBT3904(RANGE%253A100-300)/21237.html",
+        "designator": "Q",
+        "key": true,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "呼吸驱动",
+      "role": "发射极电阻",
+      "lcsc": "C23138",
+      "mpn": "0603WAF3300T5E",
+      "qty": 1,
+      "value": "330Ω",
+      "constraints": [
+        "F1"
+      ],
+      "basis": "电池 3.7V 时 LED 电流上限约 (3.7-1.9-0.2)/330≈5mA；基极电流约 50uA，在 12k 上压降 0.6V 可接受",
+      "library": {
+        "lcsc": "C23138",
+        "mpn": "0603WAF3300T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "330Ω ±1% 100mW 厚膜电阻",
+        "value": "330Ω",
+        "datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "呼吸驱动",
+      "role": "呼吸灯（红）",
+      "lcsc": "C84256",
+      "mpn": "NCD0805R1",
+      "qty": 1,
+      "constraints": [
+        "F4"
+      ],
+      "basis": "F4 一颗红色 LED，接在三极管集电极与电源之间",
+      "library": {
+        "lcsc": "C84256",
+        "mpn": "NCD0805R1",
+        "manufacturer": "国星光电",
+        "footprint": "0805",
+        "partClass": "Basic Part",
+        "lcscName": "片式发光二极管",
+        "datasheet": "https://item.szlcsc.com/datasheet/NCD0805R1/85425.html",
+        "designator": "LED",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    }
+  ]
+}

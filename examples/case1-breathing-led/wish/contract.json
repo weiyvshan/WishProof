@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "wish": "做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电",
+  "revision": 13,
+  "items": {
+    "F1": {
+      "id": "F1",
+      "kind": "function",
+      "text": "555 驱动 LED 呼吸：亮度缓慢渐亮渐暗、循环",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F2": {
+      "id": "F2",
+      "kind": "function",
+      "text": "板载单节锂电池充电管理（由 I1 Type-C 充电推出）",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
+    },
+    "F3": {
+      "id": "F3",
+      "kind": "function",
+      "text": "充电状态指示：充电中、充满各一颗指示灯",
+      "value": "2 颗",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F4": {
+      "id": "F4",
+      "kind": "function",
+      "text": "呼吸灯 LED 数量和颜色",
+      "value": "1 颗 红色",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E1": {
+      "id": "E1",
+      "kind": "electrical",
+      "text": "单节锂电池供电（用户说锂电池，按单节 3.7V 标称）",
+      "value": "3.0~4.2V",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E2": {
+      "id": "E2",
+      "kind": "electrical",
+      "text": "充电输入 5V，由 I1 Type-C 推出",
+      "value": "5V",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
+    },
+    "E3": {
+      "id": "E3",
+      "kind": "electrical",
+      "text": "充电电流",
+      "value": "500mA",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E4": {
+      "id": "E4",
+      "kind": "electrical",
+      "text": "555 在 E1 的 3.0~4.2V 下工作：双极型 NE555 最低 4.5V，须用 CMOS 555",
+      "value": "2~4.2V",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
+    },
+    "E5": {
+      "id": "E5",
+      "kind": "electrical",
+      "text": "呼吸周期（一亮一暗）",
+      "value": "约 3s",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E6": {
+      "id": "E6",
+      "kind": "electrical",
+      "text": "电池过充过放保护由电池自带保护板完成，板上不另做",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I1": {
+      "id": "I1",
+      "kind": "interface",
+      "text": "Type-C 充电，只取电不通信",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I2": {
+      "id": "I2",
+      "kind": "interface",
+      "text": "电池接口：2P 线对板插座",
+      "value": "PH2.0 2P",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I3": {
+      "id": "I3",
+      "kind": "interface",
+      "text": "电源开关：拨动开关切断 555 电路供电，充电不受影响",
+      "value": "1 个",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "M1": {
+      "id": "M1",
+      "kind": "mechanical",
+      "text": "板子尺寸",
+      "value": "40x18mm",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 10
+    },
+    "MF1": {
+      "id": "MF1",
+      "kind": "manufacturing",
+      "text": "层数",
+      "value": "2",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "MF2": {
+      "id": "MF2",
+      "kind": "manufacturing",
+      "text": "板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片",
+      "value": "JLCPCB",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "C1": {
+      "id": "C1",
+      "kind": "cost",
+      "text": "打样数量",
+      "value": "5 片",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    }
+  },
+  "gates": {
+    "selection": {
+      "status": "pass",
+      "revision": 13,
+      "evidence": "wish/selection.md",
+      "at": "2026-12-09T12:00:21.619Z",
+      "note": "21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对",
+      "carriedFrom": 1
+    },
+    "erc": {
+      "status": "pass",
+      "revision": 13,
+      "evidence": "wish/erc-r7.json",
+      "at": "2026-12-10T07:30:58.569Z",
+      "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题；原理图截图 wish/schematic-r7.png，用 Read 看一遍，对照画图规范第 1、2、5、6、11 条、第 7 条的引脚号避让、第 10 条的朝向和说明、公式的位置（程序判断不了的）",
+      "carriedFrom": 7
+    },
+    "netlist": {
+      "status": "pass",
+      "revision": 13,
+      "evidence": "wish/netlist-check-r7.md",
+      "at": "2026-12-10T07:31:03.624Z",
+      "note": "网表与连接关系逐引脚一致",
+      "carriedFrom": 7
+    },
+    "drc": {
+      "status": "pass",
+      "revision": 13,
+      "evidence": "wish/drc-r13.json",
+      "at": "2026-12-11T15:25:53.901Z",
+      "note": "24 个器件、98 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r13.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了"
+    },
+    "geometry": {
+      "status": "pass",
+      "revision": 13,
+      "evidence": "wish/geometry-r13.json",
+      "at": "2026-12-11T15:25:59.715Z",
+      "note": "读回 99 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
+    }
+  },
+  "history": [
+    {
+      "revision": 1,
+      "at": "2026-12-09T11:55:52.299Z",
+      "reason": "初始许愿"
+    },
+    {
+      "revision": 2,
+      "at": "2026-12-09T15:56:03.435Z",
+      "reason": "原理图改为 Agent 逐张编排（坐标、走线、标签和符号、文字位置），按画图规范重画",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 3,
+      "at": "2026-12-09T16:06:51.213Z",
+      "reason": "Type-C 块重新编排：同网络的引脚并不并线改由 Agent 决定，GND、VBUS 脚各接符号，去掉两个套在一起的环",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 4,
+      "at": "2026-12-09T16:32:15.933Z",
+      "reason": "按调整后的画图规范重排：改用 A4，块内可用标签、导线不交叉，侧边地脚横放地符号，说明和公式写在所说明的电路旁，位号和取值分两行",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 5,
+      "at": "2026-12-10T01:41:10.789Z",
+      "reason": "功能块的框排成行列对齐、间距统一的网格",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 6,
+      "at": "2026-12-10T07:22:52.753Z",
+      "reason": "按用户微调重画：引脚不做拐角和接点、符号直着引出、朝向跟着引线走、标签贴外端",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 7,
+      "at": "2026-12-10T07:27:47.660Z",
+      "reason": "按用户微调：TH 标签接到下面的接点，R7、C3 之间用十字接点",
+      "affects": [
+        "erc",
+        "netlist"
+      ]
+    },
+    {
+      "revision": 8,
+      "at": "2026-12-11T14:30:12.988Z",
+      "reason": "PCB 闸门新增覆铜细颈检查：顶层 D1、D2 焊盘和上方 VBUS 走线之间的 GND 铜条只有约 6 mil，把这段 VBUS 上移 20 mil",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    },
+    {
+      "revision": 9,
+      "at": "2026-12-11T14:41:04.186Z",
+      "reason": "drc 闸门改为先定板型再布局；按新的布局布线规范，把 U2 的 VSYS 从绕定时器件一圈改成底层短跳线",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    },
+    {
+      "revision": 10,
+      "at": "2026-12-11T14:56:28.215Z",
+      "reason": "用户要求把板子收紧：按功能区重排后实际占用约 40x18mm，板子尺寸从 50x30mm 缩到 40x18mm",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ],
+      "unlockApprovedBy": "重排布局，把板子收紧；问到要不要连板子尺寸一起缩小时，回答：缩小板子"
+    },
+    {
+      "revision": 11,
+      "at": "2026-12-11T15:14:37.764Z",
+      "reason": "drc、geometry 闸门加了位号丝印检查：给 24 个位号定位置和朝向，定时电阻一排下移 18 mil 给位号让地方",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    },
+    {
+      "revision": 12,
+      "at": "2026-12-11T15:19:20.135Z",
+      "reason": "用户要求把位号摆整齐：一排器件的位号放同一侧并对齐；定时电阻一排再下移 8 mil，让 C3 的位号也能放在上方",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    },
+    {
+      "revision": 13,
+      "at": "2026-12-11T15:25:26.359Z",
+      "reason": "drc、geometry 闸门加了“排成一排的器件位号同侧对齐”的检查，布局布线计划不变，重新过一遍",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    }
+  ]
+}

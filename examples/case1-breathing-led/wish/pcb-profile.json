@@ -1,0 +1,60 @@
+{
+  "revision": 13,
+  "at": "2026-12-11T14:42:11.567Z",
+  "basis": "df3b64645942c525",
+  "profile": {
+    "name": "低速两层板（Type-C 接口、带散热焊盘的芯片）",
+    "features": [
+      {
+        "key": "typec",
+        "title": "Type-C 接口",
+        "because": "J1 是 Type-C 座，只接了 VBUS、CC1、CC2 和 GND，数据脚 A6、A7、B6、B7 悬空，只取电不通信（契约 I1）"
+      },
+      {
+        "key": "thermal",
+        "title": "带散热焊盘的芯片",
+        "because": "U1 是线性充电芯片，MSOP-8 带底部散热焊盘（9 脚接 GND），500 mA 充电时靠它散热"
+      }
+    ],
+    "absent": [
+      {
+        "key": "usb_data",
+        "title": "USB 数据线"
+      },
+      {
+        "key": "can",
+        "title": "CAN 总线"
+      },
+      {
+        "key": "rf",
+        "title": "射频和天线"
+      },
+      {
+        "key": "esd",
+        "title": "ESD 保护器件"
+      },
+      {
+        "key": "crystal",
+        "title": "晶振"
+      },
+      {
+        "key": "switcher",
+        "title": "开关电源"
+      }
+    ],
+    "notes": []
+  },
+  "hints": [
+    {
+      "key": "typec",
+      "title": "Type-C 接口",
+      "because": "J1（USB-C_SMD-TYPE-C-31-M-12_1）"
+    },
+    {
+      "key": "thermal",
+      "title": "带散热焊盘的芯片",
+      "because": "U1"
+    }
+  ],
+  "carried": 9
+}

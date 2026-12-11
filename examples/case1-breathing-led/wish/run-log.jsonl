@@ -1,0 +1,52 @@
+{"at":"2026-12-09T11:55:30.467Z","stage":"intake","requested":true}
+{"at":"2026-12-09T11:55:52.302Z","stage":"intake","ok":true,"items":17}
+{"at":"2026-12-09T11:56:31.769Z","stage":"answer","confirmed":["F3","F4","E1","E3","E5","E6","I2","I3","M1","MF1","MF2","C1"]}
+{"at":"2026-12-09T11:56:31.880Z","stage":"lock","locked":["F1","I1"]}
+{"at":"2026-12-09T11:56:31.882Z","stage":"selection","requested":true}
+{"at":"2026-12-09T12:00:21.618Z","stage":"selection","status":"pass","evidence":"wish/selection.md"}
+{"at":"2026-12-09T12:00:24.730Z","stage":"erc","requested":true}
+{"at":"2026-12-09T12:00:33.356Z","stage":"erc","requested":true}
+{"at":"2026-12-09T12:01:27.738Z","stage":"erc","blocked":"画图计划自检不过（程序的问题，不是连接关系的问题）：网络 OUT 断开了：U2.3 在 $15；R8.1 在 OUT；网络 TH 和 OUT 连在了一起（OUT）"}
+{"at":"2026-12-09T12:04:00.409Z","stage":"erc","status":"fail","evidence":"wish/erc-r1.json"}
+{"at":"2026-12-09T12:20:40.266Z","stage":"erc","blocked":"画原理图时编辑器执行失败：invoke timed out after 599750ms (budget 600000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)；已关掉卡住的程序窗口，重新运行会开新窗口"}
+{"at":"2026-12-09T12:22:31.405Z","stage":"erc","status":"pass","evidence":"wish/erc-r1.json"}
+{"at":"2026-12-09T12:22:35.837Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r1.md"}
+{"at":"2026-12-09T15:56:36.358Z","stage":"erc","status":"pass","evidence":"wish/erc-r2.json"}
+{"at":"2026-12-09T15:56:40.591Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r2.md"}
+{"at":"2026-12-09T16:07:26.366Z","stage":"erc","status":"pass","evidence":"wish/erc-r3.json"}
+{"at":"2026-12-09T16:07:30.824Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r3.md"}
+{"at":"2026-12-09T16:32:50.321Z","stage":"erc","status":"pass","evidence":"wish/erc-r4.json"}
+{"at":"2026-12-09T16:32:54.669Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r4.md"}
+{"at":"2026-12-10T01:41:47.552Z","stage":"erc","status":"pass","evidence":"wish/erc-r5.json"}
+{"at":"2026-12-10T01:41:52.461Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r5.md"}
+{"at":"2026-12-10T07:23:24.745Z","stage":"erc","status":"pass","evidence":"wish/erc-r6.json"}
+{"at":"2026-12-10T07:23:29.644Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r6.md"}
+{"at":"2026-12-10T07:28:09.888Z","stage":"erc","status":"fail","evidence":"wish/schematic.json"}
+{"at":"2026-12-10T07:28:33.562Z","stage":"erc","status":"fail","evidence":"wish/schematic.json"}
+{"at":"2026-12-10T07:30:09.937Z","stage":"erc","status":"fail","evidence":"wish/schematic.json"}
+{"at":"2026-12-10T07:30:58.568Z","stage":"erc","status":"pass","evidence":"wish/erc-r7.json"}
+{"at":"2026-12-10T07:31:03.623Z","stage":"netlist","status":"pass","evidence":"wish/netlist-check-r7.md"}
+{"at":"2026-12-11T12:57:32.573Z","stage":"drc","requested":true}
+{"at":"2026-12-11T13:05:17.586Z","stage":"drc","status":"fail","evidence":"wish/drc-r7.json"}
+{"at":"2026-12-11T13:05:46.583Z","stage":"drc","ok":false,"rejected":["tracks[4] 第 6 段（VBUS）(932.7, 995) → (932.6, 940) 不是 0°、45°、90° 方向"]}
+{"at":"2026-12-11T13:07:05.598Z","stage":"drc","status":"pass","evidence":"wish/drc-r7.json"}
+{"at":"2026-12-11T13:07:10.606Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r7.json"}
+{"at":"2026-12-11T14:30:40.988Z","stage":"drc","status":"pass","evidence":"wish/drc-r8.json"}
+{"at":"2026-12-11T14:30:46.774Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r8.json"}
+{"at":"2026-12-11T14:41:12.576Z","stage":"drc","requested":true}
+{"at":"2026-12-11T14:41:31.596Z","stage":"drc","requested":true}
+{"at":"2026-12-11T14:41:40.569Z","stage":"drc","ok":false,"rejected":["板型已在第 9 版固定为“低速两层板（Type-C 接口、带散热焊盘的芯片）”，不能在同一版里改。确实判断错了，告诉用户并用 contract revise 开新版本（affects 从 drc 起）再交"]}
+{"at":"2026-12-11T14:42:11.570Z","stage":"drc","requested":true}
+{"at":"2026-12-11T14:42:37.057Z","stage":"drc","status":"pass","evidence":"wish/drc-r9.json"}
+{"at":"2026-12-11T14:42:42.760Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r9.json"}
+{"at":"2026-12-11T14:56:36.575Z","stage":"drc","requested":true}
+{"at":"2026-12-11T14:57:00.841Z","stage":"drc","status":"fail","evidence":"wish/drc-r10.json"}
+{"at":"2026-12-11T15:01:13.955Z","stage":"drc","status":"pass","evidence":"wish/drc-r10.json"}
+{"at":"2026-12-11T15:01:19.683Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r10.json"}
+{"at":"2026-12-11T15:14:45.593Z","stage":"drc","requested":true}
+{"at":"2026-12-11T15:15:13.059Z","stage":"drc","status":"pass","evidence":"wish/drc-r11.json"}
+{"at":"2026-12-11T15:15:18.681Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r11.json"}
+{"at":"2026-12-11T15:19:46.976Z","stage":"drc","status":"pass","evidence":"wish/drc-r12.json"}
+{"at":"2026-12-11T15:19:52.703Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r12.json"}
+{"at":"2026-12-11T15:25:53.900Z","stage":"drc","status":"pass","evidence":"wish/drc-r13.json"}
+{"at":"2026-12-11T15:25:59.715Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r13.json"}

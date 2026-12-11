@@ -1,0 +1,23 @@
+{
+  "revision": 9,
+  "project": "wishproof-case1-breathing-led-mxg3lar0",
+  "saved": true,
+  "written": {
+    "lines": 115,
+    "vias": 16,
+    "pours": 2,
+    "batches": 6
+  },
+  "drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "groups": [],
+    "violations": []
+  },
+  "ratlines": {
+    "total": 0,
+    "items": []
+  },
+  "pours": []
+}

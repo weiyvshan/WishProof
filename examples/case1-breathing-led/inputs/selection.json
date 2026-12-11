@@ -1,0 +1,23 @@
+{"data":{"selection":{"parts":[
+{"block":"充电","role":"Type-C 母座（只取电）","lcsc":"C165948","mpn":"TYPE-C-31-M-12","qty":1,"constraints":["I1","E2"],"basis":"16P 卧贴 Type-C，取 VBUS、GND、CC1、CC2，数据脚不接；5V 输入满足 E2"},
+{"block":"充电","role":"CC1、CC2 下拉（声明受电端）","lcsc":"C23186","mpn":"0603WAF5101T5E","qty":2,"value":"5.1kΩ","constraints":["I1"],"basis":"Type-C 规范受电端 Rd=5.1kΩ，接 C-to-C 线时电源端才会输出 5V"},
+{"block":"充电","role":"锂电池充电芯片","lcsc":"C21417","mpn":"TP4056-42-EMSOP8","qty":1,"constraints":["F2","E1","E2","E3"],"basis":"单节锂电 4.2V 恒压恒流线性充电，输入 4.0~8V 覆盖 5V；按手册 p.3 图 5 接法：TEMP 接地关闭测温，CE 接 VCC","datasheet":{"file":"datasheets/TP4056-42-EMSOP8.pdf","pages":"p.3 图 5；p.5 电气特性；p.9 RPROG"}},
+{"block":"充电","role":"PROG 电阻 RPROG","lcsc":"C4190","mpn":"0603WAF2201T5E","qty":1,"value":"2.2kΩ","constraints":["E3"],"basis":"手册 p.9 RPROG=1100/IBAT，p.5 电气特性 RPROG=2.2k 时 IBAT=500mA（425~575），满足 E3 500mA"},
+{"block":"充电","role":"VCC 输入、BAT 输出电容","lcsc":"C15850","mpn":"CL21A106KAYNNNE","qty":2,"value":"10uF","constraints":["F2"],"basis":"手册典型应用 VCC、BAT 各 10uF；25V 耐压，工作 5V 和 4.2V 都不超过一半"},
+{"block":"充电","role":"充电中指示灯（红，接 CHRG）","lcsc":"C84256","mpn":"NCD0805R1","qty":1,"constraints":["F3"],"basis":"手册 p.3 图 5：红灯接 CHRG 表示充电中"},
+{"block":"充电","role":"充满指示灯（绿，接 STDBY）","lcsc":"C2297","mpn":"KT-0805G","qty":1,"constraints":["F3"],"basis":"手册 p.3 图 5：绿灯接 STDBY 表示充满"},
+{"block":"充电","role":"指示灯限流电阻","lcsc":"C21190","mpn":"0603WAF1001T5E","qty":2,"value":"1kΩ","constraints":["F3"],"basis":"手册典型应用 1kΩ；(5V-2V)/1k≈3mA，低于 CHRG/STDBY 的 5mA 测试条件"},
+{"block":"电池与开关","role":"电池插座","lcsc":"C131337","mpn":"B2B-PH-K-S(LF)(SN)","qty":1,"constraints":["I2","E1"],"basis":"JST PH 2.0mm 2P 直插，对应 I2；接带保护板的单节锂电池（E6）"},
+{"block":"电池与开关","role":"电源拨动开关","lcsc":"C431540","mpn":"MSK12C02","qty":1,"constraints":["I3"],"basis":"单刀双掷贴片拨动开关，串在电池到 555 电路之间，只切断呼吸灯供电，不影响 TP4056 充电"},
+{"block":"555 振荡","role":"CMOS 555 定时器","lcsc":"C6986","mpn":"TLC555CDR","qty":1,"constraints":["F1","E4"],"basis":"TLC555 单电源 2~15V，覆盖电池 3.0~4.2V（E4）；按手册 p.17 图 6-5 无稳态接法","datasheet":{"file":"datasheets/TLC555CDR.pdf","pages":"p.3 引脚；p.17 图 6-5 及式 1~4"}},
+{"block":"555 振荡","role":"定时电阻 RA","lcsc":"C25804","mpn":"0603WAF1002T5E","qty":1,"value":"10kΩ","constraints":["E5"],"basis":"RA 远小于 RB，使占空比接近 50%：tH=0.693(RA+RB)C=1.59s，tL=0.693·RB·C=1.52s"},
+{"block":"555 振荡","role":"定时电阻 RB","lcsc":"C22961","mpn":"0603WAF2203T5E","qty":1,"value":"220kΩ","constraints":["E5"],"basis":"周期 T=0.693(RA+2RB)C=0.693×450k×10uF=3.1s，满足 E5 约 3s"},
+{"block":"555 振荡","role":"定时电容 C","lcsc":"C15850","mpn":"CL21A106KAYNNNE","qty":1,"value":"10uF","constraints":["E5"],"basis":"电容电压在 1/3~2/3 VDD（≤2.8V），25V 耐压余量足"},
+{"block":"555 振荡","role":"CONT 旁路电容","lcsc":"C57112","mpn":"0603B103K500NT","qty":1,"value":"10nF","constraints":["F1"],"basis":"手册 p.17 图 6-5：CONT 接 0.01uF 到地，改善运行"},
+{"block":"555 振荡","role":"VDD 去耦电容","lcsc":"C14663","mpn":"CC0603KRX7R9BB104","qty":1,"value":"100nF","constraints":["E4"],"basis":"芯片电源脚就近去耦，50V 耐压"},
+{"block":"呼吸驱动","role":"基极积分电阻","lcsc":"C22790","mpn":"0603WAF1202T5E","qty":1,"value":"12kΩ","constraints":["F1","E5"],"basis":"与 100uF 构成 τ=1.2s 的 RC，把 555 方波变成缓升缓降的基极电压，半周期 1.5s 内走完大部分"},
+{"block":"呼吸驱动","role":"基极积分电容","lcsc":"C52922","mpn":"CL31A107MPHNNNE","qty":1,"value":"100uF","constraints":["F1","E5"],"basis":"1206 10V，最高 4.2V 未超过额定一半太多（42%）"},
+{"block":"呼吸驱动","role":"LED 驱动三极管","lcsc":"C20526","mpn":"MMBT3904","qty":1,"constraints":["F1"],"basis":"NPN 40V 200mA，hFE 100~300；发射极带电阻，Ic≈(Vb-0.65V)/330Ω，基极电压线性控制亮度"},
+{"block":"呼吸驱动","role":"发射极电阻","lcsc":"C23138","mpn":"0603WAF3300T5E","qty":1,"value":"330Ω","constraints":["F1"],"basis":"电池 3.7V 时 LED 电流上限约 (3.7-1.9-0.2)/330≈5mA；基极电流约 50uA，在 12k 上压降 0.6V 可接受"},
+{"block":"呼吸驱动","role":"呼吸灯（红）","lcsc":"C84256","mpn":"NCD0805R1","qty":1,"constraints":["F4"],"basis":"F4 一颗红色 LED，接在三极管集电极与电源之间"}
+]}}}

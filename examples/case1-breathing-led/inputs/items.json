@@ -1,0 +1,19 @@
+{"wish":"做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电","items":[
+{"id":"F1","kind":"function","source":"user","text":"555 驱动 LED 呼吸：亮度缓慢渐亮渐暗、循环"},
+{"id":"F2","kind":"function","source":"derived","text":"板载单节锂电池充电管理（由 I1 Type-C 充电推出）"},
+{"id":"F3","kind":"function","source":"assumed","text":"充电状态指示：充电中、充满各一颗指示灯","value":"2 颗"},
+{"id":"F4","kind":"function","source":"assumed","text":"呼吸灯 LED 数量和颜色","value":"1 颗 红色"},
+{"id":"E1","kind":"electrical","source":"assumed","text":"单节锂电池供电（用户说锂电池，按单节 3.7V 标称）","value":"3.0~4.2V"},
+{"id":"E2","kind":"electrical","source":"derived","text":"充电输入 5V，由 I1 Type-C 推出","value":"5V"},
+{"id":"E3","kind":"electrical","source":"assumed","text":"充电电流","value":"500mA"},
+{"id":"E4","kind":"electrical","source":"derived","text":"555 在 E1 的 3.0~4.2V 下工作：双极型 NE555 最低 4.5V，须用 CMOS 555","value":"2~4.2V"},
+{"id":"E5","kind":"electrical","source":"assumed","text":"呼吸周期（一亮一暗）","value":"约 3s"},
+{"id":"E6","kind":"electrical","source":"assumed","text":"电池过充过放保护由电池自带保护板完成，板上不另做","value":""},
+{"id":"I1","kind":"interface","source":"user","text":"Type-C 充电，只取电不通信"},
+{"id":"I2","kind":"interface","source":"assumed","text":"电池接口：2P 线对板插座","value":"PH2.0 2P"},
+{"id":"I3","kind":"interface","source":"assumed","text":"电源开关：拨动开关切断 555 电路供电，充电不受影响","value":"1 个"},
+{"id":"M1","kind":"mechanical","source":"assumed","text":"板子尺寸","value":"50x30mm"},
+{"id":"MF1","kind":"manufacturing","source":"assumed","text":"层数","value":"2"},
+{"id":"MF2","kind":"manufacturing","source":"assumed","text":"板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片","value":"JLCPCB"},
+{"id":"C1","kind":"cost","source":"assumed","text":"打样数量","value":"5 片"}
+]}
