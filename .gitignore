@@ -1,3 +1,10 @@
 node_modules/
 *.tmp
 .tmp/
+
+# 本地资料：原文副本和备赛分析，仓库公开，不提交
+docs/contest/
+docs/dsh-plugin-spec/
+
+# 案例的数据手册：厂商版权，复现时用 wishproof datasheet 下载
+examples/*/datasheets/

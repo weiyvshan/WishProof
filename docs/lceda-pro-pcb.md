@@ -1,0 +1,95 @@
+# PCB 接口实测记录
+
+实测版本：**JLCEDA Pro 4.1.126.e878aa07**，全在线模式（`mode query` 返回 `ONLINE`），2026-12-11。
+接口说明以 [lceda-pro/api](lceda-pro/api/) 的快照为准，这里只记实测到的行为和与文档不一致的地方。编辑器升级后要重测。
+
+试验在程序自己的窗口、案例一工程的 PCB1 上做。摸底阶段没有调用 `pcb_Document.save()`；后来 `drc` 闸门在案例一上画了整板并保存，保存的实测结论见下。
+
+## 结论
+
+A6（两层板布局布线、DRC 为零）和 A8（Gerber、BOM、坐标文件）需要的接口都可用。
+A7（断头线、锐角、未布通飞线）可以用 `getRatlines` 加走线几何在本地算。
+B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署版可用。
+
+## 基本约定
+
+- 坐标单位是 **mil**，Y 轴向上（笛卡尔坐标）。
+- 文档说 `TPCB_PolygonSourceArray` 用 SVG 坐标系（Y 向下）。实测板框和覆铜的多边形与器件坐标同向，**不用取反**：`[0, 0, 'L', 2000, 0, 2000, 1000, 0, 1000, 0, 0]` 画出的板框包围盒是 Y 0 到 1000，放在 `y: 500` 的器件落在板框里。
+- 图层 ID：顶层 1、底层 2、顶层丝印 3、底层丝印 4、板框 11、多层 12（通孔焊盘在这一层）。新建的 PCB 是两层铜。
+- 默认叠层总厚 63 mil（1.6 mm），铜厚约 1.38 mil（1 oz）。
+- 新建 PCB 的规则配置叫 `JLCPCB Capability(Multiple Layers Board)`。两层板要不要换配置还没查。
+
+## 实测通过的接口
+
+| 环节 | 接口 | 结果 |
+|---|---|---|
+| 找 PCB | `dmt_Project.getCurrentProjectInfo()` 的 `data[].pcb.uuid`，或 `dmt_Pcb.getAllPcbsInfo()` | `createProject` 自带的 Board1 下有 PCB1 |
+| 打开 PCB | `dmt_EditorControl.openDocument(pcbUuid)` 后 `waitForDocumentReady(tab, 20000)` | 与原理图页同一套做法，标签页 ID 是 `<pcbUuid>@<projectUuid>` |
+| 导入原理图 | `pcb_Document.importChanges(undefined, true)` | 3.7 秒，无弹窗。24 个器件、18 个网络、52 条飞线 |
+| 读器件 | `pcb_PrimitiveComponent.getAll()` | 位号、层、坐标、旋转、封装名、C 编号、焊盘列表（编号和网络） |
+| 读焊盘 | `pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id)` | 编号、网络、层、坐标、旋转、形状、孔 |
+| 包围盒 | `pcb_Primitive.getPrimitivesBBox([id])` | `{minX, minY, maxX, maxY}` |
+| 布局 | `pcb_PrimitiveComponent.modify(id, {x, y, rotation, layer})` | 移动、旋转、换到底层都生效，焊盘坐标和层跟着变 |
+| 板框 | `pcb_MathPolygon.createPolygon([...])` 后 `pcb_PrimitivePolyline.create('', 11, polygon, 10)` | 正常。板框必须用折线，不能用 `pcb_PrimitiveLine` |
+| 走线 | `pcb_PrimitiveLine.create(net, layer, x1, y1, x2, y2, width)` | 正常 |
+| 过孔 | `pcb_PrimitiveVia.create(net, x, y, holeDiameter, diameter)` | 正常，默认是通孔 |
+| 网络长度 | `pcb_Net.getNetLength(net)` | 两段线共 423.6 mil，数值对 |
+| 覆铜 | `pcb_PrimitivePour.create(net, layer, polygon, 'solid', false, name)` 后 `pcb_PrimitivePour.rebuildAllCopperRegions()` | 重建约 0.2 秒 |
+| 位号丝印 | `pcb_PrimitiveAttribute.getAll()` 里 `Key` 为 `Designator` 的属性图元，`getState_ParentPrimitiveId()` 是器件 ID；`modify(id, {x, y, rotation, fontSize, lineWidth, alignMode})` | 都能改。`alignMode` 3 是左下角对齐（默认），5 是中心对齐；默认字高 45、笔画 6 mil；`pcb_Primitive.getPrimitivesBBox([id])` 给出含笔画的文字框（R1 字高 45 时 41 × 45，字高 32 时 31.4 × 32）。位号默认跟着器件转，器件转 180°、270° 时位号是倒的。器件的包围盒不含位号 |
+| 丝印文字 | `pcb_PrimitiveString.create(3, x, y, text, 'default', 40, 6, 1, 0, false, 0, false, false)` | 字体传 `'default'` 可用 |
+| 飞线 | `pcb_Document.getRatlines({limit: 500})` | 每条带网络、两端焊盘 ID 和坐标、长度；`total` 是未连通数 |
+| DRC | `pcb_Drc.checkDetailed({includeGroups: true})` | 约 2 秒。返回 `state`、`totalCount`、`failedItems`、分组计数、逐条违规 |
+| DRC（布尔） | `pcb_Drc.check(true, false, false)` | 约 2 秒，只返回是否通过 |
+| 自动布线 | `pcb_Document.startAutoRouting({layers: [1, 2]})` 后轮询 `getAutoJobStatus(jobId)` | 57 秒到 `completed`，227 段线、20 个过孔，飞线 52 剩 1 |
+| 命令组 | `beginCommandGroup(name)`、`commitCommandGroup(id)`、`rollbackCommandGroup(id)`、`undoLastCommandGroup()` | 都生效。原理图侧没有回退，这里有 |
+| 批量删除 | 各图元类的 `delete([id, ...])` | 251 个图元一次删完，不到 1 秒 |
+| 截图 | `dmt_EditorControl.getCurrentRenderedAreaImage()` | 返回 PNG（`File`），截的是当前可见区域 |
+| 缩放 | `pcb_Document.zoomToBoardOutline()`、`dmt_EditorControl.zoomToAllPrimitives()` | 正常 |
+| Gerber | `pcb_ManufactureData.getGerberFile(name)` | zip，约 0.4 秒。含各层、三个钻孔文件、飞针测试文件 |
+| BOM | `pcb_ManufactureData.getBomFile(name, 'csv')` | 按型号合并，带 C 编号 |
+| 坐标文件 | `pcb_ManufactureData.getPickAndPlaceFile(name, 'csv', 'mm')` | 每个器件一行，带层和旋转 |
+| 网表 | `pcb_ManufactureData.getNetlistFile(name)`、`pcb_Net.getNetlist()` | JSON，结构与原理图网表相同（`components[].props`） |
+| PCB 信息 | `pcb_ManufactureData.getPcbInfoFile(name)` | 文本：板子尺寸、器件数、焊盘数、未布线网络数、过孔数、导线长度 |
+
+文件类接口返回 `File`，取回本地的做法与原理图截图相同：`new Uint8Array(await f.arrayBuffer())` 转 base64 随返回值带出来。
+
+## 要注意的地方
+
+- **自动布线不进命令组。** 在命令组里粗排、画板框、启动自动布线再提交，`undoLastCommandGroup()` 只撤掉了器件位置和板框，布出的线和过孔还在。要撤布线得按 ID 删，或用 `clearRouting()`（实测可用，见下）。
+- **自动布线只管连通。** 试跑时器件只是按包围盒一行行排开，布出的线从拨动开关和 Type-C 座的本体下面穿过，电源线和信号线同宽。布局和关键走线要自己定规则、自己检查，不能把自动布线的结果直接当成品。
+- **泪滴没有图元接口，会残留。** 这份文档里新画的走线会自动带泪滴（源码里多出 `TEARDROP` 记录）。按 ID 删走线、过孔时，编辑器会把它们的泪滴一起删掉。但自动布线之后把器件整批删掉，泪滴会留下来（试验中留了 85 个）：`pcb_Primitive*` 的接口查不到、删不掉，`clearRouting()` 也不清，关窗口重开还在；它们占着铜，DRC 报 `Safe Spacing`（对象类型 `TearDrop`）和 `No Connection`。清法：`eda.sys_FileManager.getDocumentSource()` 取出源码（每行一条记录），去掉以 `{"type":"TEARDROP"` 开头的行，再 `setDocumentSource()` 写回，实测返回 true，器件和其余图元不变。
+- **删线之前先清泪滴。** 按 ID 删走线后，它们的泪滴从当前会话的 `getDocumentSource()` 里消失，DRC 引擎里却还在，`save()` 也把它们存了下去：重开窗口再取源码，`TEARDROP` 记录从 96 条变成 190 条。器件位置不变时旧泪滴和新泪滴重合，DRC 不报；案例一第 10 版重排布局后，DRC 报 38 项 `Safe Spacing`（对象类型 `TearDrop`，ID 在当前会话的源码里查不到）。这种状态下对当前会话 `setDocumentSource()` 清不掉，要关窗口重开才看得到。做法：重画之前先取源码、去掉 `TEARDROP` 行写回，再删走线；这样改后案例一 DRC 0 项，重开窗口泪滴仍是 96 条、DRC 0 项。
+- **`pcb_Document.save()` 确实落到云端。** 案例一整板（24 个器件、112 段走线、14 个过孔、2 块覆铜）保存返回 true、耗时 18 ms；之后关掉窗口重开工程，读回器件位置、走线、过孔、覆铜、板框都在，飞线 0 条。写进去 112 段走线，读回是 120 段：编辑器把在 T 形接头处被别的线接上的走线拆成了两段。
+- **从板上反算的封装会差 0.1 mil。** 同一个封装摆在不同位置、朝向时，“焊盘坐标 − 器件坐标”反算出的相对位置会在 0.1 mil 上跳（比如 41.4 变 41.3）。`drc` 闸门把第一次读到的封装记在 `wish/pcb-parts.json`，之后差在 0.15 mil 以内就沿用。
+- **覆铜进不去的同网络焊盘要自己连。** Type-C 座两端的 GND 信号脚夹在外壳焊盘和 VBUS 走线之间，整板 GND 覆铜没有连上它们，DRC 报 `No Connection`；从信号脚拉线到外壳的通孔焊盘后通过。
+- **`clearRouting()` 可用。** 无参数调用返回 true，删掉全部走线和过孔，覆铜和板框保留。
+- **`dmt_EditorControl.closeDocument(tabId)` 不丢弃未保存的修改。** 返回 true，重新打开后内存里的改动还在。
+- **覆铜填充能读出来，坐标单位是 10 mil。** `pcb_PrimitivePoured.getAll()` 每块覆铜返回一个填充图元，`getState_PourPrimitiveId()` 等于覆铜边框的图元 ID，`getState_PourFills()` 是一组 `{path, lineWidth, fill, id}`，`path.getSource()` 给出轮廓。`fill` 为 true 的是铜皮：带洞时是“外轮廓 + 各个洞”的数组，不带洞时直接是一条轮廓；轮廓用 `L` 和 `ARC`，圆弧角为正是逆时针（和图元坐标同向，Y 向上）。`fill` 为 false、`lineWidth` 为 1 的是热焊盘辐条，一条线一个，从焊盘中心画到填充的边上。坐标和线宽乘 10 才是 mil（1968 mil 宽的板读出 195.25；辐条的起点乘 10 后和焊盘中心重合），原点和图元相同。案例一顶层读出 7 块铜皮、55 条辐条，底层 1 块、19 条，读一次约 0.3 秒。
+- **覆铜默认不保留孤岛。** `create` 的 `preserveSilos` 传 false 时，接不到本网络的碎铜编辑器自己删掉；留下来的每一块都至少接着一个本网络的焊盘或过孔，但可能只靠一个贴片焊盘挂着，也可能和别的铜只靠几 mil 宽的铜条连着，DRC 不报这两种。
+- **覆铜离板框比覆铜边框更靠里。** 覆铜边框内缩 12 mil 画，填充的边在 16 mil 处。
+- **焊盘坐标只有 0.1 mil 的精度。** `getState_X()` 读出的焊盘坐标取到 0.1 mil，器件坐标是全精度的，两者相减会有零点几 mil 的尾数。
+- **网络名不校验。** 用不存在的网络名调 `pcb_PrimitiveLine.create` 也成功，读回来就是那个名字。画之前要对照 `pcb_Net.getAllNetsName()`。
+- **DRC 没有报器件在板框外。** 板框画好、22 个器件还在板框外时，`checkDetailed` 只报了连接错误。器件是否在板内要自己算。
+- **DRC 的两个数不是一回事。** `totalCount` 是违规条数，`groups[].count` 在连接错误这一组里是网络数（实测 69 条对 18 个网络）。判定通过看 `state === 'passed'` 且 `failedItems === 0`。
+- **截图要等重绘。** 缩放之后立刻截图是空画布，等 1.5 秒后正常。
+- **导出的 csv 是 UTF-16LE、TAB 分隔。** BOM 和坐标文件都是，开头有 `FF FE`。坐标文件的文件名没有扩展名。落盘时要转码。
+- **Gerber 压缩包里有一个中文文件名**（下单说明的 txt），用不认 UTF-8 文件名的工具解压会乱码。
+- **`pcb_Primitive.findPrimitives` 的类型过滤字段是 `types`**，至少要给一个过滤条件，否则抛 `INVALID_PARAM`。
+- **`pcb_Net.getAllPrimitivesByNet` 返回的对象没有 `getState_PrimitiveType`**，具体有哪些字段还没查。
+- **导入变更后器件的初始位置**沿用原理图上的相对排布，落在 Y 为负的区域（原点下方）。
+- **删光器件后网络表也清空**（`getAllNetsName()` 返回 0 个），重新 `importChanges` 才会回来。
+
+## 不可用
+
+- `pcb_Dfm.getDfmAvailability()` 返回 `{available: false, reason: 'NOT_PRIVATE', buildType: 'online'}`，DFM 检查只在私有化部署版可用。
+- `pcb_ManufactureData.getManufactureData()` 抛错：`本接口仅私有化部署版本有效！`。生产文件要分别调 Gerber、BOM、坐标三个接口。
+
+## 还没测
+
+- 无头窗口下 `save()` 的表现（可见窗口已实测，见“要注意的地方”）。
+- `autoLayout`、`startAutoLayout`（自动布局）。
+- `fanout`。
+- 规则配置的读写（`getCurrentRuleConfiguration`、`overwriteCurrentRuleConfiguration`、`getNetRules`），以及按网络设线宽。
+- 禁布区和约束区（`pcb_PrimitiveRegion`）。
+- 圆弧走线（`pcb_PrimitiveArc`）。
+- 隐藏窗口（`WISHPROOF_HEADLESS=1`）下截图和自动布线是否正常。

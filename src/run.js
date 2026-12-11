@@ -6,7 +6,9 @@
 import { appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { editorLibrary } from './eda.js'
+import { editorPcb } from './eda-pcb.js'
 import { editorSchematic } from './eda-schematic.js'
+import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
@@ -49,10 +51,13 @@ export const INTAKE_SCHEMA = {
  */
 export function defaultRunners({ session } = {}) {
   const schematic = editorSchematic({ session })
+  const pcb = editorPcb({ session })
   return {
     selection: createSelectionRunner({ library: editorLibrary({ session }) }),
     erc: createErcRunner({ editor: schematic }),
     netlist: createNetlistRunner({ editor: schematic }),
+    drc: createDrcRunner({ editor: pcb }),
+    geometry: createGeometryRunner({ editor: pcb }),
   }
 }
 

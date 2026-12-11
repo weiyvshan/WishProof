@@ -1,0 +1,559 @@
+// PCB 阶段的两个闸门。做法来自 nxtos-hardware 的 lceda-pcb-design 技能：不用自动布线，
+// 路径由 Agent 规划，程序在写入之前预检，分批写入，写完再查。
+// drc：Agent 交回整块板的布局布线计划（板框、每个器件的位置和朝向、每条走线的拐点、过孔、覆铜）。
+//      程序在本地核对器件干涉、走线几何、间距和连通，不符合的退回；通过才写进编辑器，保存后跑编辑器 DRC。
+// geometry：从编辑器读回板上实际的图元，再做一遍本地检查（断头线、锐角、直角、未布通飞线）。
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { EdaError } from '../eda.js'
+import { toBoard } from '../eda-pcb.js'
+import { LABEL_DEFAULT, PCB_RULES, VIA_DEFAULT, labelLength, batches, checkBoard, resolvePlan, widthForCurrent } from '../pcb-check.js'
+import { checkPours } from '../pcb-pour.js'
+import { inferNetKind } from './schematic.js'
+
+const SCHEMATIC_JSON = 'wish/schematic.json'
+const PCB_JSON = 'wish/pcb.json'
+const PARTS_JSON = 'wish/pcb-parts.json'
+const PROFILE_JSON = 'wish/pcb-profile.json'
+const MIL_PER_MM = 1 / 0.0254
+
+export const DEFAULT_GUIDE_PATH = fileURLToPath(new URL('../../skills/wishproof/pcb-layout.md', import.meta.url))
+const GUIDE_HEADING = '## 布局布线规范'
+
+/**
+ * 布局布线规范：skills/wishproof/pcb-layout.md，或环境变量 WISHPROOF_PCB_GUIDE 指向的文件。
+ * 取“布局布线规范”这个二级标题下面的全文，附在 drc 给 Agent 的说明里。文件读不到或没有这一节时抛错。
+ */
+export function loadPcbGuide(path = process.env.WISHPROOF_PCB_GUIDE || DEFAULT_GUIDE_PATH) {
+  let text
+  try {
+    text = readFileSync(path, 'utf8')
+  } catch {
+    throw new Error(`读不到 PCB 布局布线规范 ${path}`)
+  }
+  const start = text.indexOf(GUIDE_HEADING)
+  if (start < 0) throw new Error(`PCB 布局布线规范 ${path} 里没有“${GUIDE_HEADING}”一节`)
+  const rest = text.slice(start + GUIDE_HEADING.length)
+  const end = rest.search(/^## /mu)
+  return (end < 0 ? rest : rest.slice(0, end)).trim()
+}
+
+// 电路类型：板上有这类电路才下发对应的要求。判定只看原理图和封装，依据写在 because 里。
+const NET_NAMES = (nets) => Object.entries(nets).flatMap(([name, net]) => [name, net.schematic].filter(Boolean))
+const FEATURES = [
+  { key: 'typec', title: 'Type-C 接口', describe: '板上有 Type-C 座（只取电也算）', find: ({ parts }) => parts.filter(part => /USB|TYPE-?C/iu.test(part.footprint ?? '')).map(part => `${part.ref}（${part.footprint}）`) },
+  { key: 'usb_data', title: 'USB 数据线', impedance: true, describe: '板上接了 USB 的 D+、D− 数据线（Type-C 只取电、数据脚悬空的不算）', find: ({ names }) => names.filter(name => /^(USB_?)?D[+\-PMN]$|^USB_?D[PMN]$/iu.test(name)) },
+  { key: 'can', title: 'CAN 总线', impedance: true, describe: '板上有 CANH、CANL 总线', find: ({ names }) => names.filter(name => /^CAN_?[HL]$/iu.test(name)) },
+  { key: 'rf', title: '射频和天线', impedance: true, describe: '板上有射频走线或天线（板载天线、天线座、射频模块的天线脚）', find: ({ parts, names }) => [...parts.filter(part => /^(ANT|AE)\d/u.test(part.ref)).map(part => part.ref), ...names.filter(name => /^(ANT|RF)(_|$)/iu.test(name))] },
+  { key: 'esd', title: 'ESD 保护器件', describe: '板上有 TVS、ESD 这类接口保护器件', find: ({ parts }) => parts.filter(part => /^(TVS|ESD)\d/u.test(part.ref)).map(part => part.ref) },
+  { key: 'crystal', title: '晶振', describe: '板上有晶振或有源振荡器（芯片内置振荡器不算）', find: ({ parts }) => parts.filter(part => /^(Y|X|XTAL)\d/u.test(part.ref) || /XTAL|CRYSTAL|OSC/iu.test(part.footprint ?? '')).map(part => part.ref) },
+  { key: 'switcher', title: '开关电源', describe: '板上有开关电源：降压、升压、电荷泵之外带电感的变换器（线性稳压、线性充电不算）', find: ({ parts }) => parts.filter(part => /^L\d/u.test(part.ref)).map(part => `${part.ref}（电感）`) },
+  { key: 'thermal', title: '带散热焊盘的芯片', describe: '板上有芯片带底部散热焊盘（EP），或者有要靠铜皮散热的功率器件', find: ({ parts }) => parts.filter(part => /^U\d/u.test(part.ref) && part.pads.some(pad => pad.w * pad.h >= 2500)).map(part => part.ref) },
+]
+
+const PROFILE_TYPES = FEATURES.map(({ key, title, describe }) => ({ key, title, describe }))
+
+// 由选定的电路类型拼出板型：名字、板上没有的类型、要提醒用户的事。
+function assemble(features) {
+  const has = new Set(features.map(feature => feature.key))
+  const controlled = FEATURES.filter(feature => feature.impedance && has.has(feature.key)).map(feature => feature.title)
+  return {
+    name: `${controlled.length > 0 ? '含受控阻抗接口的两层板' : '低速两层板'}${features.length > 0 ? `（${features.map(feature => feature.title).join('、')}）` : '（只有通用电路）'}`,
+    features,
+    absent: FEATURES.filter(feature => !has.has(feature.key)).map(({ key, title }) => ({ key, title })),
+    notes: controlled.length > 0
+      ? [`板上有${controlled.join('、')}，这类接口要求走线阻抗受控，两层板做不了阻抗控制：先告诉用户，由用户决定改四层板还是接受不受控（低速率、走线很短时常见），不要自己决定`]
+      : [],
+  }
+}
+
+/**
+ * 程序按位号、封装名、网络名粗看出来的板型，只给 Agent 做参考：位号不规范的器件认不出来，
+ * 带电感的滤波会被当成开关电源。板型由 Agent 判断（fixProfile），不用这个结果。
+ */
+export function boardProfile(parts, nets) {
+  const context = { parts: Object.values(parts), names: NET_NAMES(nets) }
+  const features = []
+  for (const feature of FEATURES) {
+    const found = [...new Set(feature.find(context))]
+    if (found.length > 0) features.push({ key: feature.key, title: feature.title, because: found.slice(0, 6).join('、') })
+  }
+  return assemble(features)
+}
+
+/**
+ * 核对 Agent 交回的板型判断并整理成固定下来的样子。每一类都要写依据，依据里要提到板上的位号或网络名。
+ * 返回 {profile, problems}。
+ */
+export function fixProfile(input, parts, nets) {
+  const problems = []
+  const features = []
+  const words = [...Object.keys(parts), ...NET_NAMES(nets)].filter(word => !word.startsWith('$'))
+  if (!Array.isArray(input?.features)) return { problems: ['profile.features 要写成数组；板上只有通用电路时写空数组'] }
+  for (const [index, item] of input.features.entries()) {
+    const type = FEATURES.find(feature => feature.key === item?.key)
+    if (type === undefined) { problems.push(`profile.features[${index}] 的 key ${JSON.stringify(item?.key)} 不是认识的电路类型（${FEATURES.map(feature => feature.key).join('、')}）`); continue }
+    if (features.some(feature => feature.key === type.key)) { problems.push(`${type.title}（${type.key}）写了两次`); continue }
+    const because = typeof item.because === 'string' ? item.because.trim() : ''
+    if (because === '' || !words.some(word => new RegExp(`(^|[^A-Za-z0-9_])${word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}([^A-Za-z0-9_]|$)`, 'u').test(because))) {
+      problems.push(`${type.title}（${type.key}）的依据要写出板上的位号或网络名，说明为什么算这一类`)
+      continue
+    }
+    features.push({ key: type.key, title: type.title, because })
+  }
+  if (problems.length > 0) return { problems }
+  features.sort((a, b) => FEATURES.findIndex(feature => feature.key === a.key) - FEATURES.findIndex(feature => feature.key === b.key))
+  return { profile: assemble(features), problems }
+}
+
+export const PROFILE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['profile'],
+  properties: {
+    profile: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['features'],
+      properties: {
+        features: {
+          type: 'array',
+          description: '板上有的电路类型；只有通用电路时写空数组',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['key', 'because'],
+            properties: { key: { type: 'string', enum: FEATURES.map(feature => feature.key) }, because: { type: 'string', minLength: 1, description: '依据：哪个位号、哪个网络，为什么算这一类' } },
+          },
+        },
+      },
+    },
+  },
+}
+
+const PROFILE_INSTRUCTIONS = `布局之前先定板型：这块板上有哪几类电路。板型定下来之后，程序只下发适用的布局布线要求；板上没有的电路类型，它的要求不下发，免得把高速板、电源板的要求套到一块简单的板上。
+以资深硬件工程师的身份，对照原理图的连接关系、器件型号和数据手册，按 types 逐类判断板上有没有，交回有的那几类，每一类写依据（哪个位号、哪个网络，为什么算）。
+- 按电路实际的用途判断，不按位号和名字猜：Type-C 座只取电、数据脚没接的，不算 USB 数据线；电感用作滤波、不是变换器的，不算开关电源；芯片用内置振荡器的，不算晶振。
+- 拿不准的问用户，不要为了保险多报：多报一类，就多一套用不上的要求。也不要漏报：漏了的那类要求不会下发。
+- hints 是程序按位号、封装名和网络名粗看的结果，只供参考，可能漏也可能错。
+- 交回之后板型就在这一版固定下来，记在 wish/pcb-profile.json；要改先 contract revise 开新版本再交。改版后器件和网络没变时板型自动沿用，变了会重新问。向用户汇报板型和依据。`
+
+// 板型是照着这些东西判断的：器件、封装和网络变了，原来的判断就不算数。
+const basisOf = (parts, nets) => createHash('sha256').update(JSON.stringify([Object.values(parts).map(part => [part.ref, part.lcsc, part.footprint]).sort(), Object.keys(nets).map(name => nets[name].schematic ?? name).sort()])).digest('hex').slice(0, 16)
+
+/**
+ * 按板型取规范里适用的条目。规范里标题写成“### [类型] 名称”的小节只在板上有这类电路时保留，
+ * 其余小节是通用的，都保留。不给 profile 时全部保留。
+ */
+export function guideFor(guide, profile) {
+  const has = new Set(profile?.features.map(feature => feature.key))
+  return guide.split(/^(?=### )/mu).map((block) => {
+    const tag = /^### \[([a-z_]+)\] /u.exec(block)
+    if (tag === null) return block
+    if (profile !== undefined && !has.has(tag[1])) return ''
+    return block.replace(/^### \[[a-z_]+\] /u, '### ')
+  }).join('').trim()
+}
+
+export function pcbInstructions(rules = PCB_RULES, guide = loadPcbGuide(), profile) {
+  const scope = profile === undefined ? '' : `
+这块板的板型：${profile.name}。${profile.features.length > 0 ? `判定依据：${profile.features.map(feature => `${feature.title}——${feature.because}`).join('；')}。` : ''}
+下面的规范只列了这块板适用的条目。${profile.absent.length > 0 ? `板上没有${profile.absent.map(feature => feature.title).join('、')}，这几类电路的要求已经略去，不要凭印象把它们套上来（例如给低速信号做等长、阻抗、禁止换层），简单的板按简单的做。` : ''}板型判定和你看到的电路不符时，先告诉用户，不要自己换一套要求。${profile.notes.length > 0 ? `\n注意：${profile.notes.join('；')}。` : ''}`
+  return `${pcbBasics(rules)}${scope}
+下面是布局布线规范，布局布线时逐条照做，看截图时逐条复查。标“程序核对”的程序会查，其余的靠你把关：
+
+${guideFor(guide, profile)}`
+}
+
+function pcbBasics(rules) {
+  return `以资深硬件工程师的身份，给这块两层板做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。程序不替你摆放、不自动布线，只按你给的坐标画；画之前逐条预检，不符合的列在 rejected 里退回。只做到连通不算完成，下面的规则都要满足。
+坐标：
+- 单位 mil（1 mm = 39.37 mil）。板框是左下角在原点的矩形，board 写 width、height，要等于契约里的板子尺寸。Y 轴向上。
+- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。器件都放在顶层。
+- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。
+布局（先定布局再布线）：
+- 先放位置由结构决定的器件：连接器、开关、指示灯放在板边、朝外；板边连接器的外框要伸出板框时把位号列进 board.overhang。
+- 按功能块分区，跟着信号流向摆（电源输入 → 电源变换 → 主电路 → 输出），同一功能块的器件挨在一起。芯片的外围器件按数据手册的典型应用和 Layout 建议摆。
+- 每个芯片电源脚的去耦电容紧贴这个引脚，小容量的最近。反馈、定时这类高阻节点的器件贴着芯片引脚，走线短。
+- 同类器件方向一致、排列整齐。器件外框之间可以共用一条丝印线（重叠不超过 ${rules.share} mil），不能压到别的器件的焊盘；焊盘离板边至少 ${rules.edge} mil。
+- 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。
+位号丝印（和布局一起定，摆器件时就给位号留出位置）：
+- parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是字高，缺省 ${LABEL_DEFAULT.size} mil，最小 ${rules.labelSize} mil。
+- 文字框的大小：parts 的 label.length 是字高 ${LABEL_DEFAULT.size} mil 时文字的长度；字高 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
+- 位号放在自己器件外框的旁边（距离不超过 ${rules.labelFar} mil，并且不比离别的器件更近），不压任何器件的外框（贴上器件就被盖住），离焊盘和板边至少 ${rules.labelGap} mil，不压过孔的孔，位号之间不重叠。走线上面可以放丝印。
+- 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号放在同一侧并对齐：横排的位号在同一条水平线上（文字框下边或中心的 y 相同），竖排的位号左边、中心或右边的 x 相同。
+布线：
+- 顺序：关键信号（反馈、定时、复位）→ 电源 → 普通信号 → 最后覆铜。电流大于 1 A 的主干在布局时就留出通道。
+- tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
+- 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。
+- 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
+- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流（A），数值来自契约和数据手册，不知道就问用户，不要编。
+- 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。
+- vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：两层各有走线或同网络覆铜接它。
+- pours 写整板覆铜，每层最多一块。两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
+- 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。
+交回之后：程序把计划写进编辑器，保存，跑编辑器 DRC 和飞线检查，再按覆铜实际铺出来的样子查孤岛和细颈：顶层被走线切出来的地铜（约 ${Math.round(rules.pourIsland / 100) / 10} 千平方 mil 以上）里面要有 GND 过孔或通孔地焊盘接到底层；两大块地铜之间不能只靠约 ${rules.pourNeck} mil 以下的细铜条连着。覆铜进不去的同网络焊盘会被报成未连接：补过孔或直接拉线。`
+}
+
+const POINT = { anyOf: [{ type: 'string', description: '"位号.焊盘号"，取这个焊盘的中心' }, { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } }] }
+
+export const PCB_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['board', 'components', 'tracks'],
+  properties: {
+    board: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['width', 'height'],
+      properties: {
+        width: { type: 'number', description: '板宽，mil' },
+        height: { type: 'number', description: '板高，mil' },
+        overhang: { type: 'array', items: { type: 'string' }, description: '外框允许伸出板框的板边连接器位号' },
+      },
+    },
+    components: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['ref', 'x', 'y'],
+        properties: {
+          ref: { type: 'string' },
+          x: { type: 'number' },
+          y: { type: 'number' },
+          rotation: { type: 'integer', enum: [0, 90, 180, 270] },
+          label: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['x', 'y'],
+            properties: { x: { type: 'number' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字高，缺省 ${LABEL_DEFAULT.size} mil` } },
+            description: '位号丝印：x、y 是文字框的中心（板上的绝对坐标），rotation 0 横写、90 竖写（从下往上）',
+          },
+        },
+      },
+    },
+    tracks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['net', 'layer', 'width', 'points'],
+        properties: { net: { type: 'string' }, layer: { type: 'integer', enum: [1, 2] }, width: { type: 'number' }, points: { type: 'array', minItems: 2, items: POINT } },
+      },
+    },
+    vias: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['net', 'x', 'y'],
+        properties: { net: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, hole: { type: 'number' }, diameter: { type: 'number' } },
+      },
+    },
+    pours: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['net', 'layer'], properties: { net: { type: 'string' }, layer: { type: 'integer', enum: [1, 2] } } },
+    },
+    currents: { type: 'object', additionalProperties: { type: 'number' }, description: '电源网络 → 最大电流（A）' },
+  },
+}
+
+async function readJson(projectDir, relative) {
+  const raw = await readFile(join(projectDir, relative), 'utf8').catch(() => undefined)
+  return raw === undefined ? undefined : JSON.parse(raw)
+}
+
+async function writeWish(projectDir, name, content) {
+  await mkdir(join(projectDir, 'wish'), { recursive: true })
+  await writeFile(join(projectDir, 'wish', name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
+}
+
+/** 契约里的板子尺寸（mechanical 类、取值形如 50x30mm），换成 mil；没有时返回 undefined。 */
+export function boardSize(contract) {
+  for (const item of Object.values(contract.items)) {
+    if (item.kind !== 'mechanical') continue
+    const match = /(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*mm/iu.exec(item.value ?? '')
+    if (match) return { id: item.id, width: Number(match[1]) * MIL_PER_MM, height: Number(match[2]) * MIL_PER_MM, text: item.value }
+  }
+  return undefined
+}
+
+/** 契约里的层数（manufacturing 类、内容提到“层”）；没有时返回 undefined。 */
+export function layerCount(contract) {
+  for (const item of Object.values(contract.items)) {
+    if (item.kind !== 'manufacturing' || !/层/u.test(item.text)) continue
+    const match = /^\s*(\d+)/u.exec(item.value ?? '')
+    if (match) return Number(match[1])
+  }
+  return undefined
+}
+
+/**
+ * 板上的网络：名字以编辑器里的为准（块内直连的网络在编辑器里是自动命名的），
+ * 画法（电源、地、信号）按原理图连接关系里同一个引脚所在的网络来定。
+ */
+export function boardNets(parts, circuit) {
+  const byPin = new Map()
+  for (const net of circuit?.nets ?? []) for (const pin of net.pins) byPin.set(pin, net)
+  const nets = {}
+  for (const part of Object.values(parts)) {
+    for (const pad of part.pads) {
+      if (pad.net === '') continue
+      const source = byPin.get(`${part.ref}.${pad.number}`)
+      nets[pad.net] ??= { kind: source?.kind ?? inferNetKind(source?.name ?? pad.net), ...(source && source.name !== pad.net ? { schematic: source.name } : {}), pads: [] }
+      nets[pad.net].pads.push(`${part.ref}.${pad.number}`)
+    }
+  }
+  return nets
+}
+
+/**
+ * 封装是从板上摆好的器件反算的，编辑器给的焊盘坐标只有 0.1 mil 的精度，同一个封装在不同位置、朝向下
+ * 反算出来会差 0.1 mil。Agent 是照着这些数算坐标的，所以第一次读到的记下来，之后只要每个焊盘都
+ * 差在 0.15 mil 以内就沿用记下的；差得多说明封装真的换了，用新的。
+ */
+export function steady(parts, cached = {}) {
+  const out = {}
+  for (const [ref, part] of Object.entries(parts)) {
+    const old = cached[ref]
+    const same = old !== undefined && old.footprint === part.footprint && old.pads.length === part.pads.length && part.pads.every((pad, index) => {
+      const before = old.pads[index]
+      return before.number === pad.number && before.shape === pad.shape && Math.abs(before.x - pad.x) <= 0.15 && Math.abs(before.y - pad.y) <= 0.15 && Math.abs(before.w - pad.w) <= 0.15 && Math.abs(before.h - pad.h) <= 0.15
+    })
+    out[ref] = same
+      ? { ...old, lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), ...(part.label ? { label: part.label } : {}) }
+      : part
+  }
+  return out
+}
+
+const brief = part => ({
+  ref: part.ref,
+  lcsc: part.lcsc,
+  footprint: part.footprint,
+  bbox: part.bbox,
+  pads: part.pads.map(({ number, net, layer, x, y, rot, shape, w, h }) => ({ number, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
+  // 位号丝印在默认字高下的长度（沿文字方向，含笔画）。
+  ...(part.label ? { label: { text: part.label.text, length: labelLength(part.label, LABEL_DEFAULT.size) } } : {}),
+})
+
+function sizeProblem(plan, size) {
+  if (size === undefined) return undefined
+  const fits = (w, h) => Math.abs(plan.board.width - w) <= 1 && Math.abs(plan.board.height - h) <= 1
+  if (fits(size.width, size.height) || fits(size.height, size.width)) return undefined
+  return `板框 ${plan.board.width} × ${plan.board.height} mil 不等于契约 ${size.id} 的 ${size.text}（${Math.round(size.width * 10) / 10} × ${Math.round(size.height * 10) / 10} mil）`
+}
+
+const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
+
+/**
+ * 构造 drc 闸门的执行器。
+ * @param {{editor: {footprints: Function, draw: Function}, rules?: object}} options
+ */
+export function createDrcRunner({ editor, rules = PCB_RULES }) {
+  return async function drc({ projectDir, contract, data: given }) {
+    let data = given
+    const schematic = await readJson(projectDir, SCHEMATIC_JSON)
+    if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
+    const layers = layerCount(contract)
+    if (layers !== undefined && layers !== 2) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板` }
+    const size = boardSize(contract)
+
+    let parts
+    try {
+      parts = await editor.footprints(projectDir)
+    } catch (error) {
+      if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
+      throw error
+    }
+    parts = steady(parts, (await readJson(projectDir, PARTS_JSON))?.parts)
+    await writeWish(projectDir, 'pcb-parts.json', { parts })
+    const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
+    if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
+    const nets = boardNets(parts, schematic.circuit)
+    const previous = await readJson(projectDir, PCB_JSON)
+
+    // 布局之前先定板型：Agent 判断，程序核对后固定在 wish/pcb-profile.json，规范只下发适用的条目。
+    const basis = basisOf(parts, nets)
+    const stored = await readJson(projectDir, PROFILE_JSON)
+    let fixed = stored?.basis === basis ? stored : undefined
+    const needsProfile = rejected => ({
+      needs: {
+        stage: 'profile',
+        instructions: PROFILE_INSTRUCTIONS,
+        schema: PROFILE_SCHEMA,
+        types: PROFILE_TYPES,
+        hints: boardProfile(parts, nets).features,
+        parts: Object.values(parts).map(part => ({ ref: part.ref, lcsc: part.lcsc, footprint: part.footprint, pads: part.pads.map(pad => `${pad.number}:${nets[pad.net]?.schematic ?? pad.net}`).join(' ') })),
+        nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
+        ...(rejected !== undefined ? { rejected } : {}),
+        ...(stored?.profile ? { previous: { revision: stored.revision, name: stored.profile.name, features: stored.profile.features, note: '器件或网络变了，上一版的板型不再沿用，重新判断' } } : {}),
+        hint: '先定板型，再做布局。用 run 交回：{"data":{"drc":{"profile":{"features":[{"key":"typec","because":"J1 是 Type-C 座，只接了 VBUS、CC 和 GND"}]}}}}；板上只有通用电路时 features 写空数组',
+      },
+    })
+    let justFixed = false
+    if (data?.profile !== undefined) {
+      // 这一版里亲自定过的不能再改；从上一版沿用过来的可以重新判断一次（改版就是为了改板型时走这条路）。
+      if (fixed !== undefined && fixed.revision === contract.revision && fixed.carried === undefined) {
+        return { needs: { stage: 'profile', rejected: [`板型已在第 ${fixed.revision} 版固定为“${fixed.profile.name}”，不能在同一版里改。确实判断错了，告诉用户并用 contract revise 开新版本（affects 从 drc 起）再交`], profile: fixed.profile, hint: '板型不用再交，直接交布局布线计划' } }
+      }
+      const { profile: judged, problems } = fixProfile(data.profile, parts, nets)
+      if (problems.length > 0) return needsProfile(problems)
+      fixed = { revision: contract.revision, at: new Date().toISOString(), basis, profile: judged, hints: boardProfile(parts, nets).features }
+      await writeWish(projectDir, 'pcb-profile.json', fixed)
+      justFixed = true
+      data = undefined
+    }
+    if (fixed === undefined) return needsProfile(data !== undefined ? ['还没有定板型：先交板型（profile），板型固定之后再交布局布线计划'] : undefined)
+    if (fixed.revision !== contract.revision) {
+      // 器件和网络没变，上一版的板型沿用到这一版。
+      fixed = { ...fixed, revision: contract.revision, carried: fixed.carried ?? fixed.revision }
+      await writeWish(projectDir, 'pcb-profile.json', fixed)
+    }
+    const profile = fixed.profile
+    let instructions
+    try {
+      instructions = pcbInstructions(rules, loadPcbGuide(), profile)
+    } catch (error) {
+      return { blocked: error.message }
+    }
+    const needs = rejected => ({
+      needs: {
+        stage: 'layout',
+        profile,
+        instructions,
+        schema: PCB_SCHEMA,
+        ...(size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}),
+        parts: Object.values(parts).map(brief),
+        nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
+        ...(rejected !== undefined ? { rejected } : {}),
+        ...(previous?.plan ? { previous: { revision: previous.revision, ...previous.plan } } : {}),
+        hint: rejected !== undefined
+          ? '被退回了：按 rejected 逐条改布局或走线，用 run 重新交回整份计划：{"data":{"drc":{...}}}'
+          : (justFixed ? `板型已固定为“${profile.name}”，记在 wish/pcb-profile.json。` : '') + '按 instructions 做布局布线，用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。有 previous 时是上一版，只改受影响的部分',
+      },
+    })
+    if (data === undefined) return needs()
+
+    const { board, problems } = resolvePlan(data, parts, nets)
+    if (problems.length > 0) return needs(problems)
+    const wrongSize = sizeProblem(data, size)
+    if (wrongSize !== undefined) return needs([wrongSize])
+    const issues = checkBoard(board, { rules, nets })
+    if (issues.length > 0) return needs(issues.slice(0, 60).map(issue => issue.message).concat(issues.length > 60 ? [`……共 ${issues.length} 项，先改这些`] : []))
+
+    const revision = contract.revision
+    const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
+    let drawn
+    try {
+      drawn = await editor.draw(projectDir, {
+        board: { width: board.width, height: board.height, inset: rules.edge },
+        components: board.comps.map(comp => ({
+          ref: comp.ref,
+          x: comp.x,
+          y: comp.y,
+          rotation: comp.rotation,
+          pads: board.pads.filter(pad => pad.ref === comp.ref).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, net: pad.net })),
+          ...(labels.has(comp.ref) ? { label: labels.get(comp.ref) } : {}),
+        })),
+        batches: batches(board, rules.batch),
+        pours: board.pours,
+      })
+    } catch (error) {
+      if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
+      throw error
+    }
+    await writeWish(projectDir, 'pcb.json', {
+      revision,
+      at: new Date().toISOString(),
+      ...(drawn.project ? { project: { uuid: drawn.project.projectUuid, name: drawn.project.projectName } } : {}),
+      profile: { name: profile.name, features: profile.features },
+      plan: data,
+      written: { ...drawn.created, batches: drawn.batches },
+      ...(drawn.timings ? { timings: drawn.timings } : {}),
+    })
+    if (drawn.error !== undefined) {
+      return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存；重跑 run 会删掉板上的铜重画` }
+    }
+    if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
+    if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+
+    // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
+    const poured = drawn.components && drawn.copper ? checkPours(toBoard({ components: drawn.components, copper: drawn.copper }), { rules }) : []
+    const evidence = `wish/drc-r${revision}.json`
+    await writeWish(projectDir, `drc-r${revision}.json`, {
+      revision,
+      project: drawn.project?.projectName,
+      saved: drawn.saved,
+      written: { ...drawn.created, batches: drawn.batches.length },
+      drc: drawn.drc,
+      ratlines: drawn.ratlines,
+      pours: poured,
+    })
+    const failed = []
+    if (drawn.drc.failedItems > 0 || drawn.drc.state === 'incomplete') failed.push(`编辑器 DRC 有 ${drawn.drc.failedItems} 条规则没检查成，结果不完整`)
+    if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
+    else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
+    if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
+    if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}`)
+    if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
+    return {
+      status: 'pass',
+      evidence,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r${revision}.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了`,
+    }
+  }
+}
+
+/**
+ * 构造 geometry 闸门的执行器：读回编辑器里的板，再查一遍。
+ * @param {{editor: {read: Function}, rules?: object}} options
+ */
+export function createGeometryRunner({ editor, rules = PCB_RULES }) {
+  return async function geometry({ projectDir, contract }) {
+    const record = await readJson(projectDir, PCB_JSON)
+    if (record?.plan === undefined) return { blocked: `缺 ${PCB_JSON}，先过 drc 闸门画出 PCB` }
+    const schematic = await readJson(projectDir, SCHEMATIC_JSON)
+    let actual
+    try {
+      actual = await editor.read(projectDir)
+    } catch (error) {
+      if (error instanceof EdaError) return { blocked: `读 PCB 时${error.message}` }
+      throw error
+    }
+    const board = toBoard(actual, { overhang: record.plan.board?.overhang ?? [] })
+    board.currents = record.plan.currents ?? {}
+    const issues = []
+    if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
+    else {
+      const wrongSize = sizeProblem({ board }, boardSize(contract))
+      if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
+      const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
+      issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
+      issues.push(...checkPours(board, { rules }))
+    }
+    if (actual.copper.arcs > 0) issues.push({ kind: 'arc', message: `板上有 ${actual.copper.arcs} 段圆弧走线，本地检查不认圆弧，改成直线和 45° 倒角` })
+    if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
+
+    const revision = contract.revision
+    const evidence = `wish/geometry-r${revision}.json`
+    const counts = {}
+    for (const issue of issues) counts[issue.kind] = (counts[issue.kind] ?? 0) + 1
+    await writeWish(projectDir, `geometry-r${revision}.json`, {
+      revision,
+      board: { width: board.width, height: board.height },
+      checked: { components: board.comps.length, pads: board.pads.length, tracks: board.tracks.length, vias: board.vias.length, pours: board.pours.length },
+      ratlines: actual.ratlines.total,
+      counts,
+      issues,
+    })
+    if (issues.length > 0) {
+      return { status: 'fail', evidence, note: `读回的板有 ${issues.length} 项问题：${issues.slice(0, 5).map(issue => issue.message).join('；')}。drc 已在这一版通过，要改板子先用 contract revise 开新版本（affects 从 drc 起），再重交计划` }
+    }
+    return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条` }
+  }
+}

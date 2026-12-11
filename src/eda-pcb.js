@@ -1,0 +1,398 @@
+// PCB 在编辑器里的读写。和原理图用同一个嘉立创工程、同一个程序窗口（见 eda-schematic.js 的 ensureProject）。
+// 接口的实测行为见 docs/lceda-pro-pcb.md。坐标单位 mil，Y 轴向上。
+//
+// 板上的铜（走线、过孔、板框、覆铜）全部由程序按计划画：每次重画先删掉板上已有的这几类图元。
+// 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
+import { EdaError, invoke } from './eda.js'
+import { ensureProject, guarded } from './eda-schematic.js'
+import { rotate } from './pcb-check.js'
+import { contourPoints } from './pcb-pour.js'
+
+const FILL_UNIT = 10
+
+// 公共前缀：核对当前工程，找到板子的 PCB，打开并等它就绪。
+const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
+if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
+const boardItem = p.data.find(d => d.itemType === 'Board' && d.pcb && d.schematic);
+if (!boardItem) throw new Error('工程里没有带 PCB 的板子');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function settle() {
+  let last;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const tab = await eda.dmt_EditorControl.openDocument(boardItem.pcb.uuid);
+      if (tab === undefined) throw new Error('openDocument 没有返回标签页');
+      if (!(await eda.dmt_EditorControl.waitForDocumentReady(tab, 20000))) throw new Error('PCB 20 秒内没有就绪');
+      await eda.pcb_PrimitiveComponent.getAllPrimitiveId();
+      return;
+    } catch (e) { if (__aborted) throw e; last = e; await sleep(1000); }
+  }
+  throw new Error('打不开 PCB（常见原因：这个工程同时开在别的窗口里）：' + String((last && last.message) || last));
+}
+// 读出板上的器件和焊盘（原始数值，本地再换算）。
+async function readComponents() {
+  const out = [];
+  // 位号文字是器件名下的属性图元（Key 为 Designator），画在丝印层；包围盒含笔画宽度。
+  let labels;
+  try {
+    labels = {};
+    for (const a of await eda.pcb_PrimitiveAttribute.getAll()) {
+      if (a.getState_Key() !== 'Designator') continue;
+      labels[a.getState_ParentPrimitiveId()] = { id: a.getState_PrimitiveId(), text: a.getState_Value(), layer: a.getState_Layer(), rotation: a.getState_Rotation() || 0, size: a.getState_FontSize(), width: a.getState_LineWidth(), visible: a.getState_ValueVisible() !== false, bbox: await eda.pcb_Primitive.getPrimitivesBBox([a.getState_PrimitiveId()]) };
+    }
+  } catch (e) { labels = undefined; }
+  for (const c of await eda.pcb_PrimitiveComponent.getAll()) {
+    const id = c.getState_PrimitiveId();
+    const other = c.getState_OtherProperty() || {};
+    const pads = [];
+    for (const pad of await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id)) {
+      pads.push({ number: String(pad.getState_PadNumber()), net: pad.getState_Net() || '', layer: pad.getState_Layer(), x: pad.getState_X(), y: pad.getState_Y(), rotation: pad.getState_Rotation() || 0, pad: pad.getState_Pad(), hole: pad.getState_Hole() });
+    }
+    out.push({ id, ref: c.getState_Designator(), lcsc: other['Supplier Part'] || c.getState_SupplierId() || '', footprint: (c.getState_Footprint() || {}).name || '', layer: c.getState_Layer(), x: c.getState_X(), y: c.getState_Y(), rotation: c.getState_Rotation() || 0, bbox: await eda.pcb_Primitive.getPrimitivesBBox([id]), pads, ...(labels && labels[id] ? { label: labels[id] } : {}) });
+  }
+  return out;
+}
+// 读出板上的铜：走线、过孔、板框、覆铜。
+async function readCopper() {
+  const lines = (await eda.pcb_PrimitiveLine.getAll()).map(l => ({ id: l.getState_PrimitiveId(), net: l.getState_Net() || '', layer: l.getState_Layer(), x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY(), width: l.getState_LineWidth() }));
+  const arcs = (await eda.pcb_PrimitiveArc.getAllPrimitiveId()).length;
+  const vias = (await eda.pcb_PrimitiveVia.getAll()).map(v => ({ id: v.getState_PrimitiveId(), net: v.getState_Net() || '', x: v.getState_X(), y: v.getState_Y(), hole: v.getState_HoleDiameter(), diameter: v.getState_Diameter() }));
+  const polylines = [];
+  for (const pl of await eda.pcb_PrimitivePolyline.getAll()) polylines.push({ id: pl.getState_PrimitiveId(), layer: pl.getState_Layer(), bbox: await eda.pcb_Primitive.getPrimitivesBBox([pl.getState_PrimitiveId()]), width: pl.getState_LineWidth() });
+  const pours = (await eda.pcb_PrimitivePour.getAll()).map(q => ({ id: q.getState_PrimitiveId(), net: q.getState_Net() || '', layer: q.getState_Layer() }));
+  // 覆铜重建后的实际填充：fill 为 true 的是铜皮（带洞），其余是热焊盘的辐条。坐标单位是 10 mil。
+  let fills;
+  try {
+    fills = [];
+    for (const q of await eda.pcb_PrimitivePoured.getAll()) {
+      for (const f of q.getState_PourFills() || []) fills.push({ pour: q.getState_PourPrimitiveId(), layer: q.getState_Layer(), solid: f.fill === true, width: f.lineWidth, source: f.path && f.path.getSource ? f.path.getSource() : f.path });
+    }
+  } catch (e) { fills = undefined; }
+  return { lines, arcs, vias, polylines, pours, fills };
+}
+`
+
+// 读封装：先从原理图导入变更（只在内存里，不保存），再读每个器件的外框和焊盘。
+const FOOTPRINTS_CODE = `${CONTEXT}
+await settle();
+if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('从原理图导入变更失败');
+return { components: await readComponents() };`
+
+const READ_CODE = `${CONTEXT}
+await settle();
+const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
+return { components: await readComponents(), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) } };`
+
+// 画板：导入变更 → 删掉旧的铜 → 摆器件并核对焊盘位置 → 摆位号文字 → 板框 → 分批写走线和过孔（每批一个命令组，失败整批回滚）
+// → 覆铜并重建 → 保存 → DRC、飞线、读回、截图。计划由本地检查过，这里不做判断。
+//
+// 实测于 V4.1.126（docs/lceda-pro-pcb.md）：
+// - 多边形坐标和器件坐标同向，不用取反；板框必须用折线画在第 11 层。
+// - 网络名不校验，所以写之前对照板上的网络表。
+// - 先画线后打孔时 DRC 不认过孔连通，要原位 modify 一次（nxtos-hardware 在 V4.1.105 实测）。
+// - 脚本中途抛错时命令组不会自己关，必须回滚。
+// - 截图要等画布重绘。
+const DRAW_CODE = `${CONTEXT}
+const out = { created: { lines: 0, vias: 0, pours: 0 }, batches: [], timings: {} };
+let step = '打开 PCB';
+let phase = step, phaseAt = Date.now();
+const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); step = name; };
+let openGroup = null;
+try {
+  await settle();
+  enter('从原理图导入变更');
+  if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('importChanges 返回 false');
+
+  enter('删除旧的铜');
+  // 泪滴没有图元接口，只能从文档源码里去掉，而且要赶在删线之前：先删线的话，线带的泪滴从这次会话的源码里
+  // 消失，却还留在文档里跟着保存下去，重开窗口又冒出来，DRC 报一串 Safe Spacing（对象类型 TearDrop）。
+  // 器件没挪时它们和新泪滴重合看不出来，一挪位置就全露出来（V4.1.126 实测，见 docs/lceda-pro-pcb.md）。
+  const source = await eda.sys_FileManager.getDocumentSource();
+  if (typeof source === 'string' && source.includes('{"type":"TEARDROP"')) {
+    const kept = source.split('\\n').filter(line => !line.startsWith('{"type":"TEARDROP"'));
+    if (!(await eda.sys_FileManager.setDocumentSource(kept.join('\\n')))) throw new Error('板上的旧泪滴清不掉');
+    await sleep(1500);
+    await settle();
+    out.clearedTeardrops = source.split('\\n').length - kept.length;
+  }
+  for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitiveVia, eda.pcb_PrimitivePolyline, eda.pcb_PrimitivePour]) {
+    const ids = await api.getAllPrimitiveId();
+    if (ids.length) await api.delete(ids);
+    const left = await api.getAllPrimitiveId();
+    if (left.length) throw new Error('旧图元没删干净，还剩 ' + left.length + ' 个');
+  }
+
+  enter('摆放器件');
+  const byRef = {};
+  for (const c of await eda.pcb_PrimitiveComponent.getAll()) byRef[c.getState_Designator()] = c.getState_PrimitiveId();
+  const missing = ARGS.components.filter(c => !byRef[c.ref]).map(c => c.ref);
+  const extra = Object.keys(byRef).filter(ref => !ARGS.components.some(c => c.ref === ref));
+  if (missing.length || extra.length) throw new Error('板上的器件和计划对不上' + (missing.length ? '，缺 ' + missing.join('、') : '') + (extra.length ? '，多 ' + extra.join('、') : ''));
+  for (const c of ARGS.components) await eda.pcb_PrimitiveComponent.modify(byRef[c.ref], { layer: 1, x: c.x, y: c.y, rotation: c.rotation });
+  // 核对：每个焊盘都落在本地算出的位置上、网络也一致，否则后面的走线全是错的。
+  const off = [];
+  for (const c of ARGS.components) {
+    const pads = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(byRef[c.ref]);
+    for (const want of c.pads) {
+      const hit = pads.find(pad => String(pad.getState_PadNumber()) === want.number && Math.abs(pad.getState_X() - want.x) <= 0.6 && Math.abs(pad.getState_Y() - want.y) <= 0.6);
+      if (!hit) off.push(c.ref + '.' + want.number + ' 不在 (' + want.x + ', ' + want.y + ')');
+      else if ((hit.getState_Net() || '') !== want.net) off.push(c.ref + '.' + want.number + ' 的网络是 ' + (hit.getState_Net() || '无') + '，计划里是 ' + (want.net || '无'));
+    }
+  }
+  if (off.length) throw new Error('摆放后焊盘和计划不一致：' + off.slice(0, 5).join('；') + (off.length > 5 ? ' 等 ' + off.length + ' 处' : ''));
+  // 位号文字：改成中心对齐（alignMode 5），x、y 就是文字框的中心；笔画宽度固定 6 mil。
+  const labelled = ARGS.components.filter(c => c.label);
+  if (labelled.length) {
+    step = '摆放位号文字';
+    const attrs = {};
+    for (const a of await eda.pcb_PrimitiveAttribute.getAll()) if (a.getState_Key() === 'Designator') attrs[a.getState_ParentPrimitiveId()] = a.getState_PrimitiveId();
+    for (const c of labelled) {
+      if (!attrs[byRef[c.ref]]) throw new Error(c.ref + ' 在板上没有位号文字');
+      await eda.pcb_PrimitiveAttribute.modify(attrs[byRef[c.ref]], { x: c.label.x, y: c.label.y, rotation: c.label.rotation, fontSize: c.label.size, lineWidth: 6, alignMode: 5 });
+    }
+    out.created.labels = labelled.length;
+  }
+  const known = new Set(await eda.pcb_Net.getAllNetsName());
+  const unknown = [...new Set([...ARGS.batches.flatMap(b => [...b.lines, ...b.vias]), ...ARGS.pours].map(x => x.net))].filter(net => !known.has(net));
+  if (unknown.length) throw new Error('板上没有这些网络：' + unknown.join('、'));
+
+  enter('板框');
+  const rect = [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
+  await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(rect), 10);
+
+  enter('走线和过孔');
+  for (const [index, batch] of ARGS.batches.entries()) {
+    openGroup = (await eda.pcb_Document.beginCommandGroup('wishproof 第 ' + (index + 1) + ' 批')).groupId;
+    for (const l of batch.lines) {
+      const made = await eda.pcb_PrimitiveLine.create(l.net, l.layer, l.x1, l.y1, l.x2, l.y2, l.width, false);
+      if (!made) throw new Error('第 ' + (index + 1) + ' 批：' + l.id + ' 没画出来');
+    }
+    const vias = [];
+    for (const v of batch.vias) {
+      const made = await eda.pcb_PrimitiveVia.create(v.net, v.x, v.y, v.hole, v.diameter);
+      if (!made) throw new Error('第 ' + (index + 1) + ' 批：' + v.id + ' 没打出来');
+      vias.push([made.getState_PrimitiveId(), v]);
+    }
+    for (const [id, v] of vias) await eda.pcb_PrimitiveVia.modify(id, { net: v.net, x: v.x, y: v.y });
+    if (!(await eda.pcb_Document.commitCommandGroup(openGroup))) throw new Error('第 ' + (index + 1) + ' 批提交失败');
+    openGroup = null;
+    out.created.lines += batch.lines.length;
+    out.created.vias += batch.vias.length;
+    out.batches.push({ lines: batch.lines.length, vias: batch.vias.length });
+  }
+
+  enter('覆铜');
+  for (const q of ARGS.pours) {
+    const inset = ARGS.board.inset;
+    const shape = [inset, inset, 'L', ARGS.board.width - inset, inset, ARGS.board.width - inset, ARGS.board.height - inset, inset, ARGS.board.height - inset, inset, inset];
+    await eda.pcb_PrimitivePour.create(q.net, q.layer, eda.pcb_MathPolygon.createPolygon(shape), 'solid', false, q.net + (q.layer === 1 ? '_TOP' : '_BOT'));
+    out.created.pours++;
+  }
+  if (ARGS.pours.length) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+
+  if (ARGS.save !== false) {
+    enter('保存');
+    out.saved = await eda.pcb_Document.save();
+  }
+  enter('DRC');
+  const drc = await eda.pcb_Drc.checkDetailed({ includeGroups: true });
+  out.drc = { state: drc.state, totalCount: drc.totalCount, failedItems: drc.failedItems, groups: (drc.groups || []).filter(g => g.count), violations: drc.violations.slice(0, 200).map(v => ({ errorType: v.errorType, ruleName: v.ruleName, layerIds: v.layerIds, position: v.position, obj1: v.obj1, obj1Type: v.obj1Type, obj2: v.obj2, obj2Type: v.obj2Type, explanation: v.explanation, minDistance: v.minDistance, clearance: v.clearance })) };
+  enter('读回');
+  const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
+  out.ratlines = { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) };
+  out.components = await readComponents();
+  out.copper = await readCopper();
+  enter('截图');
+  try {
+    await eda.pcb_Document.zoomToBoardOutline();
+    await sleep(1500);
+    const f = await eda.dmt_EditorControl.getCurrentRenderedAreaImage();
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    out.png = btoa(s);
+  } catch (e) {}
+  enter('结束');
+  return out;
+} catch (e) {
+  if (openGroup) { try { await __eda.pcb_Document.rollbackCommandGroup(openGroup); out.rolledBack = true; } catch (x) {} }
+  enter('结束');
+  out.error = step + '：' + String((e && e.message) || e);
+  return out;
+}`
+
+/** 多边形焊盘的轮廓点：只认直线段（数字和 'L'），有圆弧等别的记号时返回 undefined。 */
+function polygonPoints(source) {
+  const points = []
+  const numbers = []
+  for (const token of source) {
+    if (token === 'L') continue
+    if (typeof token !== 'number') return undefined
+    numbers.push(token)
+  }
+  for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i], numbers[i + 1]])
+  if (points.length > 1 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1]) points.pop()
+  return points.length >= 3 ? points : undefined
+}
+
+const round = value => Math.round(value * 1000) / 1000
+
+/** 位号文字的字高和长度（沿文字方向量，含笔画），本地用它估算换了字高、朝向之后的文字框。读不到时返回 undefined。 */
+function labelOf(component) {
+  const label = component.label
+  if (label === undefined || !label.bbox || !(label.size > 0)) return undefined
+  const upright = Math.abs(Math.round(label.rotation / 90)) % 2 === 0
+  const length = round(upright ? label.bbox.maxX - label.bbox.minX : label.bbox.maxY - label.bbox.minY)
+  return length > 0 ? { text: label.text, size: label.size, length } : undefined
+}
+
+/**
+ * 把编辑器读出的器件换算成封装：坐标相对器件原点、旋转 0。
+ * 返回 {ref: {ref, lcsc, footprint, bbox, pads}}；读不懂形状的焊盘带 problems。
+ */
+export function toParts(components) {
+  const parts = {}
+  for (const component of components) {
+    const back = (x, y) => rotate(x - component.x, y - component.y, -component.rotation).map(round)
+    const corners = [back(component.bbox.minX, component.bbox.minY), back(component.bbox.maxX, component.bbox.maxY)]
+    const problems = []
+    const pads = component.pads.map((pad) => {
+      // 焊盘坐标读出来只有 0.1 mil 的精度，器件坐标是全精度的，相减后带零点几的尾数：取到 0.1。
+      const [x, y] = back(pad.x, pad.y).map(value => Math.round(value * 10) / 10)
+      const [shape, a, b] = pad.pad ?? []
+      const base = { number: pad.number, net: pad.net, layer: pad.layer, x, y, rot: (((pad.rotation - component.rotation) % 360) + 360) % 360, hole: Boolean(pad.hole) }
+      if (shape === 'POLYGON') {
+        const absolute = Array.isArray(a) ? polygonPoints(a) : undefined
+        if (absolute === undefined) { problems.push(`${component.ref}.${pad.number} 的焊盘形状读不懂`); return { ...base, shape: 'RECT', w: 1, h: 1 } }
+        const points = absolute.map(([px, py]) => back(px, py))
+        const xs = points.map(point => point[0])
+        const ys = points.map(point => point[1])
+        return { ...base, rot: 0, shape, w: round(Math.max(...xs) - Math.min(...xs)), h: round(Math.max(...ys) - Math.min(...ys)), points }
+      }
+      if (typeof a !== 'number' || typeof b !== 'number') { problems.push(`${component.ref}.${pad.number} 的焊盘形状读不懂`); return { ...base, shape: 'RECT', w: 1, h: 1 } }
+      return { ...base, shape, w: a, h: b }
+    })
+    parts[component.ref] = {
+      ref: component.ref,
+      lcsc: component.lcsc,
+      footprint: component.footprint,
+      bbox: [Math.min(corners[0][0], corners[1][0]), Math.min(corners[0][1], corners[1][1]), Math.max(corners[0][0], corners[1][0]), Math.max(corners[0][1], corners[1][1])],
+      pads,
+      ...(labelOf(component) ? { label: labelOf(component) } : {}),
+      ...(problems.length > 0 ? { problems } : {}),
+    }
+  }
+  return parts
+}
+
+/** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒。 */
+export function toBoard({ components, copper }, { overhang = [] } = {}) {
+  const outline = copper.polylines.find(polyline => polyline.layer === 11)
+  const half = outline ? (outline.width ?? 0) / 2 : 0
+  // 板框不一定画在原点：全部坐标平移到板框左下角。
+  const ox = outline ? outline.bbox.minX + half : 0
+  const oy = outline ? outline.bbox.minY + half : 0
+  const board = {
+    width: outline ? round(outline.bbox.maxX - outline.bbox.minX - 2 * half) : undefined,
+    height: outline ? round(outline.bbox.maxY - outline.bbox.minY - 2 * half) : undefined,
+    comps: [],
+    pads: [],
+    tracks: copper.lines.filter(line => (line.layer === 1 || line.layer === 2) && line.net !== '').map(line => ({ ...line, x1: line.x1 - ox, y1: line.y1 - oy, x2: line.x2 - ox, y2: line.y2 - oy, id: `走线 ${line.id}` })),
+    vias: copper.vias.map(via => ({ ...via, x: via.x - ox, y: via.y - oy, id: `过孔 ${via.id}` })),
+    pours: copper.pours.filter(pour => pour.layer === 1 || pour.layer === 2).map(pour => ({ net: pour.net, layer: pour.layer })),
+  }
+  if (Array.isArray(copper.fills)) {
+    // 填充的坐标是 10 mil 一个单位（V4.1.126 实测），原点和图元相同。
+    const point = ([px, py]) => [px * FILL_UNIT - ox, py * FILL_UNIT - oy]
+    board.fills = []
+    board.fillProblems = []
+    for (const pour of copper.pours) {
+      if (pour.layer !== 1 && pour.layer !== 2) continue
+      const entry = { layer: pour.layer, net: pour.net, pieces: [], spokes: [] }
+      for (const fill of copper.fills) {
+        if (fill.pour !== pour.id) continue
+        const sources = Array.isArray(fill.source) && Array.isArray(fill.source[0]) ? fill.source : [fill.source]
+        const contours = sources.map(contourPoints)
+        if (contours.includes(undefined)) { board.fillProblems.push(`第 ${pour.layer} 层覆铜有一块填充的轮廓程序读不懂，孤岛和细颈没法查`); continue }
+        if (fill.solid) entry.pieces.push(contours.map(contour => contour.map(point)))
+        else {
+          for (const contour of contours) {
+            for (let i = 0; i + 1 < contour.length; i++) {
+              const [x1, y1] = point(contour[i])
+              const [x2, y2] = point(contour[i + 1])
+              entry.spokes.push({ x1, y1, x2, y2, width: (fill.width ?? 0) * FILL_UNIT })
+            }
+          }
+        }
+      }
+      board.fills.push(entry)
+    }
+  }
+  if (components.some(component => component.label !== undefined)) board.labels = []
+  for (const component of components) {
+    if (board.labels && component.label !== undefined) {
+      const label = component.label
+      board.labels.push({
+        ref: component.ref,
+        box: [label.bbox.minX - ox, label.bbox.minY - oy, label.bbox.maxX - ox, label.bbox.maxY - oy].map(round),
+        rotation: ((Math.round(label.rotation) % 360) + 360) % 360,
+        size: label.size,
+        visible: label.visible !== false && label.layer === 3,
+      })
+    }
+    board.comps.push({
+      ref: component.ref,
+      x: component.x - ox,
+      y: component.y - oy,
+      rotation: component.rotation,
+      box: [component.bbox.minX - ox, component.bbox.minY - oy, component.bbox.maxX - ox, component.bbox.maxY - oy].map(round),
+      overhang: overhang.includes(component.ref),
+    })
+    for (const pad of component.pads) {
+      const [shape, a, b] = pad.pad ?? []
+      const points = shape === 'POLYGON' && Array.isArray(a) ? polygonPoints(a) : undefined
+      const moved = points?.map(([px, py]) => [round(px - ox), round(py - oy)])
+      board.pads.push({
+        id: `${component.ref}.${pad.number}`,
+        ref: component.ref,
+        number: pad.number,
+        net: pad.net,
+        layer: pad.layer,
+        x: round(pad.x - ox),
+        y: round(pad.y - oy),
+        rot: pad.rotation,
+        shape,
+        w: moved ? Math.max(...moved.map(point => point[0])) - Math.min(...moved.map(point => point[0])) : (typeof a === 'number' ? a : 1),
+        h: moved ? Math.max(...moved.map(point => point[1])) - Math.min(...moved.map(point => point[1])) : (typeof b === 'number' ? b : 1),
+        hole: Boolean(pad.hole),
+        ...(moved ? { points: moved, rot: 0 } : {}),
+      })
+    }
+  }
+  return board
+}
+
+/** 默认的 PCB 编辑器接入。测试时换成假的。 */
+export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
+  const call = async (projectDir, code, args, timeoutMs) => {
+    const project = await ensureProject(projectDir)
+    const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), { ...args, projectUuid: project.projectUuid }, { session: session ?? project.sessionId, timeoutMs })
+    if (value === null || typeof value !== 'object') throw new EdaError('编辑器脚本没有返回结果')
+    return { project, ...value }
+  }
+  return {
+    /** 从原理图导入变更（不保存），返回各器件的封装：{ref: {lcsc, footprint, bbox, pads}}。 */
+    async footprints(projectDir) {
+      const { components } = await call(projectDir, FOOTPRINTS_CODE, {}, 180000)
+      return toParts(components)
+    },
+    /** 按计划画板、保存、跑 DRC，返回 {project, saved, drc, ratlines, components, copper, png?} 或带 error。 */
+    async draw(projectDir, plan) {
+      return call(projectDir, DRAW_CODE, plan, drawTimeoutMs)
+    },
+    /** 读回板上现有的器件、铜和飞线：{components, copper, ratlines}。 */
+    async read(projectDir) {
+      return call(projectDir, READ_CODE, {}, 180000)
+    },
+  }
+}

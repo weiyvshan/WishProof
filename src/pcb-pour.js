@@ -1,0 +1,265 @@
+// 覆铜填充的检查：孤岛和细颈。纯计算，不碰编辑器。
+// 覆铜实际铺成什么样只有编辑器重建之后才知道，所以这两项查的是读回的填充，不在写入前的预检里。
+// 做法：把一层上同一网络的铜（填充、热焊盘辐条、同网络的走线、焊盘、过孔）画到 1 mil 的格子上，
+// 再看连成几块、每块有没有过孔接到另一层、块与块之间是不是只靠一条细铜条连着。
+// 格子有 1 mil 的取整误差，细颈的门槛是“约 pourNeck mil”，不是精确值。
+import { PCB_RULES, padPolygon, padToSegment } from './pcb-check.js'
+
+const round = value => Math.round(value * 10) / 10
+
+/**
+ * 把编辑器的单多边形源数组（[x, y, 'L', x, y, ..., 'ARC', 角度, x, y, ...]）展开成点列，圆弧切成小段。
+ * 圆弧角为正是逆时针（Y 轴向上的坐标里，V4.1.126 实测）。读不懂的写法返回 undefined。
+ */
+export function contourPoints(source) {
+  if (!Array.isArray(source) || source.length < 2) return undefined
+  if (source[0] === 'CIRCLE') {
+    const [, cx, cy, r] = source
+    if (![cx, cy, r].every(Number.isFinite)) return undefined
+    return Array.from({ length: 24 }, (_, k) => [cx + r * Math.cos((k * Math.PI) / 12), cy + r * Math.sin((k * Math.PI) / 12)])
+  }
+  if (typeof source[0] !== 'number' || typeof source[1] !== 'number') return undefined
+  const points = [[source[0], source[1]]]
+  let mode = 'L'
+  let i = 2
+  while (i < source.length) {
+    const token = source[i]
+    if (typeof token === 'string') {
+      if (token !== 'L' && token !== 'ARC' && token !== 'CARC') return undefined
+      mode = token
+      i += 1
+      continue
+    }
+    if (mode === 'L') {
+      if (typeof source[i + 1] !== 'number') return undefined
+      points.push([token, source[i + 1]])
+      i += 2
+      continue
+    }
+    const [sx, sy] = points[points.length - 1]
+    const ex = source[i + 1]
+    const ey = source[i + 2]
+    if (typeof ex !== 'number' || typeof ey !== 'number') return undefined
+    const chord = Math.hypot(ex - sx, ey - sy)
+    const theta = (token * Math.PI) / 180
+    if (chord > 1e-9 && Math.abs(theta) > 1e-6) {
+      const radius = chord / (2 * Math.sin(Math.abs(theta) / 2))
+      const offset = radius * Math.cos(theta / 2) * Math.sign(theta)
+      const cx = (sx + ex) / 2 - ((ey - sy) / chord) * offset
+      const cy = (sy + ey) / 2 + ((ex - sx) / chord) * offset
+      const start = Math.atan2(sy - cy, sx - cx)
+      const steps = Math.ceil(Math.abs(token) / 15)
+      for (let k = 1; k < steps; k++) points.push([cx + radius * Math.cos(start + (theta * k) / steps), cy + radius * Math.sin(start + (theta * k) / steps)])
+    }
+    points.push([ex, ey])
+    i += 3
+  }
+  return points
+}
+
+// ---------- 画格子 ----------
+
+function grid(width, height) {
+  const w = Math.ceil(width)
+  const h = Math.ceil(height)
+  return { w, h, cells: new Uint8Array(w * h) }
+}
+
+// 奇偶填充：一块填充的外轮廓和它里面的洞一起画。
+function stampPolygon(mask, contours) {
+  const edges = []
+  for (const contour of contours) {
+    for (let i = 0; i < contour.length; i++) {
+      const [x1, y1] = contour[i]
+      const [x2, y2] = contour[(i + 1) % contour.length]
+      if (y1 !== y2) edges.push(y1 < y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1])
+    }
+  }
+  for (let j = 0; j < mask.h; j++) {
+    const y = j + 0.5
+    const xs = []
+    for (const [x1, y1, x2, y2] of edges) if (y >= y1 && y < y2) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1))
+    xs.sort((a, b) => a - b)
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const from = Math.max(0, Math.ceil(xs[k] - 0.5))
+      const to = Math.min(mask.w - 1, Math.floor(xs[k + 1] - 0.5))
+      for (let i = from; i <= to; i++) mask.cells[j * mask.w + i] = 1
+    }
+  }
+}
+
+function stampWhere(mask, box, covers) {
+  const i0 = Math.max(0, Math.floor(box[0]))
+  const j0 = Math.max(0, Math.floor(box[1]))
+  const i1 = Math.min(mask.w - 1, Math.ceil(box[2]))
+  const j1 = Math.min(mask.h - 1, Math.ceil(box[3]))
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (covers(i + 0.5, j + 0.5)) mask.cells[j * mask.w + i] = 1
+}
+
+function stampSegment(mask, x1, y1, x2, y2, half) {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const length = dx * dx + dy * dy
+  stampWhere(mask, [Math.min(x1, x2) - half, Math.min(y1, y2) - half, Math.max(x1, x2) + half, Math.max(y1, y2) + half], (x, y) => {
+    const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / length))
+    return Math.hypot(x - x1 - t * dx, y - y1 - t * dy) <= half
+  })
+}
+
+function stampPad(mask, pad) {
+  const polygon = padPolygon(pad)
+  const xs = polygon.map(point => point[0])
+  const ys = polygon.map(point => point[1])
+  stampWhere(mask, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], (x, y) => padToSegment(pad, [x, y], [x, y]) <= 0)
+}
+
+// 四连通标号。返回 {labels（0 是没有铜）, regions: [{area, box}]}，regions[0] 空着。
+function label(mask, cells = mask.cells) {
+  const labels = new Int32Array(cells.length)
+  const regions = [undefined]
+  const queue = new Int32Array(cells.length)
+  for (let seed = 0; seed < cells.length; seed++) {
+    if (cells[seed] === 0 || labels[seed] !== 0) continue
+    const id = regions.length
+    const region = { area: 0, box: [Infinity, Infinity, -Infinity, -Infinity] }
+    regions.push(region)
+    let head = 0
+    let tail = 0
+    queue[tail++] = seed
+    labels[seed] = id
+    while (head < tail) {
+      const cell = queue[head++]
+      const i = cell % mask.w
+      const j = (cell - i) / mask.w
+      region.area += 1
+      if (i < region.box[0]) region.box[0] = i
+      if (j < region.box[1]) region.box[1] = j
+      if (i > region.box[2]) region.box[2] = i
+      if (j > region.box[3]) region.box[3] = j
+      if (i > 0 && cells[cell - 1] !== 0 && labels[cell - 1] === 0) { labels[cell - 1] = id; queue[tail++] = cell - 1 }
+      if (i < mask.w - 1 && cells[cell + 1] !== 0 && labels[cell + 1] === 0) { labels[cell + 1] = id; queue[tail++] = cell + 1 }
+      if (j > 0 && cells[cell - mask.w] !== 0 && labels[cell - mask.w] === 0) { labels[cell - mask.w] = id; queue[tail++] = cell - mask.w }
+      if (j < mask.h - 1 && cells[cell + mask.w] !== 0 && labels[cell + mask.w] === 0) { labels[cell + mask.w] = id; queue[tail++] = cell + mask.w }
+    }
+  }
+  return { labels, regions }
+}
+
+// 腐蚀一圈（八邻域，板外算没有铜）。
+function erode(mask, cells) {
+  const out = new Uint8Array(cells.length)
+  for (let j = 1; j < mask.h - 1; j++) {
+    for (let i = 1; i < mask.w - 1; i++) {
+      const c = j * mask.w + i
+      if (cells[c] !== 0 && cells[c - 1] !== 0 && cells[c + 1] !== 0 && cells[c - mask.w] !== 0 && cells[c + mask.w] !== 0
+        && cells[c - mask.w - 1] !== 0 && cells[c - mask.w + 1] !== 0 && cells[c + mask.w - 1] !== 0 && cells[c + mask.w + 1] !== 0) out[c] = 1
+    }
+  }
+  return out
+}
+
+const cellOf = (mask, x, y) => {
+  const i = Math.floor(x)
+  const j = Math.floor(y)
+  return i < 0 || j < 0 || i >= mask.w || j >= mask.h ? -1 : j * mask.w + i
+}
+const span = box => `(${box[0]}, ${box[1]}) 到 (${box[2] + 1}, ${box[3] + 1})`
+
+/** 一层上和这块覆铜同网络的铜画成格子：填充、辐条、走线、焊盘、过孔。 */
+export function pourMask(board, pour, fill) {
+  const mask = grid(board.width, board.height)
+  for (const piece of fill.pieces) stampPolygon(mask, piece)
+  const poured = mask.cells.slice() // 只有覆铜自己的铜皮，不含焊盘、走线
+  // 辐条的端点正好落在填充的边上，按圆头画只有尖上一点碰到铜；两头各伸出半个线宽。
+  for (const spoke of fill.spokes) {
+    const half = spoke.width / 2
+    const length = Math.hypot(spoke.x2 - spoke.x1, spoke.y2 - spoke.y1) || 1
+    const ux = ((spoke.x2 - spoke.x1) / length) * half
+    const uy = ((spoke.y2 - spoke.y1) / length) * half
+    stampSegment(mask, spoke.x1 - ux, spoke.y1 - uy, spoke.x2 + ux, spoke.y2 + uy, half)
+  }
+  for (const track of board.tracks) if (track.net === pour.net && track.layer === pour.layer) stampSegment(mask, track.x1, track.y1, track.x2, track.y2, track.width / 2)
+  const pads = board.pads.filter(pad => pad.net === pour.net && (pad.layer === 12 || pad.layer === pour.layer))
+  for (const pad of pads) stampPad(mask, pad)
+  const vias = board.vias.filter(via => via.net === pour.net)
+  for (const via of vias) stampSegment(mask, via.x, via.y, via.x, via.y, via.diameter / 2)
+  return { mask, poured, pads, vias }
+}
+
+/**
+ * 查覆铜填充。board 是 toBoard 的结果，board.fills：[{layer, net, pieces: [[轮廓点列, 洞, ...]], spokes: [{x1, y1, x2, y2, width}]}]。
+ * 没有 board.fills（读不到填充数据）时什么也不查，返回空。
+ * - pour_empty：有覆铜边框但没有填充。
+ * - pour_island：一块不小的铜只靠贴片焊盘挂着，没有过孔或通孔焊盘接到另一层的同网络覆铜。
+ * - pour_neck：两大块铜之间只靠一条约 pourNeck mil 以下的铜条连着。
+ */
+export function checkPours(board, { rules = PCB_RULES } = {}) {
+  const issues = []
+  if (board.fills === undefined || board.width === undefined) return issues
+  for (const problem of board.fillProblems ?? []) issues.push({ kind: 'pour_unreadable', message: problem })
+  for (const pour of board.pours) {
+    const fill = board.fills.find(item => item.layer === pour.layer)
+    const name = `第 ${pour.layer} 层的 ${pour.net} 覆铜`
+    if (fill === undefined || fill.pieces.length === 0) {
+      issues.push({ kind: 'pour_empty', message: `${name}没有填充：没有重建，或者整块都被挡住了` })
+      continue
+    }
+    const { mask, poured, pads, vias } = pourMask(board, pour, fill)
+
+    const whole = label(mask)
+    const padsIn = new Map()
+    const stitched = new Set()
+    for (const pad of pads) {
+      const id = whole.labels[cellOf(mask, pad.x, pad.y)] ?? 0
+      if (id === 0) continue
+      padsIn.set(id, [...(padsIn.get(id) ?? []), pad.id])
+      if (pad.layer === 12) stitched.add(id)
+    }
+    for (const via of vias) {
+      const id = whole.labels[cellOf(mask, via.x, via.y)] ?? 0
+      if (id !== 0) stitched.add(id)
+    }
+    const twoSided = board.pours.some(other => other.layer !== pour.layer && other.net === pour.net)
+    if (twoSided) {
+      for (let id = 1; id < whole.regions.length; id++) {
+        const region = whole.regions[id]
+        if (region.area < rules.pourIsland || stitched.has(id)) continue
+        const hung = padsIn.get(id) ?? []
+        issues.push({ kind: 'pour_island', message: `${name}有一块（${span(region.box)}，约 ${Math.round(region.area / 100) / 10} 千平方 mil）没有过孔接到另一层的 ${pour.net}，只靠${hung.length > 0 ? `焊盘 ${hung.slice(0, 4).join('、')}` : '走线'}挂着：在这块铜里打一个 ${pour.net} 过孔缝合` })
+      }
+    }
+
+    let cells = mask.cells
+    for (let k = 0; k < Math.floor(rules.pourNeck / 2); k++) cells = erode(mask, cells)
+    const cores = label(mask, cells)
+    // 大块只算覆铜自己的铜皮：大焊盘靠辐条接进覆铜是正常的热焊盘，不算细颈。
+    const own = new Int32Array(cores.regions.length)
+    for (let c = 0; c < cells.length; c++) if (cores.labels[c] !== 0 && poured[c] !== 0) own[cores.labels[c]] += 1
+    const bodies = new Set()
+    for (let id = 1; id < cores.regions.length; id++) if (own[id] >= rules.pourIsland) bodies.add(id)
+    if (bodies.size < 2) continue
+    // 从各个大块同时往外长回原来的铜，两块长到碰头的地方就是细颈。
+    const owner = new Int32Array(mask.cells.length)
+    const queue = new Int32Array(mask.cells.length)
+    let head = 0
+    let tail = 0
+    for (let c = 0; c < owner.length; c++) if (bodies.has(cores.labels[c])) { owner[c] = cores.labels[c]; queue[tail++] = c }
+    const met = new Set()
+    while (head < tail) {
+      const cell = queue[head++]
+      const i = cell % mask.w
+      const j = (cell - i) / mask.w
+      const next = [i > 0 ? cell - 1 : -1, i < mask.w - 1 ? cell + 1 : -1, j > 0 ? cell - mask.w : -1, j < mask.h - 1 ? cell + mask.w : -1]
+      for (const other of next) {
+        if (other < 0 || mask.cells[other] === 0) continue
+        if (owner[other] === 0) { owner[other] = owner[cell]; queue[tail++] = other; continue }
+        if (owner[other] === owner[cell]) continue
+        const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
+        if (met.has(pair)) continue
+        met.add(pair)
+        issues.push({ kind: 'pour_neck', message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块：把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层` })
+      }
+    }
+  }
+  return issues
+}
