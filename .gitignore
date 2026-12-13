@@ -6,5 +6,9 @@ node_modules/
 docs/contest/
 docs/dsh-plugin-spec/
 
+# 调试过程的记录：只留本地，验收看成品案例
+docs/dsh-plugin-audit.md
+examples/runs/
+
 # 案例的数据手册：厂商版权，复现时用 wishproof datasheet 下载
 examples/*/datasheets/

@@ -3,8 +3,8 @@
 // 由宿主里的 Agent 用自己的会话模型产出，再交回 run；交回的数据先过契约内核的校验。
 // 每次调用 runWish 都从契约的当前状态出发往前推，遇到需要外部输入、没实现的步骤
 // 或没过的闸门就停下来，返回一个结果对象；处理后再调用一次即可续跑。
-import { appendFile, mkdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
 import { editorPcb } from './eda-pcb.js'
 import { editorSchematic } from './eda-schematic.js'
@@ -43,9 +43,10 @@ export const INTAKE_SCHEMA = {
 
 /**
  * 每个闸门的自动执行器：async ({ projectDir, contract, data }) => 下面三种结果之一：
- * - { status, evidence, note? }：闸门结果，登记进契约；
+ * - { status, evidence, note?, image? }：闸门结果，登记进契约；image 是给人和 Agent 看的截图（工程目录里的相对路径），不登记；
  * - { needs: { instructions, schema, hint, rejected?, previous? } }：要 Agent 产出数据，用 run 的 data.<闸门> 交回；
  * - { blocked: 原因 }：外部条件不满足（如编辑器没连上），不登记。
+ * - { checked: {...} }：只在调用时带 check: true、本地核对都通过时返回，不画、不登记。支持预检的执行器带 check = true 属性。
  * data 是 Agent 交回的这个闸门的数据，没交时为 undefined。
  * 还没实现的闸门不在这里，run 走到它时停下并报告 blocked。
  */
@@ -61,10 +62,81 @@ export function defaultRunners({ session } = {}) {
   }
 }
 
+/** 有执行器的闸门：由 run 核对并登记。 */
+export const AUTOMATED_GATES = ['selection', 'erc', 'netlist', 'drc', 'geometry']
+
+/**
+ * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：
+ * 这里登记的闸门一律算手工；有执行器的闸门不能手工登记通过，只能由 run 核对。
+ */
+export async function agentLedger(action, args = {}) {
+  const { by, ...rest } = args
+  if (action === 'gate' && rest.status === 'pass' && AUTOMATED_GATES.includes(rest.gate)) {
+    throw new LedgerError('NOT_MANUAL', `闸门 ${rest.gate} 由 run 核对并登记，不能手工登记通过：用 run 把数据交给它`)
+  }
+  return runLedger(action, rest)
+}
+
 async function log(projectDir, entry) {
   const dir = join(projectDir, 'wish')
   await mkdir(dir, { recursive: true })
   await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, 'utf8')
+}
+
+// 返回给 Agent 的数据要有界：宿主会把过长的工具结果掐头去尾（DSH 的留存策略），被掐掉中段的 JSON 没法用；
+// 被退回时整份重发说明和封装也是白占上下文。所以完整的 needs 每次写进 wish/needs-<闸门>.json，
+// 返回里只留说明和短字段，大块的换成文件路径；被退回时和上次一样的字段都不重发；退回清单太长时
+// 只内联前面一部分，完整的在文件里。
+const INLINE_LIMIT = 2000 // 单个字段序列化后超过这么多字符就不内联
+const REJECTED_LIMIT = 6000 // 退回清单内联的上限（字符），超过的部分只在文件里
+const ALWAYS_INLINE = new Set(['stage', 'instructions', 'hint', 'rejected'])
+const NEVER_OMIT = new Set(['stage', 'hint', 'rejected'])
+
+const sizeNote = value => (Array.isArray(value) ? `${value.length} 项` : value !== null && typeof value === 'object' ? `${Object.keys(value).length} 个键` : `${String(value).length} 字符`)
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+function capRejected(rejected, path) {
+  if (!Array.isArray(rejected) || JSON.stringify(rejected).length <= REJECTED_LIMIT) return rejected
+  const shown = []
+  let used = 0
+  for (const item of rejected) {
+    used += JSON.stringify(item).length + 1
+    if (used > REJECTED_LIMIT && shown.length > 0) break
+    shown.push(item)
+  }
+  return [...shown, `……共 ${rejected.length} 条，这里列了前 ${shown.length} 条；完整清单在 ${path} 的 rejected 里，改的时候一并看`]
+}
+
+export async function boundNeeds(projectDir, gate, needs) {
+  const relative = `wish/needs-${gate}.json`
+  const file = join(projectDir, 'wish', `needs-${gate}.json`)
+  const before = await readFile(file, 'utf8').then(JSON.parse).catch(() => undefined)
+  await mkdir(join(projectDir, 'wish'), { recursive: true })
+  await writeFile(file, `${JSON.stringify(needs, null, 1)}\n`, 'utf8')
+  // 同一阶段里被退回：上次已经发过的东西只要没变就不再发。
+  const retry = needs.rejected !== undefined && before !== undefined && before.stage === needs.stage
+  const out = {}
+  const moved = {}
+  const unchanged = []
+  for (const [key, value] of Object.entries(needs)) {
+    if (value === undefined) continue
+    if (retry && !NEVER_OMIT.has(key) && same(before[key], value)) unchanged.push(key)
+    else if (key === 'rejected') out.rejected = capRejected(value, relative)
+    else if (ALWAYS_INLINE.has(key) || JSON.stringify(value).length <= INLINE_LIMIT) out[key] = value
+    else moved[key] = sizeNote(value)
+  }
+  if (Object.keys(moved).length > 0 || unchanged.length > 0 || out.rejected !== needs.rejected) {
+    out.files = {
+      path: relative,
+      ...(Object.keys(moved).length > 0 ? { keys: moved } : {}),
+      ...(unchanged.length > 0 ? { unchanged } : {}),
+      note: [
+        Object.keys(moved).length > 0 ? `keys 里的几项太大，没有放在返回里，先读 ${relative}（完整的一份 JSON）再动手` : '',
+        unchanged.length > 0 ? `unchanged 里的几项和上次一样，没有重发，要重看就读 ${relative}` : '',
+      ].filter(Boolean).join('；') || `完整的一份在 ${relative}`,
+    }
+  }
+  return out
 }
 
 function normalizeItems(items) {
@@ -114,11 +186,73 @@ function questionsFor(contract) {
  * @param {{project_dir: string, wish?: string, items?: object[], data?: object, runners?: object}} args
  *   data：交给闸门的数据，键是闸门名，如 {"selection": {"parts": [...]}}；只能交给下一个要过的闸门。
  */
-export async function runWish({ project_dir: projectDir, wish, items, data, runners = defaultRunners() }) {
-  if (data !== undefined) {
-    if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new LedgerError('BAD_ARGS', 'data 要写成 {"<闸门>": {...}}')
-    for (const gate of Object.keys(data)) if (!GATES.includes(gate)) throw new LedgerError('BAD_ARGS', `data 里不认识的闸门 ${gate}`)
+/**
+ * 交回的数据：直接给 data，或给 data_file（工程目录里的一个 JSON 文件，内容和 data 一样）。
+ * 坐标多的计划适合用脚本生成、写成文件再交，不用整段贴进工具参数。
+ */
+async function loadData(projectDir, data, dataFile) {
+  let value = data
+  if (dataFile !== undefined) {
+    if (data !== undefined) throw new LedgerError('BAD_ARGS', 'data 和 data_file 只给一个')
+    if (typeof dataFile !== 'string' || dataFile.trim() === '') throw new LedgerError('BAD_ARGS', 'data_file 要写工程目录里的 JSON 文件路径')
+    const file = resolve(projectDir, dataFile)
+    const inside = relative(resolve(projectDir), file)
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) throw new LedgerError('BAD_ARGS', `data_file 要在工程目录里：${dataFile}`)
+    const raw = await readFile(file, 'utf8').catch(() => { throw new LedgerError('BAD_ARGS', `读不到 data_file：${dataFile}`) })
+    try {
+      value = JSON.parse(raw)
+    } catch (error) {
+      throw new LedgerError('BAD_ARGS', `data_file 不是合法的 JSON：${error.message}`)
+    }
   }
+  if (value === undefined) return undefined
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new LedgerError('BAD_ARGS', 'data 要写成 {"<闸门>": {...}}')
+  for (const gate of Object.keys(value)) if (!GATES.includes(gate)) throw new LedgerError('BAD_ARGS', `data 里不认识的闸门 ${gate}`)
+  return value
+}
+
+/**
+ * 只预检：把数据交给下一个要过的闸门，做一遍它在本地做的核对，返回问题清单。
+ * 不画图、不画板、不登记闸门，也不改已经固定的东西（板型、摆放、连接关系）。
+ * 给用脚本生成坐标的做法用：改一版查一版，查到没问题再用 run 正式交。
+ * @param {{project_dir: string, data?: object, data_file?: string, runners?: object}} args
+ */
+export async function checkWish({ project_dir: projectDir, data: given, data_file: dataFile, runners = defaultRunners() }) {
+  const data = await loadData(projectDir, given, dataFile)
+  const gates = Object.keys(data ?? {})
+  if (gates.length !== 1) throw new LedgerError('BAD_ARGS', 'check 要给一个闸门的数据：{"data":{"<闸门>":{...}}}，或用 data_file 指向这样的文件')
+  const [gate] = gates
+  const contract = await readContract(projectDir)
+  const { summary } = await runLedger('status', { project_dir: projectDir })
+  if (questionsFor(contract).length > 0) throw new LedgerError('BAD_ARGS', '还有假设没确认，先用 run 走到这个闸门')
+  if (summary.nextGate !== gate) throw new LedgerError('BAD_ARGS', `现在要过的闸门是 ${summary.nextGate ?? '（都过了）'}，不能预检 ${gate}`)
+  const runner = runners[gate]
+  if (runner?.check !== true) throw new LedgerError('BAD_ARGS', `闸门 ${gate} 不支持预检，直接用 run 交`)
+  const result = await runner({ projectDir, contract, data: data[gate], check: true })
+  const base = { state: 'checked', revision: summary.revision, gate }
+  if (result.blocked !== undefined) return { state: 'blocked', revision: summary.revision, gate, reason: result.blocked }
+  if (result.checked !== undefined) {
+    await log(projectDir, { stage: gate, check: true, ok: true })
+    return { ...base, ok: true, ...result.checked, hint: '预检通过，没有写进编辑器，也没有登记。用 run 把同一份数据正式交回' }
+  }
+  const { rejected, stage, hint } = result.needs ?? {}
+  const relativePath = `wish/check-${gate}.json`
+  await mkdir(join(projectDir, 'wish'), { recursive: true })
+  await writeFile(join(projectDir, 'wish', `check-${gate}.json`), `${JSON.stringify({ at: new Date().toISOString(), stage, rejected: rejected ?? [] }, null, 1)}\n`, 'utf8')
+  await log(projectDir, { stage: gate, check: true, ok: false, rejected: (rejected ?? []).length })
+  return {
+    ...base,
+    ok: false,
+    ...(stage !== undefined ? { stage } : {}),
+    rejected: capRejected(rejected ?? [hint ?? '这个闸门现在不收这份数据，先用 run 看它要什么'], relativePath),
+    count: (rejected ?? []).length,
+    file: relativePath,
+    hint: '按 rejected 改了再预检；完整清单在 file 里。预检不登记，查到没问题后用 run 正式交',
+  }
+}
+
+export async function runWish({ project_dir: projectDir, wish, items, data: given, data_file: dataFile, runners = defaultRunners() }) {
+  const data = await loadData(projectDir, given, dataFile)
   let contract = await readContract(projectDir).catch((error) => {
     if (error instanceof LedgerError && error.code === 'NO_CONTRACT') return undefined
     throw error
@@ -154,33 +288,53 @@ export async function runWish({ project_dir: projectDir, wish, items, data, runn
   }
 
   let pending = data
+  // 这一轮里通过的闸门：流程接着往下走，它们的结论和截图路径要带回去，不然 Agent 看不到。
+  const passed = []
+  const done = result => (passed.length > 0 ? { ...result, passed } : result)
   for (;;) {
     const { summary } = await runLedger('status', { project_dir: projectDir })
-    if (summary.deliverable) return { state: 'done', revision: summary.revision, gates: summary.gates }
+    if (summary.deliverable) {
+      return done({
+        state: 'done',
+        revision: summary.revision,
+        gates: summary.gates,
+        ...(summary.manualGates.length > 0 ? { manual: summary.manualGates, note: `${summary.manualGates.join('、')} 是手工核对后登记的，程序没有查过：向用户汇报时单独列出，写明各自核对了什么、没核对什么` } : {}),
+      })
+    }
     const gate = summary.nextGate
     // 数据只交给下一个要过的闸门，防止交错地方。
     const extra = Object.keys(pending ?? {}).filter(name => name !== gate)
     if (extra.length > 0) throw new LedgerError('BAD_ARGS', `现在要过的闸门是 ${gate}，不收 ${extra.join('、')} 的数据`)
     const runner = runners[gate]
     if (runner === undefined) {
-      return { state: 'blocked', revision: summary.revision, gate, reason: `闸门 ${gate} 还没有自动化实现`, gates: summary.gates }
+      return done({
+        state: 'blocked',
+        revision: summary.revision,
+        gate,
+        manual: true,
+        reason: `闸门 ${gate} 还没有自动化实现`,
+        hint: `停在这里：向用户汇报已经通过的闸门和证据，问用户要不要由你手工核对 ${gate}。用户同意后才动手，登记时在 approved_by 里写用户同意的原话；用户没同意就到此为止，不要自己往下做`,
+        gates: summary.gates,
+      })
     }
     const result = await runner({ projectDir, contract: await readContract(projectDir), data: pending?.[gate] })
     pending = undefined
     if (result.needs !== undefined) {
       const rejected = result.needs.rejected
       await log(projectDir, { stage: gate, ...(rejected !== undefined ? { ok: false, rejected } : { requested: true }) })
-      return { state: 'needs_data', revision: summary.revision, gate, ...result.needs }
+      return done({ state: 'needs_data', revision: summary.revision, gate, ...(await boundNeeds(projectDir, gate, result.needs)) })
     }
     if (result.blocked !== undefined) {
       await log(projectDir, { stage: gate, blocked: result.blocked })
-      return { state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates }
+      return done({ state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates })
     }
-    await log(projectDir, { stage: gate, status: result.status, evidence: result.evidence })
-    await runLedger('gate', { project_dir: projectDir, gate, ...result })
-    if (result.status === 'fail') {
-      return { state: 'failed', revision: summary.revision, gate, evidence: result.evidence, note: result.note }
+    const { image, ...verdict } = result
+    await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
+    await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program' })
+    if (verdict.status === 'fail') {
+      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note })
     }
+    passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}) })
   }
 }
 

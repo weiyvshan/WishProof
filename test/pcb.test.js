@@ -5,11 +5,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { toBoard, toParts } from '../src/eda-pcb.js'
-import { PCB_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, guideFor, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
+import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, guideFor, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
 import { batches, checkBoard, componentRows, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints } from '../src/pcb-pour.js'
 import { readContract, runLedger } from '../src/ledger.js'
-import { runWish } from '../src/run.js'
+import { checkWish, runWish } from '../src/run.js'
 
 // 封装尺寸取自 V4.1.126 系统库：R0603、C0603、PH2.0 2P 插座。
 const chip = (ref, nets, [w, h] = [32, 34], half = 30) => ({
@@ -286,7 +286,7 @@ async function project(items = ITEMS, { profile = true } = {}) {
   await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: CIRCUIT }), 'utf8')
   if (profile && layerCount(await readContract(dir)) === 2) {
     const fixed = await createDrcRunner({ editor: fakeEditor() })({ projectDir: dir, contract: await readContract(dir), data: { profile: { features: [] } } })
-    assert.equal(fixed.needs.stage, 'layout')
+    assert.equal(fixed.needs.stage, 'placement')
   }
   return dir
 }
@@ -327,11 +327,12 @@ test('契约里的板子尺寸和层数', async () => {
 test('drc：没交数据时给出封装、网络和板子尺寸', async () => {
   const dir = await project()
   const result = await createDrcRunner({ editor: fakeEditor() })({ projectDir: dir, contract: await readContract(dir) })
-  assert.equal(result.needs.schema, PCB_SCHEMA)
+  assert.equal(result.needs.stage, 'placement')
+  assert.equal(result.needs.schema, PLACEMENT_SCHEMA)
   assert.deepEqual(result.needs.board, { width: 600, height: 500, from: 'M1 15.24x12.7mm' })
   assert.equal(result.needs.parts.length, 4)
   assert.deepEqual(result.needs.nets.find(net => net.name === 'MID').pads, ['R1.2', 'R2.1', 'C1.1'])
-  assert.match(result.needs.instructions, /不留 90° 直角/u)
+  assert.match(result.needs.instructions, /这一步先摆放/u)
   assert.match(result.needs.instructions, /板型：低速两层板（只有通用电路）/u)
   assert.match(result.needs.instructions, /板上没有.*晶振.*已经略去/u)
   assert.ok(!/### .*晶振|### .*开关电源|\[crystal\]/u.test(result.needs.instructions))
@@ -435,6 +436,10 @@ test('run：drc 要数据时停下，交回后连着过 drc 和 geometry', async
   const second = await runWish({ project_dir: dir, data: { drc: clone(PLAN) }, runners })
   assert.equal(second.state, 'blocked')
   assert.equal(second.gate, 'dfm')
+  // 没自动化的闸门：标明 manual，并要求先问用户。
+  assert.equal(second.manual, true)
+  assert.match(second.hint, /问用户要不要由你手工核对 dfm/u)
+  assert.equal(second.gates.find(gate => gate.gate === 'drc').manual, undefined, '程序核对的闸门不标手工')
   const gates = Object.fromEntries(second.gates.map(gate => [gate.gate, gate.state]))
   assert.equal(gates.drc, 'pass')
   assert.equal(gates.geometry, 'pass')
@@ -585,7 +590,7 @@ test('板型：Agent 先交板型，程序核对后固定；没定板型不收�
 
   // 程序没看出来的类型，Agent 判断有就算有。
   const good = await run({ projectDir: dir, contract, data: { profile: { features: [{ key: 'thermal', because: 'J1 走 3 A，靠焊盘周围的铜皮散热' }] } } })
-  assert.equal(good.needs.stage, 'layout')
+  assert.equal(good.needs.stage, 'placement')
   assert.equal(good.needs.profile.name, '低速两层板（带散热焊盘的芯片）')
   assert.match(good.needs.hint, /板型已固定/u)
   assert.match(good.needs.instructions, /### 带散热焊盘的芯片/u)
@@ -611,7 +616,7 @@ test('板型：改版后器件和网络没变就沿用，可以重新交；变�
   await runLedger('revise', { project_dir: dir, reason: '改线宽', affects: ['drc', 'geometry', 'dfm', 'bom', 'export'] })
   const contract = await readContract(dir)
   const kept = await createDrcRunner({ editor: fakeEditor() })({ projectDir: dir, contract })
-  assert.equal(kept.needs.stage, 'layout')
+  assert.equal(kept.needs.stage, 'placement')
   const carried = JSON.parse(await readFile(join(dir, 'wish', 'pcb-profile.json'), 'utf8'))
   assert.equal(carried.revision, contract.revision)
   assert.equal(carried.carried, 1)
@@ -725,4 +730,145 @@ test('位号丝印：方阵里的器件归挨得更紧的方向；隔得远的�
   // 竖着叠的一列。
   const column = { comps: [box('R1', 100, 100), box('R2', 100, 200)], pads: ['R1', 'R2'].flatMap(pads) }
   assert.deepEqual(componentRows(column), [{ direction: 'v', refs: ['R1', 'R2'] }])
+})
+
+// ---------- 退回的内容：合并重复、给出改法 ----------
+
+test('退回的写法：焊盘套在数组里、线段长度为 0，都说明收到了什么、怎么改', () => {
+  const plan = clone(PLAN)
+  plan.tracks[0].points = [['R1.2'], 'R2.1']
+  plan.tracks[1].points = ['C1.1', [225, 200], [225, 200]]
+  const { problems } = resolvePlan(plan, PARTS, NETS)
+  assert.ok(problems.some(p => p.includes('收到的是 ["R1.2"]') && p.includes('不要套在数组里')))
+  assert.ok(problems.some(p => p.includes('长度为 0') && p.includes('删掉重复的点')))
+})
+
+test('不是 45° 整数倍的线段：给出具体改法；两头都是焊盘时给拐点', () => {
+  const pads = clone(PLAN)
+  pads.tracks[2].points = ['J1.1', 'R1.1'] // (189, 330) → (120, 200)
+  const both = checkBoard(resolvePlan(pads, PARTS, NETS).board, { nets: NETS }).find(issue => issue.kind === 'direction')
+  assert.match(both.message, /两头都是焊盘.*\(189, 269\)/u)
+
+  const free = clone(PLAN)
+  free.tracks[1].points = ['C1.1', [229.6, 200]] // 终点是自己写的坐标
+  const end = checkBoard(resolvePlan(free, PARTS, NETS).board, { nets: NETS }).find(issue => issue.kind === 'direction')
+  assert.match(end.message, /终点改成 \(225, 200\)/u)
+
+  const start = clone(PLAN)
+  start.tracks[1].points = [[229.6, 200], 'C1.1'] // 起点是坐标、终点是焊盘：改起点
+  const begin = checkBoard(resolvePlan(start, PARTS, NETS).board, { nets: NETS }).find(issue => issue.kind === 'direction')
+  assert.match(begin.message, /起点改成 \(225, 200\)/u)
+})
+
+test('同一条线在几段上压到同一个焊盘：只报一次，报最严重的一段', () => {
+  const plan = clone(PLAN)
+  plan.tracks.push({ net: 'VIN', layer: 1, width: 15, points: ['R1.1', [120, 228], [180, 228], [250, 228]] })
+  const issues = checkBoard(resolvePlan(plan, PARTS, NETS).board, { nets: NETS })
+  const onR12 = issues.filter(issue => issue.kind === 'clearance' && issue.message.includes('焊盘 R1.2'))
+  assert.equal(onR12.length, 1)
+  assert.match(onR12[0].message, /另有 1 段同样的问题/u)
+})
+
+test('drc：先交摆放，核对通过后给出焊盘的绝对坐标，再交走线', async () => {
+  const dir = await project()
+  const contract = await readContract(dir)
+  const editor = fakeEditor()
+  const run = createDrcRunner({ editor })
+  const routes = { tracks: clone(PLAN.tracks), pours: clone(PLAN.pours), currents: clone(PLAN.currents) }
+
+  // 没固定摆放就交走线：不收。
+  const early = await run({ projectDir: dir, contract, data: clone(routes) })
+  assert.equal(early.needs.stage, 'placement')
+  assert.match(early.needs.rejected[0], /还没有固定摆放/u)
+
+  // 摆放有问题：只报摆放的问题，不拿“没布通”来凑。
+  const overlap = { board: clone(PLAN.board), components: clone(PLAN.components) }
+  overlap.components[2].x = 200
+  const bad = await run({ projectDir: dir, contract, data: overlap })
+  assert.equal(bad.needs.stage, 'placement')
+  assert.ok(bad.needs.rejected.some(message => message.includes('外框重叠')))
+  assert.ok(!bad.needs.rejected.some(message => message.includes('没布通')))
+
+  // 摆放通过：固定下来，给出布线这一步要的东西。
+  const placed = await run({ projectDir: dir, contract, data: { board: clone(PLAN.board), components: clone(PLAN.components) } })
+  assert.equal(placed.needs.stage, 'routing')
+  assert.equal(placed.needs.schema, ROUTING_SCHEMA)
+  assert.match(placed.needs.hint, /摆放核对通过/u)
+  assert.deepEqual(placed.needs.pads.find(pad => pad.id === 'R1.2'), { id: 'R1.2', net: 'MID', layer: 1, x: 180, y: 200, shape: 'RECT', w: 32, h: 34 })
+  assert.deepEqual(placed.needs.components.find(comp => comp.ref === 'C1').box, [196, 54, 254, 170])
+  assert.equal(placed.needs.parts, undefined, '布线这一步不用再给相对坐标的封装')
+  assert.match(placed.needs.instructions, /不留 90° 直角/u)
+  assert.equal(editor.calls.draw.length, 0)
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'pcb-placement.json'), 'utf8')).revision, 1)
+  assert.equal((await run({ projectDir: dir, contract })).needs.stage, 'routing', '再要数据时停在布线')
+
+  // 走线有问题：退回还在布线这一步。
+  const wrong = clone(routes)
+  wrong.tracks[2].points = ['J1.1', 'R1.1']
+  const rejected = await run({ projectDir: dir, contract, data: wrong })
+  assert.equal(rejected.needs.stage, 'routing')
+  assert.ok(rejected.needs.rejected.some(message => message.includes('两头都是焊盘')))
+
+  // 交对了：画板，pcb.json 里是合起来的整份计划。
+  const done = await run({ projectDir: dir, contract, data: clone(routes) })
+  assert.equal(done.status, 'pass')
+  const saved = JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8'))
+  assert.deepEqual(saved.plan.components, PLAN.components)
+  assert.deepEqual(saved.plan.tracks, PLAN.tracks)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('drc：改版后器件没变时，上一版的摆放作为 previous 给出；摆放没变时上一版的走线也给', async () => {
+  const dir = await project()
+  const run = createDrcRunner({ editor: fakeEditor() })
+  assert.equal((await run({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })).status, 'pass')
+  await runLedger('revise', { project_dir: dir, reason: '用户：换一下走线', affects: ['drc', 'geometry'] })
+  const contract = await readContract(dir)
+  const asked = await run({ projectDir: dir, contract })
+  assert.equal(asked.needs.stage, 'placement', '新版本要重新确认摆放')
+  assert.deepEqual(asked.needs.previous.components, PLAN.components)
+  assert.equal(asked.needs.previous.tracks, undefined)
+  const routing = await run({ projectDir: dir, contract, data: { board: clone(PLAN.board), components: clone(PLAN.components) } })
+  assert.equal(routing.needs.stage, 'routing')
+  assert.deepEqual(routing.needs.previous.tracks, PLAN.tracks)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('drc 预检：摆放、走线都只核对，不固定摆放、不画板、不登记', async () => {
+  const dir = await project()
+  const editor = fakeEditor()
+  const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
+  const runners = { selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
+  await runWish({ project_dir: dir, runners })
+  const placement = { board: clone(PLAN.board), components: clone(PLAN.components) }
+
+  const overlap = clone(placement)
+  overlap.components[2].x = 200
+  const bad = await checkWish({ project_dir: dir, runners, data: { drc: overlap } })
+  assert.equal(bad.state, 'checked')
+  assert.equal(bad.ok, false)
+  assert.equal(bad.stage, 'placement')
+  assert.ok(bad.rejected.some(message => message.includes('外框重叠')))
+  assert.equal(bad.pads, undefined, '预检只回问题')
+
+  const ok = await checkWish({ project_dir: dir, runners, data: { drc: placement } })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.stage, 'placement')
+  await assert.rejects(readFile(join(dir, 'wish', 'pcb-placement.json'), 'utf8'), '预检不固定摆放')
+
+  // 整份计划写成文件预检：走线也查，但不画板。
+  await writeFile(join(dir, 'wish', 'plan.json'), JSON.stringify({ drc: PLAN }), 'utf8')
+  const whole = await checkWish({ project_dir: dir, runners, data_file: 'wish/plan.json' })
+  assert.equal(whole.ok, true, JSON.stringify(whole.rejected))
+  assert.equal(whole.stage, 'routing')
+  const broken = clone(PLAN)
+  broken.tracks.pop()
+  const open = await checkWish({ project_dir: dir, runners, data: { drc: broken } })
+  assert.equal(open.ok, false)
+  assert.equal(open.stage, 'routing')
+  assert.equal(editor.calls.draw.length, 0)
+  assert.equal((await readContract(dir)).gates.drc, undefined)
+
+  const done = await runWish({ project_dir: dir, runners, data_file: 'wish/plan.json' })
+  assert.deepEqual(done.passed.map(entry => entry.gate), ['drc', 'geometry'])
 })

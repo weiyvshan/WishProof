@@ -34,8 +34,26 @@ test('npm 包带齐插件入口依赖的源码、技能和清单里声明的文�
   }
   required.push('skills/wishproof/schematic-style.md')
   required.push(pkg.dsh.bundle.patch, pkg.exports['./icon'], pkg.bin.wishproof)
-  for (const locale of await readdir(join(ROOT, 'dsh-plugin', 'locale'))) required.push(`dsh-plugin/locale/${locale}`)
+  required.push('skills/wishproof/pcb-layout.md')
+  // 语言文件必须在包根目录的 locale/ 下：宿主读 meta.detail 时直接读 locale/<语言>.json，不走 exports。
+  assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
+  for (const locale of await readdir(join(ROOT, 'locale'))) {
+    required.push(`locale/${locale}`)
+    // 声明了详情文档就必须随包带上，文档里引用的图片也是（缺了宿主会报错，不会退回 README）。
+    const detail = JSON.parse(await readFile(join(ROOT, 'locale', locale), 'utf8')).meta.detail
+    if (detail === undefined) continue
+    required.push(detail)
+    const body = await readFile(join(ROOT, detail), 'utf8')
+    assert.match(body.trim(), /^!\[[^\]]+\]\([^)]+\)$/u, `${detail} 只放一行图片`)
+    for (const [, image] of body.matchAll(/!\[[^\]]*\]\(([^)]+)\)/gu)) required.push(posix(join(ROOT, dirname(detail), image)))
+  }
 
   const missing = required.map(path => path.replace(/^\.\//u, '')).filter(path => !files.has(path))
   assert.deepEqual(missing, [], `npm 包缺少：${missing.join('、')}`)
+})
+
+test('详情页的预览图是自包含、无文字的 640×300 SVG', async () => {
+  const svg = await readFile(join(ROOT, 'dsh-plugin', 'detail', 'preview.svg'), 'utf8')
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="640" height="300" viewBox="0 0 640 300">/u)
+  assert.doesNotMatch(svg, /<(text|foreignObject|script|style|image|animate)\b|href=|url\(|\son[a-z]+=/iu)
 })

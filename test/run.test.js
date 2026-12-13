@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { readContract } from '../src/ledger.js'
-import { INTAKE_SCHEMA, answerWish, runWish } from '../src/run.js'
+import { INTAKE_SCHEMA, answerWish, boundNeeds, runWish } from '../src/run.js'
 
 async function project(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-run-'))
@@ -104,4 +104,63 @@ test('已有契约时不能重新许愿或再交约束；参数不全时报错',
   await assert.rejects(runWish({ project_dir: dir, wish: '换一块板' }), { code: 'EXISTS' })
   await assert.rejects(runWish({ project_dir: dir, items: ITEMS }), { code: 'EXISTS' })
   await assert.rejects(answerWish({ project_dir: dir, answers: [{ id: 'F1' }] }), { code: 'BAD_ARGS' })
+})
+
+test('needs 有界输出：说明内联，大块数据落盘给路径；小的原样返回', async (t) => {
+  const dir = await project(t)
+  const parts = Array.from({ length: 60 }, (_, index) => ({ ref: `R${index}`, pads: [{ number: '1', x: index, y: 0 }, { number: '2', x: index + 60, y: 0 }] }))
+  const needs = { stage: 'layout', instructions: '说明'.repeat(3000), schema: { type: 'object' }, parts, board: { width: 600, height: 500 }, hint: '按说明做' }
+  const first = await boundNeeds(dir, 'drc', needs)
+  assert.equal(first.instructions, needs.instructions, '说明再长也内联：关键约束要在眼前')
+  assert.deepEqual(first.board, needs.board)
+  assert.deepEqual(first.schema, needs.schema, '小字段原样返回')
+  assert.equal(first.parts, undefined)
+  assert.deepEqual(first.files.keys, { parts: '60 项' })
+  assert.equal(first.files.path, 'wish/needs-drc.json')
+  assert.deepEqual(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')), needs)
+
+  // 被退回：和上次一样的字段都不重发（说明、schema、board 等），文件里仍是完整的一份。
+  const again = await boundNeeds(dir, 'drc', { ...needs, rejected: ['R1 和 R2 的外框重叠'] })
+  assert.deepEqual(again.rejected, ['R1 和 R2 的外框重叠'])
+  assert.equal(again.instructions, undefined)
+  assert.equal(again.schema, undefined)
+  assert.equal(again.board, undefined)
+  assert.equal(again.hint, '按说明做', 'hint 每次都发')
+  assert.deepEqual(again.files.unchanged.sort(), ['board', 'instructions', 'parts', 'schema'])
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')).instructions, needs.instructions)
+  // 变了的照发；换了阶段就当第一次。
+  const changed = await boundNeeds(dir, 'drc', { ...needs, instructions: '新的说明', rejected: ['x'] })
+  assert.equal(changed.instructions, '新的说明')
+  assert.equal(changed.schema, undefined)
+  const next = await boundNeeds(dir, 'drc', { ...needs, stage: 'routing', rejected: ['y'] })
+  assert.deepEqual(next.schema, needs.schema)
+
+  // 退回清单太长：内联前面一部分，并说明完整的在文件里。
+  const many = Array.from({ length: 400 }, (_, index) => `tracks[${index}] 第 1 段（GND）到焊盘 U1.${index} 间距 3 mil，小于 6`)
+  const long = await boundNeeds(dir, 'drc', { ...needs, stage: 'routing', rejected: many })
+  assert.ok(long.rejected.length < many.length)
+  assert.match(long.rejected.at(-1), /共 400 条.*wish\/needs-drc\.json/u)
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')).rejected.length, 400)
+
+  const small = await boundNeeds(dir, 'bom', { instructions: '列出物料', hint: 'h' })
+  assert.deepEqual(small, { instructions: '列出物料', hint: 'h' })
+})
+
+test('一轮里通过的闸门带着结论和截图路径返回，截图路径不登记', async (t) => {
+  const dir = await project(t)
+  await intake(dir)
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  const runners = {
+    selection: async () => ({ status: 'pass', evidence: 'wish/selection.md', note: '3 个器件' }),
+    erc: async () => ({ status: 'pass', evidence: 'wish/erc-r1.json', note: '看截图', image: 'wish/schematic-r1.png' }),
+    netlist: async () => ({ needs: { instructions: '对照网表', hint: 'h' } }),
+  }
+  const result = await runWish({ project_dir: dir, runners })
+  assert.equal(result.state, 'needs_data')
+  assert.equal(result.gate, 'netlist')
+  assert.deepEqual(result.passed, [
+    { gate: 'selection', evidence: 'wish/selection.md', note: '3 个器件' },
+    { gate: 'erc', evidence: 'wish/erc-r1.json', note: '看截图', image: 'wish/schematic-r1.png' },
+  ])
+  assert.equal((await readContract(dir)).gates.erc.image, undefined)
 })

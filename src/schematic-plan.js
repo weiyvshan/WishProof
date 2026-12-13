@@ -360,8 +360,8 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
       const nameBox = c.attrs.vertical
         ? { minX: nx - ATTR_HEIGHT, maxX: nx, minY: ny, maxY: ny + length(name) }
         : { minX: nx, maxX: nx + length(name), minY: ny, maxY: ny + ATTR_HEIGHT }
-      boxes.push({ box: { minX: dx, maxX: dx + length(c.ref), minY: dy, maxY: dy + ATTR_HEIGHT }, what: `${c.ref} 的位号文字`, ref: c.ref })
-      boxes.push({ box: nameBox, what: `${c.ref} 的${values[c.lcsc] ? '取值' : '型号'}文字“${name}”`, ref: c.ref })
+      boxes.push({ box: { minX: dx, maxX: dx + length(c.ref), minY: dy, maxY: dy + ATTR_HEIGHT }, what: `${c.ref} 的位号文字`, ref: c.ref, attr: 'designator' })
+      boxes.push({ box: nameBox, what: `${c.ref} 的${values[c.lcsc] ? '取值' : '型号'}文字“${name}”`, ref: c.ref, attr: 'name', ...(c.attrs.vertical ? { vertical: true } : {}) })
       if (S.attrs.lineGap > 0 && !c.attrs.vertical && dy - ny < S.attrs.lineGap) problems.push(`${R('attrs')}${c.ref} 的位号和${values[c.lcsc] ? '取值' : '型号'}分两行写，位号在上：位号的 y 要比第二行至少高 ${S.attrs.lineGap}（现在 ${dy} 和 ${ny}）`)
     }
   }
@@ -369,7 +369,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   // 导线的端头要接到东西上：引脚、别的线、标签或符号。
   const marked = new Set([...circuit.labels, ...circuit.flags].map(item => key(item.at)))
   for (const [k, list] of endsAt) {
-    if (list.length === 1 && !pinAt.has(k) && !marked.has(k)) problems.push(`导线的一端 (${k.replace(',', ', ')}) 悬空：接到引脚或别的线上，或在这里放标签、符号`)
+    if (list.length === 1 && !pinAt.has(k) && !marked.has(k)) problems.push(`导线的一端 (${k.replace(',', ', ')}) 悬空：接到引脚或别的线上，或在这里放标签、符号${nearestPin(k.split(',').map(Number), pinAt, pinGroup)}`)
   }
 
   // 不连接的引脚不能接线。
@@ -404,14 +404,40 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
       else if (crossesRect(s, c.body) && !(edgeOverlap(s, c.body) <= 10 && [...c.pins.values()].some(pin => s.some(p => same(p, pin.at))))) problems.push(`导线 ${fmt(s[0])}～${fmt(s[1])} 贴着 ${c.ref} 的外形边走`)
     }
   }
+  // 器件旁两行文字压到东西时，在器件周围找一处不压器件、导线和别的文字的空位，一起告诉 Agent。
+  const pressed = new Map() // boxes 的下标 → 这段文字的问题
+  const press = (i, message) => pressed.set(i, [...(pressed.get(i) ?? []), message])
+  const plain = []
   boxes.forEach((item, i) => {
-    for (const c of bodies) if (rectsOverlap(item.box, c.body)) problems.push(`${item.what}压到了 ${c.ref}`)
+    const report = (message, j) => {
+      if (item.attr !== undefined) press(i, message)
+      else if (j !== undefined && boxes[j].attr !== undefined) press(j, message)
+      else plain.push(message)
+    }
+    for (const c of bodies) if (rectsOverlap(item.box, c.body)) report(`${item.what}压到了 ${c.ref}`)
     for (const [j, s] of segs.entries()) {
       if (item.group !== undefined && find(j) === item.group) continue
-      if (crossesRect(s, item.box)) { problems.push(`${item.what}压到了导线 ${fmt(s[0])}～${fmt(s[1])}`); break }
+      if (crossesRect(s, item.box)) { report(`${item.what}压到了导线 ${fmt(s[0])}～${fmt(s[1])}`); break }
     }
-    for (const other of boxes.slice(i + 1)) if (rectsOverlap(item.box, other.box)) problems.push(`${item.what}和 ${other.what}重叠`)
+    boxes.forEach((other, j) => { if (j > i && rectsOverlap(item.box, other.box)) report(`${item.what}和 ${other.what}重叠`, j) })
   })
+  problems.push(...plain)
+  const moved = new Map() // 已经建议挪走的文字：后面的建议要避开它的新位置
+  const free = (box, self) => !bodies.some(c => rectsOverlap(box, c.body)) && !segs.some(s => crossesRect(s, box))
+    && !boxes.some((other, j) => j !== self && rectsOverlap(box, moved.get(j) ?? other.box))
+  // 先定第二行，再定位号：位号要在第二行上方。
+  for (const i of [...pressed.keys()].sort((a, b) => (boxes[a].attr === 'name' ? 0 : 1) - (boxes[b].attr === 'name' ? 0 : 1))) {
+    const item = boxes[i]
+    const messages = pressed.get(i)
+    const body = placed.get(item.ref)?.body
+    const region = layouts[blockOf.get(item.ref)]?.region
+    const pair = boxes.findIndex(other => other.ref === item.ref && other.attr !== undefined && other !== item)
+    // 第二行竖着写时，两行不分上下。
+    const stacked = pair !== -1 && !item.vertical && !boxes[pair].vertical
+    const spot = body && region ? freeSpot(item, body, region, box => free(box, i), stacked ? (moved.get(pair) ?? boxes[pair].box) : undefined, S.attrs.lineGap) : undefined
+    if (spot !== undefined) moved.set(i, spot.box)
+    problems.push(...messages.map((message, n) => (n === 0 && spot !== undefined ? `${message}：attrs.${item.attr} 可改成 [${spot.at.join(', ')}]，那里不压器件、导线和别的文字` : message)))
+  }
 
   // 框：器件、导线、标签、符号、文字都在自己块的框里；框贴着里面的东西，不大出太多。
   const content = circuit.blocks.map(() => [])
@@ -455,6 +481,40 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   problems.push(...issues)
   const named = [...new Set([...plan.labels, ...plan.flags].map(item => item.net))]
   return { plan, problems: [...new Set(problems)], named, pins }
+}
+
+/** 悬空的线头旁边最近的引脚：多半是差了一两格没接上，或者接错了点。 */
+function nearestPin(p, pinAt, pinGroup) {
+  let best
+  for (const [k, pin] of pinAt) {
+    const [x, y] = k.split(',').map(Number)
+    const d = Math.abs(x - p[0]) + Math.abs(y - p[1])
+    if (best === undefined || d < best.d) best = { d, pin, at: [x, y] }
+  }
+  if (best === undefined || best.d > 60) return ''
+  return `。最近的引脚是 ${best.pin}（在 ${fmt(best.at)}，横竖相距 ${best.d}${pinGroup.has(best.pin) ? '，已经接了线' : '，还没接线'}）`
+}
+
+/**
+ * 给器件旁的一行文字找空位：在器件外形四周 40 以内、块的框里，按 5 的格点找离原位置最近的一处。
+ * pair 是同一器件的另一行文字（两行都横着写时才给）：位号要比第二行高出 lineGap。
+ */
+function freeSpot(item, body, region, isFree, pair, lineGap) {
+  const w = item.box.maxX - item.box.minX
+  const h = item.box.maxY - item.box.minY
+  let best
+  for (let x = Math.ceil((body.minX - 40 - w) / GRID) * GRID; x <= body.maxX + 40; x += GRID) {
+    for (let y = Math.ceil((body.minY - 40 - h) / GRID) * GRID; y <= body.maxY + 40; y += GRID) {
+      const box = { minX: x, maxX: x + w, minY: y, maxY: y + h }
+      if (!contains(region, box) || !isFree(box)) continue
+      if (pair !== undefined && lineGap > 0 && (item.attr === 'designator' ? y - pair.minY : pair.minY - y) < lineGap) continue
+      const d = Math.abs(x - item.box.minX) + Math.abs(y - item.box.minY)
+      if (best === undefined || d < best.d) best = { d, box }
+    }
+  }
+  if (best === undefined) return undefined
+  // 横写的文字 at 是左下角；竖写的第二行 at 是右下角（从左下角往上写，字在 at 左边）。
+  return { box: best.box, at: item.vertical ? [best.box.maxX, best.box.minY] : [best.box.minX, best.box.minY] }
 }
 
 const regionText = r => `x ${r.minX}～${r.maxX}、y ${r.minY}～${r.maxY}`

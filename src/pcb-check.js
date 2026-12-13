@@ -25,6 +25,12 @@ export const PCB_RULES = {
 }
 export const VIA_DEFAULT = { hole: 12, diameter: 24 }
 
+/** 摆放定下来就能查的问题（器件、焊盘离板边、去耦电容的距离、位号丝印）；摆放这一步只核对这些。 */
+export const PLACEMENT_KINDS = new Set([
+  'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'decap_far',
+  'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
+])
+
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差
 const round = value => Math.round(value * 1000) / 1000
 
@@ -296,7 +302,9 @@ export function resolvePlan(plan, parts, nets) {
       return [pad.x, pad.y]
     }
     if (Array.isArray(value) && value.length === 2 && finite(value[0]) && finite(value[1])) return [value[0], value[1]]
-    problems.push(`${where} 的点要写成 [x, y] 或 "位号.焊盘号"`)
+    const got = JSON.stringify(value) ?? String(value)
+    const wrapped = Array.isArray(value) && value.length === 1 && typeof value[0] === 'string'
+    problems.push(`${where} 的点要写成 [x, y] 或 "位号.焊盘号"，收到的是 ${got.length > 40 ? `${got.slice(0, 40)}…` : got}${wrapped ? `：焊盘直接写字符串 ${JSON.stringify(value[0])}，不要套在数组里` : ''}`)
     return undefined
   }
   for (const [index, track] of (plan.tracks ?? []).entries()) {
@@ -310,8 +318,9 @@ export function resolvePlan(plan, parts, nets) {
     for (let i = 0; i + 1 < points.length; i++) {
       const [x1, y1] = points[i]
       const [x2, y2] = points[i + 1]
-      if (Math.hypot(x2 - x1, y2 - y1) < 0.1) { problems.push(`${where} 第 ${i + 1} 段长度为 0`); continue }
-      board.tracks.push({ net: track.net, layer: track.layer, width: track.width, x1, y1, x2, y2, id: `tracks[${index}] 第 ${i + 1} 段` })
+      if (Math.hypot(x2 - x1, y2 - y1) < 0.1) { problems.push(`${where} 第 ${i + 1} 段长度为 0：删掉重复的点`); continue }
+      // pinned：这一端写的是焊盘，位置由焊盘定，改不了；改法只能动另一端或加拐点。
+      board.tracks.push({ net: track.net, layer: track.layer, width: track.width, x1, y1, x2, y2, id: `tracks[${index}] 第 ${i + 1} 段`, pinned: [typeof track.points[i] === 'string', typeof track.points[i + 1] === 'string'] })
     }
   }
   for (const [index, via] of (plan.vias ?? []).entries()) {
@@ -346,6 +355,62 @@ function unionFind() {
   return { find, join: (a, b) => parent.set(find(a), find(b)) }
 }
 
+/** 起点不动、把终点挪到最近的 0°、45°、90° 方向上。 */
+function snapEnd(ax, ay, bx, by) {
+  const dx = bx - ax
+  const dy = by - ay
+  const options = [[dx, 0], [0, dy], [(dx + dy) / 2, (dx + dy) / 2], [(dx - dy) / 2, (dy - dx) / 2]]
+  const [ox, oy] = options.reduce((best, option) => (Math.hypot(option[0] - dx, option[1] - dy) < Math.hypot(best[0] - dx, best[1] - dy) ? option : best))
+  return [round(ax + ox), round(ay + oy)]
+}
+
+/** 两端都不能动时的拐点：先沿长的方向直走，再 45° 斜到终点。 */
+function kneePoint(ax, ay, bx, by) {
+  const dx = bx - ax
+  const dy = by - ay
+  return Math.abs(dx) >= Math.abs(dy) ? [round(bx - Math.sign(dx) * Math.abs(dy)), round(ay)] : [round(ax), round(by - Math.sign(dy) * Math.abs(dx))]
+}
+
+/** 不是 0°、45°、90° 的线段怎么改：给出具体坐标，改不改、怎么改由 Agent 定。 */
+function directionFix(track) {
+  const [pinA, pinB] = track.pinned ?? [false, false]
+  if (pinA && pinB) {
+    const [kx, ky] = kneePoint(track.x1, track.y1, track.x2, track.y2)
+    return `两头都是焊盘，不在同一条水平、竖直或 45° 线上：中间加一个拐点，例如 ${at(kx, ky)}（先直走再 45°），或者挪器件让两个焊盘对齐`
+  }
+  if (!pinB) {
+    const [x, y] = snapEnd(track.x1, track.y1, track.x2, track.y2)
+    return `终点改成 ${at(x, y)} 就在 45° 的整数倍方向上（这个点若连着下一段，下一段也跟着变）`
+  }
+  const [x, y] = snapEnd(track.x2, track.y2, track.x1, track.y1)
+  return `起点改成 ${at(x, y)} 就在 45° 的整数倍方向上（这个点若连着上一段，上一段也跟着变）`
+}
+
+/** 一条走线（tracks[i]）由好几段组成；同一条线在几段上犯的同一个错只报一次。 */
+const lineOf = id => id.replace(/ 第 \d+ 段$/u, '')
+
+/**
+ * 合并重复的问题：同一个 group 只留 worst 最小（最严重）的那条，后面注明还有几段一样。
+ * 没有 group 的问题原样保留，顺序按第一次出现的位置。
+ */
+function mergeIssues(issues) {
+  const out = []
+  const byGroup = new Map()
+  for (const issue of issues) {
+    if (issue.group === undefined) { out.push(issue); continue }
+    const kept = byGroup.get(issue.group)
+    if (kept === undefined) {
+      const entry = { ...issue, count: 1 }
+      byGroup.set(issue.group, entry)
+      out.push(entry)
+      continue
+    }
+    kept.count += 1
+    if (issue.worst < kept.worst) Object.assign(kept, { message: issue.message, worst: issue.worst })
+  }
+  return out.map(({ group, worst, count, ...issue }) => (count > 1 ? { ...issue, message: `${issue.message}（这条线另有 ${count - 1} 段同样的问题，上面是最严重的一段）` } : issue))
+}
+
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
@@ -355,7 +420,7 @@ const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y
  */
 export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   const issues = []
-  const add = (kind, message) => issues.push({ kind, message })
+  const add = (kind, message, group, worst = 0) => issues.push({ kind, message, ...(group !== undefined ? { group, worst } : {}) })
   const { width: W, height: H } = board
 
   // 1. 器件：在板内、互不干涉。
@@ -393,16 +458,16 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   for (const track of board.tracks) {
     const dx = Math.abs(track.x2 - track.x1)
     const dy = Math.abs(track.y2 - track.y1)
-    if (Math.min(dx, dy, Math.abs(dx - dy)) > 0.05) add('direction', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 不是 0°、45°、90° 方向`)
-    if (track.width < rules.minWidth) add('width', `${track.id}（${track.net}）线宽 ${track.width} mil，小于 ${rules.minWidth}`)
+    if (Math.min(dx, dy, Math.abs(dx - dy)) > 0.05) add('direction', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 不是 0°、45°、90° 方向：${directionFix(track)}`)
+    if (track.width < rules.minWidth) add('width', `${track.id}（${track.net}）线宽 ${track.width} mil，小于 ${rules.minWidth}`, `width|${lineOf(track.id)}`, track.width)
     const keep = rules.edge + track.width / 2
     if (Math.min(track.x1, track.x2) < keep - TOL || Math.min(track.y1, track.y2) < keep - TOL || Math.max(track.x1, track.x2) > W - keep + TOL || Math.max(track.y1, track.y2) > H - keep + TOL) {
-      add('track_edge', `${track.id}（${track.net}）离板边不到 ${rules.edge} mil`)
+      add('track_edge', `${track.id}（${track.net}）离板边不到 ${rules.edge} mil`, `track_edge|${lineOf(track.id)}`)
     }
     if (power(track.net)) {
       const amps = board.currents?.[track.net]
       const need = Math.max(rules.powerWidth, amps ? Math.ceil(widthForCurrent(amps)) : 0)
-      if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}${amps ? `，${amps} A` : ''}）线宽 ${track.width} mil，电源线至少 ${need} mil`)
+      if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}${amps ? `，${amps} A` : ''}）线宽 ${track.width} mil，电源线至少 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
     }
   }
   if (nets !== undefined) {
@@ -442,17 +507,17 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     for (const other of board.tracks.slice(index + 1)) {
       if (other.layer !== track.layer || other.net === track.net) continue
       const gap = segmentSegment(a, b, [other.x1, other.y1], [other.x2, other.y2]) - half - other.width / 2
-      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）和 ${other.id}（${other.net}）在第 ${track.layer} 层间距 ${round(gap)} mil，小于 ${rules.clearance}`)
+      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）和 ${other.id}（${other.net}）在第 ${track.layer} 层间距 ${round(gap)} mil，小于 ${rules.clearance}`, `clearance|${lineOf(track.id)}|${lineOf(other.id)}`, gap)
     }
     for (const pad of board.pads) {
       if (pad.net === track.net || !padOnLayer(pad, track.layer)) continue
       const gap = padToSegment(pad, a, b) - half
-      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）到焊盘 ${pad.id}（${pad.net || '无网络'}）间距 ${round(gap)} mil，小于 ${rules.clearance}`)
+      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）到焊盘 ${pad.id}（${pad.net || '无网络'}）间距 ${round(gap)} mil，小于 ${rules.clearance}`, `clearance|${lineOf(track.id)}|${pad.id}`, gap)
     }
     for (const via of board.vias) {
       if (via.net === track.net) continue
       const gap = pointSegment(via.x, via.y, a[0], a[1], b[0], b[1]) - half - via.diameter / 2
-      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）到 ${via.id}（${via.net}）间距 ${round(gap)} mil，小于 ${rules.clearance}`)
+      if (gap < rules.clearance - TOL) add('clearance', `${track.id}（${track.net}）到 ${via.id}（${via.net}）间距 ${round(gap)} mil，小于 ${rules.clearance}`, `clearance|${lineOf(track.id)}|${via.id}`, gap)
     }
   }
 
@@ -665,7 +730,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     }
   }
 
-  return issues
+  return mergeIssues(issues)
 }
 
 /** 把逐段走线和过孔按连通簇分批，每批不超过 limit 个图元；同一簇尽量不拆开。 */

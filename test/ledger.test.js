@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { GATES, runLedger } from '../src/ledger.js'
+import { GATES, readContract, renderMarkdown, runLedger } from '../src/ledger.js'
 
 async function project(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
@@ -14,7 +14,7 @@ async function project(t) {
 const item = (id, extra = {}) => ({ id, kind: 'electrical', source: 'user', text: `约束 ${id}`, ...extra })
 
 async function passAll(dir) {
-  for (const gate of GATES) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `${gate}.json` })
+  for (const gate of GATES) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `${gate}.json`, approved_by: '可以，你手工核对' })
 }
 
 test('init 写出契约和可读的 Markdown', async (t) => {
@@ -86,4 +86,23 @@ test('不合法的约束被拒绝', async (t) => {
   const dir = await project(t)
   await assert.rejects(runLedger('init', { project_dir: dir, wish: 'w', items: [item('e1')] }), { code: 'BAD_ITEM' })
   await assert.rejects(runLedger('init', { project_dir: 'relative', wish: 'w' }), { code: 'BAD_DIR' })
+})
+
+test('手工登记闸门：通过要有用户同意的原话，契约里标明是手工核对', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await runLedger('init', { project_dir: dir, wish: '做一块呼吸灯板' })
+  await assert.rejects(runLedger('gate', { project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md' }), { code: 'NEEDS_APPROVAL' })
+  const manual = await runLedger('gate', { project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md', approved_by: '可以，你手工核对' })
+  assert.deepEqual(manual.summary.manualGates, ['dfm'])
+  assert.equal(manual.summary.gates.find(gate => gate.gate === 'dfm').manual, true)
+  const program = await runLedger('gate', { project_dir: dir, gate: 'drc', status: 'pass', evidence: 'wish/drc.json', by: 'program' })
+  assert.deepEqual(program.summary.manualGates, ['dfm'])
+  const contract = await readContract(dir)
+  assert.equal(contract.gates.dfm.by, 'manual')
+  assert.equal(contract.gates.dfm.approvedBy, '可以，你手工核对')
+  assert.equal(contract.gates.drc.by, 'program')
+  assert.match(renderMarkdown(contract), /\| dfm \| pass（手工核对，程序没有查） \|/u)
+  // 手工登记失败不用同意。
+  await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'fail', evidence: 'BOM 与选型表差一行' })
 })

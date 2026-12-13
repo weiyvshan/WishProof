@@ -1,7 +1,9 @@
 // PCB 阶段的两个闸门。做法来自 nxtos-hardware 的 lceda-pcb-design 技能：不用自动布线，
 // 路径由 Agent 规划，程序在写入之前预检，分批写入，写完再查。
-// drc：Agent 交回整块板的布局布线计划（板框、每个器件的位置和朝向、每条走线的拐点、过孔、覆铜）。
-//      程序在本地核对器件干涉、走线几何、间距和连通，不符合的退回；通过才写进编辑器，保存后跑编辑器 DRC。
+// drc：分三步要数据：板型 → 摆放（板框、每个器件的位置、朝向和位号丝印）→ 布线（走线、过孔、覆铜）。
+//      摆放先单独核对并固定，程序据此给出每个焊盘的绝对坐标，Agent 照着布线，不用自己换算。
+//      也收一次交齐的整份计划。程序在本地核对器件干涉、走线几何、间距和连通，不符合的退回；
+//      通过才写进编辑器，保存后跑编辑器 DRC。
 // geometry：从编辑器读回板上实际的图元，再做一遍本地检查（断头线、锐角、直角、未布通飞线）。
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -10,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
-import { LABEL_DEFAULT, PCB_RULES, VIA_DEFAULT, labelLength, batches, checkBoard, resolvePlan, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, resolvePlan, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind } from './schematic.js'
 
@@ -18,6 +20,7 @@ const SCHEMATIC_JSON = 'wish/schematic.json'
 const PCB_JSON = 'wish/pcb.json'
 const PARTS_JSON = 'wish/pcb-parts.json'
 const PROFILE_JSON = 'wish/pcb-profile.json'
+const PLACEMENT_JSON = 'wish/pcb-placement.json'
 const MIL_PER_MM = 1 / 0.0254
 
 export const DEFAULT_GUIDE_PATH = fileURLToPath(new URL('../../skills/wishproof/pcb-layout.md', import.meta.url))
@@ -158,43 +161,69 @@ export function guideFor(guide, profile) {
   }).join('').trim()
 }
 
-export function pcbInstructions(rules = PCB_RULES, guide = loadPcbGuide(), profile) {
+/**
+ * 布局布线的说明。stage：placement（摆放）、routing（布线），省略时两步合在一起（整份计划一次交齐）。
+ * 规范全文每一步都带上：规范文件可以整份换掉，程序不按标题去拆它。
+ */
+export function pcbInstructions(rules = PCB_RULES, guide = loadPcbGuide(), profile, stage) {
   const scope = profile === undefined ? '' : `
 这块板的板型：${profile.name}。${profile.features.length > 0 ? `判定依据：${profile.features.map(feature => `${feature.title}——${feature.because}`).join('；')}。` : ''}
 下面的规范只列了这块板适用的条目。${profile.absent.length > 0 ? `板上没有${profile.absent.map(feature => feature.title).join('、')}，这几类电路的要求已经略去，不要凭印象把它们套上来（例如给低速信号做等长、阻抗、禁止换层），简单的板按简单的做。` : ''}板型判定和你看到的电路不符时，先告诉用户，不要自己换一套要求。${profile.notes.length > 0 ? `\n注意：${profile.notes.join('；')}。` : ''}`
-  return `${pcbBasics(rules)}${scope}
-下面是布局布线规范，布局布线时逐条照做，看截图时逐条复查。标“程序核对”的程序会查，其余的靠你把关：
+  const body = stage === 'placement'
+    ? `${pcbIntro('placement')}\n${pcbCoords(rules, 'placement')}\n${pcbPlacement(rules)}`
+    : stage === 'routing'
+      ? `${pcbIntro('routing')}\n${pcbCoords(rules, 'routing')}\n${pcbRouting(rules)}`
+      : `${pcbIntro()}\n${pcbCoords(rules)}\n${pcbPlacement(rules)}\n${pcbRouting(rules)}`
+  return `${body}${scope}
+下面是布局布线规范，${stage === 'routing' ? '布线时逐条照做（摆放的条目在上一步已经核对过），' : stage === 'placement' ? '摆放时照做其中布局和丝印的条目，布线的条目下一步用，摆放时就给走线留出通道；' : '布局布线时逐条照做，'}看截图时逐条复查。标“程序核对”的程序会查，其余的靠你把关：
 
 ${guideFor(guide, profile)}`
 }
 
-function pcbBasics(rules) {
-  return `以资深硬件工程师的身份，给这块两层板做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。程序不替你摆放、不自动布线，只按你给的坐标画；画之前逐条预检，不符合的列在 rejected 里退回。只做到连通不算完成，下面的规则都要满足。
-坐标：
-- 单位 mil（1 mm = 39.37 mil）。板框是左下角在原点的矩形，board 写 width、height，要等于契约里的板子尺寸。Y 轴向上。
-- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。器件都放在顶层。
-- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。
-布局（先定布局再布线）：
+function pcbIntro(stage) {
+  const common = '程序不替你摆放、不自动布线，只按你给的坐标画；画之前逐条预检，不符合的列在 rejected 里退回。只做到连通不算完成，下面的规则都要满足。'
+  if (stage === 'placement') return `以资深硬件工程师的身份，给这块两层板做布局。分两步：这一步先摆放——板框、每个器件摆在哪、朝哪、位号丝印放在哪；程序核对摆放并固定下来，再给出每个焊盘的绝对坐标，下一步照着布线。${common}`
+  if (stage === 'routing') return `以资深硬件工程师的身份，给这块两层板布线：每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪，怎么覆铜。摆放已经核对并固定（wish/pcb-placement.json），pads 是每个焊盘摆好之后的绝对坐标，照着用，不用自己换算。布线时发现摆放要改，就重新交 board 和 components，摆放重新核对固定后再交走线。${common}`
+  return `以资深硬件工程师的身份，给这块两层板做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。${common}`
+}
+
+function pcbCoords(rules, stage) {
+  const lines = ['坐标：', '- 单位 mil（1 mm = 39.37 mil）。板框是左下角在原点的矩形，Y 轴向上。']
+  if (stage !== 'routing') {
+    lines.push('- board 写 width、height，要等于契约里的板子尺寸。')
+    lines.push('- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。器件都放在顶层。')
+  } else {
+    lines.push('- pads 是每个焊盘的绝对坐标：id 是“位号.焊盘号”，x、y 是中心，w、h 是宽高，rot 是焊盘自身的转角，shape 是形状。components 是各器件外框的绝对位置 box [minX, minY, maxX, maxY]。')
+  }
+  lines.push('- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。')
+  return lines.join('\n')
+}
+
+function pcbPlacement(rules) {
+  return `布局：
 - 先放位置由结构决定的器件：连接器、开关、指示灯放在板边、朝外；板边连接器的外框要伸出板框时把位号列进 board.overhang。
 - 按功能块分区，跟着信号流向摆（电源输入 → 电源变换 → 主电路 → 输出），同一功能块的器件挨在一起。芯片的外围器件按数据手册的典型应用和 Layout 建议摆。
 - 每个芯片电源脚的去耦电容紧贴这个引脚，小容量的最近。反馈、定时这类高阻节点的器件贴着芯片引脚，走线短。
 - 同类器件方向一致、排列整齐。器件外框之间可以共用一条丝印线（重叠不超过 ${rules.share} mil），不能压到别的器件的焊盘；焊盘离板边至少 ${rules.edge} mil。
-- 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。
+- 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。器件之间给走线留出通道：两个焊盘之间要穿一条线，焊盘边到边至少要 ${rules.clearance * 2 + 10} mil（线宽 10 mil、两边各 ${rules.clearance} mil 间距）。
 位号丝印（和布局一起定，摆器件时就给位号留出位置）：
 - parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是字高，缺省 ${LABEL_DEFAULT.size} mil，最小 ${rules.labelSize} mil。
 - 文字框的大小：parts 的 label.length 是字高 ${LABEL_DEFAULT.size} mil 时文字的长度；字高 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
 - 位号放在自己器件外框的旁边（距离不超过 ${rules.labelFar} mil，并且不比离别的器件更近），不压任何器件的外框（贴上器件就被盖住），离焊盘和板边至少 ${rules.labelGap} mil，不压过孔的孔，位号之间不重叠。走线上面可以放丝印。
 - 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号放在同一侧并对齐：横排的位号在同一条水平线上（文字框下边或中心的 y 相同），竖排的位号左边、中心或右边的 x 相同。
-布线：
+- 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。`
+}
+
+function pcbRouting(rules) {
+  return `布线：
 - 顺序：关键信号（反馈、定时、复位）→ 电源 → 普通信号 → 最后覆铜。电流大于 1 A 的主干在布局时就留出通道。
 - tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
-- 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。
+- 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
 - 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流（A），数值来自契约和数据手册，不知道就问用户，不要编。
-- 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。
+- 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：两层各有走线或同网络覆铜接它。
 - pours 写整板覆铜，每层最多一块。两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
-- 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。
 交回之后：程序把计划写进编辑器，保存，跑编辑器 DRC 和飞线检查，再按覆铜实际铺出来的样子查孤岛和细颈：顶层被走线切出来的地铜（约 ${Math.round(rules.pourIsland / 100) / 10} 千平方 mil 以上）里面要有 GND 过孔或通孔地焊盘接到底层；两大块地铜之间不能只靠约 ${rules.pourNeck} mil 以下的细铜条连着。覆铜进不去的同网络焊盘会被报成未连接：补过孔或直接拉线。`
 }
 
@@ -261,6 +290,27 @@ export const PCB_SCHEMA = {
     currents: { type: 'object', additionalProperties: { type: 'number' }, description: '电源网络 → 最大电流（A）' },
   },
 }
+
+/** 摆放这一步交的：板框和器件。 */
+export const PLACEMENT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['board', 'components'],
+  properties: { board: PCB_SCHEMA.properties.board, components: PCB_SCHEMA.properties.components },
+}
+
+/** 布线这一步交的：走线、过孔、覆铜、电流。摆放用已固定的那份。 */
+export const ROUTING_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['tracks'],
+  properties: { tracks: PCB_SCHEMA.properties.tracks, vias: PCB_SCHEMA.properties.vias, pours: PCB_SCHEMA.properties.pours, currents: PCB_SCHEMA.properties.currents },
+}
+
+const PLACEMENT_KEYS = ['board', 'components']
+const ROUTING_KEYS = ['tracks', 'vias', 'pours', 'currents']
+const pick = (plan, keys) => Object.fromEntries(keys.filter(key => plan?.[key] !== undefined).map(key => [key, plan[key]]))
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 async function readJson(projectDir, relative) {
   const raw = await readFile(join(projectDir, relative), 'utf8').catch(() => undefined)
@@ -355,7 +405,7 @@ const describe = violation => `${violation.errorType}${violation.obj1Type ? `（
  * @param {{editor: {footprints: Function, draw: Function}, rules?: object}} options
  */
 export function createDrcRunner({ editor, rules = PCB_RULES }) {
-  return async function drc({ projectDir, contract, data: given }) {
+  return Object.assign(async function drc({ projectDir, contract, data: given, check = false }) {
     let data = given
     const schematic = await readJson(projectDir, SCHEMATIC_JSON)
     if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
@@ -363,15 +413,20 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (layers !== undefined && layers !== 2) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板` }
     const size = boardSize(contract)
 
+    // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
+    const cached = (await readJson(projectDir, PARTS_JSON))?.parts
     let parts
-    try {
-      parts = await editor.footprints(projectDir)
-    } catch (error) {
-      if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
-      throw error
+    if (check && cached !== undefined) parts = cached
+    else {
+      try {
+        parts = await editor.footprints(projectDir)
+      } catch (error) {
+        if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
+        throw error
+      }
+      parts = steady(parts, cached)
+      await writeWish(projectDir, 'pcb-parts.json', { parts })
     }
-    parts = steady(parts, (await readJson(projectDir, PARTS_JSON))?.parts)
-    await writeWish(projectDir, 'pcb-parts.json', { parts })
     const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
     if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
     const nets = boardNets(parts, schematic.circuit)
@@ -396,6 +451,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       },
     })
     let justFixed = false
+    if (check && data?.profile !== undefined) return { needs: { stage: 'profile', rejected: ['板型不做预检，直接用 run 交'] } }
     if (data?.profile !== undefined) {
       // 这一版里亲自定过的不能再改；从上一版沿用过来的可以重新判断一次（改版就是为了改板型时走这条路）。
       if (fixed !== undefined && fixed.revision === contract.revision && fixed.carried === undefined) {
@@ -415,36 +471,81 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       await writeWish(projectDir, 'pcb-profile.json', fixed)
     }
     const profile = fixed.profile
-    let instructions
-    try {
-      instructions = pcbInstructions(rules, loadPcbGuide(), profile)
-    } catch (error) {
-      return { blocked: error.message }
-    }
-    const needs = rejected => ({
+    const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
+    if (guide instanceof Error) return { blocked: guide.message }
+    const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
+    const netList = Object.entries(nets).map(([name, net]) => ({ name, ...net }))
+    const fixedNote = justFixed ? `板型已固定为“${profile.name}”，记在 wish/pcb-profile.json。` : ''
+
+    // 摆放：这一版里核对过、器件和网络没变的才算数。
+    const storedPlacement = await readJson(projectDir, PLACEMENT_JSON)
+    let placement = storedPlacement?.revision === contract.revision && storedPlacement?.basis === basis ? storedPlacement : undefined
+
+    const needsPlacement = rejected => ({
       needs: {
-        stage: 'layout',
+        stage: 'placement',
         profile,
-        instructions,
-        schema: PCB_SCHEMA,
-        ...(size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}),
+        instructions: pcbInstructions(rules, guide, profile, 'placement'),
+        schema: PLACEMENT_SCHEMA,
+        ...boardHint,
         parts: Object.values(parts).map(brief),
-        nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
+        nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
-        ...(previous?.plan ? { previous: { revision: previous.revision, ...previous.plan } } : {}),
+        ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(previous.plan, PLACEMENT_KEYS) } } : {}),
         hint: rejected !== undefined
-          ? '被退回了：按 rejected 逐条改布局或走线，用 run 重新交回整份计划：{"data":{"drc":{...}}}'
-          : (justFixed ? `板型已固定为“${profile.name}”，记在 wish/pcb-profile.json。` : '') + '按 instructions 做布局布线，用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。有 previous 时是上一版，只改受影响的部分',
+          ? '被退回了：按 rejected 逐条改摆放，用 run 重新交回 board 和 components：{"data":{"drc":{"board":{...},"components":[...]}}}'
+          : `${fixedNote}先摆放：按 instructions 摆器件、放位号，用 run 交回：{"data":{"drc":{"board":{...},"components":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分`,
       },
     })
-    if (data === undefined) return needs()
+    const needsRouting = (placed, rejected, note = '') => {
+      const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets).board
+      const prior = previous?.plan && sameJson(pick(previous.plan, PLACEMENT_KEYS), pick(placed, PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
+      return {
+        needs: {
+          stage: 'routing',
+          profile,
+          instructions: pcbInstructions(rules, guide, profile, 'routing'),
+          schema: ROUTING_SCHEMA,
+          placement: { path: PLACEMENT_JSON, board: placed.board },
+          components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
+          pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
+          nets: netList,
+          ...(rejected !== undefined ? { rejected } : {}),
+          ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
+          hint: rejected !== undefined
+            ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。问题出在摆放上就重新交 board 和 components'
+            : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
+        },
+      }
+    }
 
+    if (data === undefined) return placement !== undefined ? needsRouting(placement) : needsPlacement()
+
+    const placing = PLACEMENT_KEYS.some(key => data[key] !== undefined)
+    const routing = ROUTING_KEYS.some(key => data[key] !== undefined)
+    if (placing) {
+      // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
+      const placed = pick(data, PLACEMENT_KEYS)
+      const { board: laid, problems } = resolvePlan(placed, parts, nets)
+      if (problems.length > 0) return needsPlacement(problems)
+      const wrongSize = sizeProblem(placed, size)
+      if (wrongSize !== undefined) return needsPlacement([wrongSize])
+      const issues = checkBoard(laid, { rules, nets }).filter(issue => PLACEMENT_KINDS.has(issue.kind))
+      if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
+      placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
+      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放` } }
+      if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
+      if (!routing) return needsRouting(placement, undefined, '摆放核对通过。')
+    } else if (placement === undefined) {
+      return needsPlacement(['还没有固定摆放：先交 board 和 components（含位号丝印），摆放核对通过后再交走线'])
+    }
+
+    data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
     const { board, problems } = resolvePlan(data, parts, nets)
-    if (problems.length > 0) return needs(problems)
-    const wrongSize = sizeProblem(data, size)
-    if (wrongSize !== undefined) return needs([wrongSize])
+    if (problems.length > 0) return needsRouting(placement, problems)
     const issues = checkBoard(board, { rules, nets })
-    if (issues.length > 0) return needs(issues.slice(0, 60).map(issue => issue.message).concat(issues.length > 60 ? [`……共 ${issues.length} 项，先改这些`] : []))
+    if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
+    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查` } }
 
     const revision = contract.revision
     const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
@@ -504,9 +605,10 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r${revision}.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过`,
+      ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
     }
-  }
+  }, { check: true })
 }
 
 /**

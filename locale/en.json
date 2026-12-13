@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "WishProof",
+    "description": "Wish-driven hardware design: describe a board to the agent in one sentence. It loads the wishproof skill and drives the flow with the wish_run tool: the session model turns the requirements into a numbered, lockable contract that the program validates, assumptions are confirmed with you, then the verification gates run in order: part selection, schematic, netlist, and two-layer PCB layout and routing. The session model supplies the coordinates for the schematic and the layout; the program checks them locally first and only then writes them into JLCEDA Pro and runs the editor's checks and DRC. The wish_contract tool records manually completed gates and requirement revisions; wish_lib searches the JLC system parts library, and wish_datasheet downloads a part's datasheet into the project folder after you agree. No separate model or API key is needed. Parts lookup, schematic and PCB work need JLCEDA Pro installed and running: the program opens one editor window of its own and creates cloud projects named wishproof-… under your account, leaving your open windows and projects alone; check results and screenshots go to the wish folder in the project directory. Manufacturability checks, BOM and fabrication export are not automated yet. Turning it off removes the skill and tools; existing wish folders stay untouched.",
+    "detail": "dsh-plugin/detail/DETAIL.md"
+  }
+}

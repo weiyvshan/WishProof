@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fetchDatasheet } from './datasheet.js'
 import { cli, editorLibrary, queryLibrary } from './eda.js'
-import { ACTIONS, LedgerError, runLedger } from './ledger.js'
-import { answerWish, defaultRunners, runWish } from './run.js'
+import { ACTIONS, LedgerError } from './ledger.js'
+import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
 
 const USAGE = `用法：
-  wishproof run      --dir <工程目录> [--wish "<一句话需求>"] [--args <JSON 文件>]   # 从当前状态往前推，停在需要外部输入或还没实现的地方
+  wishproof run      --dir <工程目录> [--wish "<一句话需求>"] [--args <JSON 文件>] [--data <JSON 文件>]   # 从当前状态往前推，停在需要外部输入或还没实现的地方
+  wishproof check    --dir <工程目录> --data <JSON 文件>        # 只预检一个闸门的数据（erc、drc）：返回问题清单，不画、不登记
   wishproof answer   --dir <工程目录> [--args <JSON 文件>]      # 回答 run 提出的问题：{"answers":[{"id":"M1","value":"50x30mm"}]}
   wishproof contract <${ACTIONS.join('|')}> --dir <工程目录> [--args <JSON 文件>]
   wishproof lib search --key <型号或料号> [--size 20] [--page 1] [--community]   # 搜嘉立创系统器件库
@@ -20,7 +21,9 @@ const USAGE = `用法：
 省略 --args 且标准输入不是终端时，从标准输入读 JSON。
 run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 instructions 和 schema 拆出约束，
 写成 {"wish":"...","items":[...]} 用 --args 交回（wish 也可以用 --wish 给）。run 只在给了 --args 时读文件，不读标准输入。
-闸门要数据时 run 返回 needs_data，按 instructions 和 schema 产出后写成 {"data":{"<闸门>":{...}}} 用 --args 交回。
+闸门要数据时 run 返回 needs_data，按 instructions 和 schema 产出后写成 {"data":{"<闸门>":{...}}} 用 --args 交回；
+也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
+还没自动化的闸门 run 返回 blocked 且 manual 为 true：停下来问用户；用户同意手工核对后，contract gate 登记时带 approved_by。
 用到编辑器的命令（run 的选型核对、lib、datasheet）都可以加 --session <会话ID>，默认用第一个打开的窗口。`
 
 function option(argv, name) {
@@ -48,7 +51,7 @@ async function readArgs(argv) {
 }
 
 async function contract(argv) {
-  return runLedger(argv[0], { ...(await readArgs(argv)), project_dir: projectDir(argv) })
+  return agentLedger(argv[0], { ...(await readArgs(argv)), project_dir: projectDir(argv) })
 }
 
 async function run(argv) {
@@ -58,6 +61,7 @@ async function run(argv) {
     wish: option(argv, '--wish') ?? args.wish,
     items: args.items,
     data: args.data,
+    data_file: option(argv, '--data'),
     runners: defaultRunners({ session: option(argv, '--session') }),
   })
 }
@@ -98,6 +102,7 @@ async function doctor() {
 async function main() {
   const [command, ...rest] = process.argv.slice(2)
   if (command === 'run') return run(rest)
+  if (command === 'check') return checkWish({ project_dir: projectDir(rest), data_file: option(rest, '--data'), runners: defaultRunners({ session: option(rest, '--session') }) })
   if (command === 'answer') return answer(rest)
   if (command === 'contract') return contract(rest)
   if (command === 'lib') return lib(rest)

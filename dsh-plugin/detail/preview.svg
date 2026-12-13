@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <!-- 一句话 -->
+  <path d="M44 96h92a12 12 0 0 1 12 12v52a12 12 0 0 1-12 12H92l-22 20v-20H44a12 12 0 0 1-12-12v-52a12 12 0 0 1 12-12z" fill="#fff6d6" stroke="#c99a2e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M90 108l5.6 13.4L109 127l-13.4 5.6L90 146l-5.6-13.4L71 127l13.4-5.6z" fill="#e8c15a" stroke="#c99a2e" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="116" y="120" width="20" height="5" rx="2.5" fill="#c99a2e"/>
+  <rect x="116" y="132" width="14" height="5" rx="2.5" fill="#c99a2e"/>
+  <rect x="52" y="154" width="84" height="5" rx="2.5" fill="#e2c98a"/>
+
+  <path d="M160 140h26" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round"/>
+  <path d="M182 131l10 9-10 9" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 需求契约：带编号、可锁定的条目 -->
+  <rect x="204" y="52" width="136" height="180" rx="10" fill="#f4f7f8" stroke="#5b6f7a" stroke-width="3"/>
+  <rect x="204" y="52" width="136" height="26" rx="10" fill="#5b6f7a"/>
+  <rect x="204" y="68" width="136" height="10" fill="#5b6f7a"/>
+  <g fill="#1f7a4d">
+    <rect x="218" y="94" width="18" height="14" rx="3"/>
+    <rect x="218" y="124" width="18" height="14" rx="3"/>
+    <rect x="218" y="154" width="18" height="14" rx="3"/>
+  </g>
+  <rect x="218" y="184" width="18" height="14" rx="3" fill="#e8c15a"/>
+  <g fill="#9aa9b1">
+    <rect x="246" y="98" width="52" height="6" rx="3"/>
+    <rect x="246" y="128" width="40" height="6" rx="3"/>
+    <rect x="246" y="158" width="48" height="6" rx="3"/>
+    <rect x="246" y="188" width="36" height="6" rx="3"/>
+  </g>
+  <!-- 锁 -->
+  <g fill="none" stroke="#5b6f7a" stroke-width="2.5">
+    <path d="M313 98v-4a5 5 0 0 1 10 0v4"/>
+    <path d="M313 128v-4a5 5 0 0 1 10 0v4"/>
+    <path d="M313 158v-4a5 5 0 0 1 10 0v4"/>
+  </g>
+  <g fill="#5b6f7a">
+    <rect x="310" y="98" width="16" height="11" rx="2"/>
+    <rect x="310" y="128" width="16" height="11" rx="2"/>
+    <rect x="310" y="158" width="16" height="11" rx="2"/>
+  </g>
+  <circle cx="318" cy="191" r="7" fill="none" stroke="#c99a2e" stroke-width="2.5" stroke-dasharray="4 3"/>
+
+  <path d="M352 140h26" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round"/>
+  <path d="M374 131l10 9-10 9" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 一排校验闸门：过了的打勾，没到的空着 -->
+  <path d="M410 70v140" fill="none" stroke="#9aa9b1" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#1f7a4d">
+    <circle cx="410" cy="70" r="11"/>
+    <circle cx="410" cy="105" r="11"/>
+    <circle cx="410" cy="140" r="11"/>
+    <circle cx="410" cy="175" r="11"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M405 70l4 4 7-8"/>
+    <path d="M405 105l4 4 7-8"/>
+    <path d="M405 140l4 4 7-8"/>
+    <path d="M405 175l4 4 7-8"/>
+  </g>
+  <circle cx="410" cy="210" r="10" fill="#f4f7f8" stroke="#9aa9b1" stroke-width="3"/>
+
+  <path d="M432 140h26" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round"/>
+  <path d="M454 131l10 9-10 9" fill="none" stroke="#7a8a93" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 电路板 -->
+  <rect x="476" y="84" width="132" height="112" rx="8" fill="#1f7a4d" stroke="#155c39" stroke-width="3"/>
+  <g fill="none" stroke="#e8c15a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M492 172h22l12-12h22"/>
+    <path d="M560 128h18l10-10v-14"/>
+    <path d="M526 116v-14h-20"/>
+    <path d="M560 148h14l10 10v16"/>
+  </g>
+  <rect x="526" y="116" width="34" height="44" rx="3" fill="#22313a"/>
+  <g fill="#e8c15a">
+    <circle cx="492" cy="172" r="4.5"/>
+    <circle cx="506" cy="102" r="4.5"/>
+    <circle cx="588" cy="104" r="4.5"/>
+    <circle cx="584" cy="174" r="4.5"/>
+    <rect x="520" y="122" width="6" height="5"/>
+    <rect x="520" y="135" width="6" height="5"/>
+    <rect x="520" y="148" width="6" height="5"/>
+    <rect x="560" y="122" width="6" height="5"/>
+    <rect x="560" y="135" width="6" height="5"/>
+    <rect x="560" y="148" width="6" height="5"/>
+  </g>
+  <rect x="484" y="118" width="10" height="26" rx="2" fill="#c7ced2" stroke="#155c39" stroke-width="2"/>
+</svg>

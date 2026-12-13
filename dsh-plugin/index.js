@@ -6,8 +6,8 @@ import { isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchDatasheet } from '../src/datasheet.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
-import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES, runLedger } from '../src/ledger.js'
-import { answerWish, runWish } from '../src/run.js'
+import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
+import { agentLedger, answerWish, checkWish, runWish } from '../src/run.js'
 
 export const name = 'wishproof'
 export const inject = ['skills']
@@ -97,7 +97,8 @@ export const contractTool = {
     affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效' },
     unlock_approved_by: { type: 'string', description: '修改或删除锁定约束时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
-    status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。waived 需要 note 写用户同意豁免的原话' },
+    status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },
+    approved_by: { type: 'string', description: 'gate：手工登记 pass 时必填，用户同意由你手工核对这个闸门的原话。用户没同意就不要登记' },
     evidence: { type: 'string', description: 'gate：检查结果文件的路径，或一句可核对的结论' },
     note: { type: 'string', description: 'gate：补充说明' },
   },
@@ -108,7 +109,7 @@ export const contractTool = {
   async execute(args) {
     const { action, ...rest } = args
     try {
-      return JSON.stringify(await runLedger(action, rest))
+      return JSON.stringify(await agentLedger(action, rest))
     } catch (error) {
       // 规则拒绝（锁定、缺证据等）是模型需要读到的正常结果，其余错误照常抛出。
       if (error instanceof LedgerError) return JSON.stringify({ rejected: error.code, reason: error.message })
@@ -120,13 +121,14 @@ export const contractTool = {
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。 */
 export const runTool = {
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回；blocked 闸门还没自动化或编辑器没连上；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足，或闸门还没自动化（返回里 manual 为 true，这时停下来问用户要不要手工做，不要自己往下做）；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
   parameters: {
-    action: { type: 'string', required: true, enum: ['run', 'answer'], description: 'run 推进流程 | answer 提交用户对 questions 的回答' },
+    action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（erc、drc 支持）| answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
     wish: { type: 'string', description: 'run：新工程时用户许愿的原话；交回 items 时也要带上' },
     items: { type: 'array', items: itemSchema, description: 'run：state 为 needs_items 时，按返回的 instructions 拆出的全部约束' },
-    data: { type: 'object', additionalProperties: true, description: 'run：state 为 needs_data 时交回的数据，键是返回里的 gate，如 {"selection":{"parts":[...]}}' },
+    data: { type: 'object', additionalProperties: true, description: 'run / check：state 为 needs_data 时交回的数据，键是返回里的 gate，如 {"selection":{"parts":[...]}}' },
+    data_file: { type: 'string', description: 'run / check：代替 data，工程目录里一个 JSON 文件的相对路径，内容和 data 一样（{"<闸门>":{...}}）。坐标多的原理图、PCB 计划用脚本生成后写成文件，先 check 再 run' },
     answers: {
       type: 'array',
       description: 'answer：用户对每个问题的回答。用户同意建议值时只给 id；给了新取值时带 value',
@@ -148,8 +150,9 @@ export const runTool = {
   async execute(args) {
     try {
       if (args.action === 'answer') return JSON.stringify(await answerWish(args))
-      const { project_dir, wish, items, data } = args
-      return JSON.stringify(await runWish({ project_dir, wish, items, data }))
+      const { project_dir, wish, items, data, data_file } = args
+      if (args.action === 'check') return JSON.stringify(await checkWish({ project_dir, data, data_file }))
+      return JSON.stringify(await runWish({ project_dir, wish, items, data, data_file }))
     } catch (error) {
       if (error instanceof LedgerError) return JSON.stringify({ rejected: error.code, reason: error.message })
       throw error

@@ -106,7 +106,7 @@ export function summarize(contract) {
     const record = contract.gates[name]
     if (record === undefined) return { gate: name, state: 'missing' }
     if (record.revision < contract.revision) return { gate: name, state: 'stale', passedAt: record.revision }
-    return { gate: name, state: record.status, evidence: record.evidence }
+    return { gate: name, state: record.status, evidence: record.evidence, ...(record.by === 'manual' ? { manual: true } : {}) }
   })
   const blocking = gates.filter(gate => gate.state !== 'pass' && gate.state !== 'waived').map(gate => gate.gate)
   return {
@@ -115,6 +115,8 @@ export function summarize(contract) {
     locked: items.filter(item => item.locked).map(item => item.id),
     unconfirmedAssumptions: assumed,
     gates,
+    // 手工登记通过的闸门：结论是 Agent 自己核对的，程序没有查过。
+    manualGates: gates.filter(gate => gate.manual && gate.state === 'pass').map(gate => gate.gate),
     nextGate: blocking[0] ?? null,
     deliverable: blocking.length === 0 && assumed.length === 0,
   }
@@ -140,7 +142,7 @@ export function renderMarkdown(contract) {
     '',
     '| 闸门 | 状态 | 证据 |',
     '|---|---|---|',
-    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''} | ${gate.evidence ?? ''} |`),
+    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''} | ${gate.evidence ?? ''} |`),
     '',
     '## 版本记录',
     '',
@@ -226,11 +228,20 @@ const handlers = {
     if (args.status === 'waived' && (typeof args.note !== 'string' || args.note.trim() === '')) {
       fail('BAD_ARGS', '豁免闸门需要 note 写明用户同意的原话')
     }
+    // by 为 program 的是 run 里的执行器核对后登记的；其余都是手工登记。
+    // 手工登记通过，要有用户同意手工核对这个闸门的原话：程序没查过的结论，不能由 Agent 自己决定算数。
+    const by = args.by === 'program' ? 'program' : 'manual'
+    const approvedBy = typeof args.approved_by === 'string' ? args.approved_by.trim() : ''
+    if (by === 'manual' && args.status === 'pass' && approvedBy === '') {
+      fail('NEEDS_APPROVAL', `手工登记 ${args.gate} 通过，需要 approved_by 写明用户同意手工核对这个闸门的原话；用户还没同意就先停下来问`)
+    }
     contract.gates[args.gate] = {
       status: args.status,
       revision: contract.revision,
       evidence: args.evidence.trim(),
       at: new Date().toISOString(),
+      by,
+      ...(by === 'manual' && approvedBy !== '' ? { approvedBy } : {}),
       ...(args.note ? { note: args.note } : {}),
     }
     return contract

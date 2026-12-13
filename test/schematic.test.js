@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
-import { CIRCUIT_SCHEMA, checkCircuit, compareNetlist, createErcRunner, createNetlistRunner, inferNetKind, planDrawing } from '../src/gates/schematic.js'
+import { CONNECTIONS_SCHEMA, DRAWING_SCHEMA, checkCircuit, compareNetlist, createErcRunner, createNetlistRunner, inferNetKind, planDrawing } from '../src/gates/schematic.js'
 import { placedShape, traceNets } from '../src/schematic-plan.js'
 import { guarded } from '../src/eda-schematic.js'
 import { DEFAULT_STYLE_PATH, parseStyle } from '../src/schematic-style.js'
 import { readContract, runLedger } from '../src/ledger.js'
-import { runWish } from '../src/run.js'
+import { checkWish, runWish } from '../src/run.js'
 
 // 引脚和外形取自 V4.1.126 系统库的真实符号。
 const SYMBOLS = {
@@ -139,7 +139,7 @@ async function ready(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-sch-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await runWish({ project_dir: dir, wish: '做一块 555 呼吸灯板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '555 呼吸灯' }], runners: {} })
-  await runLedger('gate', { project_dir: dir, gate: 'selection', status: 'pass', evidence: 'wish/selection.md' })
+  await runLedger('gate', { project_dir: dir, gate: 'selection', status: 'pass', evidence: 'wish/selection.md', by: 'program' })
   await mkdir(join(dir, 'wish'), { recursive: true })
   await writeFile(join(dir, 'wish', 'selection.json'), JSON.stringify(SELECTION))
   return dir
@@ -371,21 +371,33 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   const asked = await runWish({ project_dir: dir, runners })
   assert.equal(asked.state, 'needs_data')
   assert.equal(asked.gate, 'erc')
-  assert.deepEqual(asked.schema, CIRCUIT_SCHEMA)
-  const r = asked.parts.find(part => part.lcsc === 'C25744')
+  // 说明内联；schema 这类大块数据放在 wish/needs-erc.json 里，返回里只给路径。
+  // 第一步只要连接关系：说明里没有坐标和画图规范，引脚表只有引脚号和名字。
+  assert.equal(asked.stage, 'connections')
+  assert.equal(typeof asked.instructions, 'string')
+  assert.doesNotMatch(asked.instructions, /画图规范|wires/u)
+  const full = JSON.parse(await readFile(join(dir, 'wish', 'needs-erc.json'), 'utf8'))
+  assert.deepEqual(full.schema, CONNECTIONS_SCHEMA)
+  const r = full.parts.find(part => part.lcsc === 'C25744')
   assert.equal(r.qty, 2)
-  assert.deepEqual(r.pins, [{ number: '2', name: '2', side: 'right', x: 20, y: 0 }, { number: '1', name: '1', side: 'left', x: -20, y: 0 }])
-  assert.deepEqual(r.bbox, SYMBOLS.C25744.bbox, '给出外形，Agent 按它摆放')
+  assert.deepEqual(r.pins, [{ number: '2', name: '2' }, { number: '1', name: '1' }])
 
   const rejected = await runWish({ project_dir: dir, runners, data: { erc: { ...CIRCUIT, no_connect: [] } } })
+  assert.equal(rejected.stage, 'connections', '连接关系有错时只退回连接的问题，画法先不看')
   assert.match(rejected.rejected.join('\n'), /U1 的引脚 5 没有接/)
+  assert.equal(rejected.instructions, undefined, '被退回时说明没变，不重发')
+  assert.match(rejected.files.note, /没有重发/u)
   assert.equal(editor.calls.draw.length, 0, '核对不过不画图')
 
   const result = await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
   assert.equal(result.state, 'blocked')
   assert.equal(result.gate, 'drc')
+  // 这一轮通过的闸门带着结论回来；有截图的带路径。
+  assert.deepEqual(result.passed.map(entry => entry.gate), ['erc', 'netlist'])
+  assert.equal(result.passed[0].image, 'wish/schematic-r1.png')
   const contract = await readContract(dir)
   assert.equal(contract.gates.erc.status, 'pass')
+  assert.equal(contract.gates.erc.image, undefined, '截图路径不登记进契约')
   assert.equal(contract.gates.erc.evidence, 'wish/erc-r1.json')
   assert.equal(contract.gates.netlist.status, 'pass')
   const saved = JSON.parse(await readFile(join(dir, 'wish', 'schematic.json'), 'utf8'))
@@ -401,6 +413,82 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   assert.equal((await readFile(join(dir, 'wish', 'schematic-r1.png'), 'utf8')), 'png')
 })
 
+test('erc 分两步：连接关系核对后固定，再交画法；画法这一步不用再写连接', async (t) => {
+  const dir = await ready(t)
+  const editor = fakeEditor()
+  const runners = { erc: createErcRunner({ editor }), netlist: createNetlistRunner({ editor }) }
+  const { components, nets, no_connect: noConnect, ...drawing } = CIRCUIT
+  const connections = { components: components.map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets, no_connect: noConnect }
+
+  const early = await runWish({ project_dir: dir, runners, data: { erc: { ...drawing, components } } })
+  assert.equal(early.stage, 'connections')
+  assert.match(early.rejected.join('\n'), /还没有固定连接关系/u)
+
+  const fixed = await runWish({ project_dir: dir, runners, data: { erc: connections } })
+  assert.equal(fixed.state, 'needs_data')
+  assert.equal(fixed.stage, 'drawing')
+  assert.match(fixed.hint, /连接关系核对通过/u)
+  assert.match(fixed.instructions, /画图规范/u)
+  const full = JSON.parse(await readFile(join(dir, fixed.files.path), 'utf8'))
+  assert.deepEqual(full.schema, DRAWING_SCHEMA)
+  assert.deepEqual(full.connections.nets.map(net => net.name), nets.map(net => net.name.toUpperCase()))
+  assert.deepEqual(full.parts.find(part => part.lcsc === 'C25744').bbox, SYMBOLS.C25744.bbox, '画法这一步给出外形和引脚坐标')
+  const stored = JSON.parse(await readFile(join(dir, 'wish', 'schematic-connections.json'), 'utf8'))
+  assert.equal(stored.revision, 1)
+  assert.equal(editor.calls.draw.length, 0)
+
+  // 再来问一次，直接到画法这一步。
+  assert.equal((await runWish({ project_dir: dir, runners })).stage, 'drawing')
+
+  const placed = components.map(({ lcsc, dnp, ...rest }) => rest)
+  const missing = await runWish({ project_dir: dir, runners, data: { erc: { ...drawing, components: placed.slice(1) } } })
+  assert.equal(missing.stage, 'drawing')
+  assert.match(missing.rejected.join('\n'), new RegExp(`${placed[0].ref} 在连接关系里，components 里没有摆`, 'u'))
+  const swapped = await runWish({ project_dir: dir, runners, data: { erc: { ...drawing, components: placed.map((c, i) => (i === 0 ? { ...c, lcsc: 'C1' } : c)) } } })
+  assert.match(swapped.rejected.join('\n'), /画法这一步不用写 lcsc/u)
+
+  const done = await runWish({ project_dir: dir, runners, data: { erc: { ...drawing, components: placed } } })
+  assert.deepEqual(done.passed.map(entry => entry.gate), ['erc', 'netlist'], JSON.stringify(done.rejected))
+  const saved = JSON.parse(await readFile(join(dir, 'wish', 'schematic.json'), 'utf8'))
+  assert.equal(saved.circuit.components.find(c => c.ref === 'R2').dnp, true, 'dnp 取自固定的连接关系')
+  assert.deepEqual(saved.circuit.nets.map(net => net.name), nets.map(net => net.name.toUpperCase()))
+})
+
+test('erc 预检：只核对、不固定、不画图、不登记', async (t) => {
+  const dir = await ready(t)
+  const editor = fakeEditor()
+  const runners = { erc: createErcRunner({ editor }), netlist: createNetlistRunner({ editor }) }
+  const { components, nets, no_connect: noConnect } = CIRCUIT
+  const connections = { components: components.map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets, no_connect: noConnect }
+
+  const bad = await checkWish({ project_dir: dir, runners, data: { erc: { ...connections, no_connect: [] } } })
+  assert.equal(bad.state, 'checked')
+  assert.equal(bad.ok, false)
+  assert.equal(bad.stage, 'connections')
+  assert.match(bad.rejected.join('\n'), /U1 的引脚 5 没有接/)
+  assert.equal(bad.instructions, undefined, '预检只回问题，不带说明和 schema')
+  assert.equal(JSON.parse(await readFile(join(dir, bad.file), 'utf8')).rejected.length, bad.count)
+
+  const ok = await checkWish({ project_dir: dir, runners, data: { erc: connections } })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.stage, 'connections')
+  await assert.rejects(readFile(join(dir, 'wish', 'schematic-connections.json'), 'utf8'), '预检不固定连接关系')
+
+  // 从文件交：整张图写在工程目录里的 JSON 文件里。
+  await writeFile(join(dir, 'wish', 'draft.json'), JSON.stringify({ erc: CIRCUIT }), 'utf8')
+  const whole = await checkWish({ project_dir: dir, runners, data_file: 'wish/draft.json' })
+  assert.equal(whole.ok, true, JSON.stringify(whole.rejected))
+  assert.equal(whole.stage, 'drawing')
+  assert.equal(editor.calls.draw.length, 0)
+  assert.equal((await readContract(dir)).gates.erc, undefined)
+  assert.equal((await runWish({ project_dir: dir, runners })).stage, 'connections', '预检过后流程状态没变')
+
+  await assert.rejects(checkWish({ project_dir: dir, runners, data: { drc: {} } }), /现在要过的闸门是 erc/u)
+  await assert.rejects(checkWish({ project_dir: dir, runners, data_file: '../outside.json' }), /要在工程目录里/u)
+  const done = await runWish({ project_dir: dir, runners, data_file: 'wish/draft.json' })
+  assert.deepEqual(done.passed.map(entry => entry.gate), ['erc', 'netlist'])
+})
+
 test('改版重画：返回上一版连接关系，只删自己上次画的图元', async (t) => {
   const dir = await ready(t)
   const editor = fakeEditor()
@@ -408,11 +496,19 @@ test('改版重画：返回上一版连接关系，只删自己上次画的图�
   await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
   await runLedger('revise', { project_dir: dir, reason: '改接法', affects: ['erc', 'netlist'] })
 
+  // 改版后连接关系要重新核对：先交回上一版的连接关系，再交回上一版的画法。
   const again = await runWish({ project_dir: dir, runners })
+  assert.equal(again.stage, 'connections')
   assert.equal(again.previous.revision, 1)
   assert.equal(again.previous.nets[0].name, 'VBAT')
-  assert.deepEqual(again.previous.blocks[0].frame, [80, 360, 320, 660], '上一版的画法原样交回')
-  const { revision, ...drawing } = again.previous
+  assert.equal(again.previous.components[0].x, undefined)
+  const { revision: _, ...connections } = again.previous
+  const next = await runWish({ project_dir: dir, runners, data: { erc: connections } })
+  assert.equal(next.stage, 'drawing', JSON.stringify(next.rejected))
+  const before = JSON.parse(await readFile(join(dir, next.files.path), 'utf8')).previous
+  assert.deepEqual(before.blocks[0].frame, [80, 360, 320, 660], '上一版的画法原样交回')
+  assert.equal(before.nets, undefined)
+  const { revision, ...drawing } = before
   const resubmitted = await runWish({ project_dir: dir, runners, data: { erc: drawing } })
   assert.notEqual(resubmitted.state, 'needs_data', JSON.stringify(resubmitted.rejected))
   const first = editor.calls.draw[0]
@@ -538,4 +634,22 @@ return out;`
   assert.match(out[0], /没有响应（sch_PrimitiveComponent\.delete）/)
   assert.match(out[1], /^after: 编辑器/)
   assert.deepEqual(calls, ['delete a', 'delete stuck'])
+})
+
+test('退回时给改法：文字压到东西给出空位，悬空的线头指出最近的引脚', () => {
+  const text = rejectedBy((data) => { data.components[0].attrs.designator = [190, 500] }) // 压在 U1 自己身上
+  const hint = /U1 的位号文字压到了 U1：attrs\.designator 可改成 \[(\d+), (\d+)\]/u.exec(text)
+  assert.ok(hint, text)
+  // 照着建议改，这一条就没了，也不带出新的问题。
+  assert.equal(rejectedBy((data) => { data.components[0].attrs.designator = [Number(hint[1]), Number(hint[2])] }), '')
+
+  // 两行都压到东西：建议的两个位置互不相压，位号仍在第二行上方。
+  const lines = rejectedBy((data) => { data.components[0].attrs = { designator: [190, 500], name: [190, 485] } })
+  const d = /attrs\.designator 可改成 \[(\d+), (\d+)\]/u.exec(lines)
+  const n = /attrs\.name 可改成 \[(\d+), (\d+)\]/u.exec(lines)
+  assert.ok(d && n, lines)
+  assert.equal(rejectedBy((data) => { data.components[0].attrs = { designator: [Number(d[1]), Number(d[2])], name: [Number(n[1]), Number(n[2])] } }), '')
+
+  // 差一格没接到汇流线上
+  assert.match(rejectedBy((data) => { data.wires[2] = [[160, 500], [145, 500]] }), /导线的一端 \(145, 500\) 悬空：[^\n]*最近的引脚是 U1\.\d+（在 \(160, 500\)，横竖相距 15，已经接了线）/u)
 })
