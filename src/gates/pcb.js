@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
-import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, resolvePlan, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, planCurrents, resolvePlan, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind } from './schematic.js'
 
@@ -220,7 +220,7 @@ function pcbRouting(rules) {
 - tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
-- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流（A），数值来自契约和数据手册，不知道就问用户，不要编。
+- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA），再引用它。不要自己取一个数。
 - 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：两层各有走线或同网络覆铜接它。
 - pours 写整板覆铜，每层最多一块。两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
@@ -287,7 +287,16 @@ export const PCB_SCHEMA = {
       type: 'array',
       items: { type: 'object', additionalProperties: false, required: ['net', 'layer'], properties: { net: { type: 'string' }, layer: { type: 'integer', enum: [1, 2] } } },
     },
-    currents: { type: 'object', additionalProperties: { type: 'number' }, description: '电源网络 → 最大电流（A）' },
+    currents: {
+      type: 'object',
+      description: '电源网络 → 最大电流和它在契约里的出处',
+      additionalProperties: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['amps', 'from'],
+        properties: { amps: { type: 'number', description: '最大电流（A）' }, from: { type: 'string', description: '契约里写着这个电流的约束编号，如 E3' } },
+      },
+    },
   },
 }
 
@@ -330,6 +339,34 @@ export function boardSize(contract) {
     if (match) return { id: item.id, width: Number(match[1]) * MIL_PER_MM, height: Number(match[2]) * MIL_PER_MM, text: item.value }
   }
   return undefined
+}
+
+const CURRENT = /(\d+(?:\.\d+)?)\s*(mA|A)(?![A-Za-z])/gu
+
+/** 一条约束里写着的电流（A）：从取值和内容里找形如 500mA、1.2A 的数。 */
+export function itemCurrents(item) {
+  const found = []
+  for (const match of `${item?.value ?? ''} ${item?.text ?? ''}`.matchAll(CURRENT)) found.push(Number(match[1]) * (match[2] === 'mA' ? 0.001 : 1))
+  return found
+}
+
+/**
+ * 核对计划里的电流有没有出处：每个网络都要引用一条契约约束，数值和那条约束里写的电流一致。
+ * board 是 resolvePlan 的结果。返回问题清单。
+ */
+export function currentProblems(board, contract) {
+  const problems = []
+  const ask = '先向用户确认这个电流，用 contract upsert 记成一条 electrical 约束（取值里写上电流），再引用它'
+  for (const [net, amps] of Object.entries(board.currents ?? {})) {
+    const from = board.currentFrom?.[net]
+    if (from === undefined) { problems.push(`currents.${net} 没有写出处：写成 {"amps": ${amps}, "from": "约束编号"}，from 是契约里写着这个电流的那一条。契约里没有就${ask}，不要自己取数`); continue }
+    const item = contract.items[from]
+    if (item === undefined) { problems.push(`currents.${net} 引用的 ${from} 不在契约里`); continue }
+    const stated = itemCurrents(item)
+    if (stated.length === 0) problems.push(`currents.${net} 引用的 ${from}（${item.text}${item.value ? `：${item.value}` : ''}）里没有写电流。${ask}`)
+    else if (!stated.some(value => Math.abs(value - amps) <= value * 0.01)) problems.push(`currents.${net} 写的 ${amps} A 和 ${from} 里的 ${stated.map(value => `${value} A`).join('、')} 对不上：照契约写；这个网络的电流确实不同（比如几路相加），${ask}`)
+  }
+  return problems
 }
 
 /** 契约里的层数（manufacturing 类、内容提到“层”）；没有时返回 undefined。 */
@@ -513,8 +550,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           ...(rejected !== undefined ? { rejected } : {}),
           ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
           hint: rejected !== undefined
-            ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。问题出在摆放上就重新交 board 和 components'
-            : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{...}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
+            ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。问题出在摆放上就重新交 board 和 components'
+            : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
         },
       }
     }
@@ -543,6 +580,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
     const { board, problems } = resolvePlan(data, parts, nets)
     if (problems.length > 0) return needsRouting(placement, problems)
+    const unsourced = currentProblems(board, contract)
+    if (unsourced.length > 0) return needsRouting(placement, unsourced)
     const issues = checkBoard(board, { rules, nets })
     if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
     if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查` } }
@@ -584,7 +623,19 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-    const poured = drawn.components && drawn.copper ? checkPours(toBoard({ components: drawn.components, copper: drawn.copper }), { rules }) : []
+    const filled = drawn.components && drawn.copper ? toBoard({ components: drawn.components, copper: drawn.copper }) : undefined
+    const poured = filled ? checkPours(filled, { rules }) : []
+    // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
+    const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
+    if (pourFile !== undefined) {
+      await writeWish(projectDir, `pour-r${revision}.json`, {
+        revision,
+        note: '读回的覆铜填充。坐标是 mil，原点在板框左下角，和计划里的坐标一致。pieces 的每一块是 [外轮廓, 洞, ...]，轮廓是点列；spokes 是热焊盘的辐条。',
+        board: { width: filled.width, height: filled.height },
+        issues: poured,
+        fills: filled.fills,
+      })
+    }
     const evidence = `wish/drc-r${revision}.json`
     await writeWish(projectDir, `drc-r${revision}.json`, {
       revision,
@@ -594,13 +645,14 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       drc: drawn.drc,
       ratlines: drawn.ratlines,
       pours: poured,
+      ...(pourFile ? { pour_file: pourFile } : {}),
     })
     const failed = []
     if (drawn.drc.failedItems > 0 || drawn.drc.state === 'incomplete') failed.push(`编辑器 DRC 有 ${drawn.drc.failedItems} 条规则没检查成，结果不完整`)
     if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
     else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
     if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
-    if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}`)
+    if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
     if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
     return {
       status: 'pass',
@@ -628,7 +680,7 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       throw error
     }
     const board = toBoard(actual, { overhang: record.plan.board?.overhang ?? [] })
-    board.currents = record.plan.currents ?? {}
+    board.currents = planCurrents(record.plan)
     const issues = []
     if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
     else {

@@ -246,6 +246,22 @@ const PAD_REF = /^([A-Z]{1,6}\d{1,3})\.([A-Za-z0-9_+-]+)$/u
 const finite = value => typeof value === 'number' && Number.isFinite(value)
 const at = (x, y) => `(${round(x)}, ${round(y)})`
 
+// currents 的一项：{amps, from}；只写一个数也认（没有出处）。
+const ampsOf = entry => {
+  const amps = finite(entry) ? entry : entry?.amps
+  return finite(amps) && amps > 0 ? amps : undefined
+}
+
+/** 计划里各电源网络的最大电流（A）：网络 → 数。 */
+export function planCurrents(plan) {
+  const out = {}
+  for (const [net, entry] of Object.entries(plan?.currents ?? {})) {
+    const amps = ampsOf(entry)
+    if (amps !== undefined) out[net] = amps
+  }
+  return out
+}
+
 /**
  * 把 Agent 交回的布局布线计划展开成一块板（焊盘绝对坐标、逐段走线），同时查出写法上的问题。
  * parts：编辑器读出的各器件封装（键是位号）。nets：网络名 → {kind}。
@@ -253,7 +269,7 @@ const at = (x, y) => `(${round(x)}, ${round(y)})`
  */
 export function resolvePlan(plan, parts, nets) {
   const problems = []
-  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], tracks: [], vias: [], pours: [], currents: plan?.currents ?? {} }
+  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], tracks: [], vias: [], pours: [], currents: {}, currentFrom: {} }
   if (!finite(board.width) || !finite(board.height) || board.width <= 0 || board.height <= 0) {
     problems.push('board 要写板框的宽和高（mil），板框是左下角在原点的矩形')
     return { board, problems }
@@ -334,9 +350,14 @@ export function resolvePlan(plan, parts, nets) {
     if (board.pours.some(other => other.layer === pour.layer)) { problems.push(`pours[${index}]：每层只铺一块整板覆铜`); continue }
     board.pours.push({ net: pour.net, layer: pour.layer })
   }
-  for (const [net, amps] of Object.entries(board.currents)) {
+  for (const [net, entry] of Object.entries(plan.currents ?? {})) {
+    const amps = ampsOf(entry)
     if (nets[net] === undefined) problems.push(`currents 里的网络 ${net} 不在原理图里`)
-    else if (!finite(amps) || amps <= 0) problems.push(`currents.${net} 要写最大电流（A）`)
+    else if (amps === undefined) problems.push(`currents.${net} 要写成 {"amps": 最大电流（A）, "from": "契约里写着这个电流的约束编号"}`)
+    else {
+      board.currents[net] = amps
+      if (typeof entry?.from === 'string' && entry.from.trim() !== '') board.currentFrom[net] = entry.from.trim()
+    }
   }
   return { board, problems }
 }
@@ -472,7 +493,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   }
   if (nets !== undefined) {
     const routed = new Set(board.tracks.map(track => track.net))
-    for (const net of routed) if (power(net) && board.currents?.[net] === undefined) add('current_unknown', `电源网络 ${net} 没有给最大电流：在 currents 里写上（来自契约或手册，不知道就问用户），线宽才能核对`)
+    for (const net of routed) if (power(net) && board.currents?.[net] === undefined) add('current_unknown', `电源网络 ${net} 没有给最大电流：在 currents 里写上 {"amps", "from"}，线宽才能核对。数值要是契约里写着的，契约里没有就先问用户`)
   }
 
   // 3. 过孔。

@@ -210,6 +210,16 @@ export function editorLibrary({ session } = {}) {
   }
 }
 
+// 搜索结果为空时说明是哪一种空，免得只能换关键词瞎试。
+function emptyReason(key, found, page) {
+  if (found.count > 0) return undefined
+  if (found.hiddenCommunity > 0) {
+    return `搜到 ${found.hiddenCommunity} 个，全是 C99 开头的社区器件，已隐藏（选型不接受社区器件）。系统库里没有叫这个名字的器件：换厂家的完整型号或同类器件的型号再搜；只想看一眼这些社区器件，带上 community`
+  }
+  if (page > 1) return `第 ${page} 页没有结果：前面几页已经是全部了`
+  return `库里没有和“${key}”匹配的器件（不是被隐藏，是一个都没搜到）。换个写法再搜：只留型号的前半段（去掉封装、卷带后缀），或者换成厂家的完整型号；已经知道 C 编号就用 get 核对。同一个词不用重搜`
+}
+
 /**
  * 器件库查询，命令行 `wishproof lib` 和工具 `wish_lib` 共用。
  * search 按关键字搜；get 按 C 编号核对，库里没有的列在 missing。
@@ -223,7 +233,9 @@ export async function queryLibrary(library, { action, key, size = 20, page = 1, 
     for (const [name, value] of [['size', size], ['page', page]]) {
       if (!Number.isInteger(value) || value < 1) throw new LedgerError('BAD_ARGS', `${name} 要是正整数`)
     }
-    return library.search(word, { size, page, community: community === true })
+    const found = await library.search(word, { size, page, community: community === true })
+    const why = emptyReason(word, found, page)
+    return why === undefined ? found : { ...found, note: why }
   }
   if (action === 'get') {
     const list = Array.isArray(lcsc) ? lcsc : String(lcsc ?? '').split(/[,\s]+/u)

@@ -186,6 +186,42 @@ export function pourMask(board, pour, fill) {
   return { mask, poured, pads, vias }
 }
 
+const NECK_REACH = 60 // 细颈旁边多远以内的东西算“夹着它的”
+
+/**
+ * 细颈两侧是什么：这一层上离 (x, y) 最近的别的网络的走线、过孔、焊盘或板边，再找一个在它对面的。
+ * 返回 [{what, gap}]，gap 是 (x, y) 到它铜边的距离；最多两个，旁边没有东西时为空。
+ */
+export function neckSides(board, pour, x, y) {
+  const near = []
+  const add = (what, gap, tx, ty) => { if (gap <= NECK_REACH) near.push({ what, gap: Math.max(0, round(gap)), dx: tx - x, dy: ty - y }) }
+  for (const track of board.tracks) {
+    if (track.layer !== pour.layer || track.net === pour.net) continue
+    const vx = track.x2 - track.x1
+    const vy = track.y2 - track.y1
+    const t = Math.max(0, Math.min(1, ((x - track.x1) * vx + (y - track.y1) * vy) / (vx * vx + vy * vy || 1)))
+    const tx = track.x1 + vx * t
+    const ty = track.y1 + vy * t
+    add(`${track.net} 走线 (${round(track.x1)}, ${round(track.y1)}) → (${round(track.x2)}, ${round(track.y2)})`, Math.hypot(tx - x, ty - y) - track.width / 2, tx, ty)
+  }
+  for (const via of board.vias) {
+    if (via.net !== pour.net) add(`${via.net} 过孔 (${round(via.x)}, ${round(via.y)})`, Math.hypot(via.x - x, via.y - y) - via.diameter / 2, via.x, via.y)
+  }
+  for (const pad of board.pads) {
+    if (pad.net === pour.net || (pad.layer !== 12 && pad.layer !== pour.layer)) continue
+    add(`焊盘 ${pad.id}${pad.net ? `（${pad.net}）` : ''}`, padToSegment(pad, [x, y], [x, y]), pad.x, pad.y)
+  }
+  add('左板边', x, 0, y)
+  add('右板边', board.width - x, board.width, y)
+  add('下板边', y, x, 0)
+  add('上板边', board.height - y, x, board.height)
+  near.sort((a, b) => a.gap - b.gap)
+  const first = near[0]
+  if (first === undefined) return []
+  const opposite = near.find(other => other !== first && other.dx * first.dx + other.dy * first.dy < 0)
+  return [first, opposite].filter(Boolean).map(({ what, gap }) => ({ what, gap }))
+}
+
 /**
  * 查覆铜填充。board 是 toBoard 的结果，board.fills：[{layer, net, pieces: [[轮廓点列, 洞, ...]], spokes: [{x1, y1, x2, y2, width}]}]。
  * 没有 board.fills（读不到填充数据）时什么也不查，返回空。
@@ -257,7 +293,16 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
         const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
         if (met.has(pair)) continue
         met.add(pair)
-        issues.push({ kind: 'pour_neck', message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块：把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层` })
+        const sides = neckSides(board, pour, i + 0.5, j + 0.5)
+        const between = sides.length === 2
+          ? `夹着它的是 ${sides[0].what} 和 ${sides[1].what}。`
+          : sides.length === 1 ? `它旁边是 ${sides[0].what}，另一侧 ${NECK_REACH} mil 内没有别的网络的铜。` : ''
+        issues.push({
+          kind: 'pour_neck',
+          at: [round(i + 0.5), round(j + 0.5)],
+          between: sides,
+          message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块。${between}把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层`,
+        })
       }
     }
   }

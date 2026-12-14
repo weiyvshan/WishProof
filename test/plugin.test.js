@@ -93,6 +93,12 @@ test('wish_lib 搜索和按 C 编号核对，参数不对和编辑器没连上�
   assert.equal(JSON.parse(await tool.execute({ action: 'get', lcsc: [] })).rejected, 'BAD_ARGS')
   assert.equal(JSON.parse(await tool.execute({ action: 'buy' })).rejected, 'BAD_ARGS')
 
+  assert.equal(found.note, undefined)
+  const empty = (result, extra = {}) => createLibTool({ library: () => ({ async search() { return result } }) }).execute({ action: 'search', key: 'XYZ', ...extra }).then(JSON.parse)
+  assert.match((await empty({ count: 0, hiddenCommunity: 0, items: [] })).note, /一个都没搜到/u)
+  assert.match((await empty({ count: 0, hiddenCommunity: 6, items: [] })).note, /搜到 6 个，全是 C99 开头的社区器件/u)
+  assert.match((await empty({ count: 0, hiddenCommunity: 0, items: [] }, { page: 3 })).note, /第 3 页没有结果/u)
+
   const offline = createLibTool({ library: () => ({ async search() { throw new EdaError('没有打开的嘉立创EDA专业版窗口') } }) })
   const blocked = JSON.parse(await offline.execute({ action: 'search', key: 'NE555' }))
   assert.equal(blocked.rejected, 'EDITOR')

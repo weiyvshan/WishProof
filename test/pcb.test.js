@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { toBoard, toParts } from '../src/eda-pcb.js'
-import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, guideFor, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
+import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
 import { batches, checkBoard, componentRows, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
-import { checkPours, contourPoints } from '../src/pcb-pour.js'
+import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
 
@@ -56,7 +56,7 @@ const PLAN = {
     { net: 'VIN', layer: 1, width: 15, points: ['J1.1', [189, 269], 'R1.1'] },
   ],
   pours: [{ net: 'GND', layer: 1 }, { net: 'GND', layer: 2 }],
-  currents: { VIN: 0.5 },
+  currents: { VIN: { amps: 0.5, from: 'E1' } },
 }
 const clone = value => JSON.parse(JSON.stringify(value))
 const kinds = (plan) => {
@@ -163,7 +163,7 @@ test('电源线太细、没给电流', () => {
   delete unknown.currents
   assert.deepEqual(kinds(unknown), ['current_unknown'])
   const heavy = clone(PLAN)
-  heavy.currents.VIN = 2
+  heavy.currents.VIN.amps = 2
   assert.ok(kinds(heavy).includes('power_width'))
 })
 
@@ -244,7 +244,7 @@ test('读回：器件换算回旋转 0 的封装；板框不在原点时整体�
   const board = toBoard(raw)
   assert.equal(board.width, 600)
   assert.equal(board.height, 500)
-  assert.deepEqual(checkBoard({ ...board, currents: PLAN.currents }, { nets: NETS }), [])
+  assert.deepEqual(checkBoard({ ...board, currents: { VIN: 0.5 } }, { nets: NETS }), [])
 })
 
 test('读回：多边形焊盘取轮廓点，带圆弧的读不懂', () => {
@@ -270,10 +270,31 @@ test('封装读数差 0.1 mil 时沿用第一次记下的，差得多才换', ()
   assert.deepEqual(steady(again, undefined), again)
 })
 
+test('电流出处：要引用契约里写着这个电流的约束，数值对得上', () => {
+  const contract = { items: {
+    E1: { id: 'E1', text: '输入电流', value: '500mA' },
+    E2: { id: 'E2', text: '电池 1200mAh，负载不超过 1.2A' },
+    M1: { id: 'M1', text: '板子尺寸', value: '40x18mm' },
+  } }
+  assert.deepEqual(itemCurrents(contract.items.E1), [0.5])
+  assert.deepEqual(itemCurrents(contract.items.E2), [1.2])
+  const problems = (entry) => {
+    const { board } = resolvePlan({ ...clone(PLAN), currents: { VIN: entry } }, PARTS, NETS)
+    return currentProblems(board, contract)
+  }
+  assert.deepEqual(problems({ amps: 0.5, from: 'E1' }), [])
+  assert.deepEqual(problems({ amps: 1.2, from: 'E2' }), [])
+  assert.match(problems(0.5)[0], /没有写出处/u)
+  assert.match(problems({ amps: 0.6, from: 'E1' })[0], /对不上/u)
+  assert.match(problems({ amps: 0.5, from: 'M1' })[0], /没有写电流/u)
+  assert.match(problems({ amps: 0.5, from: 'E9' })[0], /不在契约里/u)
+})
+
 // ---------- 闸门 ----------
 
 const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '分压' },
+  { id: 'E1', kind: 'electrical', source: 'user', text: '输入电流', value: '500mA' },
   { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '15.24x12.7mm' },
   { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
 ]
@@ -487,6 +508,41 @@ const dumbbell = (from, to) => [[[20, 20], [120, 20], [120, from], [160, from], 
 test('覆铜：两大块只靠细铜条连着是细颈，够宽就不算', () => {
   assert.deepEqual(poured([dumbbell(68, 72)]), ['pour_neck'])
   assert.deepEqual(poured([dumbbell(60, 80)]), [])
+})
+
+test('覆铜细颈：退回里写出夹着它的是哪两样东西', () => {
+  const board = {
+    width: 400, height: 300, comps: [], pads: [],
+    tracks: [
+      { net: 'VIN', layer: 1, width: 10, x1: 125, y1: 60, x2: 155, y2: 60, id: 't0' },
+      { net: 'SIG', layer: 1, width: 10, x1: 125, y1: 80, x2: 155, y2: 80, id: 't1' },
+      { net: 'SIG', layer: 2, width: 10, x1: 125, y1: 72, x2: 155, y2: 72, id: 't2' }, // 另一层的不算
+    ],
+    vias: [{ net: 'GND', x: 70, y: 70, hole: 12, diameter: 24, id: 'v0' }],
+    pours: [{ net: 'GND', layer: 1 }, { net: 'GND', layer: 2 }],
+    fills: [{ layer: 1, net: 'GND', pieces: [dumbbell(68, 72)], spokes: [] }, { layer: 2, net: 'GND', pieces: [[[[16, 16], [384, 16], [384, 284], [16, 284]]]], spokes: [] }],
+  }
+  const [neck] = checkPours(board)
+  assert.equal(neck.kind, 'pour_neck')
+  assert.deepEqual(neck.between.map(side => side.what).sort(), ['SIG 走线 (125, 80) → (155, 80)', 'VIN 走线 (125, 60) → (155, 60)'])
+  assert.match(neck.message, /夹着它的是 .*走线.* 和 .*走线/u)
+  // 旁边什么都没有时不硬凑。
+  assert.deepEqual(neckSides({ ...board, tracks: [] }, board.pours[0], 140, 150), [])
+  assert.deepEqual(neckSides({ ...board, tracks: [] }, board.pours[0], 20, 150).map(side => side.what), ['左板边'])
+})
+
+test('drc：覆铜有问题时把读回的填充存下来', async () => {
+  const dir = await project()
+  const raw = rawFrom(PLAN)
+  raw.copper.fills = []
+  const result = await createDrcRunner({ editor: fakeEditor({ drawn: { components: raw.components, copper: raw.copper } }) })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
+  assert.equal(result.status, 'fail')
+  assert.match(result.note, /没有填充.*wish\/pour-r1\.json/u)
+  const saved = JSON.parse(await readFile(join(dir, 'wish', 'pour-r1.json'), 'utf8'))
+  assert.deepEqual(saved.board, { width: 600, height: 500 })
+  assert.deepEqual(saved.fills.map(fill => fill.layer), [1, 2])
+  assert.equal(saved.issues[0].kind, 'pour_empty')
+  await rm(dir, { recursive: true, force: true })
 })
 
 test('覆铜：没有过孔接到另一层的一块是孤岛；没有填充也报', () => {

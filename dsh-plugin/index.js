@@ -181,7 +181,7 @@ const sessionParameter = { type: 'string', description: '编辑器会话 ID。�
 export function createLibTool({ library = editorLibrary } = {}) {
   return {
     name: 'wish_lib',
-    description: '查嘉立创EDA专业版的系统器件库，选型时找器件、核对 C 编号用。需要本机已打开嘉立创EDA专业版。返回每个器件的 C 编号、型号、厂家、封装、手册地址和 flags（discontinued 停产、community 社区器件、exact 型号与关键字完全相同）；库存和价格查不到。',
+    description: '查嘉立创EDA专业版的系统器件库，选型时找器件、核对 C 编号用。需要本机已打开嘉立创EDA专业版。返回每个器件的 C 编号、型号、厂家、封装、手册地址和 flags（discontinued 停产、community 社区器件、exact 型号与关键字完全相同）；库存和价格查不到。搜索结果为空时 note 说明原因：一个都没搜到，还是搜到的都是社区器件被隐藏。',
     parameters: {
       action: { type: 'string', required: true, enum: ['search', 'get'], description: 'search 按关键字搜，停产的排最后 | get 按 C 编号核对，库里没有的列在 missing' },
       key: { type: 'string', description: 'search：型号或系列料号，如 NE555、TP4056' },
