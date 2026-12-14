@@ -14,7 +14,7 @@ import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, planCurrents, resolvePlan, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
-import { inferNetKind } from './schematic.js'
+import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
 const PCB_JSON = 'wish/pcb.json'
@@ -621,6 +621,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     }
     if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
     if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+    const exported = await saveProjectFile(projectDir, revision, drawn)
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
     const filled = drawn.components && drawn.copper ? toBoard({ components: drawn.components, copper: drawn.copper }) : undefined
@@ -641,6 +642,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       revision,
       project: drawn.project?.projectName,
       saved: drawn.saved,
+      ...(exported.project_file ? { project_file: exported.project_file } : {}),
       written: { ...drawn.created, batches: drawn.batches.length },
       drc: drawn.drc,
       ratlines: drawn.ratlines,
@@ -657,8 +659,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
+      ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
   }, { check: true })
 }

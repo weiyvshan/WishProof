@@ -327,6 +327,7 @@ function fakeEditor(overrides = {}) {
         drc: { state: 'passed', totalCount: 0, failedItems: 0, groups: [], violations: [] },
         ratlines: { total: 0, items: [] },
         png: Buffer.from('png').toString('base64'),
+        epro2: Buffer.from('PK-pcb').toString('base64'),
         ...overrides.drawn,
       }
     },
@@ -391,6 +392,8 @@ test('drc：通过后落盘计划、DRC 结果和截图', async () => {
   assert.deepEqual(record.plan, PLAN)
   assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'drc-r1.json'), 'utf8')).drc.state, 'passed')
   assert.equal((await readFile(join(dir, 'wish', 'pcb-r1.png'))).toString(), 'png')
+  assert.equal((await readFile(join(dir, 'wish', 'project-r1.epro2'))).toString(), 'PK-pcb')
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'drc-r1.json'), 'utf8')).project_file, 'wish/project-r1.epro2')
   await rm(dir, { recursive: true, force: true })
 })
 

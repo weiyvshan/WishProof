@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { TOOLS, apply, contractTool, createDatasheetTool, createLibTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createLibTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
 import { EdaError } from '../src/eda.js'
 
 const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url))
@@ -19,6 +19,22 @@ test('技能提供方列出并加载 wishproof 技能', async () => {
   const skill = await provider.get(candidate)
   assert.match(skill.content, /需求契约/)
   assert.ok(!skill.content.startsWith('---'), '正文不带 frontmatter')
+})
+
+test('wish_run 的运行日志记下发起调用的会话，子代理另记父会话', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const exec = header => ({ agent: { session: { header } }, signal: new AbortController().signal })
+  assert.deepEqual(callerOf(exec({ id: 's1' })), { session: 's1' })
+  assert.deepEqual(callerOf(exec({ id: 's2', parentSession: 's1', origin: 'subagent' })), { session: 's2', parent_session: 's1' })
+  assert.equal(callerOf({ signal: new AbortController().signal }), undefined)
+  assert.equal(callerOf(exec({ id: '' })), undefined)
+
+  await runTool.execute({ action: 'run', project_dir: dir, wish: '做一块呼吸灯板' }, exec({ id: 's1' }))
+  await runTool.execute({ action: 'run', project_dir: dir, wish: '做一块呼吸灯板' }, exec({ id: 's2', parentSession: 's1' }))
+  await runTool.execute({ action: 'run', project_dir: dir, wish: '做一块呼吸灯板' })
+  const lines = (await readFile(join(dir, 'wish', 'run-log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(lines.map(line => [line.session, line.parent_session]), [['s1', undefined], ['s2', 's1'], [undefined, undefined]])
 })
 
 test('wish_contract 把规则拒绝作为结果返回', async (t) => {

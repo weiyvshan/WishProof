@@ -3,6 +3,7 @@
 // 由宿主里的 Agent 用自己的会话模型产出，再交回 run；交回的数据先过契约内核的校验。
 // 每次调用 runWish 都从契约的当前状态出发往前推，遇到需要外部输入、没实现的步骤
 // 或没过的闸门就停下来，返回一个结果对象；处理后再调用一次即可续跑。
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
@@ -43,7 +44,7 @@ export const INTAKE_SCHEMA = {
 
 /**
  * 每个闸门的自动执行器：async ({ projectDir, contract, data }) => 下面三种结果之一：
- * - { status, evidence, note?, image? }：闸门结果，登记进契约；image 是给人和 Agent 看的截图（工程目录里的相对路径），不登记；
+ * - { status, evidence, note?, image?, project_file? }：闸门结果，登记进契约；image 是给人和 Agent 看的截图，project_file 是导出的整个工程（epro2），都是工程目录里的相对路径，不登记；
  * - { needs: { instructions, schema, hint, rejected?, previous? } }：要 Agent 产出数据，用 run 的 data.<闸门> 交回；
  * - { blocked: 原因 }：外部条件不满足（如编辑器没连上），不登记。
  * - { checked: {...} }：只在调用时带 check: true、本地核对都通过时返回，不画、不登记。支持预检的执行器带 check = true 属性。
@@ -77,11 +78,24 @@ export async function agentLedger(action, args = {}) {
   return runLedger(action, rest)
 }
 
+const caller = new AsyncLocalStorage()
+
+/**
+ * 记下这次调用是哪个宿主会话发起的：work 里写的每条运行日志都带上 who
+ * （如 { session, parent_session }），宿主的工程页据此认出本会话在做的工程。
+ * 命令行调用不经过这里，日志里没有这一项。
+ */
+export function asCaller(who, work) {
+  return who === undefined ? work() : caller.run(who, work)
+}
+
 async function log(projectDir, entry) {
   const dir = join(projectDir, 'wish')
   await mkdir(dir, { recursive: true })
-  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, 'utf8')
+  const who = caller.getStore()
+  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, ...who })}\n`, 'utf8')
 }
+
 
 // 返回给 Agent 的数据要有界：宿主会把过长的工具结果掐头去尾（DSH 的留存策略），被掐掉中段的 JSON 没法用；
 // 被退回时整份重发说明和封装也是白占上下文。所以完整的 needs 每次写进 wish/needs-<闸门>.json，
@@ -328,13 +342,13 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
       await log(projectDir, { stage: gate, blocked: result.blocked })
       return done({ state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates })
     }
-    const { image, ...verdict } = result
+    const { image, project_file: projectFile, ...verdict } = result
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
     await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program' })
     if (verdict.status === 'fail') {
       return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note })
     }
-    passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}) })
+    passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}), ...(projectFile ? { project_file: projectFile } : {}) })
   }
 }
 

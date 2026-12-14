@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchDatasheet } from '../src/datasheet.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
-import { agentLedger, answerWish, checkWish, runWish } from '../src/run.js'
+import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
 
 export const name = 'wishproof'
 export const inject = ['skills']
@@ -118,6 +118,13 @@ export const contractTool = {
   },
 }
 
+/** 调用工具的 DSH 会话；子代理的会话另记它的父会话。宿主没给时为 undefined。 */
+export function callerOf(exec) {
+  const header = exec?.agent?.session?.header
+  if (typeof header?.id !== 'string' || header.id === '') return undefined
+  return { session: header.id, ...(typeof header.parentSession === 'string' ? { parent_session: header.parentSession } : {}) }
+}
+
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。 */
 export const runTool = {
   name: 'wish_run',
@@ -147,12 +154,14 @@ export const runTool = {
     schema: { type: 'string' },
     render: (_args, value) => [{ type: 'text', text: value }],
   },
-  async execute(args) {
+  async execute(args, exec) {
     try {
-      if (args.action === 'answer') return JSON.stringify(await answerWish(args))
-      const { project_dir, wish, items, data, data_file } = args
-      if (args.action === 'check') return JSON.stringify(await checkWish({ project_dir, data, data_file }))
-      return JSON.stringify(await runWish({ project_dir, wish, items, data, data_file }))
+      return await asCaller(callerOf(exec), async () => {
+        if (args.action === 'answer') return JSON.stringify(await answerWish(args))
+        const { project_dir, wish, items, data, data_file } = args
+        if (args.action === 'check') return JSON.stringify(await checkWish({ project_dir, data, data_file }))
+        return JSON.stringify(await runWish({ project_dir, wish, items, data, data_file }))
+      })
     } catch (error) {
       if (error instanceof LedgerError) return JSON.stringify({ rejected: error.code, reason: error.message })
       throw error

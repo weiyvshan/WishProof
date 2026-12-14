@@ -126,7 +126,7 @@ function fakeEditor({ drc = [], error, netlistOverride, tag = 'id' } = {}) {
         texts: plan.texts.map((_, i) => `t${n}-${i}`),
         frames: plan.frames.map((_, i) => `r${n}-${i}`),
       }
-      return { project: { projectUuid: 'p1', projectName: 'wishproof-test', sessionId: 's1' }, created, saved: true, drc, netlist: last, png: Buffer.from('png').toString('base64'), ...(error ? { error } : {}) }
+      return { project: { projectUuid: 'p1', projectName: 'wishproof-test', sessionId: 's1' }, created, saved: true, drc, netlist: last, png: Buffer.from('png').toString('base64'), epro2: Buffer.from('PK-sch').toString('base64'), ...(error ? { error } : {}) }
     },
     async netlist() {
       calls.netlist += 1
@@ -395,9 +395,12 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   // 这一轮通过的闸门带着结论回来；有截图的带路径。
   assert.deepEqual(result.passed.map(entry => entry.gate), ['erc', 'netlist'])
   assert.equal(result.passed[0].image, 'wish/schematic-r1.png')
+  assert.equal(result.passed[0].project_file, 'wish/project-r1.epro2')
+  assert.match(result.passed[0].note, /wish\/project-r1\.epro2/u)
   const contract = await readContract(dir)
   assert.equal(contract.gates.erc.status, 'pass')
   assert.equal(contract.gates.erc.image, undefined, '截图路径不登记进契约')
+  assert.equal(contract.gates.erc.project_file, undefined, '工程文件路径不登记进契约')
   assert.equal(contract.gates.erc.evidence, 'wish/erc-r1.json')
   assert.equal(contract.gates.netlist.status, 'pass')
   const saved = JSON.parse(await readFile(join(dir, 'wish', 'schematic.json'), 'utf8'))
@@ -411,6 +414,8 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   assert.equal(saved.project.uuid, 'p1')
   assert.match(await readFile(join(dir, 'wish', 'netlist-check-r1.md'), 'utf8'), /结论：一致/)
   assert.equal((await readFile(join(dir, 'wish', 'schematic-r1.png'), 'utf8')), 'png')
+  assert.equal((await readFile(join(dir, 'wish', 'project-r1.epro2'), 'utf8')), 'PK-sch')
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'erc-r1.json'), 'utf8')).project_file, 'wish/project-r1.epro2')
 })
 
 test('erc 分两步：连接关系核对后固定，再交画法；画法这一步不用再写连接', async (t) => {

@@ -180,6 +180,22 @@ async function readJson(projectDir, file) {
   return raw === undefined ? undefined : JSON.parse(raw)
 }
 
+/**
+ * 把画图脚本带回的工程文件存成 wish/project-r<版本>.epro2。同一版里原理图和 PCB 两个闸门写同一个文件，后写的更全。
+ * 返回要并进闸门结果的 project_file 和接在 note 后面的一句话；没导出来时只有说明，不影响闸门。
+ */
+export async function saveProjectFile(projectDir, revision, drawn) {
+  const missing = reason => ({ tail: `。工程文件没导出来（${reason}），不影响这个闸门` })
+  if (!drawn.epro2) return drawn.epro2Error ? missing(drawn.epro2Error) : { tail: '' }
+  const bytes = Buffer.from(drawn.epro2, 'base64')
+  // epro2 是 ZIP 容器，开头应是 PK
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return missing('编辑器返回的不是 epro2')
+  const path = `wish/project-r${revision}.epro2`
+  await mkdir(join(projectDir, 'wish'), { recursive: true })
+  await writeFile(join(projectDir, path), bytes)
+  return { project_file: path, tail: `。整个工程存了一份在 ${path}，宿主里装了查看器时点开它可以缩放、点选着看` }
+}
+
 async function writeWish(projectDir, name, content) {
   await mkdir(join(projectDir, 'wish'), { recursive: true })
   await writeFile(join(projectDir, 'wish', name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
@@ -558,12 +574,13 @@ export function createErcRunner({ editor }) {
       return { status: 'fail', evidence: SCHEMATIC_JSON, note: '图画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
     }
     if (drawn.png) await writeFile(join(projectDir, 'wish', `schematic-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+    const exported = await saveProjectFile(projectDir, revision, drawn)
     const evidence = `wish/erc-r${revision}.json`
-    await writeWish(projectDir, `erc-r${revision}.json`, { revision, project: drawn.project.projectName, saved: drawn.saved, violations: drawn.drc })
+    await writeWish(projectDir, `erc-r${revision}.json`, { revision, project: drawn.project.projectName, saved: drawn.saved, ...(exported.project_file ? { project_file: exported.project_file } : {}), violations: drawn.drc })
     if (drawn.drc.length > 0) {
       return { status: 'fail', evidence, note: `编辑器原理图检查有 ${drawn.drc.length} 项：${drawn.drc.slice(0, 5).map(describe).join('；')}` }
     }
-    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}) }
+    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
   }, { check: true })
 }
 

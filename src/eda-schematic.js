@@ -36,7 +36,7 @@ return p ? { uuid: p.uuid } : null;`
  */
 const OP_TIMEOUT_MS = 30000
 const SLOW_OP_TIMEOUT_MS = 120000
-const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject']
+const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject', 'getProjectFile']
 export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
   return `const __eda = eda;
 let __aborted;
@@ -129,6 +129,27 @@ async function readNetlist() {
 }
 `
 
+/**
+ * 把当前工程整个导出成 epro2（ZIP 容器，含全部原理图页和 PCB），base64 带回，存到 wish/ 下给宿主里的查看器看。
+ * 接口要账号有“工程管理 > 下载工程”权限，没有时直接抛错；导不出不影响闸门，只把原因带回去。
+ * 结果要经命令行的标准输出带回，太大的工程不带。原理图和 PCB 两段画图脚本共用。
+ */
+export const PROJECT_FILE_LIMIT = 24 * 1024 * 1024
+export const PROJECT_FILE_CODE = `async function projectFile() {
+  try {
+    const f = await eda.sys_FileManager.getProjectFile('wishproof', undefined, 'epro2');
+    if (!f) return { epro2Error: '编辑器没有返回工程文件' };
+    if (f.size > ${PROJECT_FILE_LIMIT}) return { epro2Error: '工程文件有 ' + Math.round(f.size / 1048576) + ' MB，超过 ${PROJECT_FILE_LIMIT / 1048576} MB，不带回' };
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    return { epro2: btoa(s) };
+  } catch (e) {
+    return { epro2Error: String((e && e.message) || e) };
+  }
+}
+`
+
 // 画图：打开图页，先删掉上一次自己画的图元，再照计划放器件（核对引脚位置与计划一致）、画线、
 // 写网络名、放电源和地符号、写说明文字、标不连接，保存后跑 DRC、读网表、导出截图。
 // 计划由 src/schematic-plan.js 算好，这里不做判断。中途出错也把已经建出来的图元 ID 带回去，下一次重画时删掉。
@@ -139,6 +160,7 @@ async function readNetlist() {
 // - 取消或设置引脚“不连接”时要带上原坐标，否则引脚的 Y 会取反。
 // - 一点接四段的十字接点，sch_PrimitiveWire.create 一律失败（modify 也不生效）；单独再画一段、端点落在接点上，是连通的。
 const DRAW_CODE = `${CONTEXT}
+${PROJECT_FILE_CODE}
 const created = { components: {}, wires: [], labels: [], flags: [], texts: [], frames: [] };
 const remove = ARGS.remove || {};
 const attempt = async (f) => { try { return await f(); } catch (e) { return undefined; } };
@@ -335,8 +357,10 @@ try {
     for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     png = btoa(s);
   } catch (e) {}
+  enter('导出工程文件');
+  const file = saved ? await projectFile() : {};
   enter('结束');
-  return { created, saved, drc, netlist, png, timings, stats };
+  return { created, saved, drc, netlist, png, ...file, timings, stats };
 } catch (e) {
   created.wires = (await attempt(newWires)) || created.wires;
   enter('结束');

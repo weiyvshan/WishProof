@@ -4,7 +4,7 @@
 // 板上的铜（走线、过孔、板框、覆铜）全部由程序按计划画：每次重画先删掉板上已有的这几类图元。
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
 import { EdaError, invoke } from './eda.js'
-import { ensureProject, guarded } from './eda-schematic.js'
+import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
 import { rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
 
@@ -93,6 +93,7 @@ return { components: await readComponents(), copper: await readCopper(), ratline
 // - 脚本中途抛错时命令组不会自己关，必须回滚。
 // - 截图要等画布重绘。
 const DRAW_CODE = `${CONTEXT}
+${PROJECT_FILE_CODE}
 const out = { created: { lines: 0, vias: 0, pours: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
@@ -212,6 +213,8 @@ try {
     for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     out.png = btoa(s);
   } catch (e) {}
+  enter('导出工程文件');
+  if (out.saved) Object.assign(out, await projectFile());
   enter('结束');
   return out;
 } catch (e) {

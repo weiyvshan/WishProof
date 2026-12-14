@@ -10,6 +10,7 @@
   },
   "exports": {
     ".": "./dsh-plugin/index.js",
+    "./client": "./dsh-plugin/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./dsh-plugin/icon.svg"
   },
@@ -22,12 +23,24 @@
   "dsh": {
     "bundle": {
       "patch": "./dsh-plugin/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-api-workspace-files"
+      ]
     }
   },
   "engines": {
+    "dsh": "^0.3.0-rc.1",
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build:client": "node scripts/build-client.mjs"
   }
 }
