@@ -23,7 +23,7 @@ run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 i
 写成 {"wish":"...","items":[...]} 用 --args 交回（wish 也可以用 --wish 给）。run 只在给了 --args 时读文件，不读标准输入。
 闸门要数据时 run 返回 needs_data，按 instructions 和 schema 产出后写成 {"data":{"<闸门>":{...}}} 用 --args 交回；
 也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
-还没自动化的闸门 run 返回 blocked 且 manual 为 true：停下来问用户；用户同意手工核对后，contract gate 登记时带 approved_by。
+dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对，文件在 wish/out-r<版本>/。闸门不能用 contract gate 手工登记通过。
 用到编辑器的命令（run 的选型核对、lib、datasheet）都可以加 --session <会话ID>，默认用第一个打开的窗口。`
 
 function option(argv, name) {

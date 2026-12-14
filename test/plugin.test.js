@@ -42,15 +42,15 @@ test('wish_contract 把规则拒绝作为结果返回', async (t) => {
   t.after(() => rm(dir, { recursive: true, force: true }))
   const created = JSON.parse(await contractTool.execute({ action: 'init', project_dir: dir, wish: '做一块呼吸灯板' }))
   assert.equal(created.summary.revision, 1)
-  const rejected = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'pass' }))
+  const rejected = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'fail' }))
   assert.equal(rejected.rejected, 'BAD_ARGS')
-  // 有执行器的闸门不能手工登记通过，冒充程序登记也不行；没自动化的要有用户同意的原话。
-  const skipped = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'drc', status: 'pass', evidence: 'x', approved_by: '可以', by: 'program' }))
-  assert.equal(skipped.rejected, 'NOT_MANUAL')
-  const unasked = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md', by: 'program' }))
-  assert.equal(unasked.rejected, 'NEEDS_APPROVAL')
-  const agreed = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md', approved_by: '可以，你手工核对' }))
-  assert.deepEqual(agreed.summary.manualGates, ['dfm'])
+  // 闸门都有执行器：不能手工登记通过，冒充程序登记也不行；没过或豁免可以登记。
+  for (const gate of ['drc', 'dfm', 'export']) {
+    const skipped = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate, status: 'pass', evidence: 'x', approved_by: '可以', by: 'program' }))
+    assert.equal(skipped.rejected, 'NOT_MANUAL')
+  }
+  const failed = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'fail', evidence: '丝印压焊盘' }))
+  assert.equal(failed.summary.gates.find(gate => gate.gate === 'dfm').state, 'fail')
 })
 
 test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) => {

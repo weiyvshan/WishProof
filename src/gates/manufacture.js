@@ -1,0 +1,186 @@
+// 制造文件的三个闸门：dfm、bom、export。
+// 都从编辑器把文件导出来，由程序读文件核对；不改板上的任何东西。
+// - dfm：导出 Gerber，按文件头里的单位读出板框、钻孔、最细线宽，对照板子和工艺下限。
+// - bom：导出 BOM，逐个位号对照原理图和选型表。
+// - export：前面都过了，导出整套制造文件（Gerber、BOM、贴片坐标）到 wish/out-r<版本>/，再核对一遍并记下校验和。
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { EdaError } from '../eda.js'
+import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
+import { PCB_RULES } from '../pcb-check.js'
+
+async function readJson(projectDir, relative) {
+  try {
+    return JSON.parse(await readFile(join(projectDir, relative), 'utf8'))
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  }
+}
+
+async function writeOut(projectDir, relative, content) {
+  const path = join(projectDir, relative)
+  await mkdir(join(path, '..'), { recursive: true })
+  await writeFile(path, typeof content === 'string' || Buffer.isBuffer(content) ? content : `${JSON.stringify(content, null, 2)}\n`)
+}
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+
+// 从编辑器取制造文件：{gerber?, bom?, pickAndPlace?}，每个是 Buffer。编辑器连不上时返回 {blocked}。
+async function fetchFiles(editor, projectDir, want) {
+  let got
+  try {
+    got = await editor.manufacture(projectDir, want)
+  } catch (error) {
+    if (error instanceof EdaError) return { blocked: `导出制造文件时${error.message}` }
+    throw error
+  }
+  const files = {}
+  for (const name of want) {
+    const file = got[name]
+    if (file?.base64 === undefined) return { failed: `编辑器没有导出 ${name}${file?.error ? `：${file.error}` : ''}` }
+    files[name] = Buffer.from(file.base64, 'base64')
+    if (file.size !== undefined && file.size !== files[name].length) return { failed: `${name} 没有取完整：编辑器里是 ${file.size} 字节，拿到 ${files[name].length} 字节` }
+  }
+  return { files }
+}
+
+// 这一版 geometry 查过的板：尺寸换成毫米，带上过孔数。
+async function checkedBoard(projectDir, revision) {
+  const geometry = await readJson(projectDir, `wish/geometry-r${revision}.json`)
+  if (geometry?.board?.width === undefined) return undefined
+  return { width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias }
+}
+
+function inspectGerber(bytes, board, rules) {
+  let files
+  try {
+    files = unzip(bytes)
+  } catch (error) {
+    return { summary: {}, issues: [{ kind: 'unreadable', message: `Gerber 包打不开：${error.message}` }] }
+  }
+  const pack = readGerberPackage(files)
+  return { ...checkGerber(pack, board, { rules }), pack, names: files.map(file => file.name) }
+}
+
+/** 选型表按 C 编号汇总：lcsc → {mpn, qty}。 */
+export function selectedParts(selection) {
+  const parts = new Map()
+  for (const row of selection?.parts ?? []) {
+    const part = parts.get(row.lcsc) ?? { mpn: row.library?.mpn ?? row.mpn, qty: 0 }
+    part.qty += row.qty
+    parts.set(row.lcsc, part)
+  }
+  return parts
+}
+
+async function designed(projectDir) {
+  const schematic = await readJson(projectDir, 'wish/schematic.json')
+  const selection = await readJson(projectDir, 'wish/selection.json')
+  if (schematic?.circuit === undefined) return { blocked: '缺 wish/schematic.json，先过 erc 闸门' }
+  if (selection?.parts === undefined) return { blocked: '缺 wish/selection.json，先过 selection 闸门' }
+  return { components: schematic.circuit.components.map(component => ({ ref: component.ref, lcsc: component.lcsc })), parts: selectedParts(selection) }
+}
+
+const listed = (messages, limit = 6) => `${messages.slice(0, limit).join('；')}${messages.length > limit ? `；另有 ${messages.length - limit} 项见证据文件` : ''}`
+
+/**
+ * 构造 dfm 闸门的执行器。
+ * @param {{editor: {manufacture: Function}, rules?: object}} options
+ */
+export function createDfmRunner({ editor, rules = PCB_RULES }) {
+  return async function dfm({ projectDir, contract }) {
+    const revision = contract.revision
+    const board = await checkedBoard(projectDir, revision)
+    if (board === undefined) return { blocked: `缺 wish/geometry-r${revision}.json，先过 geometry 闸门` }
+    const fetched = await fetchFiles(editor, projectDir, ['gerber'])
+    if (fetched.blocked) return { blocked: fetched.blocked }
+    const evidence = `wish/dfm-r${revision}.json`
+    if (fetched.failed) return { status: 'fail', evidence: `wish/geometry-r${revision}.json`, note: fetched.failed }
+    const gerber = `wish/out-r${revision}/gerber.zip`
+    await writeOut(projectDir, gerber, fetched.files.gerber)
+    const { summary, issues } = inspectGerber(fetched.files.gerber, board, rules)
+    await writeOut(projectDir, evidence, {
+      revision,
+      gerber: { file: gerber, bytes: fetched.files.gerber.length, sha256: sha256(fetched.files.gerber) },
+      limits: { unit: 'mm', drill: rules.viaHole * MM_PER_MIL, copperWidth: rules.minWidth * MM_PER_MIL, silkWidth: rules.silkWidth * MM_PER_MIL },
+      ...summary,
+      issues,
+    })
+    if (issues.length > 0) {
+      return { status: 'fail', evidence, note: `制造文件有 ${issues.length} 项问题：${listed(issues.map(issue => issue.message))}。板子在这一版已经过了 drc 和 geometry，要改先用 contract revise 开新版本（affects 从 drc 起）` }
+    }
+    const thin = summary.thinnest ?? {}
+    return {
+      status: 'pass',
+      evidence,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 层、${summary.drills.length} 个钻孔文件）：板框闭合，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
+    }
+  }
+}
+
+/**
+ * 构造 bom 闸门的执行器。
+ * @param {{editor: {manufacture: Function}}} options
+ */
+export function createBomRunner({ editor }) {
+  return async function bom({ projectDir, contract }) {
+    const revision = contract.revision
+    const design = await designed(projectDir)
+    if (design.blocked) return { blocked: design.blocked }
+    const fetched = await fetchFiles(editor, projectDir, ['bom'])
+    if (fetched.blocked) return { blocked: fetched.blocked }
+    const evidence = `wish/bom-r${revision}.json`
+    if (fetched.failed) return { status: 'fail', evidence: 'wish/selection.json', note: fetched.failed }
+    const file = `wish/bom-r${revision}.csv`
+    await writeOut(projectDir, file, fetched.files.bom)
+    const { lines, problems } = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
+    await writeOut(projectDir, evidence, { revision, file, sha256: sha256(fetched.files.bom), components: design.components.length, lines, problems })
+    if (problems.length > 0) return { status: 'fail', evidence, note: `BOM 和设计对不上，有 ${problems.length} 项：${listed(problems)}` }
+    return { status: 'pass', evidence, note: `BOM 有 ${lines.length} 行、${design.components.length} 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对` }
+  }
+}
+
+/**
+ * 构造 export 闸门的执行器：导出整套制造文件并核对。
+ * @param {{editor: {manufacture: Function}, rules?: object}} options
+ */
+export function createExportRunner({ editor, rules = PCB_RULES }) {
+  return async function exportFiles({ projectDir, contract }) {
+    const revision = contract.revision
+    const board = await checkedBoard(projectDir, revision)
+    if (board === undefined) return { blocked: `缺 wish/geometry-r${revision}.json，先过 geometry 闸门` }
+    const design = await designed(projectDir)
+    if (design.blocked) return { blocked: design.blocked }
+    const fetched = await fetchFiles(editor, projectDir, ['gerber', 'bom', 'pickAndPlace'])
+    if (fetched.blocked) return { blocked: fetched.blocked }
+    const evidence = `wish/export-r${revision}.json`
+    if (fetched.failed) return { status: 'fail', evidence: `wish/geometry-r${revision}.json`, note: fetched.failed }
+    const dir = `wish/out-r${revision}`
+    const names = { gerber: 'gerber.zip', bom: 'bom.csv', pickAndPlace: 'pick-and-place.csv' }
+    const files = {}
+    for (const [key, name] of Object.entries(names)) {
+      await writeOut(projectDir, `${dir}/${name}`, fetched.files[key])
+      files[key] = { file: `${dir}/${name}`, bytes: fetched.files[key].length, sha256: sha256(fetched.files[key]) }
+    }
+    const gerber = inspectGerber(fetched.files.gerber, board, rules)
+    const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
+    const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.components.map(component => component.ref), gerber.pack?.layers.GKO?.box)
+    const problems = [...gerber.issues.map(issue => issue.message), ...bom.problems, ...placement.problems]
+    await writeOut(projectDir, evidence, {
+      revision,
+      files,
+      gerber: { contents: gerber.names ?? [], ...gerber.summary },
+      bom: { lines: bom.lines.length },
+      placement: { unit: 'mm', components: placement.placed },
+      problems,
+    })
+    if (problems.length > 0) return { status: 'fail', evidence, note: `导出的制造文件有 ${problems.length} 项问题：${listed(problems)}` }
+    return {
+      status: 'pass',
+      evidence,
+      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
+    }
+  }
+}

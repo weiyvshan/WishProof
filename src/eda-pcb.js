@@ -83,6 +83,28 @@ await settle();
 const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
 return { components: await readComponents(), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) } };`
 
+// 导出制造文件：只读，不改板。文件内容按 base64 取回，编码留给本地判断。
+// ARGS.want 里列出要哪几样：gerber（ZIP）、bom、pickAndPlace（都是 CSV）。
+const MANUFACTURE_CODE = `${CONTEXT}
+await settle();
+async function pack(file) {
+  if (!file) return { error: '接口没有返回文件' };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { name: file.name, size: file.size, base64: btoa(text) };
+}
+const makers = {
+  gerber: () => eda.pcb_ManufactureData.getGerberFile('gerber'),
+  bom: () => eda.pcb_ManufactureData.getBomFile('bom', 'csv'),
+  pickAndPlace: () => eda.pcb_ManufactureData.getPickAndPlaceFile('pick-and-place', 'csv'),
+};
+const out = {};
+for (const name of ARGS.want) {
+  try { out[name] = await pack(await makers[name]()); } catch (e) { if (__aborted) throw e; out[name] = { error: String((e && e.message) || e) }; }
+}
+return out;`
+
 // 画板：导入变更 → 删掉旧的铜 → 摆器件并核对焊盘位置 → 摆位号文字 → 板框 → 分批写走线和过孔（每批一个命令组，失败整批回滚）
 // → 覆铜并重建 → 保存 → DRC、飞线、读回、截图。计划由本地检查过，这里不做判断。
 //
@@ -396,6 +418,10 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     /** 读回板上现有的器件、铜和飞线：{components, copper, ratlines}。 */
     async read(projectDir) {
       return call(projectDir, READ_CODE, {}, 180000)
+    },
+    /** 导出制造文件（只读）。want 取 gerber、bom、pickAndPlace；返回 {名字: {name, size, base64} 或 {error}}。 */
+    async manufacture(projectDir, want) {
+      return call(projectDir, MANUFACTURE_CODE, { want }, 300000)
     },
   }
 }

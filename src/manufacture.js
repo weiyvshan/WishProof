@@ -1,0 +1,401 @@
+// 制造文件的解析和核对：Gerber、钻孔、BOM、贴片坐标。纯计算，不碰编辑器。
+// 长度一律换成毫米再比：Gerber 和钻孔文件的单位、小数位数写在各自的文件头里，不能假定。
+import { inflateRawSync } from 'node:zlib'
+import { PCB_RULES } from './pcb-check.js'
+
+export const MM_PER_MIL = 0.0254
+const TOL = 0.002 // 毫米。导出的数值有 0.00001 的取整，留一点容差
+const round = value => Math.round(value * 1000) / 1000
+
+// ---------- ZIP ----------
+
+/**
+ * 解开 ZIP（只认不压缩和 deflate，够读编辑器导出的 Gerber 包）。返回 [{name, data}]。
+ * 不是 ZIP 或读不懂时抛 Error。
+ */
+export function unzip(buffer) {
+  let end = -1
+  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i--) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { end = i; break }
+  }
+  if (end < 0) throw new Error('不是 ZIP 文件（找不到目录结尾）')
+  const count = buffer.readUInt16LE(end + 10)
+  let at = buffer.readUInt32LE(end + 16)
+  const files = []
+  for (let n = 0; n < count; n++) {
+    if (buffer.readUInt32LE(at) !== 0x02014b50) throw new Error('ZIP 目录损坏')
+    const method = buffer.readUInt16LE(at + 10)
+    const packed = buffer.readUInt32LE(at + 20)
+    const size = buffer.readUInt32LE(at + 24)
+    const nameLength = buffer.readUInt16LE(at + 28)
+    const extraLength = buffer.readUInt16LE(at + 30)
+    const commentLength = buffer.readUInt16LE(at + 32)
+    const local = buffer.readUInt32LE(at + 42)
+    const name = buffer.subarray(at + 46, at + 46 + nameLength).toString('utf8')
+    at += 46 + nameLength + extraLength + commentLength
+    if (name.endsWith('/')) continue
+    if (buffer.readUInt32LE(local) !== 0x04034b50) throw new Error(`ZIP 里 ${name} 的文件头损坏`)
+    const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28)
+    const raw = buffer.subarray(start, start + packed)
+    let data
+    if (method === 0) data = Buffer.from(raw)
+    else if (method === 8) data = inflateRawSync(raw)
+    else throw new Error(`ZIP 里 ${name} 用了不认识的压缩方式 ${method}`)
+    if (data.length !== size) throw new Error(`ZIP 里 ${name} 解出来的长度不对`)
+    files.push({ name, data })
+  }
+  return files
+}
+
+/** 文本文件的字节换成字符串：认 UTF-16 和 UTF-8 的 BOM，其余按 UTF-8。 */
+export function decodeText(buffer) {
+  if (buffer[0] === 0xff && buffer[1] === 0xfe) return buffer.subarray(2).toString('utf16le')
+  if (buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) return buffer.subarray(3).toString('utf8')
+  return buffer.toString('utf8')
+}
+
+// ---------- Gerber ----------
+
+// 光圈的外接尺寸 [宽, 高]（文件里的单位）；读不懂的宏返回 undefined。
+function apertureSize(shape, params) {
+  if (shape === 'C' || shape === 'P') return [params[0], params[0]]
+  if (shape === 'R' || shape === 'O') return [params[0], params[1]]
+  if (shape === 'RoundRect' && params.length >= 5) {
+    // 嘉立创导出的圆角矩形宏：圆角半径，后面是各个角的圆心坐标
+    const xs = []
+    const ys = []
+    for (let i = 1; i + 1 < params.length; i += 2) { xs.push(Math.abs(params[i])); ys.push(Math.abs(params[i + 1])) }
+    return [2 * (Math.max(...xs) + params[0]), 2 * (Math.max(...ys) + params[0])]
+  }
+  return undefined
+}
+
+/**
+ * 读一层 Gerber（RS-274X）。只取核对要用的东西，长度都换成毫米：
+ * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture}]（不含区域填充的边）,
+ *  flashes: [{x, y, aperture}], regions: 区域填充的块数, box: 所有坐标的范围 [minX, minY, maxX, maxY] 或 undefined}。
+ * 圆弧按弦算（只影响范围的精度）。没有写单位或坐标格式时抛 Error。
+ */
+export function parseGerber(text) {
+  const unitMatch = /%MO(MM|IN)\*%/u.exec(text)
+  const formatMatch = /%FS[LT][AI]X(\d)(\d)Y(\d)(\d)\*%/u.exec(text)
+  if (!unitMatch || !formatMatch) throw new Error('文件头里没有单位（%MO）或坐标格式（%FS）')
+  const toMm = unitMatch[1] === 'MM' ? 1 : 25.4
+  const digits = 10 ** Number(formatMatch[2])
+  const scaled = text => (Number(text) / digits) * toMm
+  const apertures = {}
+  for (const match of text.matchAll(/%ADD(\d+)([A-Za-z_][\w.]*?),?((?:-?[\d.]+X?)*)\*%/gu)) {
+    const params = match[3] === '' ? [] : match[3].split('X').map(Number)
+    const size = apertureSize(match[2], params)
+    apertures[match[1]] = { shape: match[2], ...(size ? { size: size.map(value => value * toMm) } : {}) }
+  }
+  const strokes = []
+  const flashes = []
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  const see = (x, y) => {
+    if (x < box[0]) box[0] = x
+    if (y < box[1]) box[1] = y
+    if (x > box[2]) box[2] = x
+    if (y > box[3]) box[3] = y
+  }
+  let x = 0
+  let y = 0
+  let aperture
+  let region = false
+  let regions = 0
+  // 去掉参数块（%...%），剩下的按 * 切成一条条命令
+  for (const raw of text.replace(/%[^%]*%/gu, '').split('*')) {
+    const command = raw.trim()
+    if (command === '' || command.startsWith('G04')) continue
+    if (command === 'G36') { region = true; regions += 1; continue }
+    if (command === 'G37') { region = false; continue }
+    const select = /^(?:G54)?D(\d+)$/u.exec(command)
+    if (select && Number(select[1]) >= 10) { aperture = select[1]; continue }
+    const op = /^(?:G0?[0123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?D0?([123])$/u.exec(command)
+    if (!op) continue
+    const nx = op[1] === undefined ? x : scaled(op[1])
+    const ny = op[2] === undefined ? y : scaled(op[2])
+    if (op[3] === '1') {
+      see(x, y)
+      see(nx, ny)
+      if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture })
+    } else if (op[3] === '3') {
+      see(nx, ny)
+      flashes.push({ x: nx, y: ny, aperture })
+    }
+    x = nx
+    y = ny
+  }
+  return { unit: unitMatch[1] === 'MM' ? 'mm' : 'inch', apertures, strokes, flashes, regions, ...(box[0] <= box[2] ? { box } : {}) }
+}
+
+/**
+ * 读钻孔文件（Excellon）。返回 {plated, unit, holes: [{x, y, diameter, x2?, y2?}]}，长度是毫米；槽孔带 x2、y2。
+ * 坐标没有小数点（要靠文件头的位数猜）时抛 Error，不猜。
+ */
+export function parseDrill(text) {
+  const lines = text.split(/\r?\n/u).map(line => line.trim())
+  const unit = lines.some(line => /^INCH/u.test(line)) ? 'inch' : lines.some(line => /^METRIC/u.test(line)) ? 'mm' : undefined
+  if (unit === undefined) throw new Error('文件头里没有单位（METRIC 或 INCH）')
+  const toMm = unit === 'mm' ? 1 : 25.4
+  const typeLine = lines.find(line => /^;\s*TYPE\s*=/iu.test(line))
+  const plated = typeLine === undefined ? undefined : !/NON/iu.test(typeLine)
+  const tools = {}
+  const holes = []
+  let tool
+  const point = (sx, sy) => {
+    if (!sx.includes('.') || !sy.includes('.')) throw new Error('钻孔坐标没有小数点，位数要靠猜，程序不读')
+    return [Number(sx) * toMm, Number(sy) * toMm]
+  }
+  for (const line of lines) {
+    const define = /^T(\d+)C([\d.]+)/u.exec(line)
+    if (define) { tools[Number(define[1])] = Number(define[2]) * toMm; continue }
+    const select = /^T(\d+)$/u.exec(line)
+    if (select) { tool = Number(select[1]); continue }
+    const hit = /^X(-?[\d.]+)Y(-?[\d.]+)(?:G85X(-?[\d.]+)Y(-?[\d.]+))?$/u.exec(line)
+    if (!hit) continue
+    if (tools[tool] === undefined) throw new Error('钻孔坐标前面没有选刀')
+    const [hx, hy] = point(hit[1], hit[2])
+    const hole = { x: hx, y: hy, diameter: tools[tool] }
+    if (hit[3] !== undefined) [hole.x2, hole.y2] = point(hit[3], hit[4])
+    holes.push(hole)
+  }
+  return { plated, unit, holes }
+}
+
+const LAYERS = { GTL: '顶层铜', GBL: '底层铜', GTO: '顶层丝印', GBO: '底层丝印', GTS: '顶层阻焊', GBS: '底层阻焊', GTP: '顶层锡膏', GBP: '底层锡膏', GKO: '板框' }
+const REQUIRED = ['GTL', 'GBL', 'GTO', 'GTS', 'GBS', 'GKO']
+const extension = name => (/\.([A-Za-z0-9]+)$/u.exec(name)?.[1] ?? '').toUpperCase()
+
+/**
+ * 读整包 Gerber。files 是 unzip 的结果。返回 {layers: {GTL: 解析结果, ...}, drills: [{name, ...parseDrill}], problems}。
+ * 某个文件读不懂时记进 problems，不抛。
+ */
+export function readGerberPackage(files) {
+  const layers = {}
+  const drills = []
+  const problems = []
+  for (const file of files) {
+    const kind = extension(file.name)
+    try {
+      if (LAYERS[kind] !== undefined) layers[kind] = { name: file.name, ...parseGerber(decodeText(file.data)) }
+      else if (kind === 'DRL') drills.push({ name: file.name, ...parseDrill(decodeText(file.data)) })
+    } catch (error) {
+      problems.push({ kind: 'unreadable', layer: kind, message: `${file.name} 读不懂：${error.message}` })
+    }
+  }
+  return { layers, drills, problems }
+}
+
+// 一层里画线用到的最细圆光圈：{width, count, at}；没有画线时返回 undefined。
+function thinnest(layer) {
+  let found
+  for (const stroke of layer.strokes) {
+    const aperture = layer.apertures[stroke.aperture]
+    if (aperture?.shape !== 'C' || aperture.size === undefined) continue
+    const width = aperture.size[0]
+    if (found === undefined || width < found.width - 1e-9) found = { width, count: 1, at: [round(stroke.x1), round(stroke.y1)] }
+    else if (Math.abs(width - found.width) <= 1e-9) found.count += 1
+  }
+  return found
+}
+
+// 板框的线段有没有首尾相接成闭合的圈：每个端点都要有另一条线接上。
+function openEnds(layer) {
+  const ends = new Map()
+  const key = (x, y) => `${Math.round(x * 500)}|${Math.round(y * 500)}` // 0.002 mm 一格
+  for (const stroke of layer.strokes) {
+    if (Math.hypot(stroke.x2 - stroke.x1, stroke.y2 - stroke.y1) < 1e-6) continue
+    for (const [x, y] of [[stroke.x1, stroke.y1], [stroke.x2, stroke.y2]]) {
+      const entry = ends.get(key(x, y)) ?? { x, y, count: 0 }
+      entry.count += 1
+      ends.set(key(x, y), entry)
+    }
+  }
+  return [...ends.values()].filter(entry => entry.count % 2 === 1)
+}
+
+/**
+ * 核对整包 Gerber。expect：{width, height}（板子尺寸，毫米）、vias（板上的过孔数，可缺）。
+ * 返回 {summary, issues}；issues 为空才算过。
+ * - file_missing：缺必要的层。
+ * - outline_open / outline_size：板框没闭合、尺寸和板子对不上。
+ * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
+ * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
+ * - copper_width / silk_width：铜层、丝印层上有比下限更细的线。
+ */
+export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
+  const issues = [...pack.problems]
+  const summary = { layers: Object.fromEntries(Object.entries(pack.layers).map(([kind, layer]) => [kind, layer.name])), drills: pack.drills.map(drill => ({ name: drill.name, plated: drill.plated, holes: drill.holes.length })) }
+  for (const kind of REQUIRED) {
+    if (pack.layers[kind] === undefined && !issues.some(issue => issue.layer === kind)) {
+      issues.push({ kind: 'file_missing', message: `Gerber 包里没有${LAYERS[kind]}（.${kind}）` })
+    }
+  }
+  const outline = pack.layers.GKO
+  let board
+  if (outline !== undefined) {
+    if (outline.box === undefined) issues.push({ kind: 'outline_open', message: '板框层是空的' })
+    else {
+      board = outline.box
+      const width = board[2] - board[0]
+      const height = board[3] - board[1]
+      summary.board = { unit: 'mm', width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100, origin: [round(board[0]), round(board[1])], from: `文件头写的单位是${outline.unit === 'mm' ? '毫米' : '英寸'}` }
+      const open = openEnds(outline)
+      if (open.length > 0) issues.push({ kind: 'outline_open', message: `板框没有闭合：有 ${open.length} 个线头没接上，如 (${round(open[0].x)}, ${round(open[0].y)}) mm` })
+      if (expect.width !== undefined && (Math.abs(width - expect.width) > 0.05 || Math.abs(height - expect.height) > 0.05)) {
+        issues.push({ kind: 'outline_size', message: `Gerber 里板框是 ${round(width)} × ${round(height)} mm，板子应为 ${round(expect.width)} × ${round(expect.height)} mm` })
+      }
+    }
+  }
+  const minDrill = rules.viaHole * MM_PER_MIL
+  const seen = new Set()
+  let viaHoles
+  for (const drill of pack.drills) {
+    if (/via/iu.test(drill.name)) viaHoles = (viaHoles ?? 0) + drill.holes.length
+    for (const hole of drill.holes) {
+      const id = `${round(hole.x)}|${round(hole.y)}|${round(hole.diameter)}`
+      if (seen.has(id)) continue // 过孔在两个钻孔文件里各出现一次
+      seen.add(id)
+      const where = `(${round(hole.x)}, ${round(hole.y)}) mm`
+      if (hole.diameter < minDrill - TOL) issues.push({ kind: 'drill_small', message: `${drill.name}：${where} 的孔径 ${round(hole.diameter)} mm，小于 ${round(minDrill)} mm` })
+      if (board !== undefined) {
+        const r = hole.diameter / 2
+        for (const [x, y] of hole.x2 === undefined ? [[hole.x, hole.y]] : [[hole.x, hole.y], [hole.x2, hole.y2]]) {
+          if (x - r < board[0] - TOL || y - r < board[1] - TOL || x + r > board[2] + TOL || y + r > board[3] + TOL) {
+            issues.push({ kind: 'drill_off_board', message: `${drill.name}：${where} 的孔钻到板框外面了` })
+            break
+          }
+        }
+      }
+    }
+  }
+  summary.holes = seen.size
+  if (expect.vias !== undefined && viaHoles !== undefined && viaHoles !== expect.vias) {
+    issues.push({ kind: 'via_count', message: `钻孔文件里有 ${viaHoles} 个过孔，板上查过的是 ${expect.vias} 个：导出的不是 geometry 查过的那块板` })
+  }
+  const widths = [['GTL', rules.minWidth, 'copper_width'], ['GBL', rules.minWidth, 'copper_width'], ['GTO', rules.silkWidth, 'silk_width'], ['GBO', rules.silkWidth, 'silk_width']]
+  summary.thinnest = {}
+  for (const [kind, limit, issue] of widths) {
+    const layer = pack.layers[kind]
+    const thin = layer && thinnest(layer)
+    if (thin === undefined) continue
+    summary.thinnest[kind] = round(thin.width)
+    const least = limit * MM_PER_MIL
+    // 0.15 mm 和 6 mil（0.1524 mm）在板厂的说明里是同一档，按 0.15 比
+    if (thin.width < Math.min(least, Math.floor(least * 100) / 100) - TOL) {
+      issues.push({ kind: issue, message: `${LAYERS[kind]}上有 ${thin.count} 段线宽只有 ${round(thin.width)} mm（如 (${thin.at[0]}, ${thin.at[1]}) mm），小于 ${round(least)} mm` })
+    }
+  }
+  return { summary, issues }
+}
+
+// ---------- 表格（BOM、贴片坐标） ----------
+
+/** 读编辑器导出的表格（制表符或逗号分隔，字段可以带双引号）。返回 [{列名: 值}]。 */
+export function parseTable(text) {
+  const lines = text.split(/\r?\n/u).filter(line => line.trim() !== '')
+  if (lines.length === 0) return []
+  const delimiter = lines[0].includes('\t') ? '\t' : ','
+  const cells = line => {
+    const out = []
+    let value = ''
+    let quoted = false
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') { value += '"'; i += 1 } else if (ch === '"') quoted = false
+        else value += ch
+      } else if (ch === '"') quoted = true
+      else if (ch === delimiter) { out.push(value.trim()); value = '' } else value += ch
+    }
+    out.push(value.trim())
+    return out
+  }
+  const header = cells(lines[0])
+  return lines.slice(1).map(line => {
+    const row = cells(line)
+    return Object.fromEntries(header.map((name, index) => [name, row[index] ?? '']))
+  })
+}
+
+const same = (a, b) => String(a ?? '').trim().toUpperCase() === String(b ?? '').trim().toUpperCase()
+
+/**
+ * 核对 BOM。rows 是 parseTable 的结果；components 是原理图里的器件 [{ref, lcsc}]；
+ * parts 是选型表按 C 编号汇总的 Map（lcsc → {mpn, qty}）。返回 {lines, problems}。
+ */
+export function checkBom(rows, components, parts) {
+  const problems = []
+  if (rows.length === 0) return { lines: [], problems: ['BOM 是空的'] }
+  for (const column of ['Designator', 'Supplier Part', 'Manufacturer Part', 'Quantity']) {
+    if (!(column in rows[0])) problems.push(`BOM 里没有 ${column} 这一列，表头读不懂`)
+  }
+  if (problems.length > 0) return { lines: [], problems }
+  const expected = new Map(components.map(component => [component.ref, component.lcsc]))
+  const seen = new Map()
+  const totals = new Map()
+  const lines = []
+  for (const [index, row] of rows.entries()) {
+    const refs = row.Designator.split(/[,\s]+/u).filter(Boolean)
+    const lcsc = row['Supplier Part'].trim().toUpperCase()
+    const at = `BOM 第 ${index + 1} 行（${refs.slice(0, 3).join('、')}${refs.length > 3 ? ' 等' : ''}）`
+    lines.push({ refs, lcsc, mpn: row['Manufacturer Part'], qty: Number(row.Quantity) })
+    if (lcsc === '') problems.push(`${at}没有 C 编号`)
+    if (Number(row.Quantity) !== refs.length) problems.push(`${at}数量写的是 ${row.Quantity}，位号有 ${refs.length} 个`)
+    const part = parts.get(lcsc)
+    if (lcsc !== '' && part === undefined) problems.push(`${at}的 ${lcsc} 不在选型表里`)
+    else if (part !== undefined && !same(part.mpn, row['Manufacturer Part'])) problems.push(`${at}型号是 ${row['Manufacturer Part'] || '空的'}，选型表里 ${lcsc} 是 ${part.mpn}`)
+    totals.set(lcsc, (totals.get(lcsc) ?? 0) + refs.length)
+    for (const ref of refs) {
+      if (seen.has(ref)) problems.push(`${ref} 在 BOM 里出现了两次`)
+      seen.set(ref, lcsc)
+      if (!expected.has(ref)) problems.push(`BOM 里的 ${ref} 不在原理图里`)
+      else if (expected.get(ref) !== lcsc) problems.push(`${ref} 在 BOM 里是 ${lcsc || '无 C 编号'}，原理图里是 ${expected.get(ref)}`)
+    }
+  }
+  for (const ref of expected.keys()) if (!seen.has(ref)) problems.push(`原理图里的 ${ref} 不在 BOM 里`)
+  for (const [lcsc, part] of parts) {
+    const total = totals.get(lcsc) ?? 0
+    if (total !== part.qty) problems.push(`${lcsc}（${part.mpn}）选型表里是 ${part.qty} 个，BOM 里是 ${total} 个`)
+  }
+  return { lines, problems }
+}
+
+// 贴片坐标里的长度：带 mm 或 mil 后缀，没有后缀时读不懂。
+function length(text) {
+  const match = /^(-?[\d.]+)\s*(mm|mil)$/iu.exec(String(text).trim())
+  if (!match) return undefined
+  return Number(match[1]) * (match[2].toLowerCase() === 'mm' ? 1 : MM_PER_MIL)
+}
+
+/**
+ * 核对贴片坐标。rows 是 parseTable 的结果；refs 是板上应有的位号；box 是 Gerber 板框的范围（毫米，可缺）。
+ * 返回 {placed: [{ref, x, y, layer, rotation}], problems}。
+ */
+export function checkPlacement(rows, refs, box) {
+  const problems = []
+  if (rows.length === 0) return { placed: [], problems: ['贴片坐标文件是空的'] }
+  for (const column of ['Designator', 'Mid X', 'Mid Y', 'Layer']) {
+    if (!(column in rows[0])) problems.push(`贴片坐标文件里没有 ${column} 这一列，表头读不懂`)
+  }
+  if (problems.length > 0) return { placed: [], problems }
+  const placed = []
+  const seen = new Set()
+  for (const row of rows) {
+    const ref = row.Designator
+    if (seen.has(ref)) problems.push(`${ref} 在贴片坐标里出现了两次`)
+    seen.add(ref)
+    const x = length(row['Mid X'])
+    const y = length(row['Mid Y'])
+    if (x === undefined || y === undefined) { problems.push(`${ref} 的坐标 ${row['Mid X']}、${row['Mid Y']} 没有带单位，读不懂`); continue }
+    if (!/^[TB]/iu.test(row.Layer)) problems.push(`${ref} 的层 ${row.Layer || '空的'} 读不懂`)
+    placed.push({ ref, x: round(x), y: round(y), layer: row.Layer, rotation: Number(row.Rotation ?? 0) })
+    if (!refs.includes(ref)) problems.push(`贴片坐标里的 ${ref} 不在原理图里`)
+    if (box !== undefined && (x < box[0] - TOL || y < box[1] - TOL || x > box[2] + TOL || y > box[3] + TOL)) {
+      problems.push(`${ref} 的中心 (${round(x)}, ${round(y)}) mm 在 Gerber 的板框外面：两份文件的原点不一致`)
+    }
+  }
+  for (const ref of refs) if (!seen.has(ref)) problems.push(`${ref} 不在贴片坐标里`)
+  return { placed, problems }
+}

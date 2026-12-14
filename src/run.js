@@ -9,6 +9,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
 import { editorPcb } from './eda-pcb.js'
 import { editorSchematic } from './eda-schematic.js'
+import { createBomRunner, createDfmRunner, createExportRunner } from './gates/manufacture.js'
 import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
@@ -60,11 +61,14 @@ export function defaultRunners({ session } = {}) {
     netlist: createNetlistRunner({ editor: schematic }),
     drc: createDrcRunner({ editor: pcb }),
     geometry: createGeometryRunner({ editor: pcb }),
+    dfm: createDfmRunner({ editor: pcb }),
+    bom: createBomRunner({ editor: pcb }),
+    export: createExportRunner({ editor: pcb }),
   }
 }
 
 /** 有执行器的闸门：由 run 核对并登记。 */
-export const AUTOMATED_GATES = ['selection', 'erc', 'netlist', 'drc', 'geometry']
+export const AUTOMATED_GATES = ['selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
 /**
  * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：
@@ -95,7 +99,6 @@ async function log(projectDir, entry) {
   const who = caller.getStore()
   await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, ...who })}\n`, 'utf8')
 }
-
 
 // 返回给 Agent 的数据要有界：宿主会把过长的工具结果掐头去尾（DSH 的留存策略），被掐掉中段的 JSON 没法用；
 // 被退回时整份重发说明和封装也是白占上下文。所以完整的 needs 每次写进 wish/needs-<闸门>.json，

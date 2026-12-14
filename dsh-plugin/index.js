@@ -98,7 +98,7 @@ export const contractTool = {
     unlock_approved_by: { type: 'string', description: '修改或删除锁定约束时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
     status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },
-    approved_by: { type: 'string', description: 'gate：手工登记 pass 时必填，用户同意由你手工核对这个闸门的原话。用户没同意就不要登记' },
+    approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在八个闸门都有执行器，登记 pass 会被拒绝' },
     evidence: { type: 'string', description: 'gate：检查结果文件的路径，或一句可核对的结论' },
     note: { type: 'string', description: 'gate：补充说明' },
   },
@@ -128,7 +128,7 @@ export function callerOf(exec) {
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。 */
 export const runTool = {
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足，或闸门还没自动化（返回里 manual 为 true，这时停下来问用户要不要手工做，不要自己往下做）；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
   parameters: {
     action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（erc、drc 支持）| answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
