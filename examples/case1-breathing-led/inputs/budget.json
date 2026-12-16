@@ -1,0 +1,21 @@
+{"data":{"budget":{
+ "blocks":[
+  {"name":"充电","function":"Type-C 取 5V，给单节锂电池恒流恒压充电，两颗灯指示充电中和充满","constraints":["I1","E2","E3","E7","F2","F3"]},
+  {"name":"电池与开关","function":"接电池，拨动开关只切断呼吸灯电路的供电","constraints":["I2","I3","E1","E6"]},
+  {"name":"555 振荡","function":"CMOS 555 无稳态振荡，周期约 3s","constraints":["F1","E4","E5"]},
+  {"name":"呼吸驱动","function":"把 555 方波积分成缓升缓降的电压，驱动一颗红色 LED","constraints":["F1","F4","E5"]}
+ ],
+ "rails":[
+  {"name":"VBUS","min_v":4.75,"max_v":5.25,"source":"input","constraint":"E7","capacity_ma":1000,"capacity_basis":"E7：用户确认用 5V 1A 以上的充电器；电压范围按 USB 的 5V±5%"},
+  {"name":"VBAT","min_v":3.0,"max_v":4.2,"source":"input","constraint":"E1","capacity_ma":100,"capacity_basis":"E6：电池自带保护板，放电能力契约里没有规定；本板从电池取电不到 10mA，要求电池能供 100mA 即可"},
+  {"name":"VSYS","min_v":3.0,"max_v":4.2,"source":"direct","from":"VBAT","block":"电池与开关","capacity_ma":50,"capacity_basis":"小型贴片拨动开关的额定电流按偏保守的 50mA 估，没有按所选开关的手册核对"}
+ ],
+ "loads":[
+  {"block":"充电","rail":"VBUS","typ_ma":505,"max_ma":580,"basis":"E3 充电电流 500mA，TP4056 手册 p.5 RPROG=2.2k 时 IBAT 上限 575mA；两颗指示灯同一时刻只亮一颗，(5V-2V)/1kΩ≈3mA；芯片自耗按 2mA"},
+  {"block":"电池与开关","rail":"VBAT","typ_ma":0,"max_ma":0,"basis":"插座和开关本身不耗电；充电芯片不充电时从电池倒灌的电流是微安级，忽略"},
+  {"block":"555 振荡","rail":"VSYS","typ_ma":0.2,"max_ma":0.5,"basis":"CMOS 555 的电源电流是百微安级，加上定时电阻支路 4.2V/230kΩ≈0.02mA"},
+  {"block":"呼吸驱动","rail":"VSYS","typ_ma":3,"max_ma":7,"basis":"LED 峰值电流按电池满电算：(4.2V-1.9V-0.2V)/330Ω≈6.4mA，加基极电流；平均约一半"}
+ ],
+ "signals":[{"name":"555_OUT","from":"555 振荡","to":"呼吸驱动","from_rail":"VSYS","to_rail":"VSYS"}],
+ "pins":[]
+}}}

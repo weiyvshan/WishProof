@@ -1,0 +1,50 @@
+{
+  "revision": 14,
+  "at": "2026-12-16T01:42:55.324Z",
+  "parts": [
+    {
+      "block": "充电",
+      "role": "锂电池充电芯片",
+      "lcsc": "C21417",
+      "mpn": "TP4056-42-EMSOP8",
+      "reason": "最大 1A，设在 500mA（E3）只用一半，EMSOP-8 带散热焊盘，发热余量大；有充电中、充满两个指示脚，对应 F3。手册已读：p.3 图 5 典型接法、p.5 电气特性、p.9 RPROG 公式",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C21417",
+        "mpn": "TP4056-42-EMSOP8",
+        "manufacturer": "TOPPOWER(南京拓微)",
+        "footprint": "MSOP-8-EP",
+        "partClass": "Extended Part",
+        "lcscName": "单节锂离子电池1A独立线性充电器",
+        "datasheet": "https://item.szlcsc.com/datasheet/TP4056-42-EMSOP8/22134.html",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "555 振荡",
+      "role": "CMOS 555 定时器",
+      "lcsc": "C6986",
+      "mpn": "TLC555CDR",
+      "reason": "TI，SOIC-8。手册 p.1 写明 2~15V 单电源，覆盖电池 3.0~4.2V（E4）；p.17 图 6-5 无稳态接法。手册已读",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C6986",
+        "mpn": "TLC555CDR",
+        "manufacturer": "TI(德州仪器)",
+        "footprint": "SOIC-8",
+        "partClass": "Extended Part",
+        "lcscName": "单片计时电路",
+        "datasheet": "https://www.ti.com/cn/lit/gpn/tlc555",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    }
+  ]
+}

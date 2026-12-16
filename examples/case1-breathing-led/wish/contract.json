@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "wish": "做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电",
-  "revision": 13,
+  "revision": 14,
   "items": {
     "F1": {
       "id": "F1",
@@ -168,12 +168,22 @@
       "locked": true,
       "since": 1,
       "changed": 1
+    },
+    "E7": {
+      "id": "E7",
+      "kind": "electrical",
+      "text": "充电输入的供电能力：用 5V 1A 以上的充电器（系统预算时用户确认：“都按推荐的来”）",
+      "value": "≥1A",
+      "source": "user",
+      "locked": true,
+      "since": 14,
+      "changed": 14
     }
   },
   "gates": {
     "selection": {
       "status": "pass",
-      "revision": 13,
+      "revision": 14,
       "evidence": "wish/selection.md",
       "at": "2026-12-09T12:00:21.619Z",
       "note": "21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对",
@@ -181,7 +191,7 @@
     },
     "erc": {
       "status": "pass",
-      "revision": 13,
+      "revision": 14,
       "evidence": "wish/erc-r7.json",
       "at": "2026-12-10T07:30:58.569Z",
       "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题；原理图截图 wish/schematic-r7.png，用 Read 看一遍，对照画图规范第 1、2、5、6、11 条、第 7 条的引脚号避让、第 10 条的朝向和说明、公式的位置（程序判断不了的）",
@@ -189,7 +199,7 @@
     },
     "netlist": {
       "status": "pass",
-      "revision": 13,
+      "revision": 14,
       "evidence": "wish/netlist-check-r7.md",
       "at": "2026-12-10T07:31:03.624Z",
       "note": "网表与连接关系逐引脚一致",
@@ -197,17 +207,59 @@
     },
     "drc": {
       "status": "pass",
-      "revision": 13,
+      "revision": 14,
       "evidence": "wish/drc-r13.json",
       "at": "2026-12-11T15:25:53.901Z",
-      "note": "24 个器件、98 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r13.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了"
+      "note": "24 个器件、98 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r13.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了",
+      "carriedFrom": 13
     },
     "geometry": {
       "status": "pass",
-      "revision": 13,
-      "evidence": "wish/geometry-r13.json",
-      "at": "2026-12-11T15:25:59.715Z",
+      "revision": 14,
+      "evidence": "wish/geometry-r14.json",
+      "at": "2026-12-15T07:37:53.588Z",
+      "by": "program",
       "note": "读回 99 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
+    },
+    "dfm": {
+      "status": "pass",
+      "revision": 14,
+      "evidence": "wish/dfm-r14.json",
+      "at": "2026-12-15T07:37:58.730Z",
+      "by": "program",
+      "note": "读了导出的 Gerber（8 层、3 个钻孔文件）：板框闭合，40 × 18 mm，和板子一致；26 个孔都在板内、孔径不小于 0.305 mm；铜层最细线 0.203 mm，丝印最细线 0.152 mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查"
+    },
+    "bom": {
+      "status": "pass",
+      "revision": 14,
+      "evidence": "wish/bom-r14.json",
+      "at": "2026-12-15T07:38:04.313Z",
+      "by": "program",
+      "note": "BOM 有 19 行、24 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对"
+    },
+    "export": {
+      "status": "pass",
+      "revision": 14,
+      "evidence": "wish/export-r14.json",
+      "at": "2026-12-15T07:38:09.135Z",
+      "by": "program",
+      "note": "制造文件导出到 wish/out-r14/：gerber.zip、bom.csv、pick-and-place.csv。Gerber 就是 dfm 查过的那一份，校验和相同。Gerber（40 × 18 mm，26 个孔）、BOM（19 行）、贴片坐标（24 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单"
+    },
+    "budget": {
+      "status": "pass",
+      "revision": 14,
+      "evidence": "wish/budget.md",
+      "at": "2026-12-16T01:42:53.467Z",
+      "by": "program",
+      "note": "4 个模块，3 条电源轨，占用最高的是 VBUS（58%）；1 个跨模块信号，0 个引脚分配。电流是选型前的估算"
+    },
+    "core": {
+      "status": "pass",
+      "revision": 14,
+      "evidence": "wish/core.md",
+      "at": "2026-12-16T01:42:55.327Z",
+      "by": "program",
+      "note": "2 个核心器件由用户选定，都是推荐项；库存和价格未核对"
     }
   },
   "history": [
@@ -337,6 +389,17 @@
       "reason": "drc、geometry 闸门加了“排成一排的器件位号同侧对齐”的检查，布局布线计划不变，重新过一遍",
       "affects": [
         "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    },
+    {
+      "revision": 14,
+      "at": "2026-12-15T07:37:47.781Z",
+      "reason": "export 闸门改为复用 dfm 查过的那份 Gerber（原来两个闸门各导出一次，两份证据里的校验和对不上），板子和布局布线计划不变，重新导出制造文件",
+      "affects": [
         "geometry",
         "dfm",
         "bom",

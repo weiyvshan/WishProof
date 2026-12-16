@@ -1,0 +1,4 @@
+{"data":{"core":{"choices":[
+ {"block":"充电","role":"锂电池充电芯片","lcsc":"C21417","approved_by":"都按推荐的来"},
+ {"block":"555 振荡","role":"CMOS 555 定时器","lcsc":"C6986","approved_by":"都按推荐的来"}
+]}}}

@@ -1,0 +1,10 @@
+{"data":{"core":{"candidates":[
+ {"block":"充电","role":"锂电池充电芯片","recommend":"C21417","options":[
+  {"lcsc":"C21417","mpn":"TP4056-42-EMSOP8","reason":"最大 1A，设在 500mA（E3）只用一半，EMSOP-8 带散热焊盘，发热余量大；有充电中、充满两个指示脚，对应 F3。手册已读：p.3 图 5 典型接法、p.5 电气特性、p.9 RPROG 公式"},
+  {"lcsc":"C12044","mpn":"TP4057-42-SOT26-R","reason":"SOT-23-6，更小；器件库商品名写 500mA，正好是 E3 的上限，没有散热焊盘；也有两个指示脚。手册没读"},
+  {"lcsc":"C32574","mpn":"TP4054-42-SOT25R","reason":"SOT-23-5，最小；只有一个充电指示脚，F3 要的充满灯得另想办法。手册没读"}]},
+ {"block":"555 振荡","role":"CMOS 555 定时器","recommend":"C6986","options":[
+  {"lcsc":"C6986","mpn":"TLC555CDR","reason":"TI，SOIC-8。手册 p.1 写明 2~15V 单电源，覆盖电池 3.0~4.2V（E4）；p.17 图 6-5 无稳态接法。手册已读"},
+  {"lcsc":"C90760","mpn":"LMC555CMX/NOPB","reason":"TI，SOIC-8，引脚兼容；器件库写低功耗 CMOS 定时器。手册没读"},
+  {"lcsc":"C383061","mpn":"TLC555M/TR","reason":"华冠，SOP-8，国产兼容型号；参数是否和 TI 的一致没有核对。手册没读"}]}
+]}}}

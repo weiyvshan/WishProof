@@ -2,7 +2,7 @@
 
 > 做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电
 
-当前版本：第 13 版。尚不能交付。
+当前版本：第 14 版。可以交付。
 
 ## 约束
 
@@ -25,19 +25,22 @@
 | MF1 | manufacturing | 层数 | 2 | user | 是 | 第 1 版 |
 | MF2 | manufacturing | 板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片 | JLCPCB | user | 是 | 第 1 版 |
 | C1 | cost | 打样数量 | 5 片 | user | 是 | 第 1 版 |
+| E7 | electrical | 充电输入的供电能力：用 5V 1A 以上的充电器（系统预算时用户确认：“都按推荐的来”） | ≥1A | user | 是 | 第 14 版 |
 
 ## 闸门
 
 | 闸门 | 状态 | 证据 |
 |---|---|---|
+| budget | pass | wish/budget.md |
+| core | pass | wish/core.md |
 | selection | pass | wish/selection.md |
 | erc | pass | wish/erc-r7.json |
 | netlist | pass | wish/netlist-check-r7.md |
 | drc | pass | wish/drc-r13.json |
-| geometry | pass | wish/geometry-r13.json |
-| dfm | missing |  |
-| bom | missing |  |
-| export | missing |  |
+| geometry | pass | wish/geometry-r14.json |
+| dfm | pass | wish/dfm-r14.json |
+| bom | pass | wish/bom-r14.json |
+| export | pass | wish/export-r14.json |
 
 ## 版本记录
 
@@ -54,3 +57,4 @@
 - 第 11 版（2026-12-11T15:14:37.764Z）：drc、geometry 闸门加了位号丝印检查：给 24 个位号定位置和朝向，定时电阻一排下移 18 mil 给位号让地方
 - 第 12 版（2026-12-11T15:19:20.135Z）：用户要求把位号摆整齐：一排器件的位号放同一侧并对齐；定时电阻一排再下移 8 mil，让 C3 的位号也能放在上方
 - 第 13 版（2026-12-11T15:25:26.359Z）：drc、geometry 闸门加了“排成一排的器件位号同侧对齐”的检查，布局布线计划不变，重新过一遍
+- 第 14 版（2026-12-15T07:37:47.781Z）：export 闸门改为复用 dfm 查过的那份 Gerber（原来两个闸门各导出一次，两份证据里的校验和对不上），板子和布局布线计划不变，重新导出制造文件

@@ -1,0 +1,128 @@
+{
+  "revision": 14,
+  "at": "2026-12-16T01:42:55.199Z",
+  "candidates": [
+    {
+      "block": "充电",
+      "role": "锂电池充电芯片",
+      "recommend": "C21417",
+      "options": [
+        {
+          "lcsc": "C21417",
+          "mpn": "TP4056-42-EMSOP8",
+          "reason": "最大 1A，设在 500mA（E3）只用一半，EMSOP-8 带散热焊盘，发热余量大；有充电中、充满两个指示脚，对应 F3。手册已读：p.3 图 5 典型接法、p.5 电气特性、p.9 RPROG 公式",
+          "library": {
+            "lcsc": "C21417",
+            "mpn": "TP4056-42-EMSOP8",
+            "manufacturer": "TOPPOWER(南京拓微)",
+            "footprint": "MSOP-8-EP",
+            "partClass": "Extended Part",
+            "lcscName": "单节锂离子电池1A独立线性充电器",
+            "datasheet": "https://item.szlcsc.com/datasheet/TP4056-42-EMSOP8/22134.html",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        },
+        {
+          "lcsc": "C12044",
+          "mpn": "TP4057-42-SOT26-R",
+          "reason": "SOT-23-6，更小；器件库商品名写 500mA，正好是 E3 的上限，没有散热焊盘；也有两个指示脚。手册没读",
+          "library": {
+            "lcsc": "C12044",
+            "mpn": "TP4057-42-SOT26-R",
+            "manufacturer": "TOPPOWER(南京拓微)",
+            "footprint": "SOT-23-6",
+            "partClass": "Extended Part",
+            "lcscName": "500mA单节锂离子电池充电器",
+            "datasheet": "https://item.szlcsc.com/datasheet/TP4057-42-SOT26-R/12599.html",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        },
+        {
+          "lcsc": "C32574",
+          "mpn": "TP4054-42-SOT25R",
+          "reason": "SOT-23-5，最小；只有一个充电指示脚，F3 要的充满灯得另想办法。手册没读",
+          "library": {
+            "lcsc": "C32574",
+            "mpn": "TP4054-42-SOT25R",
+            "manufacturer": "TOPPOWER(南京拓微)",
+            "footprint": "SOT-23-5",
+            "partClass": "Extended Part",
+            "lcscName": "单节锂离子电池线性充电器",
+            "datasheet": "https://item.szlcsc.com/datasheet/TP4054-42-SOT25R/33539.html",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        }
+      ]
+    },
+    {
+      "block": "555 振荡",
+      "role": "CMOS 555 定时器",
+      "recommend": "C6986",
+      "options": [
+        {
+          "lcsc": "C6986",
+          "mpn": "TLC555CDR",
+          "reason": "TI，SOIC-8。手册 p.1 写明 2~15V 单电源，覆盖电池 3.0~4.2V（E4）；p.17 图 6-5 无稳态接法。手册已读",
+          "library": {
+            "lcsc": "C6986",
+            "mpn": "TLC555CDR",
+            "manufacturer": "TI(德州仪器)",
+            "footprint": "SOIC-8",
+            "partClass": "Extended Part",
+            "lcscName": "单片计时电路",
+            "datasheet": "https://www.ti.com/cn/lit/gpn/tlc555",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        },
+        {
+          "lcsc": "C90760",
+          "mpn": "LMC555CMX/NOPB",
+          "reason": "TI，SOIC-8，引脚兼容；器件库写低功耗 CMOS 定时器。手册没读",
+          "library": {
+            "lcsc": "C90760",
+            "mpn": "LMC555CMX/NOPB",
+            "manufacturer": "TI(德州仪器)",
+            "footprint": "SOIC-8",
+            "partClass": "Extended Part",
+            "lcscName": "CMOS定时器",
+            "datasheet": "https://www.ti.com/cn/lit/gpn/lmc555",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        },
+        {
+          "lcsc": "C383061",
+          "mpn": "TLC555M/TR",
+          "reason": "华冠，SOP-8，国产兼容型号；参数是否和 TI 的一致没有核对。手册没读",
+          "library": {
+            "lcsc": "C383061",
+            "mpn": "TLC555M/TR",
+            "manufacturer": "HGSEMI(华冠)",
+            "footprint": "SOP-8",
+            "partClass": "Extended Part",
+            "lcscName": "CMOS通用时基定时器",
+            "datasheet": "https://item.szlcsc.com/datasheet/TLC555M%252FTR/356278.html",
+            "designator": "U",
+            "key": true,
+            "needsDatasheet": true,
+            "flags": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -50,3 +50,15 @@
 {"at":"2026-12-11T15:19:52.703Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r12.json"}
 {"at":"2026-12-11T15:25:53.900Z","stage":"drc","status":"pass","evidence":"wish/drc-r13.json"}
 {"at":"2026-12-11T15:25:59.715Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r13.json"}
+{"at":"2026-12-15T07:34:22.582Z","stage":"dfm","status":"pass","evidence":"wish/dfm-r13.json"}
+{"at":"2026-12-15T07:34:26.782Z","stage":"bom","status":"pass","evidence":"wish/bom-r13.json"}
+{"at":"2026-12-15T07:34:31.473Z","stage":"export","status":"pass","evidence":"wish/export-r13.json"}
+{"at":"2026-12-15T07:37:53.586Z","stage":"geometry","status":"pass","evidence":"wish/geometry-r14.json"}
+{"at":"2026-12-15T07:37:58.729Z","stage":"dfm","status":"pass","evidence":"wish/dfm-r14.json"}
+{"at":"2026-12-15T07:38:04.312Z","stage":"bom","status":"pass","evidence":"wish/bom-r14.json"}
+{"at":"2026-12-15T07:38:09.134Z","stage":"export","status":"pass","evidence":"wish/export-r14.json"}
+{"at":"2026-12-16T01:42:53.463Z","stage":"lock","locked":["E7"]}
+{"at":"2026-12-16T01:42:53.467Z","stage":"budget","status":"pass","evidence":"wish/budget.md"}
+{"at":"2026-12-16T01:42:53.470Z","stage":"core","requested":true}
+{"at":"2026-12-16T01:42:55.202Z","stage":"core","requested":true}
+{"at":"2026-12-16T01:42:55.327Z","stage":"core","status":"pass","evidence":"wish/core.md"}
