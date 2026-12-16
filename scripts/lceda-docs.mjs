@@ -46,6 +46,21 @@ async function pool(items, size, task) {
 }
 
 const safe = name => name.replace(/[^\w.-]/g, '_')
+/**
+ * 给每个条目定文件名。Windows 的文件名不分大小写，只差大小写的条目（doc api 里的类 EDA 和全局入口 eda）
+ * 会写进同一个文件、后写的盖掉先写的，所以按总表顺序，撞名的第二个起加 _2、_3。
+ */
+function fileStems(names) {
+  const seen = new Map()
+  const stems = new Map()
+  for (const name of names) {
+    const key = safe(name).toLowerCase()
+    const n = (seen.get(key) ?? 0) + 1
+    seen.set(key, n)
+    stems.set(name, n === 1 ? safe(name) : `${safe(name)}_${n}`)
+  }
+  return stems
+}
 const write = async (path, content) => {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n', 'utf8')
@@ -77,6 +92,8 @@ async function dumpNamespace(ns, extra = []) {
   const dir = join(OUT, ns)
   await write(join(dir, '_index.json'), surface)
   const names = (surface.types ?? surface.groups ?? []).map(t => t.name)
+  const stems = fileStems(names)
+  const renamed = names.filter(name => stems.get(name) !== safe(name)).map(name => `${name} → ${ns}/${stems.get(name)}.json`)
   const failed = []
   await pool(names, 8, async name => {
     try {
@@ -88,7 +105,7 @@ async function dumpNamespace(ns, extra = []) {
           catch (error) { failed.push(`${name}.${method.name}`); detail.methodDetails[method.name] = { error: String(error.message ?? error) } }
         }
       }
-      await write(join(dir, `${safe(name)}.json`), detail)
+      await write(join(dir, `${stems.get(name)}.json`), detail)
     } catch (error) {
       failed.push(name)
     }
@@ -96,7 +113,7 @@ async function dumpNamespace(ns, extra = []) {
   // 一张按名字排序的总表，方便 grep。
   const rows = (surface.types ?? surface.groups ?? []).map(t => `| ${t.name} | ${(t.comment ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')} | ${t.visibility ?? ''} |`)
   await write(join(dir, '_index.md'), `# doc ${ns}\n\n${surface.description ?? ''}\n\n| 名称 | 说明 | 可见性 |\n| --- | --- | --- |\n${rows.join('\n')}\n`)
-  return { count: names.length, failed }
+  return { count: names.length, failed, renamed }
 }
 
 await rm(OUT, { recursive: true, force: true })
@@ -117,6 +134,6 @@ await write(join(OUT, 'README.md'), `# lceda-pro 文档快照
 - \`format/\`：\`doc format\`，eprj3 本地文件格式。共 ${format.count} 个类型。
 ${external ? `- \`external/\`：\`doc external\`，扩展注入的接口。共 ${external.count} 组。\n` : `- \`external/\`：没有导出（要有编辑器会话，加 \`--session <会话号>\` 重跑${externalError ? `；这次失败：${externalError}` : ''}）。\n`}
 查法举例：\`grep -l "addIntoBom" docs/lceda-pro/api/*.json\`，或打开 \`api/SCH_PrimitiveComponent.json\` 看 \`methodDetails.modify\`。
-${[...api.failed, ...format.failed, ...(external?.failed ?? [])].length ? `\n导出失败的条目：${[...api.failed, ...format.failed, ...(external?.failed ?? [])].join('、')}\n` : ''}`)
+${[...api.renamed, ...format.renamed, ...(external?.renamed ?? [])].length ? `\n只差大小写的条目，文件名加了序号：${[...api.renamed, ...format.renamed, ...(external?.renamed ?? [])].join('、')}\n` : ''}${[...api.failed, ...format.failed, ...(external?.failed ?? [])].length ? `\n导出失败的条目：${[...api.failed, ...format.failed, ...(external?.failed ?? [])].join('、')}\n` : ''}`)
 
 console.log(JSON.stringify({ version, commands: commands.length, api, format, external }, null, 2))
