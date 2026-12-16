@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -275,6 +276,43 @@ test('run：三个制造闸门连着过，到 done 时没有手工闸门', async
   assert.equal(result.state, 'done')
   assert.equal(result.manual, undefined)
   assert.deepEqual(result.passed.slice(-3).map(gate => gate.gate), ['dfm', 'bom', 'export'])
-  assert.deepEqual(editor.calls, [['gerber'], ['bom'], ['gerber', 'bom', 'pickAndPlace']])
+  assert.deepEqual(editor.calls, [['gerber'], ['bom'], ['bom', 'pickAndPlace']])
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('export：Gerber 复用 dfm 查过的那一份，两份证据的校验和一致；那份被改过就重新导出', async () => {
+  const dir = await project()
+  const contract = await readContract(dir)
+  // 编辑器每次导出的包都不一样：第二次的包多一个文件。
+  let exports = 0
+  const editor = {
+    calls: [],
+    async manufacture(projectDir, want) {
+      this.calls.push(want)
+      const inner = fakeEditor({ gerber: gerberFiles(want.includes('gerber') && exports++ > 0 ? { 'PCB下单必读.txt': '说明（第二次导出）' } : {}) })
+      return inner.manufacture(projectDir, want)
+    },
+  }
+  const dfm = await createDfmRunner({ editor })({ projectDir: dir, contract })
+  const checked = JSON.parse(await readFile(join(dir, dfm.evidence), 'utf8')).gerber
+  const passed = await createExportRunner({ editor })({ projectDir: dir, contract })
+  assert.equal(passed.status, 'pass')
+  assert.match(passed.note, /Gerber 就是 dfm 查过的那一份/u)
+  assert.deepEqual(editor.calls, [['gerber'], ['bom', 'pickAndPlace']])
+  const saved = JSON.parse(await readFile(join(dir, passed.evidence), 'utf8'))
+  assert.equal(saved.files.gerber.sha256, checked.sha256)
+  assert.equal(saved.files.gerber.bytes, checked.bytes)
+  assert.match(saved.gerber.from, /dfm-r1\.json/u)
+  assert.equal(createHash('sha256').update(await readFile(join(dir, 'wish', 'out-r1', 'gerber.zip'))).digest('hex'), checked.sha256)
+
+  // dfm 查过的文件被改过：不拿它当成品，重新导出并整包核对。
+  await writeFile(join(dir, 'wish', 'out-r1', 'gerber.zip'), Buffer.from('changed'))
+  const again = await createExportRunner({ editor })({ projectDir: dir, contract })
+  assert.equal(again.status, 'pass')
+  assert.doesNotMatch(again.note, /dfm 查过的那一份/u)
+  assert.deepEqual(editor.calls.at(-1), ['gerber', 'bom', 'pickAndPlace'])
+  const fresh = JSON.parse(await readFile(join(dir, again.evidence), 'utf8'))
+  assert.notEqual(fresh.files.gerber.sha256, checked.sha256)
+  assert.equal(fresh.gerber.from, '这一步重新导出的')
   await rm(dir, { recursive: true, force: true })
 })

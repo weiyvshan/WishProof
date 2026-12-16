@@ -2,7 +2,8 @@
 // 都从编辑器把文件导出来，由程序读文件核对；不改板上的任何东西。
 // - dfm：导出 Gerber，按文件头里的单位读出板框、钻孔、最细线宽，对照板子和工艺下限。
 // - bom：导出 BOM，逐个位号对照原理图和选型表。
-// - export：前面都过了，导出整套制造文件（Gerber、BOM、贴片坐标）到 wish/out-r<版本>/，再核对一遍并记下校验和。
+// - export：前面都过了，把整套制造文件（Gerber、BOM、贴片坐标）放到 wish/out-r<版本>/，再核对一遍并记下校验和。
+//   Gerber 用 dfm 查过的那一份（不重新导出，两份证据里的校验和才一致），BOM 和贴片坐标从编辑器导出。
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -62,6 +63,17 @@ function inspectGerber(bytes, board, rules) {
   }
   const pack = readGerberPackage(files)
   return { ...checkGerber(pack, board, { rules }), pack, names: files.map(file => file.name) }
+}
+
+/**
+ * dfm 在这一版查过的那份 Gerber：证据里记的文件还在、校验和没变才返回它的内容。
+ * 编辑器每次导出的包都不一样（里面带导出时间），export 再导一次就和 dfm 记的校验和对不上，所以复用这一份。
+ */
+async function checkedGerber(projectDir, revision) {
+  const dfm = await readJson(projectDir, `wish/dfm-r${revision}.json`)
+  if (dfm?.revision !== revision || dfm.gerber?.file === undefined || (dfm.issues ?? []).length > 0) return undefined
+  const bytes = await readFile(join(projectDir, dfm.gerber.file)).catch(() => undefined)
+  return bytes !== undefined && sha256(bytes) === dfm.gerber.sha256 ? bytes : undefined
 }
 
 /** 选型表按 C 编号汇总：lcsc → {mpn, qty}。 */
@@ -153,10 +165,13 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     if (board === undefined) return { blocked: `缺 wish/geometry-r${revision}.json，先过 geometry 闸门` }
     const design = await designed(projectDir)
     if (design.blocked) return { blocked: design.blocked }
-    const fetched = await fetchFiles(editor, projectDir, ['gerber', 'bom', 'pickAndPlace'])
+    // Gerber 用 dfm 查过的那一份，不再导一次；那份不在或被改过才重新导出，下面照样整包核对。
+    const reused = await checkedGerber(projectDir, revision)
+    const fetched = await fetchFiles(editor, projectDir, reused ? ['bom', 'pickAndPlace'] : ['gerber', 'bom', 'pickAndPlace'])
     if (fetched.blocked) return { blocked: fetched.blocked }
     const evidence = `wish/export-r${revision}.json`
     if (fetched.failed) return { status: 'fail', evidence: `wish/geometry-r${revision}.json`, note: fetched.failed }
+    if (reused) fetched.files.gerber = reused
     const dir = `wish/out-r${revision}`
     const names = { gerber: 'gerber.zip', bom: 'bom.csv', pickAndPlace: 'pick-and-place.csv' }
     const files = {}
@@ -171,7 +186,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     await writeOut(projectDir, evidence, {
       revision,
       files,
-      gerber: { contents: gerber.names ?? [], ...gerber.summary },
+      gerber: { from: reused ? `wish/dfm-r${revision}.json 查过的那一份` : '这一步重新导出的', contents: gerber.names ?? [], ...gerber.summary },
       bom: { lines: bom.lines.length },
       placement: { unit: 'mm', components: placement.placed },
       problems,
@@ -180,7 +195,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
     }
   }
 }
