@@ -26,7 +26,7 @@ function fakeFiles(tree, { truncated = false } = {}) {
 }
 
 const pass = (revision, at = '2026-01-01T00:00:00Z') => ({ status: 'pass', revision, at })
-const contract = (wish, at, revision = 1) => JSON.stringify({ wish, revision, gates: { selection: pass(revision), erc: pass(revision, at) }, history: [{ revision: 1, at: '2026-01-01T00:00:00Z' }] })
+const contract = (wish, at, revision = 1) => JSON.stringify({ wish, revision, gates: { budget: pass(revision), core: pass(revision), selection: pass(revision), erc: pass(revision, at) }, history: [{ revision: 1, at: '2026-01-01T00:00:00Z' }] })
 const log = (...entries) => entries.map(entry => JSON.stringify({ at: '2026-01-01T00:00:00Z', stage: 'erc', ...entry })).join('\n')
 
 test('文件地址逐段编码，盘符的冒号保留', () => {
@@ -62,11 +62,11 @@ test('契约里取许愿原话、版本、进度和最近的时间，读不懂�
   assert.deepEqual(contractInfoOf(contract('呼吸灯', '2026-12-14T08:00:00Z', 2)),
     { wish: '呼吸灯', revision: 2, passed: 'erc', complete: false, updatedAt: Date.parse('2026-12-14T08:00:00Z') })
   // 旧版本上通过的闸门不算，进度停在它前面
-  const stale = JSON.stringify({ revision: 3, gates: { selection: pass(3), erc: pass(3), netlist: pass(3), drc: pass(2) } })
+  const stale = JSON.stringify({ revision: 3, gates: { budget: pass(3), core: pass(3), selection: pass(3), erc: pass(3), netlist: pass(3), drc: pass(2) } })
   assert.equal(contractInfoOf(stale).passed, 'netlist')
   const none = JSON.stringify({ revision: 1, gates: { erc: pass(1) } })
   assert.equal(contractInfoOf(none).passed, null)
-  const gates = Object.fromEntries(['selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom'].map(gate => [gate, pass(1)]))
+  const gates = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom'].map(gate => [gate, pass(1)]))
   const all = JSON.stringify({ revision: 1, gates: { ...gates, export: { status: 'waived', revision: 1 } } })
   assert.deepEqual([contractInfoOf(all).passed, contractInfoOf(all).complete], ['export', true])
   const empty = { wish: '', revision: 0, passed: null, complete: false, updatedAt: 0 }

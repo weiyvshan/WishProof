@@ -9,6 +9,8 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
 import { editorPcb } from './eda-pcb.js'
 import { editorSchematic } from './eda-schematic.js'
+import { createBudgetRunner } from './gates/budget.js'
+import { createCoreRunner } from './gates/core.js'
 import { createBomRunner, createDfmRunner, createExportRunner } from './gates/manufacture.js'
 import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
@@ -55,8 +57,11 @@ export const INTAKE_SCHEMA = {
 export function defaultRunners({ session } = {}) {
   const schematic = editorSchematic({ session })
   const pcb = editorPcb({ session })
+  const library = editorLibrary({ session })
   return {
-    selection: createSelectionRunner({ library: editorLibrary({ session }) }),
+    budget: createBudgetRunner(),
+    core: createCoreRunner({ library }),
+    selection: createSelectionRunner({ library }),
     erc: createErcRunner({ editor: schematic }),
     netlist: createNetlistRunner({ editor: schematic }),
     drc: createDrcRunner({ editor: pcb }),
@@ -68,7 +73,7 @@ export function defaultRunners({ session } = {}) {
 }
 
 /** 有执行器的闸门：由 run 核对并登记。 */
-export const AUTOMATED_GATES = ['selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
+export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
 /**
  * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：

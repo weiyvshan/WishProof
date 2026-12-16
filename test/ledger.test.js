@@ -22,7 +22,7 @@ test('init 写出契约和可读的 Markdown', async (t) => {
   const { summary } = await runLedger('init', { project_dir: dir, wish: '做一块 555 呼吸灯板', items: [item('E1')] })
   assert.equal(summary.revision, 1)
   assert.equal(summary.deliverable, false)
-  assert.equal(summary.nextGate, 'selection')
+  assert.equal(summary.nextGate, 'budget')
   assert.match(await readFile(join(dir, 'wish', 'contract.md'), 'utf8'), /555 呼吸灯板/)
   await assert.rejects(runLedger('init', { project_dir: dir, wish: '再来一次' }), { code: 'EXISTS' })
 })

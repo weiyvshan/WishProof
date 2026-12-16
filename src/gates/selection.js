@@ -1,12 +1,16 @@
 // 闸门 selection：选型。器件由 Agent 用会话模型选定后交回，这里负责核对：
 // 结构合法、约束编号存在且功能和接口约束都有器件落实、每个 C 编号在嘉立创系统库里真实存在
-// 且型号对得上、没有停产和社区器件、芯片和模组附了工程目录里的数据手册和典型应用页码。
+// 且型号对得上、没有停产和社区器件、芯片和模组附了工程目录里的数据手册和典型应用页码；
+// 功能块是系统预算里的模块，芯片和模组是用户在 core 闸门里选定的。
 // 核对不过的退回给 Agent 改，全部通过才写选型表并登记闸门。
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { EdaError } from '../eda.js'
+import { readBudget } from './budget.js'
 
 export const SELECTION_INSTRUCTIONS = `以资深硬件工程师的身份，为需求契约里的每个功能块选定器件，交回 parts。
+- block 用系统预算里的模块名（modules 里列着）。预算里没有的模块不能直接加：用契约的 gate 把 budget 登记为 fail（evidence 写原因），再用 run 重做预算。
+- 核心器件用户已经选定（core 里列着），照用，C 编号不能换，block 也照写。芯片和模组（库里位号前缀是 U）只能用用户选定的；要换或要加，用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选。外围阻容由你定。
 - 每个器件都要有嘉立创系统器件库里的 C 编号（lcsc）和制造商型号（mpn）。用 \`wishproof lib search --key <型号>\` 查，用 \`wishproof lib get --lcsc <C编号,...>\` 核对。不要凭记忆写 C 编号。
 - 阻容不要按值搜，按值搜返回的是随机型号。按系列料号搜，例如厚声 ±1% 电阻：0402WGF1002TCE（10kΩ 0402）、0603WAF1002T5E（10kΩ 0603）。
 - 同一个器件用在几处，按用途分开写，qty 写这一处的数量。阻容在 value 里写取值。
@@ -91,6 +95,28 @@ function checkShape(data) {
   return problems
 }
 
+async function readCore(projectDir) {
+  const raw = await readFile(join(projectDir, 'wish', 'core.json'), 'utf8').catch(() => undefined)
+  return raw === undefined ? undefined : JSON.parse(raw)
+}
+
+/** 对照系统预算和用户选定的核心器件：功能块是预算里的模块，选定的器件都用上了。 */
+function checkUpstream(parts, budget, core) {
+  const problems = []
+  if (budget !== undefined) {
+    const blocks = new Set(budget.blocks.map(block => block.name.trim()))
+    parts.forEach((part, index) => {
+      if (!blocks.has(part.block.trim())) problems.push(`parts[${index}]（${part.mpn}）的 block “${part.block}” 不在系统预算的模块里（${[...blocks].join('、')}）`)
+    })
+  }
+  for (const chosen of core?.parts ?? []) {
+    if (!parts.some(part => part.lcsc === chosen.lcsc && part.block.trim() === chosen.block)) {
+      problems.push(`用户选定的核心器件没有用上：${chosen.block} / ${chosen.role} 是 ${chosen.mpn}（${chosen.lcsc}）。照用，要换就把 core 登记为 fail 后重新请用户选`)
+    }
+  }
+  return problems
+}
+
 function checkConstraints(parts, contract) {
   const problems = []
   const used = new Set()
@@ -121,7 +147,8 @@ async function checkDatasheet(projectDir, file) {
   return undefined
 }
 
-async function checkLibrary(projectDir, parts, library) {
+async function checkLibrary(projectDir, parts, library, core) {
+  const approved = core === undefined ? undefined : new Set(core.parts.map(part => part.lcsc))
   const ids = [...new Set(parts.map(part => part.lcsc))]
   const devices = new Map((await library.getByLcscIds(ids)).map(device => [device.lcsc, device]))
   const problems = []
@@ -136,6 +163,9 @@ async function checkLibrary(projectDir, parts, library) {
     if (device.flags.includes('community')) problems.push(`${at}：是 C99 社区器件，换系统库里的器件`)
     if (device.flags.includes('discontinued')) problems.push(`${at}：已停产（${device.lcscName}），换一个型号`)
     if (!sameMpn(part.mpn, device.mpn)) problems.push(`${at}：型号对不上，库里这个编号是 ${device.mpn}（${device.manufacturer}）`)
+    if (device.needsDatasheet && approved !== undefined && !approved.has(part.lcsc)) {
+      problems.push(`${at}：位号前缀是 ${device.designator}，芯片和模组要由用户选定，这个不在用户选定的核心器件里。用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 给候选、请用户选`)
+    }
     if (device.needsDatasheet && part.datasheet === undefined) {
       problems.push(`${at}：位号前缀是 ${device.designator}，要附数据手册和典型应用页码（datasheet.file、datasheet.pages）`)
     }
@@ -192,10 +222,14 @@ async function previousSelection(projectDir) {
  */
 export function createSelectionRunner({ library }) {
   return async function selection({ projectDir, contract, data }) {
+    const budget = await readBudget(projectDir)
+    const core = await readCore(projectDir)
     const needs = async rejected => ({
       needs: {
         instructions: SELECTION_INSTRUCTIONS,
         schema: SELECTION_SCHEMA,
+        ...(budget !== undefined ? { modules: budget.blocks.map(block => block.name) } : {}),
+        ...(core !== undefined ? { core: core.parts.map(part => ({ block: part.block, role: part.role, lcsc: part.lcsc, mpn: part.mpn })) } : {}),
         ...(rejected !== undefined ? { rejected } : {}),
         ...(await previousSelection(projectDir).then(previous => (previous ? { previous } : {}))),
         hint: rejected !== undefined
@@ -209,10 +243,12 @@ export function createSelectionRunner({ library }) {
     if (shape.length > 0) return needs(shape)
     const constraints = checkConstraints(data.parts, contract)
     if (constraints.length > 0) return needs(constraints)
+    const upstream = checkUpstream(data.parts, budget, core)
+    if (upstream.length > 0) return needs(upstream)
 
     let checked
     try {
-      checked = await checkLibrary(projectDir, data.parts, library)
+      checked = await checkLibrary(projectDir, data.parts, library, core)
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `选型要在嘉立创系统器件库里核对 C 编号，但${error.message}` }
       throw error

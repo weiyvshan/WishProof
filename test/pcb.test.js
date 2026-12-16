@@ -453,7 +453,7 @@ test('run：drc 要数据时停下，交回后连着过 drc 和 geometry', async
   const dir = await project()
   const editor = fakeEditor()
   const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
-  const runners = { selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
+  const runners = { budget: pass('budget'), core: pass('core'), selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
   const first = await runWish({ project_dir: dir, runners })
   assert.equal(first.state, 'needs_data')
   assert.equal(first.gate, 'drc')
@@ -897,7 +897,7 @@ test('drc 预检：摆放、走线都只核对，不固定摆放、不画板、�
   const dir = await project()
   const editor = fakeEditor()
   const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
-  const runners = { selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
+  const runners = { budget: pass('budget'), core: pass('core'), selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
   await runWish({ project_dir: dir, runners })
   const placement = { board: clone(PLAN.board), components: clone(PLAN.components) }
 

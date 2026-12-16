@@ -82,13 +82,59 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 
 ## 各闸门
 
-八个闸门都由 `run` 核对并登记，你只按 `needs_data` 交数据；不能用 `wish_contract` 手工登记通过，程序会拒绝（`NOT_MANUAL`）。闸门没过可以登记 `fail`；确实要豁免的由用户决定，登记 `waived` 并在 `note` 里写用户的原话。
+十个闸门都由 `run` 核对并登记，你只按 `needs_data` 交数据；不能用 `wish_contract` 手工登记通过，程序会拒绝（`NOT_MANUAL`）。闸门没过可以登记 `fail`；确实要豁免的由用户决定，登记 `waived` 并在 `note` 里写用户的原话。
 
 ### 1. 许愿 → 契约（由 run 驱动）
 
 拆约束的规则在 `run` 返回的 `instructions` 里，照着做。用户全部确认后，`run` 把用户给出的约束全部锁定。
 
-### 2. 选型（闸门 `selection`，已自动化）
+### 2. 系统预算（闸门 `budget`，已自动化）
+
+选型之前先粗算一遍，免得做到后面才发现前面要返工。`run` 返回 `needs_data`，规则在 `instructions` 里。交五样东西：
+
+```json
+{"data":{"budget":{
+ "blocks":[{"name":"充电","function":"Type-C 取电给电池充电","constraints":["I1","E2"]}],
+ "rails":[{"name":"VBUS","min_v":4.75,"max_v":5.25,"source":"input","constraint":"E2","capacity_ma":500,"capacity_basis":"E2：USB 默认 500mA"},
+          {"name":"3V3","min_v":3.2,"max_v":3.4,"source":"linear","from":"VBUS","block":"稳压","capacity_ma":300,"capacity_basis":"同类 LDO 额定 300mA"}],
+ "loads":[{"block":"充电","rail":"VBUS","typ_ma":300,"max_ma":350,"basis":"充电电流设 300mA，加芯片自耗"}],
+ "signals":[{"name":"I2C","from":"MCU","to":"传感器","from_rail":"3V3","to_rail":"1V8","shift":"开漏，上拉到 1V8"}],
+ "pins":[{"block":"MCU","pin":"PA9","function":"I2C1_SCL","signal":"I2C"}]}}}
+```
+
+程序核对：
+- 每条 function、interface 约束都有模块落实；每个模块都有电流预算。
+- 电源树没有环；输入电源写了规定它的约束编号；线性稳压的输入最低电压高于输出最高电压。
+- 各模块的 `max_ma` 按电源树逐级汇总（开关电源按功率和效率折算），每条轨不超过供电能力的 80%。
+- 跨模块信号两端电平不一致时写了 `shift`；同一个引脚没有分给两个信号。
+
+`blocks` 里的模块名后面一直用：核心器件、选型表、原理图的功能块都用同样的名字。电流这时是按同类器件估的，`basis` 写清楚估算依据；契约里没有的关键指标（输入能供多少电流、负载要多少）不要编，先问用户、用 `upsert` 补进契约。电流超了而契约指标压不下来，也停下来问用户。
+
+通过后写 `wish/budget.md`（给人看，含每条轨的汇总电流和占用比例）和 `wish/budget.json`。这一步只在本地核对，支持 `check` 预检。
+
+### 3. 核心器件由用户拍板（闸门 `core`，已自动化）
+
+芯片、模组和其他决定方案的器件由用户选，你只给候选和理由。分两步，返回里的 `stage` 写着现在是哪一步：
+
+**第一步：给候选（`stage` 为 `candidates`）。** 每个核心器件给 2~3 个候选，写理由和你的推荐；确实只有一个合适的，在 `only_reason` 里写原因。
+
+```json
+{"data":{"core":{"candidates":[{"block":"充电","role":"充电管理芯片","recommend":"C16581","options":[
+  {"lcsc":"C16581","mpn":"TP4056","reason":"1A 线性充电，手册 p.1；SOP-8 带散热焊盘"},
+  {"lcsc":"C725790","mpn":"TP4057","reason":"500mA，SOT-23-6 更小，充电慢一倍"}]}]}}}
+```
+
+程序到嘉立创系统器件库里核对每个候选（C 编号存在、型号对得上、不是停产和社区器件），通过后写 `wish/core-candidates.md`。
+
+**第二步：等用户选（`stage` 为 `choose`）。** 这时**停下来**，把候选、理由和推荐讲给用户，等用户回答。用户没回答之前不要交 `choices`，也不要替用户选。用户选定后交回，`approved_by` 写用户的原话：
+
+```json
+{"data":{"core":{"choices":[{"block":"充电","role":"充电管理芯片","lcsc":"C725790","approved_by":"板子小，用 TP4057"}]}}}
+```
+
+选的必须在候选里；用户想要别的器件，重新交 `candidates` 把它加进去核对。通过后写 `wish/core.md` 和 `wish/core.json`。库存和价格读不到，用户在意就请用户到立创商城看。
+
+### 4. 选型（闸门 `selection`，已自动化）
 
 `run` 返回 `needs_data`，选型规则在 `instructions` 里。查器件和下载手册，有 `wish_lib`、`wish_datasheet` 工具时直接调用；没有时用这几条命令，参数相同：
 
@@ -101,14 +147,18 @@ wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手�
 
 交回后 `run` 会核对以下几项：
 - 约束编号是否存在，每条 function、interface 约束是否都有器件落实。
+- `block` 是不是系统预算里的模块（返回的 `modules` 里列着）。
+- 用户选定的核心器件（返回的 `core` 里列着）是不是都照用了；位号前缀是 U 的器件是不是都在用户选定的里面。
 - 每个 C 编号是否在系统库里，型号对不对得上，有没有停产器件、C99 社区器件。
 - 位号前缀是 U 的器件有没有附工程目录里的手册和典型应用页码。
+
+选型时发现要加模块、要换或要加芯片，不能在选型表里直接改：用 `wish_contract` 的 `gate` 把 `budget` 或 `core` 登记为 `fail`（`evidence` 写原因），再 `run`，流程会退回那一步重做；换芯片要用户重新选。
 
 核对不过会逐条退回，全部通过才写 `wish/selection.md`（给人看）和 `wish/selection.json`（后面的 BOM 核对要用），并登记闸门。
 
 选型表会注明“库存和价格未核对”；没附手册的其他关键器件（二极管、连接器、电感等）列在“未按手册核对”里，汇报时照实转告用户。下载手册前要征得用户同意，读手册用 Read 按页读。
 
-### 3. 原理图（闸门 `erc`、`netlist`，已自动化）
+### 5. 原理图（闸门 `erc`、`netlist`，已自动化）
 
 `erc` 分两步要数据，返回里的 `stage` 写着现在是哪一步，每一步的 `instructions` 和 `schema` 只讲这一步要的东西：
 
@@ -156,7 +206,7 @@ wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手�
 - **换风格：** 整份换掉这个文件，或者设环境变量 `WISHPROOF_SCHEMATIC_STYLE` 指向另一份，程序不用改。换用的文件格式见风格文件开头的说明，文件写错时 `erc` 报 `blocked` 并说明缺什么。
 - **不随风格变的：** 连接是否正确不属于风格，换了风格照样核对。
 
-### 4. PCB（闸门 `drc`、`geometry`，已自动化，只做两层板）
+### 6. PCB（闸门 `drc`、`geometry`，已自动化，只做两层板）
 
 `run` 在 `drc` 返回 `needs_data`，分三步：定板型、摆放、布线，返回里的 `stage` 说明现在是哪一步。定板型时 `parts` 只列位号、料号、封装名和各焊盘接的网络；摆放时列出每个器件的封装（旋转 0 时的外框 `bbox` 和各焊盘相对器件原点的位置、尺寸、网络）；布线时不再给封装，改给摆好之后每个焊盘的绝对坐标 `pads` 和各器件外框的绝对位置 `components`。`nets` 是板上的网络（名字以编辑器为准，块内直连的网络是 `$1N…` 这样的自动名），`board` 是契约里的板子尺寸（mil）。
 
@@ -212,13 +262,13 @@ wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手�
 
 电源网络的电流要有出处：`currents` 的每一项写 `{"amps", "from"}`，`from` 是契约里写着这个电流的约束编号，程序拿数值和那条约束对，对不上或没有出处就退回。契约里没有这个数（用户没说，或者是从数据手册、几路相加算出来的），先向用户确认，用 `contract upsert` 记成一条 `electrical` 约束再引用，不要自己取一个数。四层及以上的板程序还不做，`drc` 会报 `blocked`。
 
-### 5. 可制造性与交付（闸门 `dfm`、`bom`、`export`）
+### 7. 可制造性与交付（闸门 `dfm`、`bom`、`export`）
 
 这三个闸门不要你交数据：`run` 走到它们时从编辑器把文件导出来，由程序读文件核对，不改板上的任何东西。
 
 1. `dfm`：导出 Gerber 包，按每个文件头里写的单位和坐标格式读，核对：必要的层都在（顶底层铜、阻焊、顶层丝印、板框）；板框闭合、尺寸和 `geometry` 查过的板一致；每个孔都在板内、孔径不小于 0.3 mm；过孔钻孔数和板上的过孔数一致；铜层和丝印层上没有比下限更细的线（6 mil，约 0.15 mm）。结果存 `wish/dfm-r<版本>.json`。
 2. `bom`：导出 BOM，逐个位号对照原理图里的 C 编号，型号和数量对照选型表，多了、少了、重复了都报。BOM 存 `wish/bom-r<版本>.csv`，结果存 `wish/bom-r<版本>.json`。
-3. `export`：导出整套制造文件到 `wish/out-r<版本>/`（`gerber.zip`、`bom.csv`、`pick-and-place.csv`），把上面两项再查一遍，另查贴片坐标：每个器件都在、坐标落在 Gerber 的板框里。大小和 SHA-256 记在 `wish/export-r<版本>.json`。
+3. `export`：把整套制造文件放到 `wish/out-r<版本>/`（`gerber.zip`、`bom.csv`、`pick-and-place.csv`）。Gerber 用 `dfm` 查过的那一份，不重新导出（编辑器每次导出的包里带导出时间，重导一次校验和就变了）；BOM 和贴片坐标从编辑器导出。把上面两项再查一遍，另查贴片坐标：每个器件都在、坐标落在 Gerber 的板框里。大小和 SHA-256 记在 `wish/export-r<版本>.json`。
 
 没过时 `note` 里逐条写原因。问题出在板上（线太细、孔太小、板框不对）就用 `contract revise` 开新版本（`affects` 从 `drc` 起）改板；出在器件上（C 编号、型号对不上）从 `selection` 或 `erc` 起改。**不要改导出的文件来让它通过。**
 

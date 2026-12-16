@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readContract } from '../src/ledger.js'
+import { readContract, runLedger } from '../src/ledger.js'
 import { INTAKE_SCHEMA, answerWish, boundNeeds, runWish } from '../src/run.js'
 
 async function project(t) {
@@ -69,7 +69,7 @@ test('确认假设后锁定，run 停在第一个没有执行器的闸门', asyn
 
   const result = await runWish({ project_dir: dir, runners: {} })
   assert.equal(result.state, 'blocked')
-  assert.equal(result.gate, 'selection')
+  assert.equal(result.gate, 'budget')
   const contract = await readContract(dir)
   assert.equal(contract.items.M1.value, '50x30mm')
   assert.equal(contract.items.M1.source, 'user')
@@ -82,13 +82,13 @@ test('闸门执行器按顺序跑，失败就停下，全过才算完成', async
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
-  const runners = Object.fromEntries(['selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
+  const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
   runners.drc = async () => { order.push('drc'); return { status: 'fail', evidence: 'wish/drc-r1.json', note: '3 处违规' } }
 
   const failed = await runWish({ project_dir: dir, runners })
   assert.equal(failed.state, 'failed')
   assert.equal(failed.gate, 'drc')
-  assert.deepEqual(order, ['selection', 'erc', 'netlist', 'drc'])
+  assert.deepEqual(order, ['budget', 'core', 'selection', 'erc', 'netlist', 'drc'])
 
   runners.drc = pass('drc')
   order.length = 0
@@ -150,6 +150,7 @@ test('一轮里通过的闸门带着结论和截图路径返回，截图路径�
   const dir = await project(t)
   await intake(dir)
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  for (const gate of ['budget', 'core']) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `wish/${gate}.md`, by: 'program' })
   const runners = {
     selection: async () => ({ status: 'pass', evidence: 'wish/selection.md', note: '3 个器件' }),
     erc: async () => ({ status: 'pass', evidence: 'wish/erc-r1.json', note: '看截图', image: 'wish/schematic-r1.png' }),

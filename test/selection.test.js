@@ -61,10 +61,11 @@ const ITEMS = [
   { id: 'C1', kind: 'cost', source: 'user', text: '物料成本', value: '< 10 元' },
 ]
 
-/** 建好契约、确认完假设，停在 selection。 */
+/** 建好契约、确认完假设，系统预算和核心器件两步算过了，停在 selection。 */
 async function ready(t) {
   const dir = await project(t)
   await runWish({ project_dir: dir, wish: '做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电', items: ITEMS, runners: {} })
+  for (const gate of ['budget', 'core']) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `wish/${gate}.md`, by: 'program' })
   return dir
 }
 
@@ -173,7 +174,7 @@ test('改版后选型失效，返回上一版选型供增量修改，可原样�
   const dir = await ready(t)
   const runners = { selection: createSelectionRunner({ library: fakeLibrary() }) }
   await runWish({ project_dir: dir, runners, data: { selection: { parts: await goodParts(dir) } } })
-  await runLedger('revise', { project_dir: dir, reason: '加一个按键', items: [{ id: 'F2', kind: 'function', source: 'user', text: '按键开关' }] })
+  await runLedger('revise', { project_dir: dir, reason: '加一个按键', affects: ['selection'], items: [{ id: 'F2', kind: 'function', source: 'user', text: '按键开关' }] })
   await runLedger('lock', { project_dir: dir, ids: ['F2'] })
 
   const again = await runWish({ project_dir: dir, runners })
@@ -221,4 +222,32 @@ test('器件库字段整理：位号前缀决定是否关键、是否要手册',
   assert.deepEqual(old.flags, ['discontinued'])
   assert.deepEqual(community.flags, ['community'])
   assert.equal(chip.footprint, 'SOIC-8')
+})
+
+test('对照系统预算和用户选定的核心器件：模块名要在预算里，选定的要用上，芯片不能自己换', async (t) => {
+  const dir = await ready(t)
+  await writeFile(join(dir, 'wish', 'budget.json'), JSON.stringify({ revision: 1, blocks: [{ name: '555 振荡' }, { name: '充电' }] }))
+  await writeFile(join(dir, 'wish', 'core.json'), JSON.stringify({ revision: 1, parts: [{ block: '555 振荡', role: '定时器', lcsc: 'C7593', mpn: 'NE555DR' }] }))
+  const runners = { selection: createSelectionRunner({ library: fakeLibrary() }) }
+
+  const asked = await runWish({ project_dir: dir, runners })
+  assert.deepEqual(asked.modules, ['555 振荡', '充电'])
+  assert.deepEqual(asked.core, [{ block: '555 振荡', role: '定时器', lcsc: 'C7593', mpn: 'NE555DR' }])
+
+  const parts = await goodParts(dir)
+  const wrongBlock = await runWish({ project_dir: dir, runners, data: { selection: { parts: parts.filter(part => part.lcsc !== 'C7593') } } })
+  assert.match(wrongBlock.rejected.join('\n'), /block “LED” 不在系统预算的模块里（555 振荡、充电）/)
+  assert.match(wrongBlock.rejected.join('\n'), /用户选定的核心器件没有用上：555 振荡 \/ 定时器 是 NE555DR（C7593）/)
+
+  const inBudget = parts.map(part => (part.block === 'LED' ? { ...part, block: '555 振荡' } : part))
+  const swapped = await runWish({ project_dir: dir, runners, data: { selection: { parts: inBudget } } })
+  assert.equal(swapped.state, 'needs_data')
+  assert.equal(swapped.rejected.length, 1)
+  assert.match(swapped.rejected[0], /C16581 TP4056.*芯片和模组要由用户选定.*把 core 登记为 fail/)
+  assert.equal((await readContract(dir)).gates.selection, undefined)
+
+  await writeFile(join(dir, 'wish', 'core.json'), JSON.stringify({ revision: 1, parts: [{ block: '555 振荡', role: '定时器', lcsc: 'C7593', mpn: 'NE555DR' }, { block: '充电', role: '充电管理芯片', lcsc: 'C16581', mpn: 'TP4056' }] }))
+  const ok = await runWish({ project_dir: dir, runners, data: { selection: { parts: inBudget } } })
+  assert.equal((await readContract(dir)).gates.selection.status, 'pass')
+  assert.equal(ok.gate, 'erc')
 })

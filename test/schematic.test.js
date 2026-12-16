@@ -139,6 +139,7 @@ async function ready(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-sch-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await runWish({ project_dir: dir, wish: '做一块 555 呼吸灯板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '555 呼吸灯' }], runners: {} })
+  for (const gate of ['budget', 'core']) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `wish/${gate}.md`, by: 'program' })
   await runLedger('gate', { project_dir: dir, gate: 'selection', status: 'pass', evidence: 'wish/selection.md', by: 'program' })
   await mkdir(join(dir, 'wish'), { recursive: true })
   await writeFile(join(dir, 'wish', 'selection.json'), JSON.stringify(SELECTION))

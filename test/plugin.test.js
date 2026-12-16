@@ -70,9 +70,9 @@ test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) =
 
   const answered = JSON.parse(await tool.execute({ action: 'answer', project_dir: dir, answers: [{ id: 'MF1' }] }))
   assert.deepEqual(answered.remaining, [])
-  const selection = JSON.parse(await tool.execute({ action: 'run', project_dir: dir }))
-  assert.equal(selection.state, 'needs_data')
-  assert.equal(selection.gate, 'selection')
+  const budget = JSON.parse(await tool.execute({ action: 'run', project_dir: dir }))
+  assert.equal(budget.state, 'needs_data')
+  assert.equal(budget.gate, 'budget')
   const wrongGate = JSON.parse(await tool.execute({ action: 'run', project_dir: dir, data: { drc: {} } }))
   assert.equal(wrongGate.rejected, 'BAD_ARGS')
 
