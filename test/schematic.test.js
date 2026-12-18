@@ -392,7 +392,7 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
 
   const result = await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
   assert.equal(result.state, 'blocked')
-  assert.equal(result.gate, 'drc')
+  assert.equal(result.gate, 'module')
   // 这一轮通过的闸门带着结论回来；有截图的带路径。
   assert.deepEqual(result.passed.map(entry => entry.gate), ['erc', 'netlist'])
   assert.equal(result.passed[0].image, 'wish/schematic-r1.png')

@@ -82,13 +82,13 @@ test('闸门执行器按顺序跑，失败就停下，全过才算完成', async
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
-  const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
+  const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
   runners.drc = async () => { order.push('drc'); return { status: 'fail', evidence: 'wish/drc-r1.json', note: '3 处违规' } }
 
   const failed = await runWish({ project_dir: dir, runners })
   assert.equal(failed.state, 'failed')
   assert.equal(failed.gate, 'drc')
-  assert.deepEqual(order, ['budget', 'core', 'selection', 'erc', 'netlist', 'drc'])
+  assert.deepEqual(order, ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc'])
 
   runners.drc = pass('drc')
   order.length = 0

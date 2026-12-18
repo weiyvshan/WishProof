@@ -6,7 +6,7 @@ import { isAbsolute, join } from 'node:path'
 export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
 export const SOURCES = ['user', 'derived', 'assumed']
 // 出制造文件前必须在当前版本上通过的闸门，顺序即执行顺序。
-export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
+export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 export const GATE_STATUS = ['pass', 'fail', 'waived']
 export const ACTIONS = ['init', 'upsert', 'lock', 'revise', 'gate', 'status']
 

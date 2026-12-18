@@ -11,8 +11,11 @@ import { editorPcb } from './eda-pcb.js'
 import { editorSchematic } from './eda-schematic.js'
 import { createBudgetRunner } from './gates/budget.js'
 import { createCoreRunner } from './gates/core.js'
+import { createIntegrationRunner } from './gates/integration.js'
+import { createModuleRunner } from './gates/module.js'
 import { createBomRunner, createDfmRunner, createExportRunner } from './gates/manufacture.js'
 import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
+import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
@@ -47,7 +50,7 @@ export const INTAKE_SCHEMA = {
 
 /**
  * 每个闸门的自动执行器：async ({ projectDir, contract, data }) => 下面三种结果之一：
- * - { status, evidence, note?, image?, project_file? }：闸门结果，登记进契约；image 是给人和 Agent 看的截图，project_file 是导出的整个工程（epro2），都是工程目录里的相对路径，不登记；
+ * - { status, evidence, note?, image?, project_file?, reopen? }：闸门结果，登记进契约；不通过时可带 reopen（要退回重做的前面几个闸门），run 把它们一并登记为不通过，流程回到最靠前的那一个；image 是给人和 Agent 看的截图，project_file 是导出的整个工程（epro2），都是工程目录里的相对路径，不登记；
  * - { needs: { instructions, schema, hint, rejected?, previous? } }：要 Agent 产出数据，用 run 的 data.<闸门> 交回；
  * - { blocked: 原因 }：外部条件不满足（如编辑器没连上），不登记。
  * - { checked: {...} }：只在调用时带 check: true、本地核对都通过时返回，不画、不登记。支持预检的执行器带 check = true 属性。
@@ -64,6 +67,9 @@ export function defaultRunners({ session } = {}) {
     selection: createSelectionRunner({ library }),
     erc: createErcRunner({ editor: schematic }),
     netlist: createNetlistRunner({ editor: schematic }),
+    module: createModuleRunner(),
+    integration: createIntegrationRunner(),
+    review: createReviewRunner(),
     drc: createDrcRunner({ editor: pcb }),
     geometry: createGeometryRunner({ editor: pcb }),
     dfm: createDfmRunner({ editor: pcb }),
@@ -73,7 +79,7 @@ export function defaultRunners({ session } = {}) {
 }
 
 /** 有执行器的闸门：由 run 核对并登记。 */
-export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
+export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
 /**
  * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：
@@ -350,11 +356,17 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
       await log(projectDir, { stage: gate, blocked: result.blocked })
       return done({ state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates })
     }
-    const { image, project_file: projectFile, ...verdict } = result
+    const { image, project_file: projectFile, reopen, ...verdict } = result
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
     await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program' })
     if (verdict.status === 'fail') {
-      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note })
+      // 这个闸门查出要返工：把要重做的前面几步也登记为不通过，下次 run 从最靠前的那一步接着走。
+      const back = GATES.filter(name => (reopen ?? []).includes(name) && name !== gate)
+      for (const name of back) {
+        await runLedger('gate', { project_dir: projectDir, gate: name, status: 'fail', evidence: verdict.evidence, note: `由 ${gate} 退回：${verdict.note}`, by: 'program' })
+      }
+      if (back.length > 0) await log(projectDir, { stage: gate, reopened: back })
+      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
     }
     passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}), ...(projectFile ? { project_file: projectFile } : {}) })
   }

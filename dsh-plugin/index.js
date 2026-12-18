@@ -98,7 +98,7 @@ export const contractTool = {
     unlock_approved_by: { type: 'string', description: '修改或删除锁定约束时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
     status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },
-    approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十个闸门都有执行器，登记 pass 会被拒绝' },
+    approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十三个闸门都有执行器，登记 pass 会被拒绝' },
     evidence: { type: 'string', description: 'gate：检查结果文件的路径，或一句可核对的结论' },
     note: { type: 'string', description: 'gate：补充说明' },
   },

@@ -10,7 +10,7 @@ const RUN_LOG = 'wish/run-log.jsonl'
 const PROJECT_FILE = /^project-r(\d+)\.epro2$/u
 const EXCLUDED = ['node_modules']
 // 与 src/ledger.js 的 GATES 一致；客户端不引用服务端代码
-const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export']
+const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
 /** 同宿主的 sessionFileAddress：路径逐段编码，盘符的冒号保留。 */
 export function sessionFileAddress(sessionId, path) {

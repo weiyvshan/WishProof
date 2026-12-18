@@ -267,7 +267,7 @@ test('run：三个制造闸门连着过，到 done 时没有手工闸门', async
   const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
   const editor = fakeEditor()
   const runners = {
-    ...Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'drc', 'geometry'].map(gate => [gate, pass(gate)])),
+    ...Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry'].map(gate => [gate, pass(gate)])),
     dfm: createDfmRunner({ editor }),
     bom: createBomRunner({ editor }),
     export: createExportRunner({ editor }),
