@@ -12,3 +12,8 @@ examples/runs/
 
 # 案例的数据手册：厂商版权，复现时用 wishproof datasheet 下载
 examples/*/datasheets/
+
+# 案例目录里程序给 Agent 的中间说明和预检结果
+examples/*/wish/needs-*.json
+examples/*/wish/check-*.json
+examples/*/wish/scratch/

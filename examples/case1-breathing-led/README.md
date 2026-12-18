@@ -6,21 +6,32 @@
 
 ## 当前进度
 
-需求契约第 14 版，十个闸门都在这一版上通过，契约状态是“可以交付”。系统预算（`budget`）和核心器件由用户拍板（`core`）两个闸门是板子做完之后加的，2026-12-16 补做：没有重跑后面的闸门，只核对了已有的选型表和这两步的结果一致（功能块都是预算里的模块，两颗芯片就是用户选定的）。实测环境：宿主 Claude Code（会话模型 Claude Opus 5.5）；选型到 DRC 在嘉立创EDA专业版 V4.1.126 上跑，几何检查（第 14 版重读了一遍板子）和 `dfm`、`bom`、`export` 在 V4.1.128 上跑（2026-12-15）。
+需求契约第 1 版，十三个闸门都在这一版上通过，可以交付。这个案例在 2026-12-19 按现在十三个闸门的顺序从许愿开始重做了一遍（重做之前的第 1～14 版在仓库历史的提交 `754561d` 里）。实测环境：宿主 Claude Code（会话模型 Claude Fable 5.2），嘉立创EDA专业版 V4.1.128，在新建的工程里画。
+
+重做时沿用、没有重新设计的：选型表（[inputs/selection.json](inputs/selection.json)）、原理图的画法（[inputs/erc.json](inputs/erc.json)，重做之前第 7 版的坐标编排）、布局布线计划（重做之前第 13 版的摆放和走线）。它们都交给程序在新工程里重新核对、重新画了一遍。
+
+过程中退回过两次：
+
+- 核心器件：用户第一次给 555 选了国产的华冠 TLC555M/TR。下载手册读后发现它最低工作电压 4.5V（手册 V1.4 第 1、3 页），不满足约束 E4 的 3.0~4.2V，`core` 登记为不通过，用户改选 TLC555CDR。
+- 布线：新工程里读回的焊盘坐标和原计划差 0.1 mil，7 段焊盘到焊盘的直线不再横平竖直，预检退回；在这几段中间各加了一个 0.1 mil 的小拐点，走线从 99 段变成 108 段，走向没有变。
 
 | 闸门 | 状态 | 证据 |
 |---|---|---|
-| budget | 通过：4 个模块、3 条电源轨。充电时从 Type-C 最多取约 580mA，按用户确认的 5V 1A 以上充电器（约束 E7，这一步新加）占用 58%；呼吸灯电路从电池取约 7.5mA | [wish/budget.md](wish/budget.md) |
-| core | 通过：充电芯片和 555 各给了 3 个候选，用户都选了推荐项（TP4056-42-EMSOP8、TLC555CDR），原话记在证据里 | [wish/core.md](wish/core.md)，候选见 [wish/core-candidates.md](wish/core-candidates.md) |
-| selection | 通过 | [wish/selection.md](wish/selection.md) |
-| erc | 第 7 版通过：画法核对（连接和画图规范）无问题，编辑器原理图检查 0 项 | [wish/erc-r7.json](wish/erc-r7.json)，截图 [wish/schematic-r7.png](wish/schematic-r7.png) |
-| netlist | 第 7 版通过，24 个器件、18 个网络逐引脚一致 | [wish/netlist-check-r7.md](wish/netlist-check-r7.md) |
-| drc、geometry | 第 13 版通过，板子 40 × 18 mm。先定板型：低速两层板（Type-C 接口、带散热焊盘的芯片），固定在 `wish/pcb-profile.json`。第 8 版改掉覆铜细颈（D1、D2 上方的 VBUS 上移 20 mil）；第 9 版按布局布线规范把 U2 的 VSYS 从绕定时器件一圈改成底层短跳线（两个过孔）；第 10 版按功能区重排、把板子从 50 × 30 mm 缩到 40 × 18 mm（契约 M1 经用户同意改动），板型沿用；第 11 版给 24 个位号定了位置和朝向（闸门新加的位号丝印检查），定时电阻一排下移让出地方；第 12 版把位号按排对齐（同一排放同一侧）；第 13 版用新加的同排同侧对齐检查重过，计划不变；第 14 版板子没动，`drc` 沿用第 13 版的结果，`geometry` 重新读回一遍（99 段走线、16 个过孔、2 块覆铜，和第 13 版相同） | `wish/pcb-profile.json`（板型）、`wish/pcb.json`（布局布线计划）、`wish/drc-r13.json`、`wish/geometry-r14.json`、`wish/pcb-r13.png` |
-| dfm | 第 14 版通过：读导出的 Gerber（8 层、3 个钻孔文件），板框闭合、40 × 18 mm，和几何检查查过的板一致；26 个孔（16 个过孔、6 个插件焊盘孔、4 个非金属化定位孔）都在板内，最小孔径 0.305 mm；铜层最细线 0.203 mm，丝印最细线 0.152 mm | [wish/dfm-r14.json](wish/dfm-r14.json) |
-| bom | 第 14 版通过：导出的 BOM 19 行、24 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致 | [wish/bom-r14.json](wish/bom-r14.json)、[wish/bom-r14.csv](wish/bom-r14.csv) |
-| export | 第 14 版通过：Gerber 就是 `dfm` 查过的那一份（两份证据里的校验和相同），BOM、贴片坐标从编辑器导出；三样互相对得上（24 个器件都在板框内），也和原理图、选型表一致，校验和记在证据文件里 | [wish/export-r14.json](wish/export-r14.json)，成品在 [wish/out-r14/](wish/out-r14/)：`gerber.zip`、`bom.csv`、`pick-and-place.csv` |
+| budget | 通过：4 个模块、3 条电源轨。充电时从 Type-C 最多取约 585mA，按 5V 1A 以上的充电器（约束 E7）占用 59%；呼吸灯电路从电池取约 9.5mA | [wish/budget.md](wish/budget.md) |
+| core | 通过：充电芯片和 555 各给了 3 个候选，用户选定 TP4056-42-EMSOP8、TLC555CDR，原话记在证据里 | [wish/core.md](wish/core.md)，候选见 [wish/core-candidates.md](wish/core-candidates.md) |
+| selection | 通过：21 项器件，2 颗芯片对照了手册 | [wish/selection.md](wish/selection.md) |
+| erc | 通过：画法核对（连接和画图规范）无问题，编辑器原理图检查 0 项 | [wish/erc-r1.json](wish/erc-r1.json)，截图 [wish/schematic-r1.png](wish/schematic-r1.png) |
+| netlist | 通过：24 个器件、18 个网络逐引脚一致 | [wish/netlist-check-r1.md](wish/netlist-check-r1.md) |
+| module | 通过：4 个模块，对着 TP4056、TLC555 的手册核对了 17 个芯片引脚的电压、29 项额定值的余量（实际值不超过额定的 80%）、9 条外围计算。充电电流 0.5A，振荡周期 3.12s，LED 电流上限 7.6mA | [wish/module.md](wish/module.md) |
+| integration | 通过：按实际器件重算，VBUS 579.2mA（58%）、VBAT 8.88mA（9%）、VSYS 8.87mA（18%）；跨模块信号 OUT 对到预算的 555_OUT | [wish/integration.md](wish/integration.md) |
+| review | 通过：用户看过评审材料后表态“通过评审” | [wish/review.md](wish/review.md) |
+| drc | 通过：板型是低速两层板（Type-C 接口、带散热焊盘的芯片），板子 40 × 18 mm，24 个器件、108 段走线、16 个过孔、2 块覆铜；编辑器 DRC 0 项，飞线 0 条 | `wish/pcb-profile.json`（板型）、`wish/pcb.json`（布局布线计划）、[wish/drc-r1.json](wish/drc-r1.json)、[wish/pcb-r1.png](wish/pcb-r1.png) |
+| geometry | 通过：从编辑器读回 108 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题 | [wish/geometry-r1.json](wish/geometry-r1.json) |
+| dfm | 通过：读导出的 Gerber（8 层、3 个钻孔文件），板框闭合、40 × 18 mm，和几何检查查过的板一致；26 个孔都在板内，最小孔径 0.305 mm；铜层最细线 0.203 mm，丝印最细线 0.152 mm | [wish/dfm-r1.json](wish/dfm-r1.json) |
+| bom | 通过：导出的 BOM 19 行、24 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致 | [wish/bom-r1.json](wish/bom-r1.json)、[wish/bom-r1.csv](wish/bom-r1.csv) |
+| export | 通过：Gerber 就是 `dfm` 查过的那一份（两份证据里的校验和相同），BOM、贴片坐标从编辑器导出；三样互相对得上（24 个器件都在板框内），也和原理图、选型表一致 | [wish/export-r1.json](wish/export-r1.json)，成品在 [wish/out-r1/](wish/out-r1/)：`gerber.zip`、`bom.csv`、`pick-and-place.csv` |
 
-需求约束和每条的来源见 [wish/contract.md](wish/contract.md)，每一步的记录见 [wish/run-log.jsonl](wish/run-log.jsonl)。
+需求约束和每条的来源见 [wish/contract.md](wish/contract.md)，每一步的记录见 [wish/run-log.jsonl](wish/run-log.jsonl)。原理图和板子的截图我（Agent）都打开看过。
 
 ## 电路
 
@@ -40,13 +51,15 @@
 ## 没有核对的
 
 - 库存和价格：编辑器的接口读不到，下单前请在立创商城核对。
-- 系统预算里的电流是估算。电池的放电能力契约里没有规定，按本板的需求写成“能供 100mA 即可”；拨动开关的额定电流按 50mA 估，没有按手册核对（实际只走约 7.5mA）。
-- 核心器件的候选里，没被选中的 4 个（TP4057、TP4054、LMC555、华冠 TLC555）没有读手册，理由只来自器件库的商品名。Type-C 座、电池座、开关没有列为核心器件给用户选。
-- Type-C 座、电池座、拨动开关、三极管 4 个关键器件没有附数据手册，只核对了器件库里的型号和参数（选型表的“未按手册核对”一节）。
+- 电流都是按手册参数算的，没有实测。电池的放电能力契约里没有规定，按本板的需求写成“能供 100mA 即可”。
+- 低电量时充不到 500mA：电池 3.0V 时 TP4056 要耗散约 1.29W，按手册第 2 页图上的 130°C/W 会到 145°C 的限温点，芯片自己降电流。评审时已告知用户。
+- TP4056 手册有两处读不出来：第 2 页 BAT 脚的绝对最大值印成 0.7V，和芯片把这个脚稳在 4.2V 矛盾，模块检查里改用第 5 页 VFLOAT 的上限 4.242V；CHRG、STDBY 的额定值条目名称显示不出来，按典型电路里它们上拉到 VCC（最高 8V）取。
+- 无源器件、连接器、开关、三极管的额定值取自立创商城商品页，不是厂家手册。绿灯 D2 商品页只写“正向电流 5mA”，没说是不是上限，当上限用。CC 脚的电压上限 2.04V 出自 Type-C 规范。
+- 模块检查里手册的数是 Agent 填的，程序只核对它们和原理图是否自洽、算式重算是否一致。信号的逻辑电平门限、时序、上电顺序没有查。
+- 核心器件的候选里，TP4057、TP4054、LMC555 没有读手册，理由只来自器件库的商品名。Type-C 座、电池座、开关没有列为核心器件给用户选。充电芯片的三个候选都是国产的，用户说“选国产的”时按推荐项登记了 TP4056。
+- 约束 E8（VSYS 走线按 100mA 设计）是画板时为了给电源线宽一个出处加的推导约束，依据是系统预算的 9.5mA，没有单独请用户确认。
 - 呼吸效果（周期、亮度变化）只做了计算，没有仿真或实测。
 - 制造文件：丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序不查；没有把文件传到板厂下单页面试过，也没有打样。
-- 编辑器升到 V4.1.128 之后没有重跑选型、原理图检查、网表和 DRC；几何检查在新版本上重读过板子，结果和第 13 版相同。
-- 版面：第 1 版由程序自动排版，块内有的连接改用了标签、符号横放，不符合画图规范。第 2 版改由 Agent 逐张编排（[inputs/erc.json](inputs/erc.json) 里有每个器件的坐标、每根导线、每个符号和文字的位置），程序核对规范后画出。第 3 版把 Type-C 块重排：J1 转 90° 让信号脚朝上，两个 GND 脚、两个 VBUS 脚各接一个符号，不再并线绕成套环（同网络的引脚并不并线由 Agent 权衡）。第 4 版按调整后的画图规范重排，改用一张 A4：TLC555 的 TRIG 和 THRES 分在芯片两侧，改用 TH 标签相连，全图没有交叉线；TP4056 的 TEMP、GND 脚和 J2 的地脚顺着引脚横放地符号；说明和公式写在所说明的电路旁；位号和取值分两行。第 5 版把五个框排成 3 列 × 2 排的网格：同排上下边对齐、同列左右边对齐、间距统一，标题栏上方留一整块空地。第 6 版照用户在编辑器里的微调写回：引脚不当拐角和接点，先直着引出 5 再拐或分叉（C1、C2、R1、R2、R4、R5、R6、C4、C5 各挪 5～10，R7、C3 之间的接点移到两引脚中间）；电源、地符号从引脚直着引出，J2 挪到和 SW1 同一高度；555 右侧 RESET 脚的 VSYS 朝下、GND 脚的地朝上，不再绕线；TH、OUT 标签的短线外端对齐、文字贴外端；SW1 的位号、型号分到器件上下。SW1 的位号上移到引脚端点之上（按估算的字高，原位置会压到引脚区域）。第 6 版曾把 R7、C3 之间的十字接点拆成两个 T 形接点，用户改回一个接点，第 7 版照用十字接点（编辑器接口一次画不了十字，程序先画其余各段，再单独补画一段，网表核对连通）。位号、取值文字的大小按导出图量出的字宽估算。
 
 ## 复现
 
@@ -54,16 +67,24 @@
 
 ```bash
 D=examples/case1-breathing-led-repro
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/items.json
-node src/cli.js answer --dir $D --args examples/case1-breathing-led/inputs/answers.json
-node src/cli.js contract upsert --dir $D --args examples/case1-breathing-led/inputs/budget-constraint.json
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/budget.json
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/core-candidates.json
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/core-choices.json
+I=examples/case1-breathing-led/inputs
+node src/cli.js run    --dir $D --args $I/items.json
+node src/cli.js answer --dir $D --args $I/answers.json
+node src/cli.js run    --dir $D --args $I/budget.json
+node src/cli.js run    --dir $D --args $I/core-candidates.json
+node src/cli.js run    --dir $D --args $I/core-choices.json
 node src/cli.js datasheet --dir $D --lcsc C21417
 node src/cli.js datasheet --dir $D --lcsc C6986
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/selection.json
-node src/cli.js run    --dir $D --args examples/case1-breathing-led/inputs/erc.json
+node src/cli.js run    --dir $D --args $I/selection.json
+node src/cli.js run    --dir $D --args $I/erc.json
+node src/cli.js run    --dir $D --args $I/module.json
+node src/cli.js run    --dir $D --args $I/integration.json
+node src/cli.js run    --dir $D --args $I/review.json
+node src/cli.js run    --dir $D --args $I/pcb-profile.json
+node src/cli.js contract upsert --dir $D --args $I/vsys-current.json
+cp $I/pcb-placement.json $I/pcb-routing.json $D/wish/
+node src/cli.js run    --dir $D --data wish/pcb-placement.json
+node src/cli.js run    --dir $D --data wish/pcb-routing.json
 ```
 
-最后一步会在程序自己开的编辑器窗口里新建工程、画原理图，然后依次跑 ERC 和网表对照，停在 `drc`（`needs_data`）：先交板型（板上有哪几类电路），再按返回的封装、网络和规范做布局布线，把计划交回后程序画板、跑 DRC 和几何检查（本次交的计划在 `wish/pcb.json`），接着不用再交数据，`run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`，成品在 `wish/out-r<版本>/`。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。
+`erc.json` 那一步会在程序自己开的编辑器窗口里新建工程、画原理图，跑 ERC 和网表对照。`review.json` 里是用户评审时的原话，复现时评审材料生成的那一次调用不收决定，要再交一次。最后一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`，成品在 `wish/out-r<版本>/`。布线计划里自动命名的网络（`$1N…`）和焊盘坐标以编辑器为准，新建的工程里可能和这份计划差一点，预检会指出来。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。

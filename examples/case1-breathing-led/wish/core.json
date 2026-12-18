@@ -1,15 +1,15 @@
 {
-  "revision": 14,
-  "at": "2026-12-16T01:42:55.324Z",
+  "revision": 1,
+  "at": "2026-12-18T17:21:45.160Z",
   "parts": [
     {
       "block": "充电",
       "role": "锂电池充电芯片",
       "lcsc": "C21417",
       "mpn": "TP4056-42-EMSOP8",
-      "reason": "最大 1A，设在 500mA（E3）只用一半，EMSOP-8 带散热焊盘，发热余量大；有充电中、充满两个指示脚，对应 F3。手册已读：p.3 图 5 典型接法、p.5 电气特性、p.9 RPROG 公式",
+      "reason": "最大 1A，设在 500mA（E3）只用一半，EMSOP-8 带散热焊盘，发热余量大；有充电中、充满两个指示脚，对应 F3。手册已读：p.3 图 5 典型接法、p.5 电气特性、p.9 RPROG 公式。注意：线性充电，电池 3.0V 时要耗散约 (5.25-3.0)V×0.575A≈1.3W，按手册 p.2 图上的 130°C/W 会到 145°C 限温点，芯片自己降电流，低电量那一段充不到 500mA",
       "recommended": true,
-      "approvedBy": "都按推荐的来",
+      "approvedBy": "选国产的",
       "library": {
         "lcsc": "C21417",
         "mpn": "TP4056-42-EMSOP8",
@@ -31,7 +31,7 @@
       "mpn": "TLC555CDR",
       "reason": "TI，SOIC-8。手册 p.1 写明 2~15V 单电源，覆盖电池 3.0~4.2V（E4）；p.17 图 6-5 无稳态接法。手册已读",
       "recommended": true,
-      "approvedBy": "都按推荐的来",
+      "approvedBy": "改用 TLC555CDR",
       "library": {
         "lcsc": "C6986",
         "mpn": "TLC555CDR",

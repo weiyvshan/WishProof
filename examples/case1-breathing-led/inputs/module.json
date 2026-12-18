@@ -1,0 +1,704 @@
+{
+  "data": {
+    "module": {
+      "nets": [
+        {
+          "net": "VBUS",
+          "min_v": 4.75,
+          "max_v": 5.25,
+          "rail": "VBUS",
+          "basis": "E7：5V 充电器，按 USB 的 5V±5%"
+        },
+        {
+          "net": "VBAT",
+          "min_v": 3,
+          "max_v": 4.2,
+          "rail": "VBAT",
+          "basis": "E1：单节锂电池 3.0~4.2V；充电时 TP4056 把 BAT 稳在 4.2V（手册 p.5 VFLOAT）"
+        },
+        {
+          "net": "VSYS",
+          "min_v": 3,
+          "max_v": 4.2,
+          "rail": "VSYS",
+          "basis": "开关接通时等于 VBAT"
+        },
+        {
+          "net": "CC1",
+          "min_v": 0,
+          "max_v": 2.04,
+          "basis": "5.1kΩ 下拉和电源端上拉分压；Type-C 规范里受电端 CC 电压上限 2.04V（3A 档）。这个数出自 Type-C 规范，不是器件手册"
+        },
+        {
+          "net": "CC2",
+          "min_v": 0,
+          "max_v": 2.04,
+          "basis": "同 CC1"
+        },
+        {
+          "net": "PROG",
+          "min_v": 0,
+          "max_v": 1.1,
+          "basis": "TP4056 手册 p.5 VPROG：恒流时 1.0V，上限 1.1V；p.7 涓流、充满时更低"
+        },
+        {
+          "net": "CHRG",
+          "min_v": 0,
+          "max_v": 5.25,
+          "basis": "开漏输出，关断时经 R4、D1 被拉到 VBUS"
+        },
+        {
+          "net": "CHRG_LED",
+          "min_v": 0,
+          "max_v": 5.25,
+          "basis": "在 VBUS 和 CHRG 之间，不超过 VBUS"
+        },
+        {
+          "net": "STDBY",
+          "min_v": 0,
+          "max_v": 5.25,
+          "basis": "开漏输出，关断时经 R5、D2 被拉到 VBUS"
+        },
+        {
+          "net": "STDBY_LED",
+          "min_v": 0,
+          "max_v": 5.25,
+          "basis": "在 VBUS 和 STDBY 之间，不超过 VBUS"
+        },
+        {
+          "net": "DIS",
+          "min_v": 0,
+          "max_v": 4.2,
+          "basis": "放电管关断时经 R6 被拉到 VSYS，导通时接近 0V"
+        },
+        {
+          "net": "TH",
+          "min_v": 0,
+          "max_v": 2.8,
+          "basis": "TLC555 手册 p.17：定时电容在 1/3~2/3 VDD 之间充放电，VDD 最高 4.2V 时是 2.8V；上电时从 0V 起"
+        },
+        {
+          "net": "CONT",
+          "min_v": 0,
+          "max_v": 2.8,
+          "basis": "TLC555 手册 p.3：CONT 输出 2/3 VDD，VDD 最高 4.2V 时是 2.8V"
+        },
+        {
+          "net": "OUT",
+          "min_v": 0,
+          "max_v": 4.2,
+          "basis": "555 推挽输出，在 0 和 VSYS 之间"
+        },
+        {
+          "net": "BASE",
+          "min_v": 0,
+          "max_v": 4.2,
+          "basis": "OUT 经 R8 给 C6 充电，不超过 OUT 的高电平"
+        },
+        {
+          "net": "EMIT",
+          "min_v": 0,
+          "max_v": 4.2,
+          "basis": "比 BASE 低一个 Vbe，不超过 VSYS"
+        },
+        {
+          "net": "LED_K",
+          "min_v": 0,
+          "max_v": 4.2,
+          "basis": "D3 阴极，三极管关断时被 D3 拉到接近 VSYS"
+        }
+      ],
+      "modules": [
+        {
+          "name": "充电",
+          "refs": [
+            "J1",
+            "R1",
+            "R2",
+            "U1",
+            "R3",
+            "C1",
+            "C2",
+            "R4",
+            "D1",
+            "R5",
+            "D2"
+          ],
+          "pins": [
+            {
+              "ref": "U1",
+              "pin": "1",
+              "name": "TEMP",
+              "use": "接地，关闭电池测温（p.7：TEMP 接地即关闭）；允许 -0.3~10V（p.2）",
+              "max_v": 10,
+              "page": 7
+            },
+            {
+              "ref": "U1",
+              "pin": "2",
+              "name": "PROG",
+              "use": "接 R3 2.2kΩ 到地，设定充电电流；允许到 VCC+0.3V（p.2），按 VCC 最低 4.75V 算",
+              "max_v": 5.05,
+              "page": 2
+            },
+            {
+              "ref": "U1",
+              "pin": "3",
+              "name": "GND",
+              "use": "接地",
+              "max_v": 0,
+              "page": 7
+            },
+            {
+              "ref": "U1",
+              "pin": "4",
+              "name": "VCC",
+              "use": "接 VBUS，芯片供电；绝对最大 8V（p.2），工作范围 4.0~8.0V（p.5）",
+              "max_v": 8,
+              "page": 2
+            },
+            {
+              "ref": "U1",
+              "pin": "5",
+              "name": "BAT",
+              "use": "接电池正极。p.2 绝对最大值印的是 -0.3~0.7V，和芯片把这个脚稳在 4.2V 矛盾，应是印错；这里用 p.5 VFLOAT 的上限 4.242V，是手册里能确定的数",
+              "max_v": 4.242,
+              "page": 5
+            },
+            {
+              "ref": "U1",
+              "pin": "6",
+              "name": "STDBY",
+              "use": "开漏，充满时拉低点亮绿灯 D2。p.2 的额定值条目名称显示不出来，这里按 p.3 典型电路里它被上拉到 VCC、VCC 最高 8V（p.5）取",
+              "max_v": 8,
+              "page": 3
+            },
+            {
+              "ref": "U1",
+              "pin": "7",
+              "name": "CHRG",
+              "use": "开漏，充电中拉低点亮红灯 D1。取值依据同 STDBY",
+              "max_v": 8,
+              "page": 3
+            },
+            {
+              "ref": "U1",
+              "pin": "8",
+              "name": "CE",
+              "use": "接 VBUS，常使能；允许 -0.3~10V（p.2）",
+              "max_v": 10,
+              "page": 2
+            },
+            {
+              "ref": "U1",
+              "pin": "9",
+              "name": "EP",
+              "use": "底部散热焊盘，接地（p.13：必须焊到板上的地）",
+              "max_v": 0,
+              "page": 13
+            }
+          ],
+          "ratings": [
+            {
+              "ref": "U1",
+              "kind": "current",
+              "rated": 1200,
+              "actual": 575,
+              "unit": "mA",
+              "basis": "TP4056 手册 p.2 BAT 脚电流上限 1200mA；p.5 RPROG=2.2k 时 IBAT 上限 575mA"
+            },
+            {
+              "ref": "J1",
+              "kind": "current",
+              "rated": 5,
+              "actual": 0.58,
+              "unit": "A",
+              "basis": "额定 5A、20V 出自立创商城商品页；实际是充电电流加指示灯"
+            },
+            {
+              "ref": "J1",
+              "kind": "voltage",
+              "rated": 20,
+              "actual": 5.25,
+              "unit": "V",
+              "basis": "额定 20V 出自立创商城商品页；实际是 VBUS 上限"
+            },
+            {
+              "ref": "R1",
+              "kind": "power",
+              "rated": 100,
+              "actual": 0.82,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 2.04V²/5.1kΩ"
+            },
+            {
+              "ref": "R2",
+              "kind": "power",
+              "rated": 100,
+              "actual": 0.82,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 2.04V²/5.1kΩ"
+            },
+            {
+              "ref": "R3",
+              "kind": "power",
+              "rated": 100,
+              "actual": 0.55,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 1.1V²/2.2kΩ"
+            },
+            {
+              "ref": "C1",
+              "kind": "voltage",
+              "rated": 25,
+              "actual": 5.25,
+              "unit": "V",
+              "basis": "25V 耐压（选型表）；两端是 VBUS 和地"
+            },
+            {
+              "ref": "C2",
+              "kind": "voltage",
+              "rated": 25,
+              "actual": 4.2,
+              "unit": "V",
+              "basis": "25V 耐压（选型表）；两端是 VBAT 和地"
+            },
+            {
+              "ref": "R4",
+              "kind": "power",
+              "rated": 100,
+              "actual": 13.3,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 3.65mA²×1kΩ"
+            },
+            {
+              "ref": "D1",
+              "kind": "current",
+              "rated": 25,
+              "actual": 3.65,
+              "unit": "mA",
+              "basis": "正向电流 25mA、VF 1.6~2.6V 出自立创商城商品页；实际按 VF 下限算 (5.25-1.6)/1kΩ"
+            },
+            {
+              "ref": "R5",
+              "kind": "power",
+              "rated": 100,
+              "actual": 7,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 2.65mA²×1kΩ"
+            },
+            {
+              "ref": "D2",
+              "kind": "current",
+              "rated": 5,
+              "actual": 2.65,
+              "unit": "mA",
+              "basis": "立创商城商品页只写了“正向电流 5mA”、VF 2.6~3.1V，没说是不是上限，这里当上限用（偏保守）；实际按 VF 下限算 (5.25-2.6)/1kΩ"
+            }
+          ],
+          "calcs": [
+            {
+              "name": "充电电流 IBAT",
+              "expr": "1100 / RPROG",
+              "values": {
+                "RPROG": 2200
+              },
+              "result": 0.5,
+              "unit": "A",
+              "min": 0.45,
+              "max": 0.55,
+              "basis": "TP4056 手册 p.9 RPROG=1100/IBAT；E3 要 500mA。p.5 给的实际范围是 425~575mA"
+            },
+            {
+              "name": "充电中指示灯电流上限",
+              "expr": "(VBUS - VF) / R",
+              "values": {
+                "VBUS": 5.25,
+                "VF": 1.6,
+                "R": 1000
+              },
+              "result": 0.00365,
+              "unit": "A",
+              "max": 0.005,
+              "basis": "TP4056 手册 p.5：CHRG 脚的低电平是在 5mA 下给的，灯电流不超过它"
+            },
+            {
+              "name": "充满指示灯电流上限",
+              "expr": "(VBUS - VF) / R",
+              "values": {
+                "VBUS": 5.25,
+                "VF": 2.6,
+                "R": 1000
+              },
+              "result": 0.00265,
+              "unit": "A",
+              "max": 0.005,
+              "basis": "TP4056 手册 p.5：STDBY 脚的低电平是在 5mA 下给的"
+            },
+            {
+              "name": "电池 3.0V 时芯片发热",
+              "expr": "(VCC - VBAT) * IBAT",
+              "values": {
+                "VCC": 5.25,
+                "VBAT": 3,
+                "IBAT": 0.575
+              },
+              "result": 1.294,
+              "unit": "W",
+              "basis": "TP4056 手册 p.12 PD=(VCC-VBAT)×IBAT。p.2 曲线图标的热阻 130°C/W，这个功耗下结温会到 145°C 的限温点，芯片自己降电流（p.10），不会损坏，但电池电压低的那一段充不到 500mA"
+            }
+          ],
+          "loads": [
+            {
+              "rail": "VBAT",
+              "typ_ma": 0.0025,
+              "max_ma": 0.006,
+              "basis": "不充电时 BAT 脚从电池取的电流：充满待机典型 2.5、上限 6µA，拔掉充电器时上限 2µA（TP4056 手册 p.5 IBAT）。充电时这个脚是往电池送电，不算负载"
+            },
+            {
+              "rail": "VBUS",
+              "typ_ma": 503.2,
+              "max_ma": 579.2,
+              "basis": "IBAT 典型 500、上限 575mA（TP4056 手册 p.5）；指示灯同一时刻亮一颗，典型 3、上限 3.65mA；芯片自耗典型 0.15、上限 0.5mA（p.5 ICC）"
+            }
+          ],
+          "verdict": "ok"
+        },
+        {
+          "name": "电池与开关",
+          "refs": [
+            "J2",
+            "SW1"
+          ],
+          "pins": [],
+          "ratings": [
+            {
+              "ref": "J2",
+              "kind": "current",
+              "rated": 2,
+              "actual": 0.575,
+              "unit": "A",
+              "basis": "额定 2A、100V 出自立创商城商品页；实际是充电电流上限，充电时从这里流进电池"
+            },
+            {
+              "ref": "SW1",
+              "kind": "current",
+              "rated": 50,
+              "actual": 8.9,
+              "unit": "mA",
+              "basis": "额定 50mA、12V 出自立创商城商品页；实际是 555 振荡和呼吸驱动两个模块的电流上限之和 1.3+7.6mA"
+            },
+            {
+              "ref": "SW1",
+              "kind": "voltage",
+              "rated": 12,
+              "actual": 4.2,
+              "unit": "V",
+              "basis": "额定 12V 出自立创商城商品页；实际是电池电压上限"
+            }
+          ],
+          "calcs": [],
+          "loads": [
+            {
+              "rail": "VBAT",
+              "typ_ma": 0,
+              "max_ma": 0,
+              "basis": "插座和开关本身不耗电"
+            }
+          ],
+          "verdict": "ok"
+        },
+        {
+          "name": "555 振荡",
+          "refs": [
+            "U2",
+            "R6",
+            "R7",
+            "C3",
+            "C4",
+            "C5"
+          ],
+          "pins": [
+            {
+              "ref": "U2",
+              "pin": "1",
+              "name": "GND",
+              "use": "接地",
+              "max_v": 0,
+              "page": 3
+            },
+            {
+              "ref": "U2",
+              "pin": "2",
+              "name": "TRIG",
+              "use": "和 THRES 接在一起接定时电容，无稳态接法（p.17 图 6-5）。输入不能高于 VDD（p.5），按 VDD 最低 3.0V 算",
+              "max_v": 3,
+              "page": 5
+            },
+            {
+              "ref": "U2",
+              "pin": "3",
+              "name": "OUT",
+              "use": "输出方波，经 R8 送到呼吸驱动",
+              "max_v": 4.2,
+              "page": 3
+            },
+            {
+              "ref": "U2",
+              "pin": "4",
+              "name": "RESET",
+              "use": "直接接 VDD，不复位。输入不能高于 VDD（p.5），它就接在 VDD 上",
+              "max_v": 4.2,
+              "page": 5
+            },
+            {
+              "ref": "U2",
+              "pin": "5",
+              "name": "CONT",
+              "use": "接 C4 10nF 到地（p.17 图 6-5）。按 VDD 最低 3.0V 算",
+              "max_v": 3,
+              "page": 5
+            },
+            {
+              "ref": "U2",
+              "pin": "6",
+              "name": "THRES",
+              "use": "和 TRIG 接在一起接定时电容。按 VDD 最低 3.0V 算",
+              "max_v": 3,
+              "page": 5
+            },
+            {
+              "ref": "U2",
+              "pin": "7",
+              "name": "DISCH",
+              "use": "开漏，接 R6、R7 之间，给定时电容放电；允许到 18V（p.5）",
+              "max_v": 18,
+              "page": 5
+            },
+            {
+              "ref": "U2",
+              "pin": "8",
+              "name": "VDD",
+              "use": "接 VSYS；绝对最大 18V（p.5），TLC555C 工作范围 2~15V（p.5）",
+              "max_v": 18,
+              "page": 5
+            }
+          ],
+          "ratings": [
+            {
+              "ref": "U2",
+              "kind": "current",
+              "rated": 150,
+              "actual": 0.42,
+              "unit": "mA",
+              "basis": "TLC555 手册 p.5 放电脚灌电流上限 150mA；实际是放电时 R6 上的 4.2V/10kΩ"
+            },
+            {
+              "ref": "U2",
+              "kind": "current",
+              "rated": 15,
+              "actual": 0.35,
+              "unit": "mA",
+              "basis": "TLC555 手册 p.5 输出源电流上限 15mA；实际是 C6 没电时 4.2V/12kΩ"
+            },
+            {
+              "ref": "R6",
+              "kind": "power",
+              "rated": 100,
+              "actual": 1.76,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际是放电时 4.2V²/10kΩ"
+            },
+            {
+              "ref": "R7",
+              "kind": "power",
+              "rated": 100,
+              "actual": 0.04,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际不超过 2.8V²/220kΩ"
+            },
+            {
+              "ref": "C3",
+              "kind": "voltage",
+              "rated": 25,
+              "actual": 2.8,
+              "unit": "V",
+              "basis": "25V 耐压（选型表）；两端是 TH 和地"
+            },
+            {
+              "ref": "C4",
+              "kind": "voltage",
+              "rated": 50,
+              "actual": 2.8,
+              "unit": "V",
+              "basis": "50V 耐压（选型表）；两端是 CONT 和地"
+            },
+            {
+              "ref": "C5",
+              "kind": "voltage",
+              "rated": 50,
+              "actual": 4.2,
+              "unit": "V",
+              "basis": "50V 耐压（选型表）；两端是 VSYS 和地"
+            }
+          ],
+          "calcs": [
+            {
+              "name": "振荡周期",
+              "expr": "0.693 * (RA + 2 * RB) * C",
+              "values": {
+                "RA": 10000,
+                "RB": 220000,
+                "C": 0.00001
+              },
+              "result": 3.1185,
+              "unit": "s",
+              "min": 2.5,
+              "max": 3.5,
+              "basis": "TLC555 手册 p.17 式 3；E5 要约 3s。电容 ±10%、阈值有偏差，实际周期会跟着偏"
+            },
+            {
+              "name": "输出高电平时间",
+              "expr": "0.693 * (RA + RB) * C",
+              "values": {
+                "RA": 10000,
+                "RB": 220000,
+                "C": 0.00001
+              },
+              "result": 1.5939,
+              "unit": "s",
+              "basis": "TLC555 手册 p.17 式 1"
+            },
+            {
+              "name": "输出低电平时间",
+              "expr": "0.693 * RB * C",
+              "values": {
+                "RB": 220000,
+                "C": 0.00001
+              },
+              "result": 1.5246,
+              "unit": "s",
+              "basis": "TLC555 手册 p.17 式 2"
+            }
+          ],
+          "loads": [
+            {
+              "rail": "VSYS",
+              "typ_ma": 0.45,
+              "max_ma": 1.27,
+              "basis": "芯片自耗典型 0.18、上限 0.5mA（TLC555 手册 p.9，VDD=5V、TLC555C 全温）；放电的半个周期 R6 上有 4.2V/10kΩ=0.42mA，平均 0.21mA；OUT 给 C6 充电最大 4.2V/12kΩ=0.35mA"
+            }
+          ],
+          "verdict": "ok"
+        },
+        {
+          "name": "呼吸驱动",
+          "refs": [
+            "R8",
+            "C6",
+            "Q1",
+            "D3",
+            "R9"
+          ],
+          "pins": [],
+          "ratings": [
+            {
+              "ref": "R8",
+              "kind": "power",
+              "rated": 100,
+              "actual": 1.47,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际不超过 4.2V²/12kΩ"
+            },
+            {
+              "ref": "C6",
+              "kind": "voltage",
+              "rated": 10,
+              "actual": 4.2,
+              "unit": "V",
+              "basis": "10V 耐压（选型表）；两端是 BASE 和地"
+            },
+            {
+              "ref": "Q1",
+              "kind": "voltage",
+              "rated": 40,
+              "actual": 4.2,
+              "unit": "V",
+              "basis": "VCEO 40V 出自立创商城商品页；实际不超过 VSYS"
+            },
+            {
+              "ref": "Q1",
+              "kind": "current",
+              "rated": 200,
+              "actual": 7.6,
+              "unit": "mA",
+              "basis": "IC 200mA 出自立创商城商品页；实际是 LED 电流上限"
+            },
+            {
+              "ref": "Q1",
+              "kind": "power",
+              "rated": 200,
+              "actual": 13,
+              "unit": "mW",
+              "basis": "Pd 200mW 出自立创商城商品页；实际最坏在半亮时，约 (4.2-1.6)V/2 × 3.9mA×2，取整不超过 13mW"
+            },
+            {
+              "ref": "D3",
+              "kind": "current",
+              "rated": 25,
+              "actual": 7.6,
+              "unit": "mA",
+              "basis": "正向电流 25mA、VF 1.6~2.6V 出自立创商城商品页；实际见 LED 电流上限的计算"
+            },
+            {
+              "ref": "R9",
+              "kind": "power",
+              "rated": 100,
+              "actual": 19.1,
+              "unit": "mW",
+              "basis": "额定 100mW 出自立创商城商品页（没有标温度条件）；实际 7.6mA²×330Ω"
+            }
+          ],
+          "calcs": [
+            {
+              "name": "基极积分时间常数",
+              "expr": "R * C",
+              "values": {
+                "R": 12000,
+                "C": 0.0001
+              },
+              "result": 1.2,
+              "unit": "s",
+              "min": 0.5,
+              "max": 1.6,
+              "basis": "一阶 RC，τ=RC；要小于半周期 1.5s 左右才能有明显的亮暗变化，又不能小到变成闪烁"
+            },
+            {
+              "name": "LED 电流上限",
+              "expr": "(VSYS - VF - VCES) / RE",
+              "values": {
+                "VSYS": 4.2,
+                "VF": 1.6,
+                "VCES": 0.1,
+                "RE": 330
+              },
+              "result": 0.007576,
+              "unit": "A",
+              "max": 0.02,
+              "basis": "电池满电、LED 压降取下限、三极管饱和时，电流由发射极电阻限住；LED 额定 25mA，留 20% 是 20mA"
+            }
+          ],
+          "loads": [
+            {
+              "rail": "VSYS",
+              "typ_ma": 3,
+              "max_ma": 7.6,
+              "basis": "峰值见 LED 电流上限的计算；3.7V、VF 1.9V 时峰值约 5mA，一个周期平均约一半。基极电流从 555 的输出来，算在 555 振荡里"
+            }
+          ],
+          "verdict": "ok"
+        }
+      ]
+    }
+  }
+}
