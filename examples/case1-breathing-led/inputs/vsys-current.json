@@ -1,0 +1,1 @@
+{"items":[{"id":"E8","kind":"electrical","source":"derived","text":"呼吸灯电路（VSYS）走线的设计电流：系统预算里 VSYS 汇总 9.5mA（wish/budget.md），走线按它的十倍设计","value":"100mA"}]}

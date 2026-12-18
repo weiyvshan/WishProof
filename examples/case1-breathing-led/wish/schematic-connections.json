@@ -1,0 +1,293 @@
+{
+  "revision": 1,
+  "basis": "d28e874f4c0a34cf",
+  "at": "2026-12-18T17:22:07.923Z",
+  "components": [
+    {
+      "ref": "J1",
+      "lcsc": "C165948"
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C23186"
+    },
+    {
+      "ref": "R2",
+      "lcsc": "C23186"
+    },
+    {
+      "ref": "U1",
+      "lcsc": "C21417"
+    },
+    {
+      "ref": "R3",
+      "lcsc": "C4190"
+    },
+    {
+      "ref": "C1",
+      "lcsc": "C15850"
+    },
+    {
+      "ref": "R4",
+      "lcsc": "C21190"
+    },
+    {
+      "ref": "D1",
+      "lcsc": "C84256"
+    },
+    {
+      "ref": "R5",
+      "lcsc": "C21190"
+    },
+    {
+      "ref": "D2",
+      "lcsc": "C2297"
+    },
+    {
+      "ref": "C2",
+      "lcsc": "C15850"
+    },
+    {
+      "ref": "J2",
+      "lcsc": "C131337"
+    },
+    {
+      "ref": "SW1",
+      "lcsc": "C431540"
+    },
+    {
+      "ref": "U2",
+      "lcsc": "C6986"
+    },
+    {
+      "ref": "R6",
+      "lcsc": "C25804"
+    },
+    {
+      "ref": "R7",
+      "lcsc": "C22961"
+    },
+    {
+      "ref": "C3",
+      "lcsc": "C15850"
+    },
+    {
+      "ref": "C4",
+      "lcsc": "C57112"
+    },
+    {
+      "ref": "C5",
+      "lcsc": "C14663"
+    },
+    {
+      "ref": "R8",
+      "lcsc": "C22790"
+    },
+    {
+      "ref": "C6",
+      "lcsc": "C52922"
+    },
+    {
+      "ref": "Q1",
+      "lcsc": "C20526"
+    },
+    {
+      "ref": "D3",
+      "lcsc": "C84256"
+    },
+    {
+      "ref": "R9",
+      "lcsc": "C23138"
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "kind": "ground",
+      "pins": [
+        "J1.A1B12",
+        "J1.B1A12",
+        "J1.1",
+        "J1.2",
+        "J1.3",
+        "J1.4",
+        "R1.2",
+        "R2.2",
+        "U1.1",
+        "U1.3",
+        "U1.9",
+        "R3.2",
+        "C1.2",
+        "C2.2",
+        "J2.2",
+        "U2.1",
+        "C3.2",
+        "C4.2",
+        "C5.2",
+        "C6.2",
+        "R9.2"
+      ]
+    },
+    {
+      "name": "VBUS",
+      "kind": "power",
+      "pins": [
+        "J1.A4B9",
+        "J1.B4A9",
+        "U1.4",
+        "U1.8",
+        "C1.1",
+        "D1.2",
+        "D2.1"
+      ]
+    },
+    {
+      "name": "CC1",
+      "kind": "signal",
+      "pins": [
+        "J1.A5",
+        "R1.1"
+      ]
+    },
+    {
+      "name": "CC2",
+      "kind": "signal",
+      "pins": [
+        "J1.B5",
+        "R2.1"
+      ]
+    },
+    {
+      "name": "PROG",
+      "kind": "signal",
+      "pins": [
+        "U1.2",
+        "R3.1"
+      ]
+    },
+    {
+      "name": "CHRG_LED",
+      "kind": "signal",
+      "pins": [
+        "D1.1",
+        "R4.1"
+      ]
+    },
+    {
+      "name": "CHRG",
+      "kind": "signal",
+      "pins": [
+        "R4.2",
+        "U1.7"
+      ]
+    },
+    {
+      "name": "STDBY_LED",
+      "kind": "signal",
+      "pins": [
+        "D2.2",
+        "R5.1"
+      ]
+    },
+    {
+      "name": "STDBY",
+      "kind": "signal",
+      "pins": [
+        "R5.2",
+        "U1.6"
+      ]
+    },
+    {
+      "name": "VBAT",
+      "kind": "power",
+      "pins": [
+        "U1.5",
+        "C2.1",
+        "J2.1",
+        "SW1.1"
+      ]
+    },
+    {
+      "name": "VSYS",
+      "kind": "power",
+      "pins": [
+        "SW1.2",
+        "U2.8",
+        "U2.4",
+        "R6.1",
+        "C5.1",
+        "D3.2"
+      ]
+    },
+    {
+      "name": "DIS",
+      "kind": "signal",
+      "pins": [
+        "U2.7",
+        "R6.2",
+        "R7.1"
+      ]
+    },
+    {
+      "name": "TH",
+      "kind": "signal",
+      "pins": [
+        "U2.6",
+        "U2.2",
+        "R7.2",
+        "C3.1"
+      ]
+    },
+    {
+      "name": "CONT",
+      "kind": "signal",
+      "pins": [
+        "U2.5",
+        "C4.1"
+      ]
+    },
+    {
+      "name": "OUT",
+      "kind": "signal",
+      "pins": [
+        "U2.3",
+        "R8.1"
+      ]
+    },
+    {
+      "name": "BASE",
+      "kind": "signal",
+      "pins": [
+        "R8.2",
+        "C6.1",
+        "Q1.1"
+      ]
+    },
+    {
+      "name": "LED_K",
+      "kind": "signal",
+      "pins": [
+        "Q1.3",
+        "D3.1"
+      ]
+    },
+    {
+      "name": "EMIT",
+      "kind": "signal",
+      "pins": [
+        "Q1.2",
+        "R9.1"
+      ]
+    }
+  ],
+  "no_connect": [
+    "J1.B8",
+    "J1.B7",
+    "J1.A6",
+    "J1.A7",
+    "J1.B6",
+    "J1.A8",
+    "SW1.3",
+    "SW1.4"
+  ]
+}

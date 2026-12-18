@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "wish": "做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电",
-  "revision": 14,
+  "revision": 1,
   "items": {
     "F1": {
       "id": "F1",
@@ -100,6 +100,16 @@
       "since": 1,
       "changed": 1
     },
+    "E7": {
+      "id": "E7",
+      "kind": "electrical",
+      "text": "充电输入的供电能力：用 5V 1A 以上的充电器",
+      "value": "≥1A",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
     "I1": {
       "id": "I1",
       "kind": "interface",
@@ -137,7 +147,7 @@
       "source": "user",
       "locked": true,
       "since": 1,
-      "changed": 10
+      "changed": 1
     },
     "MF1": {
       "id": "MF1",
@@ -169,242 +179,128 @@
       "since": 1,
       "changed": 1
     },
-    "E7": {
-      "id": "E7",
+    "E8": {
+      "id": "E8",
       "kind": "electrical",
-      "text": "充电输入的供电能力：用 5V 1A 以上的充电器（系统预算时用户确认：“都按推荐的来”）",
-      "value": "≥1A",
-      "source": "user",
-      "locked": true,
-      "since": 14,
-      "changed": 14
+      "text": "呼吸灯电路（VSYS）走线的设计电流：系统预算里 VSYS 汇总 9.5mA（wish/budget.md），走线按它的十倍设计",
+      "value": "100mA",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
     }
   },
   "gates": {
+    "budget": {
+      "status": "pass",
+      "revision": 1,
+      "evidence": "wish/budget.md",
+      "at": "2026-12-18T17:19:19.876Z",
+      "by": "program",
+      "note": "4 个模块，3 条电源轨，占用最高的是 VBUS（59%）；1 个跨模块信号，0 个引脚分配。电流是选型前的估算"
+    },
+    "core": {
+      "status": "pass",
+      "revision": 1,
+      "evidence": "wish/core.md",
+      "at": "2026-12-18T17:21:45.163Z",
+      "by": "program",
+      "note": "2 个核心器件由用户选定，都是推荐项；库存和价格未核对"
+    },
     "selection": {
       "status": "pass",
-      "revision": 14,
+      "revision": 1,
       "evidence": "wish/selection.md",
-      "at": "2026-12-09T12:00:21.619Z",
-      "note": "21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对",
-      "carriedFrom": 1
+      "at": "2026-12-18T17:21:50.557Z",
+      "by": "program",
+      "note": "21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对"
     },
     "erc": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/erc-r7.json",
-      "at": "2026-12-10T07:30:58.569Z",
-      "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题；原理图截图 wish/schematic-r7.png，用 Read 看一遍，对照画图规范第 1、2、5、6、11 条、第 7 条的引脚号避让、第 10 条的朝向和说明、公式的位置（程序判断不了的）",
-      "carriedFrom": 7
+      "revision": 1,
+      "evidence": "wish/erc-r1.json",
+      "at": "2026-12-18T17:22:45.485Z",
+      "by": "program",
+      "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\\Code\\wishboard\\skills\\wishproof\\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
     },
     "netlist": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/netlist-check-r7.md",
-      "at": "2026-12-10T07:31:03.624Z",
-      "note": "网表与连接关系逐引脚一致",
-      "carriedFrom": 7
+      "revision": 1,
+      "evidence": "wish/netlist-check-r1.md",
+      "at": "2026-12-18T17:22:50.443Z",
+      "by": "program",
+      "note": "网表与连接关系逐引脚一致"
+    },
+    "module": {
+      "status": "pass",
+      "revision": 1,
+      "evidence": "wish/module.md",
+      "at": "2026-12-18T17:23:07.494Z",
+      "by": "program",
+      "note": "4 个模块：17 个芯片引脚的电压、29 项额定值的余量、9 条外围计算都通过；手册里的数（引脚允许的电压、额定值、公式）由 Agent 给出，程序没有核对"
+    },
+    "integration": {
+      "status": "pass",
+      "revision": 1,
+      "evidence": "wish/integration.md",
+      "at": "2026-12-18T17:22:59.476Z",
+      "by": "program",
+      "note": "3 条电源轨按实际器件重新汇总，占用最高的是 VBUS（579.2mA，58%）；1 个跨模块信号网络都对到了系统预算的信号上。信号的逻辑电平门限和时序没有核对"
+    },
+    "review": {
+      "status": "pass",
+      "revision": 1,
+      "evidence": "wish/review.md",
+      "at": "2026-12-18T17:24:27.264Z",
+      "by": "program",
+      "note": "用户评审通过，原话：通过评审"
     },
     "drc": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/drc-r13.json",
-      "at": "2026-12-11T15:25:53.901Z",
-      "note": "24 个器件、98 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条；截图 wish/pcb-r13.png，用 Read 看一遍：器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了",
-      "carriedFrom": 13
+      "revision": 1,
+      "evidence": "wish/drc-r1.json",
+      "at": "2026-12-18T17:26:28.681Z",
+      "by": "program",
+      "note": "24 个器件、108 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r1.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
     },
     "geometry": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/geometry-r14.json",
-      "at": "2026-12-15T07:37:53.588Z",
+      "revision": 1,
+      "evidence": "wish/geometry-r1.json",
+      "at": "2026-12-18T17:26:33.933Z",
       "by": "program",
-      "note": "读回 99 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
+      "note": "读回 108 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
     },
     "dfm": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/dfm-r14.json",
-      "at": "2026-12-15T07:37:58.730Z",
+      "revision": 1,
+      "evidence": "wish/dfm-r1.json",
+      "at": "2026-12-18T17:26:39.012Z",
       "by": "program",
       "note": "读了导出的 Gerber（8 层、3 个钻孔文件）：板框闭合，40 × 18 mm，和板子一致；26 个孔都在板内、孔径不小于 0.305 mm；铜层最细线 0.203 mm，丝印最细线 0.152 mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查"
     },
     "bom": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/bom-r14.json",
-      "at": "2026-12-15T07:38:04.313Z",
+      "revision": 1,
+      "evidence": "wish/bom-r1.json",
+      "at": "2026-12-18T17:26:43.738Z",
       "by": "program",
       "note": "BOM 有 19 行、24 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对"
     },
     "export": {
       "status": "pass",
-      "revision": 14,
-      "evidence": "wish/export-r14.json",
-      "at": "2026-12-15T07:38:09.135Z",
+      "revision": 1,
+      "evidence": "wish/export-r1.json",
+      "at": "2026-12-18T17:26:48.471Z",
       "by": "program",
-      "note": "制造文件导出到 wish/out-r14/：gerber.zip、bom.csv、pick-and-place.csv。Gerber 就是 dfm 查过的那一份，校验和相同。Gerber（40 × 18 mm，26 个孔）、BOM（19 行）、贴片坐标（24 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单"
-    },
-    "budget": {
-      "status": "pass",
-      "revision": 14,
-      "evidence": "wish/budget.md",
-      "at": "2026-12-16T01:42:53.467Z",
-      "by": "program",
-      "note": "4 个模块，3 条电源轨，占用最高的是 VBUS（58%）；1 个跨模块信号，0 个引脚分配。电流是选型前的估算"
-    },
-    "core": {
-      "status": "pass",
-      "revision": 14,
-      "evidence": "wish/core.md",
-      "at": "2026-12-16T01:42:55.327Z",
-      "by": "program",
-      "note": "2 个核心器件由用户选定，都是推荐项；库存和价格未核对"
+      "note": "制造文件导出到 wish/out-r1/：gerber.zip、bom.csv、pick-and-place.csv。Gerber 就是 dfm 查过的那一份，校验和相同。Gerber（40 × 18 mm，26 个孔）、BOM（19 行）、贴片坐标（24 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单"
     }
   },
   "history": [
     {
       "revision": 1,
-      "at": "2026-12-09T11:55:52.299Z",
+      "at": "2026-12-18T17:18:19.754Z",
       "reason": "初始许愿"
-    },
-    {
-      "revision": 2,
-      "at": "2026-12-09T15:56:03.435Z",
-      "reason": "原理图改为 Agent 逐张编排（坐标、走线、标签和符号、文字位置），按画图规范重画",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 3,
-      "at": "2026-12-09T16:06:51.213Z",
-      "reason": "Type-C 块重新编排：同网络的引脚并不并线改由 Agent 决定，GND、VBUS 脚各接符号，去掉两个套在一起的环",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 4,
-      "at": "2026-12-09T16:32:15.933Z",
-      "reason": "按调整后的画图规范重排：改用 A4，块内可用标签、导线不交叉，侧边地脚横放地符号，说明和公式写在所说明的电路旁，位号和取值分两行",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 5,
-      "at": "2026-12-10T01:41:10.789Z",
-      "reason": "功能块的框排成行列对齐、间距统一的网格",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 6,
-      "at": "2026-12-10T07:22:52.753Z",
-      "reason": "按用户微调重画：引脚不做拐角和接点、符号直着引出、朝向跟着引线走、标签贴外端",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 7,
-      "at": "2026-12-10T07:27:47.660Z",
-      "reason": "按用户微调：TH 标签接到下面的接点，R7、C3 之间用十字接点",
-      "affects": [
-        "erc",
-        "netlist"
-      ]
-    },
-    {
-      "revision": 8,
-      "at": "2026-12-11T14:30:12.988Z",
-      "reason": "PCB 闸门新增覆铜细颈检查：顶层 D1、D2 焊盘和上方 VBUS 走线之间的 GND 铜条只有约 6 mil，把这段 VBUS 上移 20 mil",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
-    },
-    {
-      "revision": 9,
-      "at": "2026-12-11T14:41:04.186Z",
-      "reason": "drc 闸门改为先定板型再布局；按新的布局布线规范，把 U2 的 VSYS 从绕定时器件一圈改成底层短跳线",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
-    },
-    {
-      "revision": 10,
-      "at": "2026-12-11T14:56:28.215Z",
-      "reason": "用户要求把板子收紧：按功能区重排后实际占用约 40x18mm，板子尺寸从 50x30mm 缩到 40x18mm",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ],
-      "unlockApprovedBy": "重排布局，把板子收紧；问到要不要连板子尺寸一起缩小时，回答：缩小板子"
-    },
-    {
-      "revision": 11,
-      "at": "2026-12-11T15:14:37.764Z",
-      "reason": "drc、geometry 闸门加了位号丝印检查：给 24 个位号定位置和朝向，定时电阻一排下移 18 mil 给位号让地方",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
-    },
-    {
-      "revision": 12,
-      "at": "2026-12-11T15:19:20.135Z",
-      "reason": "用户要求把位号摆整齐：一排器件的位号放同一侧并对齐；定时电阻一排再下移 8 mil，让 C3 的位号也能放在上方",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
-    },
-    {
-      "revision": 13,
-      "at": "2026-12-11T15:25:26.359Z",
-      "reason": "drc、geometry 闸门加了“排成一排的器件位号同侧对齐”的检查，布局布线计划不变，重新过一遍",
-      "affects": [
-        "drc",
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
-    },
-    {
-      "revision": 14,
-      "at": "2026-12-15T07:37:47.781Z",
-      "reason": "export 闸门改为复用 dfm 查过的那份 Gerber（原来两个闸门各导出一次，两份证据里的校验和对不上），板子和布局布线计划不变，重新导出制造文件",
-      "affects": [
-        "geometry",
-        "dfm",
-        "bom",
-        "export"
-      ]
     }
   ]
 }

@@ -1,0 +1,166 @@
+{
+  "revision": 1,
+  "file": "wish/bom-r1.csv",
+  "sha256": "1e80152b556759c042c902b92090c5ecd6f7a8cc292da8d0a2d389d71afe9811",
+  "components": 24,
+  "lines": [
+    {
+      "refs": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "qty": 3
+    },
+    {
+      "refs": [
+        "C4"
+      ],
+      "lcsc": "C57112",
+      "mpn": "0603B103K500NT",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "C5"
+      ],
+      "lcsc": "C14663",
+      "mpn": "CC0603KRX7R9BB104",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "C6"
+      ],
+      "lcsc": "C52922",
+      "mpn": "CL31A107MPHNNNE",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "D1",
+        "D3"
+      ],
+      "lcsc": "C84256",
+      "mpn": "NCD0805R1",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "D2"
+      ],
+      "lcsc": "C2297",
+      "mpn": "KT-0805G",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "J1"
+      ],
+      "lcsc": "C165948",
+      "mpn": "TYPE-C-31-M-12",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "J2"
+      ],
+      "lcsc": "C131337",
+      "mpn": "B2B-PH-K-S(LF)(SN)",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "Q1"
+      ],
+      "lcsc": "C20526",
+      "mpn": "MMBT3904(RANGE:100-300)",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "R1",
+        "R2"
+      ],
+      "lcsc": "C23186",
+      "mpn": "0603WAF5101T5E",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "R3"
+      ],
+      "lcsc": "C4190",
+      "mpn": "0603WAF2201T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "R4",
+        "R5"
+      ],
+      "lcsc": "C21190",
+      "mpn": "0603WAF1001T5E",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "R6"
+      ],
+      "lcsc": "C25804",
+      "mpn": "0603WAF1002T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "R7"
+      ],
+      "lcsc": "C22961",
+      "mpn": "0603WAF2203T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "R8"
+      ],
+      "lcsc": "C22790",
+      "mpn": "0603WAF1202T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "R9"
+      ],
+      "lcsc": "C23138",
+      "mpn": "0603WAF3300T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "SW1"
+      ],
+      "lcsc": "C431540",
+      "mpn": "MSK12C02",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "U1"
+      ],
+      "lcsc": "C21417",
+      "mpn": "TP4056-42-EMSOP8",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "U2"
+      ],
+      "lcsc": "C6986",
+      "mpn": "TLC555CDR",
+      "qty": 1
+    }
+  ],
+  "problems": []
+}

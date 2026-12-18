@@ -1,0 +1,58 @@
+{
+  "revision": 1,
+  "at": "2026-12-18T17:22:59.472Z",
+  "margin": 0.2,
+  "rails": [
+    {
+      "name": "VBUS",
+      "capacity_ma": 1000,
+      "budget_ma": 585,
+      "direct_ma": 579.2,
+      "downstream_ma": 0,
+      "total_ma": 579.2,
+      "usage": 0.58,
+      "nets": [
+        "VBUS"
+      ]
+    },
+    {
+      "name": "VBAT",
+      "capacity_ma": 100,
+      "budget_ma": 9.51,
+      "direct_ma": 0.01,
+      "downstream_ma": 8.87,
+      "total_ma": 8.88,
+      "usage": 0.09,
+      "nets": [
+        "VBAT"
+      ]
+    },
+    {
+      "name": "VSYS",
+      "capacity_ma": 50,
+      "budget_ma": 9.5,
+      "direct_ma": 8.87,
+      "downstream_ma": 0,
+      "total_ma": 8.87,
+      "usage": 0.18,
+      "nets": [
+        "VSYS"
+      ]
+    }
+  ],
+  "crossing": [
+    {
+      "net": "OUT",
+      "modules": [
+        "555 振荡",
+        "呼吸驱动"
+      ],
+      "pins": [
+        "U2.3",
+        "R8.1"
+      ],
+      "signal": "555_OUT"
+    }
+  ],
+  "problems": []
+}
