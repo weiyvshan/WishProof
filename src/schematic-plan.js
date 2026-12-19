@@ -398,8 +398,13 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   })
   // 线不穿进器件外形，也不贴着外形的边走；在引脚端点从侧面接进来、只擦过边缘的不算。
   const shrink = r => ({ minX: r.minX + 0.5, maxX: r.maxX - 0.5, minY: r.minY + 0.5, maxY: r.maxY - 0.5 })
+  // 有的符号把引脚端点画在外形里面（如模组顶上的散热焊盘脚）：从这种引脚直着引出外形的那一段不算穿过。
+  const within = (p, r) => p[0] > r.minX && p[0] < r.maxX && p[1] > r.minY && p[1] < r.maxY
+  const leavesFromInnerPin = (s, c) => [...c.pins.values()].some(pin => within(pin.at, c.body)
+    && s.some((p, i) => same(p, pin.at) && !within(s[1 - i], c.body)))
   for (const s of segs) {
     for (const c of bodies) {
+      if (leavesFromInnerPin(s, c)) continue
       if (crossesRect(s, shrink(c.body))) problems.push(`导线 ${fmt(s[0])}～${fmt(s[1])} 穿过了 ${c.ref} 的外形`)
       else if (crossesRect(s, c.body) && !(edgeOverlap(s, c.body) <= 10 && [...c.pins.values()].some(pin => s.some(p => same(p, pin.at))))) problems.push(`导线 ${fmt(s[0])}～${fmt(s[1])} 贴着 ${c.ref} 的外形边走`)
     }

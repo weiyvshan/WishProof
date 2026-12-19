@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { PCB_RULES } from '../pcb-check.js'
+import { layerCount } from './pcb.js'
 
 async function readJson(projectDir, relative) {
   try {
@@ -47,11 +48,12 @@ async function fetchFiles(editor, projectDir, want) {
   return { files }
 }
 
-// 这一版 geometry 查过的板：尺寸换成毫米，带上过孔数。
-async function checkedBoard(projectDir, revision) {
+// 这一版 geometry 查过的板：尺寸换成毫米，带上过孔数和契约里的层数。
+async function checkedBoard(projectDir, contract) {
+  const revision = contract.revision
   const geometry = await readJson(projectDir, `wish/geometry-r${revision}.json`)
   if (geometry?.board?.width === undefined) return undefined
-  return { width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias }
+  return { width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract) }
 }
 
 function inspectGerber(bytes, board, rules) {
@@ -104,7 +106,7 @@ const listed = (messages, limit = 6) => `${messages.slice(0, limit).join('；')}
 export function createDfmRunner({ editor, rules = PCB_RULES }) {
   return async function dfm({ projectDir, contract }) {
     const revision = contract.revision
-    const board = await checkedBoard(projectDir, revision)
+    const board = await checkedBoard(projectDir, contract)
     if (board === undefined) return { blocked: `缺 wish/geometry-r${revision}.json，先过 geometry 闸门` }
     const fetched = await fetchFiles(editor, projectDir, ['gerber'])
     if (fetched.blocked) return { blocked: fetched.blocked }
@@ -127,7 +129,7 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 层、${summary.drills.length} 个钻孔文件）：板框闭合，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框闭合，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
     }
   }
 }
@@ -161,7 +163,7 @@ export function createBomRunner({ editor }) {
 export function createExportRunner({ editor, rules = PCB_RULES }) {
   return async function exportFiles({ projectDir, contract }) {
     const revision = contract.revision
-    const board = await checkedBoard(projectDir, revision)
+    const board = await checkedBoard(projectDir, contract)
     if (board === undefined) return { blocked: `缺 wish/geometry-r${revision}.json，先过 geometry 闸门` }
     const design = await designed(projectDir)
     if (design.blocked) return { blocked: design.blocked }

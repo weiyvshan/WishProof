@@ -3,8 +3,8 @@
 // 写入之后再按读回的图元查一遍。编辑器 DRC 不报断头线、锐角和直角拐弯，这几项只能靠这里。
 // 间距这里按一张固定的表粗查（数值不小于编辑器默认规则），最终以编辑器 DRC 为准。
 //
-// 单位 mil，Y 轴向上，旋转逆时针为正（与编辑器一致，V4.1.126 实测）。铜层只有 1（顶层）、2（底层）；
-// 通孔焊盘的层是 12（两面都有铜）。
+// 单位 mil，Y 轴向上，旋转逆时针为正（与编辑器一致，V4.1.126 实测）。铜层：1（顶层）、2（底层），
+// 四层板另有 15（内层 1）、16（内层 2）；通孔焊盘的层是 12（每层都有铜）。
 
 export const PCB_RULES = {
   clearance: 6,       // 不同网络的铜之间（编辑器默认：线-线 4，其余 6）
@@ -268,9 +268,44 @@ export function planCurrents(plan) {
  * parts：编辑器读出的各器件封装（键是位号）。nets：网络名 → {kind}。
  * 返回 {board, problems}；problems 非空时 board 可能不完整，不要再往下检查。
  */
-export function resolvePlan(plan, parts, nets) {
+/** 层数对应的铜层编号，从上到下。 */
+export const copperLayers = count => (count === 4 ? [1, 15, 16, 2] : [1, 2])
+export const LAYER_NAMES = { 1: '顶层', 2: '底层', 15: '内层 1', 16: '内层 2' }
+
+/**
+ * 计划里的禁铺区整理成 [{box: [minX, minY, maxX, maxY], id, reason?}]；写得不对的跳过，问题记进 problems。
+ * 禁铺区是矩形，贯穿所有铜层：里面不铺铜、不走线、不打过孔、不放焊盘（板载天线的净空区）。
+ */
+export function keepoutBoxes(plan, problems = []) {
+  const out = []
+  for (const [index, item] of (plan?.keepouts ?? []).entries()) {
+    const where = `keepouts[${index}]`
+    if (item === null || typeof item !== 'object' || ![item.x1, item.y1, item.x2, item.y2].every(finite)) { problems.push(`${where} 要写成 {"x1", "y1", "x2", "y2", "reason"}：矩形两个对角的坐标（mil）`); continue }
+    const box = [Math.min(item.x1, item.x2), Math.min(item.y1, item.y2), Math.max(item.x1, item.x2), Math.max(item.y1, item.y2)]
+    if (box[2] - box[0] < 1 || box[3] - box[1] < 1) { problems.push(`${where} 的宽或高不到 1 mil`); continue }
+    if (typeof item.reason !== 'string' || item.reason.trim() === '') { problems.push(`${where} 没写 reason：这块为什么不能有铜（如“U3 板载天线净空，手册第几页”）`); continue }
+    const W = plan?.board?.width
+    const H = plan?.board?.height
+    if (finite(W) && finite(H) && (box[2] <= 0 || box[3] <= 0 || box[0] >= W || box[1] >= H)) { problems.push(`${where} 整块在板框外面`); continue }
+    out.push({ box, id: where, reason: item.reason.trim() })
+  }
+  return out
+}
+
+/** 线段 a-b 到矩形 box 的距离：进了矩形或穿过矩形时是 0。 */
+function segmentToBox(a, b, box) {
+  const [x0, y0, x1, y1] = box
+  const inside = ([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1
+  if (inside(a) || inside(b)) return 0
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+  let best = Infinity
+  for (let i = 0; i < 4; i++) best = Math.min(best, segmentSegment(a, b, corners[i], corners[(i + 1) % 4]))
+  return best
+}
+
+export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
   const problems = []
-  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], tracks: [], vias: [], pours: [], currents: {}, currentFrom: {} }
+  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], tracks: [], vias: [], pours: [], keepouts: [], currents: {}, currentFrom: {} }
   if (!finite(board.width) || !finite(board.height) || board.width <= 0 || board.height <= 0) {
     problems.push('board 要写板框的宽和高（mil），板框是左下角在原点的矩形')
     return { board, problems }
@@ -327,7 +362,7 @@ export function resolvePlan(plan, parts, nets) {
   for (const [index, track] of (plan.tracks ?? []).entries()) {
     const where = `tracks[${index}]（${track?.net}）`
     if (!knownNet(track?.net, `tracks[${index}]`)) continue
-    if (track.layer !== 1 && track.layer !== 2) { problems.push(`${where} 的 layer 只能是 1（顶层）或 2（底层）`); continue }
+    if (track.layer !== 1 && track.layer !== 2) { problems.push(`${where} 的 layer 只能是 1（顶层）或 2（底层）${layers.length > 2 ? '：四层板的两个内层整层做平面，不走线' : ''}`); continue }
     if (!finite(track.width) || track.width <= 0) { problems.push(`${where} 没写线宽`); continue }
     if (!Array.isArray(track.points) || track.points.length < 2) { problems.push(`${where} 至少要两个点`); continue }
     const points = track.points.map(value => point(value, track.net, where))
@@ -347,9 +382,16 @@ export function resolvePlan(plan, parts, nets) {
   }
   for (const [index, pour] of (plan.pours ?? []).entries()) {
     if (!knownNet(pour?.net, `pours[${index}]`)) continue
-    if (pour.layer !== 1 && pour.layer !== 2) { problems.push(`pours[${index}] 的 layer 只能是 1 或 2`); continue }
+    if (!layers.includes(pour.layer)) { problems.push(`pours[${index}] 的 layer 只能是 ${layers.join('、')}（${layers.map(layer => LAYER_NAMES[layer]).join('、')}）`); continue }
     if (board.pours.some(other => other.layer === pour.layer)) { problems.push(`pours[${index}]：每层只铺一块整板覆铜`); continue }
     board.pours.push({ net: pour.net, layer: pour.layer })
+  }
+  board.keepouts = keepoutBoxes(plan, problems)
+  // 四层板：两个内层各铺一整层平面（一层地、一层电源），外层的线靠过孔接上去。
+  if (layers.length > 2 && plan.pours !== undefined) {
+    for (const layer of layers.slice(1, -1)) {
+      if (!board.pours.some(pour => pour.layer === layer)) problems.push(`四层板的${LAYER_NAMES[layer]}（layer ${layer}）要铺一整层平面：在 pours 里写 {"net": "网络", "layer": ${layer}}，一个内层铺地，另一个铺主电源`)
+    }
   }
   for (const [net, entry] of Object.entries(plan.currents ?? {})) {
     const amps = ampsOf(entry)
@@ -436,7 +478,7 @@ function mergeIssues(issues) {
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
- * 检查一块板。board：{width, height, comps, pads, tracks, vias, pours, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
+ * 检查一块板。board：{width, height, comps, pads, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
  * nets：网络名 → {kind}，用来认电源网络；省略时不查电源线宽。
  * 返回问题列表 [{kind, message}]，全部要清零。
  */
@@ -518,6 +560,24 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       const b = board.vias[j]
       const gap = Math.hypot(a.x - b.x, a.y - b.y) - (a.diameter + b.diameter) / 2
       if (a.net !== b.net ? gap < rules.clearance - TOL : gap < 0) add('clearance', `${a.id}（${a.net}）和 ${b.id}（${b.net}）${a.net === b.net ? '重叠' : `间距 ${round(gap)} mil，小于 ${rules.clearance}`}`)
+    }
+  }
+
+  // 3.5 禁铺区：里面不能有任何铜。覆铜由编辑器按禁止区域挖开，走线、过孔、焊盘在这里查。
+  for (const keepout of board.keepouts ?? []) {
+    const [kx0, ky0, kx1, ky1] = keepout.box
+    const name = `禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]`
+    for (const track of board.tracks) {
+      const gap = segmentToBox([track.x1, track.y1], [track.x2, track.y2], keepout.box) - track.width / 2
+      if (gap < -TOL) add('keepout', `${track.id}（${track.net}）进了${name}：禁铺区里不走线，绕开`, `keepout|${keepout.id}|${lineOf(track.id)}`)
+    }
+    for (const via of board.vias) {
+      const gap = segmentToBox([via.x, via.y], [via.x, via.y], keepout.box) - via.diameter / 2
+      if (gap < -TOL) add('keepout', `${via.id}（${via.net}）${at(via.x, via.y)} 打在${name}里：挪到外面`)
+    }
+    for (const [index, pad] of board.pads.entries()) {
+      const [x0, y0, x1, y1] = boxes[index]
+      if (Math.min(Math.min(x1, kx1) - Math.max(x0, kx0), Math.min(y1, ky1) - Math.max(y0, ky0)) > TOL) add('keepout', `焊盘 ${pad.id} 在${name}里：禁铺区里不能有焊盘，挪器件或者改禁铺区`)
     }
   }
 

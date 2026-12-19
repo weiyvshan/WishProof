@@ -163,8 +163,9 @@ export function parseDrill(text) {
   return { plated, unit, holes }
 }
 
-const LAYERS = { GTL: '顶层铜', GBL: '底层铜', GTO: '顶层丝印', GBO: '底层丝印', GTS: '顶层阻焊', GBS: '底层阻焊', GTP: '顶层锡膏', GBP: '底层锡膏', GKO: '板框' }
+const LAYERS = { GTL: '顶层铜', GBL: '底层铜', G1: '内层 1 铜', G2: '内层 2 铜', GTO: '顶层丝印', GBO: '底层丝印', GTS: '顶层阻焊', GBS: '底层阻焊', GTP: '顶层锡膏', GBP: '底层锡膏', GKO: '板框' }
 const REQUIRED = ['GTL', 'GBL', 'GTO', 'GTS', 'GBS', 'GKO']
+const INNER = ['G1', 'G2'] // 四层板的两个内层；嘉立创EDA 导出的文件扩展名
 const extension = name => (/\.([A-Za-z0-9]+)$/u.exec(name)?.[1] ?? '').toUpperCase()
 
 /**
@@ -216,9 +217,10 @@ function openEnds(layer) {
 }
 
 /**
- * 核对整包 Gerber。expect：{width, height}（板子尺寸，毫米）、vias（板上的过孔数，可缺）。
+ * 核对整包 Gerber。expect：{width, height}（板子尺寸，毫米）、vias（板上的过孔数，可缺）、layers（铜层数 2 或 4，可缺）。
  * 返回 {summary, issues}；issues 为空才算过。
- * - file_missing：缺必要的层。
+ * - file_missing：缺必要的层；四层板缺内层。
+ * - layer_extra：两层板的包里多出了内层（导出的不是这块板）。
  * - outline_open / outline_size：板框没闭合、尺寸和板子对不上。
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
@@ -230,6 +232,15 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   for (const kind of REQUIRED) {
     if (pack.layers[kind] === undefined && !issues.some(issue => issue.layer === kind)) {
       issues.push({ kind: 'file_missing', message: `Gerber 包里没有${LAYERS[kind]}（.${kind}）` })
+    }
+  }
+  if (expect.layers === 4) {
+    for (const kind of INNER) {
+      if (pack.layers[kind] === undefined && !issues.some(issue => issue.layer === kind)) issues.push({ kind: 'file_missing', message: `四层板的 Gerber 包里没有${LAYERS[kind]}（.${kind}）` })
+    }
+  } else if (expect.layers === 2) {
+    for (const kind of INNER) {
+      if (pack.layers[kind] !== undefined) issues.push({ kind: 'layer_extra', message: `契约写的是两层板，Gerber 包里却有${LAYERS[kind]}（${pack.layers[kind].name}）：导出的不是这块板` })
     }
   }
   const outline = pack.layers.GKO
@@ -274,7 +285,7 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   if (expect.vias !== undefined && viaHoles !== undefined && viaHoles !== expect.vias) {
     issues.push({ kind: 'via_count', message: `钻孔文件里有 ${viaHoles} 个过孔，板上查过的是 ${expect.vias} 个：导出的不是 geometry 查过的那块板` })
   }
-  const widths = [['GTL', rules.minWidth, 'copper_width'], ['GBL', rules.minWidth, 'copper_width'], ['GTO', rules.silkWidth, 'silk_width'], ['GBO', rules.silkWidth, 'silk_width']]
+  const widths = [['GTL', rules.minWidth, 'copper_width'], ['GBL', rules.minWidth, 'copper_width'], ['G1', rules.minWidth, 'copper_width'], ['G2', rules.minWidth, 'copper_width'], ['GTO', rules.silkWidth, 'silk_width'], ['GBO', rules.silkWidth, 'silk_width']]
   summary.thinnest = {}
   for (const [kind, limit, issue] of widths) {
     const layer = pack.layers[kind]

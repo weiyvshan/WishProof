@@ -15,7 +15,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 
 - 坐标单位是 **mil**，Y 轴向上（笛卡尔坐标）。
 - 文档说 `TPCB_PolygonSourceArray` 用 SVG 坐标系（Y 向下）。实测板框和覆铜的多边形与器件坐标同向，**不用取反**：`[0, 0, 'L', 2000, 0, 2000, 1000, 0, 1000, 0, 0]` 画出的板框包围盒是 Y 0 到 1000，放在 `y: 500` 的器件落在板框里。
-- 图层 ID：顶层 1、底层 2、顶层丝印 3、底层丝印 4、板框 11、多层 12（通孔焊盘在这一层）。新建的 PCB 是两层铜。
+- 图层 ID：顶层 1、底层 2、顶层丝印 3、底层丝印 4、板框 11、多层 12（通孔焊盘在这一层）。新建的 PCB 是两层铜；`eda.pcb_Layer.setTheNumberOfCopperLayers(4)` 改成四层后多出内层 1（ID 15）、内层 2（ID 16），在这两层上铺覆铜、DRC、飞线检查都正常，导出的 Gerber 里多出 `Gerber_InnerLayer1.G1`、`Gerber_InnerLayer2.G2`（2026-12-19 案例二实测）。
 - 默认叠层总厚 63 mil（1.6 mm），铜厚约 1.38 mil（1 oz）。
 - 新建 PCB 的规则配置叫 `JLCPCB Capability(Multiple Layers Board)`。两层板要不要换配置还没查。
 
@@ -84,12 +84,19 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 - `pcb_Dfm.getDfmAvailability()` 返回 `{available: false, reason: 'NOT_PRIVATE', buildType: 'online'}`，DFM 检查只在私有化部署版可用。
 - `pcb_ManufactureData.getManufactureData()` 抛错：`本接口仅私有化部署版本有效！`。生产文件要分别调 Gerber、BOM、坐标三个接口。
 
+## 禁止区域（2026-12-19 实测，V4.1.126，四层板）
+
+- `pcb_PrimitiveRegion.create(layer, polygon, ruleType, name, lineWidth, lock)`：layer 写 12（多层）时一块区域管所有铜层。规则类型 2 禁止元件、5 禁止布线、6 禁止填充、7 禁止覆铜、8 禁止内电层。
+- 多层区域只带规则 7，`rebuildAllCopperRegions()` 之后顶层、底层和两个内层的覆铜都在这里挖开；带 [7, 8]、[5, 6, 7, 8]，或者四个铜层各画一块，结果一样。挖掉的面积比矩形大一圈（240 × 170 mil 的矩形挖掉约 44200 平方 mil）。
+- 区域要赶在重建覆铜之前画。区域本身不引起 DRC 违规。`getAll()`、`delete(ids)` 正常；`getState_RuleType()`、`getState_ComplexPolygon().getSource()` 读回的就是写进去的。
+- 程序用的是多层、规则 [5, 6, 7, 8]。
+
 ## 还没测
 
 - 无头窗口下 `save()` 的表现（可见窗口已实测，见“要注意的地方”）。
 - `autoLayout`、`startAutoLayout`（自动布局）。
 - `fanout`。
 - 规则配置的读写（`getCurrentRuleConfiguration`、`overwriteCurrentRuleConfiguration`、`getNetRules`），以及按网络设线宽。
-- 禁布区和约束区（`pcb_PrimitiveRegion`）。
+- 约束区（`pcb_PrimitiveRegion` 的规则类型 9）。
 - 圆弧走线（`pcb_PrimitiveArc`）。
 - 隐藏窗口（`WISHPROOF_HEADLESS=1`）下截图和自动布线是否正常。
