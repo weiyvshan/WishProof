@@ -68,7 +68,13 @@ async function readCopper() {
       for (const f of q.getState_PourFills() || []) fills.push({ pour: q.getState_PourPrimitiveId(), layer: q.getState_Layer(), solid: f.fill === true, width: f.lineWidth, source: f.path && f.path.getSource ? f.path.getSource() : f.path });
     }
   } catch (e) { fills = undefined; }
-  return { lines, arcs, vias, polylines, pours, fills };
+  // 禁止区域：只记层、规则和包围盒。
+  let regions;
+  try {
+    regions = [];
+    for (const r of await eda.pcb_PrimitiveRegion.getAll()) regions.push({ id: r.getState_PrimitiveId(), layer: r.getState_Layer(), rules: r.getState_RuleType() || [], name: r.getState_RegionName() || '', bbox: await eda.pcb_Primitive.getPrimitivesBBox([r.getState_PrimitiveId()]) });
+  } catch (e) { regions = undefined; }
+  return { lines, arcs, vias, polylines, pours, fills, regions };
 }
 `
 
@@ -116,7 +122,7 @@ return out;`
 // - 截图要等画布重绘。
 const DRAW_CODE = `${CONTEXT}
 ${PROJECT_FILE_CODE}
-const out = { created: { lines: 0, vias: 0, pours: 0 }, batches: [], timings: {} };
+const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
 const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); step = name; };
@@ -138,11 +144,20 @@ try {
     await settle();
     out.clearedTeardrops = source.split('\\n').length - kept.length;
   }
-  for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitiveVia, eda.pcb_PrimitivePolyline, eda.pcb_PrimitivePour]) {
+  for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitiveVia, eda.pcb_PrimitivePolyline, eda.pcb_PrimitivePour, eda.pcb_PrimitiveRegion]) {
     const ids = await api.getAllPrimitiveId();
     if (ids.length) await api.delete(ids);
     const left = await api.getAllPrimitiveId();
     if (left.length) throw new Error('旧图元没删干净，还剩 ' + left.length + ' 个');
+  }
+
+  // 铜层数：新建的 PCB 是两层；四层板要先加出内层 1（15）、内层 2（16）才能往上铺铜。旧图元已经删掉，层数可以改回两层。
+  if (ARGS.layers) {
+    enter('设置铜层数');
+    const ok = await eda.pcb_Layer.setTheNumberOfCopperLayers(ARGS.layers);
+    out.copperLayers = { want: ARGS.layers, ok };
+    if (!ok && ARGS.layers > 2) throw new Error('铜层数没能设成 ' + ARGS.layers + ' 层');
+    await settle();
   }
 
   enter('摆放器件');
@@ -208,8 +223,16 @@ try {
   for (const q of ARGS.pours) {
     const inset = ARGS.board.inset;
     const shape = [inset, inset, 'L', ARGS.board.width - inset, inset, ARGS.board.width - inset, ARGS.board.height - inset, inset, ARGS.board.height - inset, inset, inset];
-    await eda.pcb_PrimitivePour.create(q.net, q.layer, eda.pcb_MathPolygon.createPolygon(shape), 'solid', false, q.net + (q.layer === 1 ? '_TOP' : '_BOT'));
+    await eda.pcb_PrimitivePour.create(q.net, q.layer, eda.pcb_MathPolygon.createPolygon(shape), 'solid', false, q.net + ({ 1: '_TOP', 2: '_BOT', 15: '_IN1', 16: '_IN2' }[q.layer] || '_L' + q.layer));
     out.created.pours++;
+  }
+  // 禁铺区：多层（12）的禁止区域，禁止布线、填充、覆铜、内电层（规则 5、6、7、8）；要赶在重建覆铜之前画，覆铜重建时按它挖开。
+  for (const [index, k] of (ARGS.keepouts || []).entries()) {
+    step = '禁铺区';
+    const [x0, y0, x1, y1] = k.box;
+    const made = await eda.pcb_PrimitiveRegion.create(12, eda.pcb_MathPolygon.createPolygon([x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), [5, 6, 7, 8], 'wishproof_keepout_' + (index + 1), 4, false);
+    if (!made) throw new Error('第 ' + (index + 1) + ' 个禁铺区没画出来');
+    out.created.keepouts++;
   }
   if (ARGS.pours.length) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
 
@@ -311,7 +334,10 @@ export function toParts(components) {
 }
 
 /** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒。 */
-export function toBoard({ components, copper }, { overhang = [] } = {}) {
+// 铜层：顶层、底层，四层板另有内层 1、内层 2。
+const COPPER = new Set([1, 2, 15, 16])
+
+export function toBoard({ components, copper }, { overhang = [], keepouts = [] } = {}) {
   const outline = copper.polylines.find(polyline => polyline.layer === 11)
   const half = outline ? (outline.width ?? 0) / 2 : 0
   // 板框不一定画在原点：全部坐标平移到板框左下角。
@@ -322,17 +348,20 @@ export function toBoard({ components, copper }, { overhang = [] } = {}) {
     height: outline ? round(outline.bbox.maxY - outline.bbox.minY - 2 * half) : undefined,
     comps: [],
     pads: [],
-    tracks: copper.lines.filter(line => (line.layer === 1 || line.layer === 2) && line.net !== '').map(line => ({ ...line, x1: line.x1 - ox, y1: line.y1 - oy, x2: line.x2 - ox, y2: line.y2 - oy, id: `走线 ${line.id}` })),
+    tracks: copper.lines.filter(line => COPPER.has(line.layer) && line.net !== '').map(line => ({ ...line, x1: line.x1 - ox, y1: line.y1 - oy, x2: line.x2 - ox, y2: line.y2 - oy, id: `走线 ${line.id}` })),
     vias: copper.vias.map(via => ({ ...via, x: via.x - ox, y: via.y - oy, id: `过孔 ${via.id}` })),
-    pours: copper.pours.filter(pour => pour.layer === 1 || pour.layer === 2).map(pour => ({ net: pour.net, layer: pour.layer })),
+    pours: copper.pours.filter(pour => COPPER.has(pour.layer)).map(pour => ({ net: pour.net, layer: pour.layer })),
+    // 禁铺区以计划为准（坐标已经是相对板框左下角的）；编辑器里实际画出的禁止覆铜区域另记在 regions 里，用来对数。
+    keepouts,
   }
+  if (Array.isArray(copper.regions)) board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) }))
   if (Array.isArray(copper.fills)) {
     // 填充的坐标是 10 mil 一个单位（V4.1.126 实测），原点和图元相同。
     const point = ([px, py]) => [px * FILL_UNIT - ox, py * FILL_UNIT - oy]
     board.fills = []
     board.fillProblems = []
     for (const pour of copper.pours) {
-      if (pour.layer !== 1 && pour.layer !== 2) continue
+      if (!COPPER.has(pour.layer)) continue
       const entry = { layer: pour.layer, net: pour.net, pieces: [], spokes: [] }
       for (const fill of copper.fills) {
         if (fill.pour !== pour.id) continue

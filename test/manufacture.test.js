@@ -120,6 +120,14 @@ test('dfm 核对：整包没问题；缺层、板框、钻孔、线宽各自报�
   assert.deepEqual(good.summary.thinnest, { GTL: 0.203, GBL: 0.254, GTO: 0.15 })
 
   assert.deepEqual(kinds({ 'Gerber_TopSolderMaskLayer.GTS': undefined }), ['file_missing'])
+  // 四层板：两个内层都要在包里，内层的线宽也查；两层板的包里不该有内层
+  const inner = { 'Gerber_InnerLayer1.G1': layer([[10, 'C,0.254']], `G54D10*\n${line(2, 3, 8, 3)}`), 'Gerber_InnerLayer2.G2': layer([[10, 'C,0.254']], `G54D10*\n${line(2, 4, 8, 4)}`) }
+  const four = change => checkGerber(readGerberPackage(unzip(zip(gerberFiles({ ...inner, ...change })))), { ...BOARD, layers: 4 })
+  assert.deepEqual(four().issues, [])
+  assert.deepEqual(four().summary.thinnest, { GTL: 0.203, GBL: 0.254, G1: 0.254, G2: 0.254, GTO: 0.15 })
+  assert.deepEqual(four({ 'Gerber_InnerLayer2.G2': undefined }).issues.map(issue => issue.kind), ['file_missing'])
+  assert.deepEqual(four({ 'Gerber_InnerLayer1.G1': layer([[10, 'C,0.1']], `G54D10*\n${line(2, 3, 8, 3)}`) }).issues.map(issue => issue.kind), ['copper_width'])
+  assert.deepEqual(checkGerber(readGerberPackage(unzip(zip(gerberFiles(inner)))), { ...BOARD, layers: 2 }).issues.map(issue => issue.kind), ['layer_extra', 'layer_extra'])
   assert.deepEqual(kinds({ 'Gerber_BoardOutlineLayer.GKO': layer([[10, 'C,0.0254']], `G54D10*\n${line(0, 0, 20, 0)}${line(20, 0, 20, 10)}${line(20, 10, 0, 10)}`) }), ['outline_open'])
   assert.deepEqual(kinds({ 'Gerber_BoardOutlineLayer.GKO': layer([[10, 'C,0.0254']], `G54D10*\n${rectangle(20, 12)}`) }), ['outline_size'])
   assert.deepEqual(kinds({ 'Drill_PTH_Through.DRL': drill('PLATED', [[1, '0.20000']], [[1, '5.0', '5.0']]) }), ['drill_small'])

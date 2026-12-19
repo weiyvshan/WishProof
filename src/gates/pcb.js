@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
-import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, planCurrents, resolvePlan, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
@@ -60,16 +60,19 @@ const FEATURES = [
 const PROFILE_TYPES = FEATURES.map(({ key, title, describe }) => ({ key, title, describe }))
 
 // 由选定的电路类型拼出板型：名字、板上没有的类型、要提醒用户的事。
-function assemble(features) {
+function assemble(features, layers = 2) {
+  const board = layers === 4 ? '四层板' : '两层板'
   const has = new Set(features.map(feature => feature.key))
   const controlled = FEATURES.filter(feature => feature.impedance && has.has(feature.key)).map(feature => feature.title)
   return {
-    name: `${controlled.length > 0 ? '含受控阻抗接口的两层板' : '低速两层板'}${features.length > 0 ? `（${features.map(feature => feature.title).join('、')}）` : '（只有通用电路）'}`,
+    name: `${controlled.length > 0 ? `含受控阻抗接口的${board}` : `低速${board}`}${features.length > 0 ? `（${features.map(feature => feature.title).join('、')}）` : '（只有通用电路）'}`,
     features,
     absent: FEATURES.filter(feature => !has.has(feature.key)).map(({ key, title }) => ({ key, title })),
-    notes: controlled.length > 0
-      ? [`板上有${controlled.join('、')}，这类接口要求走线阻抗受控，两层板做不了阻抗控制：先告诉用户，由用户决定改四层板还是接受不受控（低速率、走线很短时常见），不要自己决定`]
-      : [],
+    notes: controlled.length === 0
+      ? []
+      : layers === 4
+        ? [`板上有${controlled.join('、')}，这类接口要求走线阻抗受控。四层板可以做：线宽、线距要按板厂的叠层算（嘉立创下单时选叠层，用它的阻抗计算工具），程序不核对阻抗。这个数没有出处时先告诉用户，不要自己取`]
+        : [`板上有${controlled.join('、')}，这类接口要求走线阻抗受控，两层板做不了阻抗控制：先告诉用户，由用户决定改四层板还是接受不受控（低速率、走线很短时常见），不要自己决定`],
   }
 }
 
@@ -77,21 +80,21 @@ function assemble(features) {
  * 程序按位号、封装名、网络名粗看出来的板型，只给 Agent 做参考：位号不规范的器件认不出来，
  * 带电感的滤波会被当成开关电源。板型由 Agent 判断（fixProfile），不用这个结果。
  */
-export function boardProfile(parts, nets) {
+export function boardProfile(parts, nets, layers = 2) {
   const context = { parts: Object.values(parts), names: NET_NAMES(nets) }
   const features = []
   for (const feature of FEATURES) {
     const found = [...new Set(feature.find(context))]
     if (found.length > 0) features.push({ key: feature.key, title: feature.title, because: found.slice(0, 6).join('、') })
   }
-  return assemble(features)
+  return assemble(features, layers)
 }
 
 /**
  * 核对 Agent 交回的板型判断并整理成固定下来的样子。每一类都要写依据，依据里要提到板上的位号或网络名。
  * 返回 {profile, problems}。
  */
-export function fixProfile(input, parts, nets) {
+export function fixProfile(input, parts, nets, layers = 2) {
   const problems = []
   const features = []
   const words = [...Object.keys(parts), ...NET_NAMES(nets)].filter(word => !word.startsWith('$'))
@@ -109,7 +112,7 @@ export function fixProfile(input, parts, nets) {
   }
   if (problems.length > 0) return { problems }
   features.sort((a, b) => FEATURES.findIndex(feature => feature.key === a.key) - FEATURES.findIndex(feature => feature.key === b.key))
-  return { profile: assemble(features), problems }
+  return { profile: assemble(features, layers), problems }
 }
 
 export const PROFILE_SCHEMA = {
@@ -165,29 +168,42 @@ export function guideFor(guide, profile) {
  * 布局布线的说明。stage：placement（摆放）、routing（布线），省略时两步合在一起（整份计划一次交齐）。
  * 规范全文每一步都带上：规范文件可以整份换掉，程序不按标题去拆它。
  */
-export function pcbInstructions(rules = PCB_RULES, guide = loadPcbGuide(), profile, stage) {
+export function pcbInstructions(rules = PCB_RULES, guide = loadPcbGuide(), profile, stage, layers = 2) {
   const scope = profile === undefined ? '' : `
 这块板的板型：${profile.name}。${profile.features.length > 0 ? `判定依据：${profile.features.map(feature => `${feature.title}——${feature.because}`).join('；')}。` : ''}
 下面的规范只列了这块板适用的条目。${profile.absent.length > 0 ? `板上没有${profile.absent.map(feature => feature.title).join('、')}，这几类电路的要求已经略去，不要凭印象把它们套上来（例如给低速信号做等长、阻抗、禁止换层），简单的板按简单的做。` : ''}板型判定和你看到的电路不符时，先告诉用户，不要自己换一套要求。${profile.notes.length > 0 ? `\n注意：${profile.notes.join('；')}。` : ''}`
   const body = stage === 'placement'
-    ? `${pcbIntro('placement')}\n${pcbCoords(rules, 'placement')}\n${pcbPlacement(rules)}`
+    ? `${pcbIntro('placement', layers)}\n${pcbCoords(rules, 'placement', layers)}\n${pcbPlacement(rules)}`
     : stage === 'routing'
-      ? `${pcbIntro('routing')}\n${pcbCoords(rules, 'routing')}\n${pcbRouting(rules)}`
-      : `${pcbIntro()}\n${pcbCoords(rules)}\n${pcbPlacement(rules)}\n${pcbRouting(rules)}`
+      ? `${pcbIntro('routing', layers)}\n${pcbCoords(rules, 'routing', layers)}\n${pcbRouting(rules, layers)}`
+      : `${pcbIntro(undefined, layers)}\n${pcbCoords(rules, undefined, layers)}\n${pcbPlacement(rules)}\n${pcbRouting(rules, layers)}`
   return `${body}${scope}
 下面是布局布线规范，${stage === 'routing' ? '布线时逐条照做（摆放的条目在上一步已经核对过），' : stage === 'placement' ? '摆放时照做其中布局和丝印的条目，布线的条目下一步用，摆放时就给走线留出通道；' : '布局布线时逐条照做，'}看截图时逐条复查。标“程序核对”的程序会查，其余的靠你把关：
 
-${guideFor(guide, profile)}`
+${layers === 4 ? `${FOUR_LAYER_GUIDE}\n\n` : ''}${guideFor(guide, profile)}`
 }
 
-function pcbIntro(stage) {
+// 规范是按两层板写的；四层板时先讲清楚哪些条目要换个做法。
+const FOUR_LAYER_GUIDE = `### 四层板怎么读下面的规范
+
+这块板是四层板：顶层（1）和底层（2）走线，内层 1（15）整层铺地，内层 2（16）整层铺主电源，两个内层不走线。下面的规范是按两层板写的，碰到这几处按四层板的做法来：
+
+1. 规范里说“底层的地”“接到底层”的地方，四层板指内层 1 的地平面：地焊盘旁边打一个 GND 过孔就接上了，不用拉线。
+2. 电源同理：接在主电源上的焊盘旁边打一个过孔接到内层 2 的电源平面，不用在外层拉长电源线。稳压器的输入、输出和大电流的那一小段仍在外层用宽线或铜皮接，再打过孔下到平面。
+3. 底层可以正常走信号线，不必只放短跳线；内层 1 的地是完整的，底层的线不会切断回流路径。
+4. 顶层、底层要不要再铺地，看板子：铺了就按“地要连成片”的条目打过孔缝到内层 1。
+5. 阻抗受控的线（USB、射频）走顶层，参考面是紧挨着的内层 1 地平面；线宽、线距按板厂叠层算，程序不核对。
+6. 板载天线的净空区四层都不能有铜：在 keepouts 里写一块禁铺区把净空区框住，四层的覆铜都会在这里挖开。`
+
+function pcbIntro(stage, layers = 2) {
+  const boardName = layers === 4 ? '四层板' : '两层板'
   const common = '程序不替你摆放、不自动布线，只按你给的坐标画；画之前逐条预检，不符合的列在 rejected 里退回。只做到连通不算完成，下面的规则都要满足。'
-  if (stage === 'placement') return `以资深硬件工程师的身份，给这块两层板做布局。分两步：这一步先摆放——板框、每个器件摆在哪、朝哪、位号丝印放在哪；程序核对摆放并固定下来，再给出每个焊盘的绝对坐标，下一步照着布线。${common}`
-  if (stage === 'routing') return `以资深硬件工程师的身份，给这块两层板布线：每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪，怎么覆铜。摆放已经核对并固定（wish/pcb-placement.json），pads 是每个焊盘摆好之后的绝对坐标，照着用，不用自己换算。布线时发现摆放要改，就重新交 board 和 components，摆放重新核对固定后再交走线。${common}`
-  return `以资深硬件工程师的身份，给这块两层板做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。${common}`
+  if (stage === 'placement') return `以资深硬件工程师的身份，给这块${boardName}做布局。分两步：这一步先摆放——板框、每个器件摆在哪、朝哪、位号丝印放在哪；程序核对摆放并固定下来，再给出每个焊盘的绝对坐标，下一步照着布线。${common}`
+  if (stage === 'routing') return `以资深硬件工程师的身份，给这块${boardName}布线：每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪，怎么覆铜。摆放已经核对并固定（wish/pcb-placement.json），pads 是每个焊盘摆好之后的绝对坐标，照着用，不用自己换算。布线时发现摆放要改，就重新交 board 和 components，摆放重新核对固定后再交走线。${common}`
+  return `以资深硬件工程师的身份，给这块${boardName}做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。${common}`
 }
 
-function pcbCoords(rules, stage) {
+function pcbCoords(rules, stage, layers = 2) {
   const lines = ['坐标：', '- 单位 mil（1 mm = 39.37 mil）。板框是左下角在原点的矩形，Y 轴向上。']
   if (stage !== 'routing') {
     lines.push('- board 写 width、height，要等于契约里的板子尺寸。')
@@ -195,7 +211,9 @@ function pcbCoords(rules, stage) {
   } else {
     lines.push('- pads 是每个焊盘的绝对坐标：id 是“位号.焊盘号”，x、y 是中心，w、h 是宽高，rot 是焊盘自身的转角，shape 是形状。components 是各器件外框的绝对位置 box [minX, minY, maxX, maxY]。')
   }
-  lines.push('- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。')
+  lines.push(layers === 4
+    ? '- 层：1 是顶层，2 是底层，15 是内层 1，16 是内层 2。走线只写在 1、2 上；15、16 只铺整层平面。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，每一层都能接。过孔都是通孔，四层都通。'
+    : '- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。')
   return lines.join('\n')
 }
 
@@ -214,17 +232,19 @@ function pcbPlacement(rules) {
 - 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。`
 }
 
-function pcbRouting(rules) {
-  return `布线：
+function pcbRouting(rules, layers = 2) {
+  const text = `布线：
 - 顺序：关键信号（反馈、定时、复位）→ 电源 → 普通信号 → 最后覆铜。电流大于 1 A 的主干在布局时就留出通道。
 - tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
 - 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA），再引用它。不要自己取一个数。
 - 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
-- vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：两层各有走线或同网络覆铜接它。
-- pours 写整板覆铜，每层最多一块。两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
+- vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：至少两层各有走线或同网络覆铜接它。
+- pours 写整板覆铜，每层最多一块。POUR_HOWTO两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
+- keepouts 写禁铺区（没有就不写）：{"x1", "y1", "x2", "y2", "reason"}，矩形两个对角的坐标，reason 写为什么。禁铺区贯穿所有铜层：覆铜在这里挖开，里面不走线、不打过孔、不能有焊盘。板载天线的净空区按模组手册的尺寸写一块，天线朝板边放，净空区尽量贴着板边。
 交回之后：程序把计划写进编辑器，保存，跑编辑器 DRC 和飞线检查，再按覆铜实际铺出来的样子查孤岛和细颈：顶层被走线切出来的地铜（约 ${Math.round(rules.pourIsland / 100) / 10} 千平方 mil 以上）里面要有 GND 过孔或通孔地焊盘接到底层；两大块地铜之间不能只靠约 ${rules.pourNeck} mil 以下的细铜条连着。覆铜进不去的同网络焊盘会被报成未连接：补过孔或直接拉线。`
+  return text.replace('POUR_HOWTO', layers === 4 ? '四层板的做法：内层 1（15）铺 GND，内层 2（16）铺主电源（如 3V3），这两块必须有；顶层、底层按需要再铺 GND。地焊盘和主电源焊盘旁边各打一个过孔接到平面。下面是' : '')
 }
 
 const POINT = { anyOf: [{ type: 'string', description: '"位号.焊盘号"，取这个焊盘的中心' }, { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } }] }
@@ -283,9 +303,14 @@ export const PCB_SCHEMA = {
         properties: { net: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, hole: { type: 'number' }, diameter: { type: 'number' } },
       },
     },
+    keepouts: {
+      type: 'array',
+      description: '禁铺区：贯穿所有铜层的矩形，里面不铺铜、不走线、不打过孔',
+      items: { type: 'object', additionalProperties: false, required: ['x1', 'y1', 'x2', 'y2', 'reason'], properties: { x1: { type: 'number' }, y1: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' }, reason: { type: 'string', description: '为什么这里不能有铜' } } },
+    },
     pours: {
       type: 'array',
-      items: { type: 'object', additionalProperties: false, required: ['net', 'layer'], properties: { net: { type: 'string' }, layer: { type: 'integer', enum: [1, 2] } } },
+      items: { type: 'object', additionalProperties: false, required: ['net', 'layer'], properties: { net: { type: 'string' }, layer: { type: 'integer', enum: [1, 2, 15, 16], description: '1 顶层、2 底层；四层板另有 15 内层 1、16 内层 2' } } },
     },
     currents: {
       type: 'object',
@@ -313,11 +338,11 @@ export const ROUTING_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['tracks'],
-  properties: { tracks: PCB_SCHEMA.properties.tracks, vias: PCB_SCHEMA.properties.vias, pours: PCB_SCHEMA.properties.pours, currents: PCB_SCHEMA.properties.currents },
+  properties: { tracks: PCB_SCHEMA.properties.tracks, vias: PCB_SCHEMA.properties.vias, pours: PCB_SCHEMA.properties.pours, keepouts: PCB_SCHEMA.properties.keepouts, currents: PCB_SCHEMA.properties.currents },
 }
 
 const PLACEMENT_KEYS = ['board', 'components']
-const ROUTING_KEYS = ['tracks', 'vias', 'pours', 'currents']
+const ROUTING_KEYS = ['tracks', 'vias', 'pours', 'keepouts', 'currents']
 const pick = (plan, keys) => Object.fromEntries(keys.filter(key => plan?.[key] !== undefined).map(key => [key, plan[key]]))
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -447,7 +472,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const schematic = await readJson(projectDir, SCHEMATIC_JSON)
     if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
     const layers = layerCount(contract)
-    if (layers !== undefined && layers !== 2) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板` }
+    if (layers !== undefined && layers !== 2 && layers !== 4) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板和四层板` }
+    const layerTotal = layers ?? 2
+    const stack = { layers: copperLayers(layerTotal) }
     const size = boardSize(contract)
 
     // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
@@ -479,7 +506,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         instructions: PROFILE_INSTRUCTIONS,
         schema: PROFILE_SCHEMA,
         types: PROFILE_TYPES,
-        hints: boardProfile(parts, nets).features,
+        hints: boardProfile(parts, nets, layerTotal).features,
         parts: Object.values(parts).map(part => ({ ref: part.ref, lcsc: part.lcsc, footprint: part.footprint, pads: part.pads.map(pad => `${pad.number}:${nets[pad.net]?.schematic ?? pad.net}`).join(' ') })),
         nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
         ...(rejected !== undefined ? { rejected } : {}),
@@ -494,9 +521,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       if (fixed !== undefined && fixed.revision === contract.revision && fixed.carried === undefined) {
         return { needs: { stage: 'profile', rejected: [`板型已在第 ${fixed.revision} 版固定为“${fixed.profile.name}”，不能在同一版里改。确实判断错了，告诉用户并用 contract revise 开新版本（affects 从 drc 起）再交`], profile: fixed.profile, hint: '板型不用再交，直接交布局布线计划' } }
       }
-      const { profile: judged, problems } = fixProfile(data.profile, parts, nets)
+      const { profile: judged, problems } = fixProfile(data.profile, parts, nets, layerTotal)
       if (problems.length > 0) return needsProfile(problems)
-      fixed = { revision: contract.revision, at: new Date().toISOString(), basis, profile: judged, hints: boardProfile(parts, nets).features }
+      fixed = { revision: contract.revision, at: new Date().toISOString(), basis, profile: judged, hints: boardProfile(parts, nets, layerTotal).features }
       await writeWish(projectDir, 'pcb-profile.json', fixed)
       justFixed = true
       data = undefined
@@ -507,7 +534,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       fixed = { ...fixed, revision: contract.revision, carried: fixed.carried ?? fixed.revision }
       await writeWish(projectDir, 'pcb-profile.json', fixed)
     }
-    const profile = fixed.profile
+    // 板型的名字和提醒跟层数有关：层数改了（两层改四层）就按现在的层数重新拼。
+    const profile = assemble(fixed.profile.features, layerTotal)
     const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
     if (guide instanceof Error) return { blocked: guide.message }
     const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
@@ -522,7 +550,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       needs: {
         stage: 'placement',
         profile,
-        instructions: pcbInstructions(rules, guide, profile, 'placement'),
+        instructions: pcbInstructions(rules, guide, profile, 'placement', layerTotal),
         schema: PLACEMENT_SCHEMA,
         ...boardHint,
         parts: Object.values(parts).map(brief),
@@ -535,13 +563,13 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       },
     })
     const needsRouting = (placed, rejected, note = '') => {
-      const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets).board
+      const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
       const prior = previous?.plan && sameJson(pick(previous.plan, PLACEMENT_KEYS), pick(placed, PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
       return {
         needs: {
           stage: 'routing',
           profile,
-          instructions: pcbInstructions(rules, guide, profile, 'routing'),
+          instructions: pcbInstructions(rules, guide, profile, 'routing', layerTotal),
           schema: ROUTING_SCHEMA,
           placement: { path: PLACEMENT_JSON, board: placed.board },
           components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
@@ -563,7 +591,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (placing) {
       // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
       const placed = pick(data, PLACEMENT_KEYS)
-      const { board: laid, problems } = resolvePlan(placed, parts, nets)
+      const { board: laid, problems } = resolvePlan(placed, parts, nets, stack)
       if (problems.length > 0) return needsPlacement(problems)
       const wrongSize = sizeProblem(placed, size)
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
@@ -578,7 +606,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     }
 
     data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
-    const { board, problems } = resolvePlan(data, parts, nets)
+    const { board, problems } = resolvePlan(data, parts, nets, stack)
     if (problems.length > 0) return needsRouting(placement, problems)
     const unsourced = currentProblems(board, contract)
     if (unsourced.length > 0) return needsRouting(placement, unsourced)
@@ -592,6 +620,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     try {
       drawn = await editor.draw(projectDir, {
         board: { width: board.width, height: board.height, inset: rules.edge },
+        layers: layerTotal,
         components: board.comps.map(comp => ({
           ref: comp.ref,
           x: comp.x,
@@ -602,6 +631,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         })),
         batches: batches(board, rules.batch),
         pours: board.pours,
+        keepouts: board.keepouts.map(keepout => ({ box: keepout.box })),
       })
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
@@ -624,7 +654,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const exported = await saveProjectFile(projectDir, revision, drawn)
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-    const filled = drawn.components && drawn.copper ? toBoard({ components: drawn.components, copper: drawn.copper }) : undefined
+    const filled = drawn.components && drawn.copper ? toBoard({ components: drawn.components, copper: drawn.copper }, { keepouts: board.keepouts }) : undefined
     const poured = filled ? checkPours(filled, { rules }) : []
     // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
     const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
@@ -654,12 +684,13 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
     else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
     if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
+    if (board.keepouts.length > 0 && drawn.created.keepouts !== board.keepouts.length) failed.push(`计划里有 ${board.keepouts.length} 块禁铺区，编辑器里只画出 ${drawn.created.keepouts ?? 0} 块`)
     if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
     if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
@@ -682,7 +713,8 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       if (error instanceof EdaError) return { blocked: `读 PCB 时${error.message}` }
       throw error
     }
-    const board = toBoard(actual, { overhang: record.plan.board?.overhang ?? [] })
+    const keepouts = keepoutBoxes(record.plan)
+    const board = toBoard(actual, { overhang: record.plan.board?.overhang ?? [], keepouts })
     board.currents = planCurrents(record.plan)
     const issues = []
     if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
@@ -692,6 +724,13 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
       issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
       issues.push(...checkPours(board, { rules }))
+      // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
+      if (board.regions !== undefined) {
+        for (const keepout of keepouts) {
+          const covered = board.regions.some(region => region.box[0] <= keepout.box[0] + 3 && region.box[1] <= keepout.box[1] + 3 && region.box[2] >= keepout.box[2] - 3 && region.box[3] >= keepout.box[3] - 3)
+          if (!covered) issues.push({ kind: 'keepout_missing', message: `计划里的禁铺区 ${keepout.id} [${keepout.box.join(', ')}] 在编辑器里没有对应的禁止区域` })
+        }
+      }
     }
     if (actual.copper.arcs > 0) issues.push({ kind: 'arc', message: `板上有 ${actual.copper.arcs} 段圆弧走线，本地检查不认圆弧，改成直线和 45° 倒角` })
     if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
@@ -703,7 +742,7 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
     await writeWish(projectDir, `geometry-r${revision}.json`, {
       revision,
       board: { width: board.width, height: board.height },
-      checked: { components: board.comps.length, pads: board.pads.length, tracks: board.tracks.length, vias: board.vias.length, pours: board.pours.length },
+      checked: { components: board.comps.length, pads: board.pads.length, tracks: board.tracks.length, vias: board.vias.length, pours: board.pours.length, keepouts: keepouts.length },
       ratlines: actual.ratlines.total,
       counts,
       issues,

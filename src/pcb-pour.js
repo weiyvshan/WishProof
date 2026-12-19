@@ -228,6 +228,7 @@ export function neckSides(board, pour, x, y) {
  * - pour_empty：有覆铜边框但没有填充。
  * - pour_island：一块不小的铜只靠贴片焊盘挂着，没有过孔或通孔焊盘接到另一层的同网络覆铜。
  * - pour_neck：两大块铜之间只靠一条约 pourNeck mil 以下的铜条连着。
+ * - pour_in_keepout：覆铜铺进了禁铺区（board.keepouts：[{box, id}]）。
  */
 export function checkPours(board, { rules = PCB_RULES } = {}) {
   const issues = []
@@ -241,6 +242,16 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
       continue
     }
     const { mask, poured, pads, vias } = pourMask(board, pour, fill)
+
+    // 禁铺区里不该有这块覆铜的铜皮。格子有 1 mil 的取整误差，矩形往里收 2 mil 再数。
+    for (const keepout of board.keepouts ?? []) {
+      const [x0, y0, x1, y1] = keepout.box
+      let inside = 0
+      for (let j = Math.max(0, Math.ceil(y0) + 2); j < Math.min(mask.h, Math.floor(y1) - 2); j++) {
+        for (let i = Math.max(0, Math.ceil(x0) + 2); i < Math.min(mask.w, Math.floor(x1) - 2); i++) if (poured[j * mask.w + i] !== 0) inside += 1
+      }
+      if (inside > 0) issues.push({ kind: 'pour_in_keepout', message: `${name}铺进了禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]（约 ${inside} 平方 mil）：编辑器里的禁止区域没有生效` })
+    }
 
     const whole = label(mask)
     const padsIn = new Map()

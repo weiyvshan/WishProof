@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { toBoard, toParts } from '../src/eda-pcb.js'
 import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
-import { batches, checkBoard, componentRows, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
+import { batches, checkBoard, componentRows, copperLayers, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
@@ -419,9 +419,24 @@ test('drc：编辑器连不上、不是两层板时 blocked', async () => {
   const editor = fakeEditor({ methods: { async footprints() { throw new EdaError('没有打开的窗口') } } })
   assert.match((await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir) })).blocked, /没有打开的窗口/u)
   await rm(dir, { recursive: true, force: true })
-  const four = await project(ITEMS.map(item => (item.id === 'MF1' ? { ...item, value: '4' } : item)))
-  assert.match((await createDrcRunner({ editor: fakeEditor() })({ projectDir: four, contract: await readContract(four) })).blocked, /只做两层板/u)
-  await rm(four, { recursive: true, force: true })
+  const six = await project(ITEMS.map(item => (item.id === 'MF1' ? { ...item, value: '6' } : item)))
+  assert.match((await createDrcRunner({ editor: fakeEditor() })({ projectDir: six, contract: await readContract(six) })).blocked, /只做两层板和四层板/u)
+  await rm(six, { recursive: true, force: true })
+})
+
+test('四层板：内层只铺平面不走线，两个内层都要铺；两层板不认内层', () => {
+  const four = { layers: copperLayers(4) }
+  assert.deepEqual(copperLayers(2), [1, 2])
+  assert.deepEqual(four.layers, [1, 15, 16, 2])
+  const planes = { ...PLAN, pours: [{ net: 'GND', layer: 15 }, { net: 'VIN', layer: 16 }] }
+  assert.deepEqual(resolvePlan(planes, PARTS, NETS, four).problems, [])
+  assert.deepEqual(resolvePlan(planes, PARTS, NETS, four).board.pours.map(pour => pour.layer), [15, 16])
+  assert.match(resolvePlan(planes, PARTS, NETS).problems.join('；'), /pours\[0\] 的 layer 只能是 1、2/u)
+  assert.match(resolvePlan({ ...PLAN, pours: [{ net: 'GND', layer: 15 }] }, PARTS, NETS, four).problems.join('；'), /内层 2（layer 16）要铺一整层平面/u)
+  const inner = { ...planes, tracks: [...PLAN.tracks, { net: 'MID', layer: 15, width: 10, points: ['R1.2', 'R2.1'] }] }
+  assert.match(resolvePlan(inner, PARTS, NETS, four).problems.join('；'), /四层板的两个内层整层做平面，不走线/u)
+  assert.match(pcbInstructions(undefined, '', undefined, 'routing', 4), /给这块四层板布线[\s\S]*内层 1（15）铺 GND[\s\S]*四层板怎么读下面的规范/u)
+  assert.doesNotMatch(pcbInstructions(undefined, '', undefined, 'routing'), /四层板/u)
 })
 
 test('geometry：读回的板没问题才过；断头线、飞线都拦下', async () => {
@@ -930,4 +945,68 @@ test('drc 预检：摆放、走线都只核对，不固定摆放、不画板、�
 
   const done = await runWish({ project_dir: dir, runners, data_file: 'wish/plan.json' })
   assert.deepEqual(done.passed.map(entry => entry.gate), ['drc', 'geometry'])
+})
+
+// 禁铺区放在板子右下角 (430..580, 30..180)：离所有器件和走线都远。
+const KEEPOUT = { x1: 430, y1: 30, x2: 580, y2: 180, reason: '天线净空' }
+test('禁铺区：写法不对的退回；走线、过孔、焊盘进了禁铺区都报', () => {
+  const ok = { ...clone(PLAN), keepouts: [KEEPOUT] }
+  const { board, problems } = resolvePlan(ok, PARTS, NETS)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(board.keepouts[0].box, [430, 30, 580, 180])
+  assert.deepEqual(checkBoard(board, { nets: NETS }), [])
+
+  const bad = { ...clone(PLAN), keepouts: [{ x1: 430, y1: 30, x2: 580 }, { ...KEEPOUT, reason: '' }, { ...KEEPOUT, x1: 700, x2: 800 }] }
+  assert.match(resolvePlan(bad, PARTS, NETS).problems.join('；'), /keepouts\[0\] 要写成[\s\S]*keepouts\[1\] 没写 reason[\s\S]*keepouts\[2\] 整块在板框外面/u)
+
+  // 一条斜穿禁铺区一角的线（两个端点都在外面）、一个压着边的过孔。
+  const crossing = { ...clone(PLAN), keepouts: [{ ...KEEPOUT, x1: 150, y1: 225, x2: 175, y2: 250 }] }
+  const hit = checkBoard(resolvePlan(crossing, PARTS, NETS).board, { nets: NETS }).filter(issue => issue.kind === 'keepout')
+  assert.equal(hit.length, 1)
+  assert.match(hit[0].message, /tracks\[2\] 第 2 段（VIN）进了禁铺区 keepouts\[0\]/u)
+  const via = { ...clone(PLAN), keepouts: [KEEPOUT], vias: [{ net: 'GND', x: 425, y: 100 }] }
+  assert.match(checkBoard(resolvePlan(via, PARTS, NETS).board, { nets: NETS }).map(issue => issue.message).join('；'), /vias\[0\]（GND）\(425, 100\) 打在禁铺区/u)
+  const pad = { ...clone(PLAN), keepouts: [{ ...KEEPOUT, x1: 300, y1: 180, x2: 400, y2: 220 }] }
+  assert.match(checkBoard(resolvePlan(pad, PARTS, NETS).board, { nets: NETS }).map(issue => issue.message).join('；'), /焊盘 R2\.2 在禁铺区/u)
+  assert.ok(ROUTING_SCHEMA.properties.keepouts !== undefined && PLACEMENT_SCHEMA.properties.keepouts === undefined)
+  assert.match(pcbInstructions(undefined, '', undefined, 'routing'), /keepouts 写禁铺区/u)
+})
+
+test('禁铺区：覆铜铺进去报 pour_in_keepout，挖开了不报', () => {
+  const full = [[[16, 16], [384, 16], [384, 284], [16, 284]]]
+  const carved = [[[16, 16], [384, 16], [384, 194], [294, 194], [294, 284], [16, 284]]]
+  const check = piece => checkPours({
+    width: 400, height: 300, comps: [], pads: [], tracks: [], vias: [{ net: 'GND', x: 70, y: 70, hole: 12, diameter: 24, id: 'v0' }],
+    pours: [{ net: 'GND', layer: 1 }, { net: 'GND', layer: 2 }],
+    keepouts: [{ box: [300, 200, 420, 320], id: 'keepouts[0]' }],
+    fills: [{ layer: 1, net: 'GND', pieces: [piece], spokes: [] }, { layer: 2, net: 'GND', pieces: [carved], spokes: [] }],
+  })
+  assert.deepEqual(check(carved), [])
+  const issues = check(full)
+  assert.deepEqual(issues.map(issue => issue.kind), ['pour_in_keepout'])
+  assert.match(issues[0].message, /第 1 层的 GND 覆铜铺进了禁铺区 keepouts\[0\]/u)
+})
+
+test('禁铺区：drc 把禁铺区交给编辑器，没画出来不算过；geometry 对照编辑器里的禁止区域', async () => {
+  const dir = await project()
+  const contract = await readContract(dir)
+  const plan = { ...clone(PLAN), keepouts: [KEEPOUT] }
+  const missing = await createDrcRunner({ editor: fakeEditor() })({ projectDir: dir, contract, data: clone(plan) })
+  assert.equal(missing.status, 'fail')
+  assert.match(missing.note, /计划里有 1 块禁铺区，编辑器里只画出 0 块/u)
+
+  const editor = fakeEditor({ drawn: { created: { lines: 4, vias: 0, pours: 2, keepouts: 1 } } })
+  const result = await createDrcRunner({ editor })({ projectDir: dir, contract, data: clone(plan) })
+  assert.equal(result.status, 'pass')
+  assert.match(result.note, /1 块禁铺区/u)
+  assert.deepEqual(editor.calls.draw[0].keepouts, [{ box: [430, 30, 580, 180] }])
+
+  const raw = rawFrom(PLAN)
+  raw.copper.regions = []
+  const gone = await createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })
+  assert.equal(gone.status, 'fail')
+  assert.match(gone.note, /禁铺区 keepouts\[0\] \[430, 30, 580, 180\] 在编辑器里没有对应的禁止区域/u)
+  raw.copper.regions = [{ id: 'r0', layer: 12, rules: [5, 6, 7, 8], name: 'k', bbox: { minX: 428, minY: 28, maxX: 582, maxY: 182 } }]
+  assert.equal((await createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })).status, 'pass')
+  await rm(dir, { recursive: true, force: true })
 })
