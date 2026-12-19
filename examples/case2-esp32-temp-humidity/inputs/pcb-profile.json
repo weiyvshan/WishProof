@@ -1,0 +1,7 @@
+{"data":{"drc":{"profile":{"features":[
+{"key":"typec","because":"J1 是 Type-C 座，取 VBUS，CC1、CC2 各 5.1kΩ 下拉，并接了两组 D+、D-（契约 I1、I2）"},
+{"key":"usb_data","because":"USB_DP、USB_DN 从 J1 经 D1 接到 U2（CH340C）的 5、6 脚，USB 2.0 全速 12Mbps（契约 I2）"},
+{"key":"rf","because":"U3 是 ESP32-WROOM-32E 模组，带板载 PCB 天线，天线下方和周围要净空（模组手册 p.10）；板上没有另外的射频走线"},
+{"key":"esd","because":"D1（TPD2EUSB30DRTR）保护 USB 数据线，D3（SMF7.0A）是 VBUS 的 TVS（契约 I4）"},
+{"key":"thermal","because":"U1 是 AMS1117-3.3，SOT-223 靠散热片（4 脚，接 3V3）上的铜皮散热，Wi-Fi 持续发射时功耗约 0.57W；U3 模组底部有接地散热焊盘（39 脚）；U4 传感器有中心焊盘（9 脚，接地）"}
+]}}}}

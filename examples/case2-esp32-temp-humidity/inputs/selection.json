@@ -1,0 +1,288 @@
+{
+ "data": {
+  "selection": {
+   "parts": [
+    {
+     "block": "Type-C 输入",
+     "role": "Type-C 母座（取电和 USB 2.0 数据）",
+     "lcsc": "C165948",
+     "mpn": "TYPE-C-31-M-12",
+     "qty": 1,
+     "constraints": [
+      "I1",
+      "I2",
+      "E1"
+     ],
+     "basis": "用户选定。16P 卧贴，取 VBUS、GND、CC1、CC2 和两组 D+、D-（正反插各一组，并在一起）；SBU 不接"
+    },
+    {
+     "block": "Type-C 输入",
+     "role": "CC1、CC2 下拉（声明受电端）",
+     "lcsc": "C23186",
+     "mpn": "0603WAF5101T5E",
+     "qty": 2,
+     "value": "5.1kΩ",
+     "constraints": [
+      "I1"
+     ],
+     "basis": "Type-C 规范受电端 Rd=5.1kΩ，接 C-to-C 线时电源端才会输出 5V"
+    },
+    {
+     "block": "Type-C 输入",
+     "role": "USB 数据线静电保护",
+     "lcsc": "C97502",
+     "mpn": "TPD2EUSB30DRTR",
+     "qty": 1,
+     "constraints": [
+      "I4"
+     ],
+     "basis": "德州仪器，两路数据线对地的 ESD 保护，没有电源脚。器件库标的截止电压 5.5V，数据线最高 3.6V，是它的 65%。贴着 Type-C 座放，D+、D- 先过它再去转串口芯片。没有附手册，引脚以器件库的符号为准"
+    },
+    {
+     "block": "Type-C 输入",
+     "role": "VBUS 的 TVS",
+     "lcsc": "C1509567",
+     "mpn": "SMF7.0A",
+     "qty": 1,
+     "constraints": [
+      "I4"
+     ],
+     "basis": "长电，单向 TVS，器件库标的截止电压 7V，VBUS 上限 5.25V 是它的 75%；SOD-123FL。用户选的方案 B：VBUS 另加一颗 TVS。钳位电压没有核对手册，稳压芯片输入极限是 18V"
+    },
+    {
+     "block": "稳压",
+     "role": "3.3V 线性稳压芯片",
+     "lcsc": "C2891839",
+     "mpn": "AMS1117-3.3",
+     "qty": 1,
+     "constraints": [
+      "E3",
+      "F7"
+     ],
+     "basis": "用户选定。输出 3.3V（3.235~3.365V）、1A；500mA 时压差最大 1.25V，VBUS 4.5V 时输出约 3.25V，高于模组的 3.0V 和 CH340C 的 3.1V；峰值功耗 (5.25-3.3)V×0.4A≈0.78W，SOT-223 热阻 120°C/W",
+     "datasheet": {
+      "file": "datasheets/AMS1117-3.3.pdf",
+      "pages": "p.1 典型应用和引脚；p.2 极限参数；p.3 电气特性；p.4 热阻"
+     }
+    },
+    {
+     "block": "稳压",
+     "role": "稳压输入电容",
+     "lcsc": "C15850",
+     "mpn": "CL21A106KAYNNNE",
+     "qty": 1,
+     "value": "10uF",
+     "constraints": [
+      "E3"
+     ],
+     "basis": "稳压芯片输入端 10uF，25V 耐压，工作 5.25V"
+    },
+    {
+     "block": "稳压",
+     "role": "稳压输出电容",
+     "lcsc": "C45783",
+     "mpn": "CL21A226MAQNNNE",
+     "qty": 1,
+     "value": "22uF",
+     "constraints": [
+      "E3"
+     ],
+     "basis": "稳压芯片输出端 22uF，25V 耐压，工作 3.3V；AMS1117 这类芯片要求输出端有足够的电容才稳定"
+    },
+    {
+     "block": "USB 转串口",
+     "role": "USB 转串口芯片",
+     "lcsc": "C84681",
+     "mpn": "CH340C",
+     "qty": 1,
+     "constraints": [
+      "F8",
+      "F2",
+      "I2",
+      "I3"
+     ],
+     "basis": "用户选定。内置时钟不用晶振；3.3V 供电时 V3 脚接 VCC（手册 p.5），串口电平和模组一致；UD+、UD- 直接接 USB，不串电阻（p.3）；用不到的 MODEM 脚悬空（p.4）",
+     "datasheet": {
+      "file": "datasheets/CH340C.pdf",
+      "pages": "p.3~4 引脚；p.5 供电接法；p.8~9 电气参数"
+     }
+    },
+    {
+     "block": "USB 转串口",
+     "role": "CH340C 电源去耦",
+     "lcsc": "C14663",
+     "mpn": "CC0603KRX7R9BB104",
+     "qty": 1,
+     "value": "100nF",
+     "constraints": [
+      "F8"
+     ],
+     "basis": "VCC 脚外接 0.1uF 去耦（手册 p.3）"
+    },
+    {
+     "block": "USB 转串口",
+     "role": "自动下载三极管",
+     "lcsc": "C20526",
+     "mpn": "MMBT3904(RANGE:100-300)",
+     "qty": 2,
+     "constraints": [
+      "F5"
+     ],
+     "basis": "NPN 40V 200mA。两个三极管交叉接 DTR#、RTS#：只有 DTR、RTS 一高一低时才拉低 EN 或 IO0，这是 ESP32 开发板通用的自动下载电路，不在 CH340 或模组手册里"
+    },
+    {
+     "block": "USB 转串口",
+     "role": "三极管基极电阻",
+     "lcsc": "C25804",
+     "mpn": "0603WAF1002T5E",
+     "qty": 2,
+     "value": "10kΩ",
+     "constraints": [
+      "F5"
+     ],
+     "basis": "基极限流 10kΩ：(3.3V-0.7V)/10kΩ≈0.26mA，低于 CH340C 输出高电平时 2mA 的驱动能力（手册 p.9）"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "ESP32 模组",
+     "lcsc": "C7274980",
+     "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
+     "qty": 1,
+     "constraints": [
+      "F1",
+      "F2",
+      "F3",
+      "F7"
+     ],
+     "basis": "用户选定。3.0~3.6V 供电，要求电源能供 500mA 以上（手册 p.14）；TXD0、RXD0 接转串口芯片，IO21、IO22 做 I2C；自举脚 IO12、IO2、IO15、IO5 不接，保持默认（p.13）",
+     "datasheet": {
+      "file": "datasheets/ESP32-WROOM-32E(M113EH6400PH3Q0).pdf",
+      "pages": "p.11~12 引脚；p.13 自举脚；p.14~15 电气特性；p.24 外围电路"
+     }
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "模组电源储能电容",
+     "lcsc": "C45783",
+     "mpn": "CL21A226MAQNNNE",
+     "qty": 1,
+     "value": "22uF",
+     "constraints": [
+      "F7"
+     ],
+     "basis": "模组 3V3 脚旁 22uF（手册 p.24 图 7），应付 Wi-Fi 发射时的电流突变"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "模组电源去耦",
+     "lcsc": "C14663",
+     "mpn": "CC0603KRX7R9BB104",
+     "qty": 1,
+     "value": "100nF",
+     "constraints": [
+      "F7"
+     ],
+     "basis": "模组 3V3 脚旁 0.1uF（手册 p.24 图 7）"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "EN、IO0 上拉",
+     "lcsc": "C25804",
+     "mpn": "0603WAF1002T5E",
+     "qty": 2,
+     "value": "10kΩ",
+     "constraints": [
+      "F5"
+     ],
+     "basis": "EN 上拉 10kΩ，和 1uF 组成上电延时（手册 p.24：R=10kΩ、C=1uF）；IO0 上拉 10kΩ，保证不按键时正常启动"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "EN 延时电容",
+     "lcsc": "C15849",
+     "mpn": "CL10A105KB8NNNC",
+     "qty": 1,
+     "value": "1uF",
+     "constraints": [
+      "F5"
+     ],
+     "basis": "EN 对地 1uF，和 10kΩ 组成 RC 延时（手册 p.24）"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "复位、BOOT 按键",
+     "lcsc": "C720477",
+     "mpn": "TS-1088-AR02016",
+     "qty": 2,
+     "constraints": [
+      "F5"
+     ],
+     "basis": "3.9×3mm 两脚贴片轻触开关（两脚的没有“哪两脚内部相通”的问题），一个把 EN 拉到地（复位），一个把 IO0 拉到地（手动进下载模式）"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "电源指示灯（红）",
+     "lcsc": "C84256",
+     "mpn": "NCD0805R1",
+     "qty": 1,
+     "constraints": [
+      "F6"
+     ],
+     "basis": "接在 3V3 上，亮表示稳压输出正常"
+    },
+    {
+     "block": "ESP32 模组",
+     "role": "指示灯限流电阻",
+     "lcsc": "C21190",
+     "mpn": "0603WAF1001T5E",
+     "qty": 1,
+     "value": "1kΩ",
+     "constraints": [
+      "F6"
+     ],
+     "basis": "(3.3V-1.6V)/1kΩ≈1.7mA（红灯压降取下限）"
+    },
+    {
+     "block": "温湿度传感器",
+     "role": "I2C 温湿度传感器",
+     "lcsc": "C77361",
+     "mpn": "SHT30-DIS-B2.5KS",
+     "qty": 1,
+     "constraints": [
+      "F1",
+      "F4"
+     ],
+     "basis": "用户选定。2.15~5.5V 供电；ADDR 接地（地址 0x44），不能悬空；ALERT、nRESET 不用，悬空（手册 p.8）；R 脚和中心焊盘接地",
+     "datasheet": {
+      "file": "datasheets/SHT30-DIS-B2.5KS.pdf",
+      "pages": "p.6 电气参数；p.7 极限参数；p.8~9 引脚和典型应用"
+     }
+    },
+    {
+     "block": "温湿度传感器",
+     "role": "传感器电源去耦",
+     "lcsc": "C14663",
+     "mpn": "CC0603KRX7R9BB104",
+     "qty": 1,
+     "value": "100nF",
+     "constraints": [
+      "F4"
+     ],
+     "basis": "VDD 旁 100nF，尽量靠近传感器（手册 p.8）"
+    },
+    {
+     "block": "温湿度传感器",
+     "role": "I2C 上拉",
+     "lcsc": "C25804",
+     "mpn": "0603WAF1002T5E",
+     "qty": 2,
+     "value": "10kΩ",
+     "constraints": [
+      "F4"
+     ],
+     "basis": "SDA、SCL 各上拉 10kΩ 到 3V3（手册 p.8 举例 Rp=10kΩ）"
+    }
+   ]
+  }
+ }
+}

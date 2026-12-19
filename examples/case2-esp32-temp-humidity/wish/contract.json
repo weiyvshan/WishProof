@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "wish": "做一块 ESP32 的温湿度采集板，Type-C 供电，串口输出数据",
+  "revision": 3,
+  "items": {
+    "F1": {
+      "id": "F1",
+      "kind": "function",
+      "text": "ESP32 采集温度和湿度",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F2": {
+      "id": "F2",
+      "kind": "function",
+      "text": "采集到的数据从串口输出",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F3": {
+      "id": "F3",
+      "kind": "function",
+      "text": "ESP32 用带天线、晶振和 Flash 的模组，不用裸芯片自己搭射频和晶振",
+      "value": "模组",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F4": {
+      "id": "F4",
+      "kind": "function",
+      "text": "温湿度用板载的数字式 I2C 传感器，一颗同时测温度和湿度",
+      "value": "I2C 数字传感器 1 颗",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F5": {
+      "id": "F5",
+      "kind": "function",
+      "text": "固件经 USB 自动下载；保留 BOOT 和复位两个按键作备用（用户确认方案 B 时同意）",
+      "value": "自动下载 + 2 个按键",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F6": {
+      "id": "F6",
+      "kind": "function",
+      "text": "电源指示灯",
+      "value": "1 颗",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F7": {
+      "id": "F7",
+      "kind": "function",
+      "text": "无线：数据只走串口，但供电按 Wi-Fi 打开时的峰值电流设计，以后固件要联网不用改板",
+      "value": "按 Wi-Fi 开启设计供电",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E1": {
+      "id": "E1",
+      "kind": "electrical",
+      "text": "输入 5V，由 I1 Type-C 供电推出",
+      "value": "5V",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
+    },
+    "E2": {
+      "id": "E2",
+      "kind": "electrical",
+      "text": "输入的供电能力：用 5V 1A 以上的充电器，或能供 900mA 以上的 USB 口；普通电脑 USB 2.0 口（500mA）开 Wi-Fi 时不在保证范围内",
+      "value": "≥1A",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "E3": {
+      "id": "E3",
+      "kind": "electrical",
+      "text": "板上稳压出 3.3V 给 ESP32 模组和传感器：ESP32 模组是 3.3V 供电，不能直接接 5V",
+      "value": "3.3V",
+      "source": "derived",
+      "locked": false,
+      "since": 1,
+      "changed": 1
+    },
+    "I1": {
+      "id": "I1",
+      "kind": "interface",
+      "text": "Type-C 供电",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I2": {
+      "id": "I2",
+      "kind": "interface",
+      "text": "Type-C 供电，并走 USB 2.0 数据，用于烧录固件和看串口日志（用户：“USB需要数据 用作烧录以及串口看日志等等”）",
+      "value": "USB 2.0 全速",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I3": {
+      "id": "I3",
+      "kind": "interface",
+      "text": "采集数据经 USB 虚拟串口输出到电脑，不另放串口排针（用户确认方案 B 时同意）",
+      "value": "USB 虚拟串口",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "M1": {
+      "id": "M1",
+      "kind": "mechanical",
+      "text": "板子尺寸（第 2 版加长，给天线和传感器让出位置）",
+      "value": "60x30mm",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 2
+    },
+    "MF1": {
+      "id": "MF1",
+      "kind": "manufacturing",
+      "text": "层数（第 2 版改四层：顶层、底层走线，内层 1 整层地，内层 2 整层 3.3V）",
+      "value": "4",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 2
+    },
+    "MF2": {
+      "id": "MF2",
+      "kind": "manufacturing",
+      "text": "板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片",
+      "value": "JLCPCB",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "C1": {
+      "id": "C1",
+      "kind": "cost",
+      "text": "打样数量",
+      "value": "5 片",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "F8": {
+      "id": "F8",
+      "kind": "function",
+      "text": "板上加 USB 转串口芯片和自动下载电路，接到 ESP32 模组的串口（用户：“方案 B”）",
+      "value": "USB 转串口芯片",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    },
+    "I4": {
+      "id": "I4",
+      "kind": "interface",
+      "text": "USB 口加静电保护：D+、D- 和 VBUS（用户：“需要静电保护”）",
+      "value": "ESD 保护器件",
+      "source": "user",
+      "locked": true,
+      "since": 1,
+      "changed": 1
+    }
+  },
+  "gates": {
+    "budget": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/budget.md",
+      "at": "2026-12-18T17:58:54.846Z",
+      "by": "program",
+      "note": "5 个模块，2 条电源轨，占用最高的是 VBUS（41%）；6 个跨模块信号，6 个引脚分配。电流是选型前的估算",
+      "carriedFrom": 1
+    },
+    "core": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/core.md",
+      "at": "2026-12-18T17:54:57.954Z",
+      "by": "program",
+      "note": "5 个核心器件由用户选定，都是推荐项；库存和价格未核对",
+      "carriedFrom": 1
+    },
+    "selection": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/selection.md",
+      "at": "2026-12-18T18:14:57.757Z",
+      "by": "program",
+      "note": "22 项器件，4 项对照了手册，5 项关键器件未按手册核对；库存和价格未核对",
+      "carriedFrom": 1
+    },
+    "erc": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/erc-r1.json",
+      "at": "2026-12-18T18:17:01.109Z",
+      "by": "program",
+      "note": "28 个器件、6 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\\Code\\wishboard\\skills\\wishproof\\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看",
+      "carriedFrom": 1
+    },
+    "netlist": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/netlist-check-r1.md",
+      "at": "2026-12-18T18:17:25.724Z",
+      "by": "program",
+      "note": "网表与连接关系逐引脚一致",
+      "carriedFrom": 1
+    },
+    "module": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/module.md",
+      "at": "2026-12-18T18:19:10.731Z",
+      "by": "program",
+      "note": "5 个模块：68 个芯片引脚的电压、29 项额定值的余量、9 条外围计算都通过；手册里的数（引脚允许的电压、额定值、公式）由 Agent 给出，程序没有核对",
+      "carriedFrom": 1
+    },
+    "integration": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/integration.md",
+      "at": "2026-12-18T18:19:16.846Z",
+      "by": "program",
+      "note": "2 条电源轨按实际器件重新汇总，占用最高的是 VBUS（410.2mA，41%）；8 个跨模块信号网络都对到了系统预算的信号上。信号的逻辑电平门限和时序没有核对",
+      "carriedFrom": 1
+    },
+    "review": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/review.md",
+      "at": "2026-12-18T18:22:13.711Z",
+      "by": "program",
+      "note": "用户评审通过，原话：通过评审",
+      "carriedFrom": 1
+    },
+    "drc": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/drc-r3.json",
+      "at": "2026-12-19T07:20:22.896Z",
+      "by": "program",
+      "note": "28 个器件、158 段走线、47 个过孔、4 块覆铜、1 块禁铺区，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r3.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r3.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
+    },
+    "geometry": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/geometry-r3.json",
+      "at": "2026-12-19T07:20:28.535Z",
+      "by": "program",
+      "note": "读回 162 段走线、47 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
+    },
+    "dfm": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/dfm-r3.json",
+      "at": "2026-12-19T07:20:33.483Z",
+      "by": "program",
+      "note": "读了导出的 Gerber（10 个图层文件，含两个内层、3 个钻孔文件）：板框闭合，60 × 30 mm，和板子一致；53 个孔都在板内、孔径不小于 0.305 mm；铜层最细线 0.152 mm，丝印最细线 0.152 mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查"
+    },
+    "bom": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/bom-r3.json",
+      "at": "2026-12-19T07:20:38.062Z",
+      "by": "program",
+      "note": "BOM 有 17 行、28 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对"
+    },
+    "export": {
+      "status": "pass",
+      "revision": 3,
+      "evidence": "wish/export-r3.json",
+      "at": "2026-12-19T07:20:42.603Z",
+      "by": "program",
+      "note": "制造文件导出到 wish/out-r3/：gerber.zip、bom.csv、pick-and-place.csv。Gerber 就是 dfm 查过的那一份，校验和相同。Gerber（60 × 30 mm，53 个孔）、BOM（17 行）、贴片坐标（28 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单"
+    }
+  },
+  "history": [
+    {
+      "revision": 1,
+      "at": "2026-12-18T17:49:27.108Z",
+      "reason": "初始许愿"
+    },
+    {
+      "revision": 2,
+      "at": "2026-12-18T18:31:20.182Z",
+      "reason": "用户：“那就换四层板并加长板子”“板长按 60×30mm，继续”",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ],
+      "unlockApprovedBy": "那就换四层板并加长板子；板长按 60×30mm，继续"
+    },
+    {
+      "revision": 3,
+      "at": "2026-12-19T07:17:34.447Z",
+      "reason": "用户看到“程序不会在覆铜上挖禁铺区，所以让天线伸出板边、整机约 66 mm”之后说：“修复这个问题”。程序加了禁铺区，模组整个收进 60 mm 板内，天线下方四层都挖开",
+      "affects": [
+        "drc",
+        "geometry",
+        "dfm",
+        "bom",
+        "export"
+      ]
+    }
+  ]
+}

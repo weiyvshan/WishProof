@@ -1,0 +1,156 @@
+{
+  "revision": 3,
+  "file": "wish/bom-r3.csv",
+  "sha256": "6dc76fb634fe02850011261e0d41bc85c33dc8a4a3ceaa2a87527c431a4c6edd",
+  "components": 28,
+  "lines": [
+    {
+      "refs": [
+        "C1"
+      ],
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "C2",
+        "C4"
+      ],
+      "lcsc": "C45783",
+      "mpn": "CL21A226MAQNNNE",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "lcsc": "C14663",
+      "mpn": "CC0603KRX7R9BB104",
+      "qty": 3
+    },
+    {
+      "refs": [
+        "C6"
+      ],
+      "lcsc": "C15849",
+      "mpn": "CL10A105KB8NNNC",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "D1"
+      ],
+      "lcsc": "C97502",
+      "mpn": "TPD2EUSB30DRTR",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "D2"
+      ],
+      "lcsc": "C84256",
+      "mpn": "NCD0805R1",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "D3"
+      ],
+      "lcsc": "C1509567",
+      "mpn": "SMF7.0A",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "J1"
+      ],
+      "lcsc": "C165948",
+      "mpn": "TYPE-C-31-M-12",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "Q1",
+        "Q2"
+      ],
+      "lcsc": "C20526",
+      "mpn": "MMBT3904(RANGE:100-300)",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "R1",
+        "R2"
+      ],
+      "lcsc": "C23186",
+      "mpn": "0603WAF5101T5E",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R8",
+        "R9"
+      ],
+      "lcsc": "C25804",
+      "mpn": "0603WAF1002T5E",
+      "qty": 6
+    },
+    {
+      "refs": [
+        "R7"
+      ],
+      "lcsc": "C21190",
+      "mpn": "0603WAF1001T5E",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "SW1",
+        "SW2"
+      ],
+      "lcsc": "C720477",
+      "mpn": "TS-1088-AR02016",
+      "qty": 2
+    },
+    {
+      "refs": [
+        "U1"
+      ],
+      "lcsc": "C2891839",
+      "mpn": "AMS1117-3.3",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "U2"
+      ],
+      "lcsc": "C84681",
+      "mpn": "CH340C",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "U3"
+      ],
+      "lcsc": "C7274980",
+      "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
+      "qty": 1
+    },
+    {
+      "refs": [
+        "U4"
+      ],
+      "lcsc": "C77361",
+      "mpn": "SHT30-DIS-B2.5KS",
+      "qty": 1
+    }
+  ],
+  "problems": []
+}

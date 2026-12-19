@@ -1,0 +1,62 @@
+{
+  "revision": 3,
+  "gerber": {
+    "file": "wish/out-r3/gerber.zip",
+    "bytes": 101478,
+    "sha256": "f460cf990a3323e393139bd5f02095709e7d49ac43a2d9dbc8867d334af957b7"
+  },
+  "limits": {
+    "unit": "mm",
+    "drill": 0.30479999999999996,
+    "copperWidth": 0.15239999999999998,
+    "silkWidth": 0.15239999999999998
+  },
+  "layers": {
+    "GTL": "Gerber_TopLayer.GTL",
+    "GBL": "Gerber_BottomLayer.GBL",
+    "GTO": "Gerber_TopSilkscreenLayer.GTO",
+    "GBO": "Gerber_BottomSilkscreenLayer.GBO",
+    "GTS": "Gerber_TopSolderMaskLayer.GTS",
+    "GBS": "Gerber_BottomSolderMaskLayer.GBS",
+    "GTP": "Gerber_TopPasteMaskLayer.GTP",
+    "GKO": "Gerber_BoardOutlineLayer.GKO",
+    "G1": "Gerber_InnerLayer1.G1",
+    "G2": "Gerber_InnerLayer2.G2"
+  },
+  "drills": [
+    {
+      "name": "Drill_PTH_Through.DRL",
+      "plated": true,
+      "holes": 51
+    },
+    {
+      "name": "Drill_NPTH_Through.DRL",
+      "plated": false,
+      "holes": 2
+    },
+    {
+      "name": "Drill_PTH_Through_Via.DRL",
+      "plated": true,
+      "holes": 47
+    }
+  ],
+  "board": {
+    "unit": "mm",
+    "width": 60,
+    "height": 30,
+    "origin": [
+      0,
+      0
+    ],
+    "from": "文件头写的单位是毫米"
+  },
+  "holes": 53,
+  "thinnest": {
+    "GTL": 0.152,
+    "GBL": 0.203,
+    "G1": 0.203,
+    "G2": 0.203,
+    "GTO": 0.152
+  },
+  "issues": []
+}

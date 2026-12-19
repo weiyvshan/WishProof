@@ -1,0 +1,7 @@
+{"reason":"用户：“那就换四层板并加长板子”“板长按 60×30mm，继续”",
+ "unlock_approved_by":"那就换四层板并加长板子；板长按 60×30mm，继续",
+ "affects":["drc","geometry","dfm","bom","export"],
+ "items":[
+  {"id":"M1","kind":"mechanical","source":"user","text":"板子尺寸（第 2 版加长，给天线和传感器让出位置）","value":"60x30mm"},
+  {"id":"MF1","kind":"manufacturing","source":"user","text":"层数（第 2 版改四层：顶层、底层走线，内层 1 整层地，内层 2 整层 3.3V）","value":"4"}
+ ]}

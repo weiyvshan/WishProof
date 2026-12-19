@@ -1,0 +1,141 @@
+{
+  "revision": 1,
+  "at": "2026-12-18T18:19:16.842Z",
+  "margin": 0.2,
+  "rails": [
+    {
+      "name": "VBUS",
+      "capacity_ma": 1000,
+      "budget_ma": 408.2,
+      "direct_ma": 10,
+      "downstream_ma": 400.2,
+      "total_ma": 410.2,
+      "usage": 0.41,
+      "nets": [
+        "VBUS"
+      ]
+    },
+    {
+      "name": "3V3",
+      "capacity_ma": 1000,
+      "budget_ma": 398.2,
+      "direct_ma": 400.2,
+      "downstream_ma": 0,
+      "total_ma": 400.2,
+      "usage": 0.4,
+      "nets": [
+        "3V3"
+      ]
+    }
+  ],
+  "crossing": [
+    {
+      "net": "USB_DP",
+      "modules": [
+        "Type-C 输入",
+        "USB 转串口"
+      ],
+      "pins": [
+        "J1.A6",
+        "J1.B6",
+        "D1.1",
+        "U2.5"
+      ],
+      "signal": "USB_D"
+    },
+    {
+      "net": "USB_DN",
+      "modules": [
+        "Type-C 输入",
+        "USB 转串口"
+      ],
+      "pins": [
+        "J1.A7",
+        "J1.B7",
+        "D1.2",
+        "U2.6"
+      ],
+      "signal": "USB_D"
+    },
+    {
+      "net": "TXD0",
+      "modules": [
+        "ESP32 模组",
+        "USB 转串口"
+      ],
+      "pins": [
+        "U3.35",
+        "U2.3"
+      ],
+      "signal": "UART_TX"
+    },
+    {
+      "net": "RXD0",
+      "modules": [
+        "ESP32 模组",
+        "USB 转串口"
+      ],
+      "pins": [
+        "U3.34",
+        "U2.2"
+      ],
+      "signal": "UART_RX"
+    },
+    {
+      "net": "EN",
+      "modules": [
+        "ESP32 模组",
+        "USB 转串口"
+      ],
+      "pins": [
+        "U3.3",
+        "R5.2",
+        "C6.1",
+        "SW1.1",
+        "Q1.3"
+      ],
+      "signal": "AUTO_EN"
+    },
+    {
+      "net": "IO0",
+      "modules": [
+        "ESP32 模组",
+        "USB 转串口"
+      ],
+      "pins": [
+        "U3.25",
+        "R6.2",
+        "SW2.1",
+        "Q2.3"
+      ],
+      "signal": "AUTO_BOOT"
+    },
+    {
+      "net": "SDA",
+      "modules": [
+        "ESP32 模组",
+        "温湿度传感器"
+      ],
+      "pins": [
+        "U3.33",
+        "U4.1",
+        "R8.2"
+      ],
+      "signal": "I2C"
+    },
+    {
+      "net": "SCL",
+      "modules": [
+        "ESP32 模组",
+        "温湿度传感器"
+      ],
+      "pins": [
+        "U3.36",
+        "U4.4",
+        "R9.2"
+      ],
+      "signal": "I2C"
+    }
+  ],
+  "problems": []
+}
