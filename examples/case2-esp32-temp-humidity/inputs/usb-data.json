@@ -1,0 +1,6 @@
+{"items":[
+{"id":"I2","kind":"interface","source":"user","text":"Type-C 供电，并走 USB 2.0 数据，用于烧录固件和看串口日志（用户：“USB需要数据 用作烧录以及串口看日志等等”）","value":"USB 2.0 全速"},
+{"id":"I3","kind":"interface","source":"user","text":"采集数据经 USB 虚拟串口输出到电脑，不另放串口排针（用户确认方案 B 时同意）","value":"USB 虚拟串口"},
+{"id":"F5","kind":"function","source":"user","text":"固件经 USB 自动下载；保留 BOOT 和复位两个按键作备用（用户确认方案 B 时同意）","value":"自动下载 + 2 个按键"},
+{"id":"F8","kind":"function","source":"user","text":"板上加 USB 转串口芯片和自动下载电路，接到 ESP32 模组的串口（用户：“方案 B”）","value":"USB 转串口芯片"}
+]}

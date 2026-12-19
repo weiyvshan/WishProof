@@ -1,0 +1,19 @@
+{"wish":"做一块 ESP32 的温湿度采集板，Type-C 供电，串口输出数据","items":[
+{"id":"F1","kind":"function","source":"user","text":"ESP32 采集温度和湿度"},
+{"id":"F2","kind":"function","source":"user","text":"采集到的数据从串口输出"},
+{"id":"F3","kind":"function","source":"assumed","text":"ESP32 用带天线、晶振和 Flash 的模组，不用裸芯片自己搭射频和晶振","value":"模组"},
+{"id":"F4","kind":"function","source":"assumed","text":"温湿度用板载的数字式 I2C 传感器，一颗同时测温度和湿度","value":"I2C 数字传感器 1 颗"},
+{"id":"F5","kind":"function","source":"assumed","text":"固件从同一个串口下载：板上放 BOOT 和复位两个按键，手动进下载模式","value":"2 个按键"},
+{"id":"F6","kind":"function","source":"assumed","text":"电源指示灯","value":"1 颗"},
+{"id":"F7","kind":"function","source":"assumed","text":"无线：数据只走串口，但供电按 Wi-Fi 打开时的峰值电流设计，以后固件要联网不用改板","value":"按 Wi-Fi 开启设计供电"},
+{"id":"E1","kind":"electrical","source":"derived","text":"输入 5V，由 I1 Type-C 供电推出","value":"5V"},
+{"id":"E2","kind":"electrical","source":"assumed","text":"输入的供电能力：用 5V 1A 以上的充电器或电脑 USB 口里能供 500mA 以上的","value":"≥500mA"},
+{"id":"E3","kind":"electrical","source":"derived","text":"板上稳压出 3.3V 给 ESP32 模组和传感器：ESP32 模组是 3.3V 供电，不能直接接 5V","value":"3.3V"},
+{"id":"I1","kind":"interface","source":"user","text":"Type-C 供电"},
+{"id":"I2","kind":"interface","source":"assumed","text":"Type-C 只取电，不走 USB 数据","value":"只取电"},
+{"id":"I3","kind":"interface","source":"assumed","text":"串口用 2.54mm 排针引出 3V3、GND、TX、RX，3.3V 电平，外接 USB 转串口模块","value":"1x4P 2.54mm 排针"},
+{"id":"M1","kind":"mechanical","source":"assumed","text":"板子尺寸","value":"50x30mm"},
+{"id":"MF1","kind":"manufacturing","source":"assumed","text":"层数","value":"2"},
+{"id":"MF2","kind":"manufacturing","source":"assumed","text":"板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片","value":"JLCPCB"},
+{"id":"C1","kind":"cost","source":"assumed","text":"打样数量","value":"5 片"}
+]}

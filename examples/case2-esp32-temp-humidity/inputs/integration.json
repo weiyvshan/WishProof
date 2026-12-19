@@ -1,0 +1,5 @@
+{"data":{"integration":{"interfaces":[
+{"net":"USB_DP","signal":"USB_D"},{"net":"USB_DN","signal":"USB_D"},
+{"net":"TXD0","signal":"UART_TX"},{"net":"RXD0","signal":"UART_RX"},
+{"net":"EN","signal":"AUTO_EN"},{"net":"IO0","signal":"AUTO_BOOT"},
+{"net":"SDA","signal":"I2C"},{"net":"SCL","signal":"I2C"}]}}}

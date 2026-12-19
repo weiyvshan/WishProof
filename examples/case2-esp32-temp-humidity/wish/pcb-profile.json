@@ -1,0 +1,70 @@
+{
+  "revision": 3,
+  "at": "2026-12-18T18:22:46.209Z",
+  "basis": "1c0d7ad20a45adfd",
+  "profile": {
+    "name": "含受控阻抗接口的两层板（Type-C 接口、USB 数据线、射频和天线、ESD 保护器件、带散热焊盘的芯片）",
+    "features": [
+      {
+        "key": "typec",
+        "title": "Type-C 接口",
+        "because": "J1 是 Type-C 座，取 VBUS，CC1、CC2 各 5.1kΩ 下拉，并接了两组 D+、D-（契约 I1、I2）"
+      },
+      {
+        "key": "usb_data",
+        "title": "USB 数据线",
+        "because": "USB_DP、USB_DN 从 J1 经 D1 接到 U2（CH340C）的 5、6 脚，USB 2.0 全速 12Mbps（契约 I2）"
+      },
+      {
+        "key": "rf",
+        "title": "射频和天线",
+        "because": "U3 是 ESP32-WROOM-32E 模组，带板载 PCB 天线，天线下方和周围要净空（模组手册 p.10）；板上没有另外的射频走线"
+      },
+      {
+        "key": "esd",
+        "title": "ESD 保护器件",
+        "because": "D1（TPD2EUSB30DRTR）保护 USB 数据线，D3（SMF7.0A）是 VBUS 的 TVS（契约 I4）"
+      },
+      {
+        "key": "thermal",
+        "title": "带散热焊盘的芯片",
+        "because": "U1 是 AMS1117-3.3，SOT-223 靠散热片（4 脚，接 3V3）上的铜皮散热，Wi-Fi 持续发射时功耗约 0.57W；U3 模组底部有接地散热焊盘（39 脚）；U4 传感器有中心焊盘（9 脚，接地）"
+      }
+    ],
+    "absent": [
+      {
+        "key": "can",
+        "title": "CAN 总线"
+      },
+      {
+        "key": "crystal",
+        "title": "晶振"
+      },
+      {
+        "key": "switcher",
+        "title": "开关电源"
+      }
+    ],
+    "notes": [
+      "板上有USB 数据线、射频和天线，这类接口要求走线阻抗受控，两层板做不了阻抗控制：先告诉用户，由用户决定改四层板还是接受不受控（低速率、走线很短时常见），不要自己决定"
+    ]
+  },
+  "hints": [
+    {
+      "key": "typec",
+      "title": "Type-C 接口",
+      "because": "J1（USB-C_SMD-TYPE-C-31-M-12_1）"
+    },
+    {
+      "key": "usb_data",
+      "title": "USB 数据线",
+      "because": "USB_DP、USB_DN"
+    },
+    {
+      "key": "thermal",
+      "title": "带散热焊盘的芯片",
+      "because": "U1、U3、U4"
+    }
+  ],
+  "carried": 1
+}

@@ -1,0 +1,294 @@
+{
+  "revision": 3,
+  "files": {
+    "gerber": {
+      "file": "wish/out-r3/gerber.zip",
+      "bytes": 101478,
+      "sha256": "f460cf990a3323e393139bd5f02095709e7d49ac43a2d9dbc8867d334af957b7"
+    },
+    "bom": {
+      "file": "wish/out-r3/bom.csv",
+      "bytes": 2998,
+      "sha256": "6dc76fb634fe02850011261e0d41bc85c33dc8a4a3ceaa2a87527c431a4c6edd"
+    },
+    "pickAndPlace": {
+      "file": "wish/out-r3/pick-and-place.csv",
+      "bytes": 12514,
+      "sha256": "cc24c46de5613042e65e71ada5641e4a6608441458a83266ccbacbcdc15e34ce"
+    }
+  },
+  "gerber": {
+    "from": "wish/dfm-r3.json 查过的那一份",
+    "contents": [
+      "Gerber_TopLayer.GTL",
+      "Gerber_BottomLayer.GBL",
+      "Gerber_TopSilkscreenLayer.GTO",
+      "Gerber_BottomSilkscreenLayer.GBO",
+      "Gerber_TopSolderMaskLayer.GTS",
+      "Gerber_BottomSolderMaskLayer.GBS",
+      "Gerber_TopPasteMaskLayer.GTP",
+      "Gerber_BoardOutlineLayer.GKO",
+      "Gerber_DocumentLayer.GDL",
+      "Gerber_InnerLayer1.G1",
+      "Gerber_InnerLayer2.G2",
+      "Gerber_DrillDrawingLayer.GDD",
+      "Drill_PTH_Through.DRL",
+      "Drill_NPTH_Through.DRL",
+      "Drill_PTH_Through_Via.DRL",
+      "FlyingProbeTesting.json",
+      "PCB下单必读.txt"
+    ],
+    "layers": {
+      "GTL": "Gerber_TopLayer.GTL",
+      "GBL": "Gerber_BottomLayer.GBL",
+      "GTO": "Gerber_TopSilkscreenLayer.GTO",
+      "GBO": "Gerber_BottomSilkscreenLayer.GBO",
+      "GTS": "Gerber_TopSolderMaskLayer.GTS",
+      "GBS": "Gerber_BottomSolderMaskLayer.GBS",
+      "GTP": "Gerber_TopPasteMaskLayer.GTP",
+      "GKO": "Gerber_BoardOutlineLayer.GKO",
+      "G1": "Gerber_InnerLayer1.G1",
+      "G2": "Gerber_InnerLayer2.G2"
+    },
+    "drills": [
+      {
+        "name": "Drill_PTH_Through.DRL",
+        "plated": true,
+        "holes": 51
+      },
+      {
+        "name": "Drill_NPTH_Through.DRL",
+        "plated": false,
+        "holes": 2
+      },
+      {
+        "name": "Drill_PTH_Through_Via.DRL",
+        "plated": true,
+        "holes": 47
+      }
+    ],
+    "board": {
+      "unit": "mm",
+      "width": 60,
+      "height": 30,
+      "origin": [
+        0,
+        0
+      ],
+      "from": "文件头写的单位是毫米"
+    },
+    "holes": 53,
+    "thinnest": {
+      "GTL": 0.152,
+      "GBL": 0.203,
+      "G1": 0.203,
+      "G2": 0.203,
+      "GTO": 0.152
+    }
+  },
+  "bom": {
+    "lines": 17
+  },
+  "placement": {
+    "unit": "mm",
+    "components": [
+      {
+        "ref": "C1",
+        "x": 13.208,
+        "y": 23.873,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "C2",
+        "x": 25.654,
+        "y": 25.019,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "C3",
+        "x": 25.324,
+        "y": 20.701,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "C4",
+        "x": 46.901,
+        "y": 26.67,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "C5",
+        "x": 51.829,
+        "y": 26.416,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "C6",
+        "x": 49.157,
+        "y": 28.956,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "C7",
+        "x": 30.48,
+        "y": 3.292,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "D1",
+        "x": 11.176,
+        "y": 14.986,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "D2",
+        "x": 32.004,
+        "y": 28.194,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "D3",
+        "x": 11.557,
+        "y": 19.304,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "J1",
+        "x": 5.334,
+        "y": 14.986,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "Q1",
+        "x": 30.226,
+        "y": 17.932,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "Q2",
+        "x": 25.273,
+        "y": 14.351,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "R1",
+        "x": 10.795,
+        "y": 16.736,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R2",
+        "x": 10.922,
+        "y": 13.236,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R3",
+        "x": 31.176,
+        "y": 21.082,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "R4",
+        "x": 26.223,
+        "y": 17.407,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "R5",
+        "x": 30.226,
+        "y": 14.224,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "R6",
+        "x": 24.521,
+        "y": 10.16,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R7",
+        "x": 28.321,
+        "y": 28.194,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R8",
+        "x": 40.64,
+        "y": 2.545,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "R9",
+        "x": 37.846,
+        "y": 3.556,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "SW1",
+        "x": 37.338,
+        "y": 27.559,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "SW2",
+        "x": 26.162,
+        "y": 2.794,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "U1",
+        "x": 20.066,
+        "y": 25.171,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "U2",
+        "x": 19.812,
+        "y": 16.256,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "U3",
+        "x": 43.396,
+        "y": 15.113,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "U4",
+        "x": 33.782,
+        "y": 2.54,
+        "layer": "T",
+        "rotation": 90
+      }
+    ]
+  },
+  "problems": []
+}

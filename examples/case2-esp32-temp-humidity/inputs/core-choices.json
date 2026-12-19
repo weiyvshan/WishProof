@@ -1,0 +1,7 @@
+{"data":{"core":{"choices":[
+ {"block":"ESP32 模组","role":"ESP32 模组","lcsc":"C7274980","approved_by":"都按推荐的来"},
+ {"block":"USB 转串口","role":"USB 转串口芯片","lcsc":"C84681","approved_by":"都按推荐的来"},
+ {"block":"稳压","role":"3.3V 线性稳压芯片","lcsc":"C2891839","approved_by":"都按推荐的来"},
+ {"block":"温湿度传感器","role":"I2C 温湿度传感器","lcsc":"C77361","approved_by":"都按推荐的来"},
+ {"block":"Type-C 输入","role":"Type-C 母座（带 USB 2.0 数据脚）","lcsc":"C165948","approved_by":"都按推荐的来"}
+]}}}

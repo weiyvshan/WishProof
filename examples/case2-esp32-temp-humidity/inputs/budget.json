@@ -1,0 +1,199 @@
+{
+ "data": {
+  "budget": {
+   "blocks": [
+    {
+     "name": "Type-C 输入",
+     "function": "Type-C 座取 5V，CC 下拉声明受电端，把 USB 的 D+、D- 引到转串口芯片；D+、D-、VBUS 上并一颗静电保护器件",
+     "constraints": [
+      "I1",
+      "I2",
+      "E1",
+      "E2",
+      "I4"
+     ]
+    },
+    {
+     "name": "稳压",
+     "function": "线性稳压，5V 降到 3.3V 给全板供电",
+     "constraints": [
+      "E3",
+      "F7"
+     ]
+    },
+    {
+     "name": "USB 转串口",
+     "function": "USB 转串口芯片，电脑上出现一个虚拟串口；DTR、RTS 经两个三极管控制模组的 EN 和下载自举脚，实现自动下载",
+     "constraints": [
+      "F8",
+      "F5",
+      "I2",
+      "I3",
+      "F2"
+     ]
+    },
+    {
+     "name": "ESP32 模组",
+     "function": "ESP32 模组读传感器、从串口输出数据；带 EN 上电复位电路、BOOT 和复位按键、电源指示灯",
+     "constraints": [
+      "F1",
+      "F2",
+      "F3",
+      "F5",
+      "F6",
+      "F7"
+     ]
+    },
+    {
+     "name": "温湿度传感器",
+     "function": "数字式 I2C 温湿度传感器，带 I2C 上拉",
+     "constraints": [
+      "F1",
+      "F4"
+     ]
+    }
+   ],
+   "rails": [
+    {
+     "name": "VBUS",
+     "min_v": 4.5,
+     "max_v": 5.25,
+     "source": "input",
+     "constraint": "E2",
+     "capacity_ma": 1000,
+     "capacity_basis": "E2：用户确认用 5V 1A 以上的充电器；电压上限按 USB 的 5.25V，下限考虑线损按 4.5V"
+    },
+    {
+     "name": "3V3",
+     "min_v": 3.2,
+     "max_v": 3.4,
+     "source": "linear",
+     "from": "VBUS",
+     "block": "稳压",
+     "capacity_ma": 1000,
+     "capacity_basis": "用户选定的 AMS1117-3.3 额定 1A（手册 p.1）；压差和发热在模块检查里核对"
+    }
+   ],
+   "loads": [
+    {
+     "block": "Type-C 输入",
+     "rail": "VBUS",
+     "typ_ma": 0,
+     "max_ma": 0,
+     "basis": "插座本身不耗电；CC 下拉电阻的电流来自对端的 CC 上拉，不算在 VBUS 上；静电保护器件平时只有微安级以下的漏电流"
+    },
+    {
+     "block": "稳压",
+     "rail": "VBUS",
+     "typ_ma": 5,
+     "max_ma": 10,
+     "basis": "AMS1117 的静态电流，典型 5mA、上限 10mA（手册 p.3）；它输出的电流由程序从 3V3 折算上来"
+    },
+    {
+     "block": "USB 转串口",
+     "rail": "3V3",
+     "typ_ma": 4,
+     "max_ma": 13,
+     "basis": "CH340C 接 3.3V 供电，工作电流典型 4mA、上限 12mA（手册 p.9）；自动下载电路的基极电阻只在下载时有不到 1mA"
+    },
+    {
+     "block": "ESP32 模组",
+     "rail": "3V3",
+     "typ_ma": 120,
+     "max_ma": 383,
+     "basis": "F7 按 Wi-Fi 开启设计：ESP32-WROOM-32E 手册 p.15，802.11b 发射峰值 379mA，接收 112mA；电源指示灯约 2mA，EN、BOOT 上拉在按键按下时各 0.33mA"
+    },
+    {
+     "block": "温湿度传感器",
+     "rail": "3V3",
+     "typ_ma": 0.1,
+     "max_ma": 2.2,
+     "basis": "SHT30 测量时上限 1.5mA、待机微安级（手册 p.6）；两个 10kΩ 的 I2C 上拉在拉低时各 0.33mA"
+    }
+   ],
+   "signals": [
+    {
+     "name": "USB_D",
+     "from": "Type-C 输入",
+     "to": "USB 转串口",
+     "from_rail": "VBUS",
+     "to_rail": "3V3",
+     "shift": "D+、D- 是 USB 全速差分信号，电平由 USB 规范定在 0~3.3V 左右，不随 VBUS 的 5V；转串口芯片的 USB 引脚按规范直接接，选定后在模块检查里按手册核对引脚耐压"
+    },
+    {
+     "name": "UART_TX",
+     "from": "ESP32 模组",
+     "to": "USB 转串口",
+     "from_rail": "3V3",
+     "to_rail": "3V3"
+    },
+    {
+     "name": "UART_RX",
+     "from": "USB 转串口",
+     "to": "ESP32 模组",
+     "from_rail": "3V3",
+     "to_rail": "3V3"
+    },
+    {
+     "name": "AUTO_EN",
+     "from": "USB 转串口",
+     "to": "ESP32 模组",
+     "from_rail": "3V3",
+     "to_rail": "3V3"
+    },
+    {
+     "name": "AUTO_BOOT",
+     "from": "USB 转串口",
+     "to": "ESP32 模组",
+     "from_rail": "3V3",
+     "to_rail": "3V3"
+    },
+    {
+     "name": "I2C",
+     "from": "ESP32 模组",
+     "to": "温湿度传感器",
+     "from_rail": "3V3",
+     "to_rail": "3V3"
+    }
+   ],
+   "pins": [
+    {
+     "block": "ESP32 模组",
+     "pin": "TXD0（35 脚，GPIO1）",
+     "function": "U0TXD",
+     "signal": "UART_TX"
+    },
+    {
+     "block": "ESP32 模组",
+     "pin": "RXD0（34 脚，GPIO3）",
+     "function": "U0RXD",
+     "signal": "UART_RX"
+    },
+    {
+     "block": "ESP32 模组",
+     "pin": "EN（3 脚）",
+     "function": "使能/复位",
+     "signal": "AUTO_EN"
+    },
+    {
+     "block": "ESP32 模组",
+     "pin": "IO0（25 脚）",
+     "function": "下载模式自举脚：复位时为低进下载模式（手册 p.13）",
+     "signal": "AUTO_BOOT"
+    },
+    {
+     "block": "ESP32 模组",
+     "pin": "IO21（33 脚）",
+     "function": "I2C 数据（不是自举脚）",
+     "signal": "I2C"
+    },
+    {
+     "block": "ESP32 模组",
+     "pin": "IO22（36 脚）",
+     "function": "I2C 时钟（不是自举脚）",
+     "signal": "I2C"
+    }
+   ]
+  }
+ }
+}

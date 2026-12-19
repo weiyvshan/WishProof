@@ -1,0 +1,116 @@
+{
+  "revision": 1,
+  "at": "2026-12-18T17:54:57.950Z",
+  "parts": [
+    {
+      "block": "ESP32 模组",
+      "role": "ESP32 模组",
+      "lcsc": "C7274980",
+      "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
+      "reason": "乐鑫原厂，经典 ESP32 双核，板载 PCB 天线，18×25.5mm，放得进 50×30mm 的板（M1）。配 USB 转串口芯片（F8）是最常见的用法，资料最多。手册没读，供电电流和引脚要在选型时按手册核对",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C7274980",
+        "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
+        "manufacturer": "ESPRESSIF(乐鑫)",
+        "footprint": "SMD-38P",
+        "partClass": "Extended Part",
+        "lcscName": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
+        "datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20230406/585EC4AF7B044F74CF013F41315A1226.pdf",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "USB 转串口",
+      "role": "USB 转串口芯片",
+      "lcsc": "C84681",
+      "mpn": "CH340C",
+      "reason": "沁恒，SOP-16，内置时钟不用外接晶振，引脚间距大好焊；有 DTR、RTS 可做自动下载（F5）。手册没读，3.3V 供电的接法要按手册核对",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C84681",
+        "mpn": "CH340C",
+        "manufacturer": "WCH(沁恒)",
+        "footprint": "SOP-16",
+        "partClass": "Extended Part",
+        "lcscName": "USB转串口芯片",
+        "datasheet": "https://item.szlcsc.com/datasheet/CH340C/85852.html",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "稳压",
+      "role": "3.3V 线性稳压芯片",
+      "lcsc": "C2891839",
+      "mpn": "AMS1117-3.3",
+      "reason": "永裕泰，SOT-223，器件库写 3.3V 1A、输入最高 12V。封装大、带散热片，Wi-Fi 发射时 (5.25-3.3)V×0.38A≈0.74W 的发热它最从容；系统预算里 3V3 要 377mA，占它的 38%。这类芯片压差约 1.1~1.3V，VBUS 掉到 4.5V 时输出会略低于 3.3V，要按手册核对。手册没读",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C2891839",
+        "mpn": "AMS1117-3.3",
+        "manufacturer": "YONGYUTAI(永裕泰)",
+        "footprint": "SOT-223",
+        "partClass": "Extended Part",
+        "lcscName": "3.3V 1A 12V",
+        "datasheet": "https://item.szlcsc.com/datasheet/AMS1117-3.3/3119758.html",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "温湿度传感器",
+      "role": "I2C 温湿度传感器",
+      "lcsc": "C77361",
+      "mpn": "SHT30-DIS-B2.5KS",
+      "reason": "盛思锐，DFN-8 2.5×2.5mm，器件库写 ±2%RH。I2C 接口，满足 F4。手册没读",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C77361",
+        "mpn": "SHT30-DIS-B2.5KS",
+        "manufacturer": "Sensirion(瑞士盛思锐)",
+        "footprint": "DFN-8-EP(2.5x2.5)",
+        "partClass": "Extended Part",
+        "lcscName": "1-101400-01 1-101400-01 ±2%数字温湿度传感器（10-90%RH）",
+        "datasheet": "https://item.szlcsc.com/datasheet/SHT30-DIS-B2.5KS/78489.html",
+        "designator": "U",
+        "key": true,
+        "needsDatasheet": true,
+        "flags": []
+      }
+    },
+    {
+      "block": "Type-C 输入",
+      "role": "Type-C 母座（带 USB 2.0 数据脚）",
+      "lcsc": "C165948",
+      "mpn": "TYPE-C-31-M-12",
+      "reason": "韩国韩荣，16P 卧贴，有 VBUS、GND、CC1、CC2、DP1/DN1、DP2/DN2。手册没读",
+      "recommended": true,
+      "approvedBy": "都按推荐的来",
+      "library": {
+        "lcsc": "C165948",
+        "mpn": "TYPE-C-31-M-12",
+        "manufacturer": "韩国韩荣",
+        "footprint": "SMD",
+        "partClass": "Extended Part",
+        "lcscName": "Type-C 母 卧贴",
+        "datasheet": "https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html",
+        "designator": "USBC",
+        "key": true,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    }
+  ]
+}

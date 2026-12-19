@@ -1,0 +1,1142 @@
+{
+  "revision": 1,
+  "at": "2026-12-18T18:19:10.729Z",
+  "margin": 0.2,
+  "chips": [
+    "U2",
+    "U3",
+    "U1",
+    "U4"
+  ],
+  "nets": [
+    {
+      "net": "VBUS",
+      "min_v": 4.5,
+      "max_v": 5.25,
+      "rail": "VBUS",
+      "basis": "E1、E2：USB 5V，系统预算按 4.5~5.25V（线损后的下限到 USB 上限）"
+    },
+    {
+      "net": "3V3",
+      "min_v": 3.2,
+      "max_v": 3.365,
+      "rail": "3V3",
+      "basis": "AMS1117-3.3 输出 3.235~3.365V（手册 p.3，VIN≥4.75V）；VBUS 掉到 4.5V、负载 0.5A 时按最大压差 1.25V 算是 3.25V，下限取 3.2V"
+    },
+    {
+      "net": "CC1",
+      "min_v": 0,
+      "max_v": 2.04,
+      "basis": "Type-C 规范：对端上拉、本端 5.1kΩ 下拉，3A 档位时 CC 电压上限 2.04V"
+    },
+    {
+      "net": "CC2",
+      "min_v": 0,
+      "max_v": 2.04,
+      "basis": "同 CC1"
+    },
+    {
+      "net": "USB_DP",
+      "min_v": 0,
+      "max_v": 3.6,
+      "basis": "USB 2.0 全速信号，高电平最高 3.6V"
+    },
+    {
+      "net": "USB_DN",
+      "min_v": 0,
+      "max_v": 3.6,
+      "basis": "USB 2.0 全速信号，高电平最高 3.6V"
+    },
+    {
+      "net": "TXD0",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "ESP32 的推挽输出，高电平不超过 3V3"
+    },
+    {
+      "net": "RXD0",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "CH340C 的 TXD 输出，3.3V 供电时高电平不超过 3V3"
+    },
+    {
+      "net": "DTR",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "CH340C 的输出，高电平不超过 3V3"
+    },
+    {
+      "net": "RTS",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "CH340C 的输出，高电平不超过 3V3"
+    },
+    {
+      "net": "Q1_B",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "经 10kΩ 接 DTR，不超过 DTR"
+    },
+    {
+      "net": "Q2_B",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "经 10kΩ 接 RTS，不超过 RTS"
+    },
+    {
+      "net": "EN",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "10kΩ 上拉到 3V3，按键或三极管拉到地"
+    },
+    {
+      "net": "IO0",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "10kΩ 上拉到 3V3，按键或三极管拉到地"
+    },
+    {
+      "net": "LED_A",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "1kΩ 接 3V3，另一端是红灯"
+    },
+    {
+      "net": "SDA",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "10kΩ 上拉到 3V3 的开漏总线"
+    },
+    {
+      "net": "SCL",
+      "min_v": 0,
+      "max_v": 3.365,
+      "basis": "10kΩ 上拉到 3V3 的开漏总线"
+    }
+  ],
+  "modules": [
+    {
+      "name": "Type-C 输入",
+      "refs": [
+        "J1",
+        "R1",
+        "R2",
+        "D1",
+        "D3"
+      ],
+      "pins": [],
+      "calcs": [],
+      "ratings": [
+        {
+          "ref": "J1",
+          "kind": "current",
+          "rated": 5,
+          "actual": 0.41,
+          "unit": "A",
+          "basis": "额定 5A、20V 出自立创商城商品页；实际是整板 VBUS 电流上限"
+        },
+        {
+          "ref": "J1",
+          "kind": "voltage",
+          "rated": 20,
+          "actual": 5.25,
+          "unit": "V",
+          "basis": "额定 20V 出自立创商城商品页；实际是 VBUS 上限"
+        },
+        {
+          "ref": "R1",
+          "kind": "power",
+          "rated": 100,
+          "actual": 0.82,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 2.04V²/5.1kΩ，CC 电压上限"
+        },
+        {
+          "ref": "R2",
+          "kind": "power",
+          "rated": 100,
+          "actual": 0.82,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 2.04V²/5.1kΩ，CC 电压上限"
+        },
+        {
+          "ref": "D1",
+          "kind": "voltage",
+          "rated": 5.5,
+          "actual": 3.6,
+          "unit": "V",
+          "basis": "截止电压 5.5V 出自器件库的型号参数（没有核对手册）；实际是 USB 数据线高电平上限"
+        },
+        {
+          "ref": "D3",
+          "kind": "voltage",
+          "rated": 7,
+          "actual": 5.25,
+          "unit": "V",
+          "basis": "截止电压 7V 出自器件库的型号参数（没有核对手册）；实际是 VBUS 上限，是截止电压的 75%"
+        }
+      ],
+      "loads": [
+        {
+          "rail": "VBUS",
+          "typ_ma": 0,
+          "max_ma": 0,
+          "basis": "插座不耗电；CC 下拉的电流来自对端；两颗保护器件平时只有漏电流，按 0 算"
+        }
+      ],
+      "verdict": "ok"
+    },
+    {
+      "name": "稳压",
+      "refs": [
+        "U1",
+        "C1",
+        "C2"
+      ],
+      "pins": [
+        {
+          "ref": "U1",
+          "pin": "1",
+          "name": "ADJ(GND)",
+          "use": "接地（固定输出版本的地脚）",
+          "max_v": 0,
+          "page": 1
+        },
+        {
+          "ref": "U1",
+          "pin": "2",
+          "name": "VOUT",
+          "use": "3.3V 输出。手册没有单独给输出脚的极限，输出由芯片自己稳在 3.3V，这里填的是输入的推荐上限",
+          "max_v": 12,
+          "page": 2
+        },
+        {
+          "ref": "U1",
+          "pin": "3",
+          "name": "VIN",
+          "use": "输入，接 VBUS。手册极限 18V，推荐不超过 12V，这里按 12V",
+          "max_v": 12,
+          "page": 2
+        },
+        {
+          "ref": "U1",
+          "pin": "4",
+          "name": "VOUT",
+          "use": "3.3V 输出（散热片，和 2 脚内部相通）。手册没有单独给输出脚的极限，输出由芯片自己稳在 3.3V，这里填的是输入的推荐上限",
+          "max_v": 12,
+          "page": 2
+        }
+      ],
+      "ratings": [
+        {
+          "ref": "C1",
+          "kind": "voltage",
+          "rated": 25,
+          "actual": 5.25,
+          "unit": "V",
+          "basis": "耐压 25V 出自器件库的型号参数；实际是 VBUS 上限"
+        },
+        {
+          "ref": "C2",
+          "kind": "voltage",
+          "rated": 25,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 25V 出自器件库的型号参数；实际是 3V3 上限"
+        }
+      ],
+      "calcs": [
+        {
+          "name": "VBUS 最低时的 3.3V 输出",
+          "expr": "vin - vdrop",
+          "values": {
+            "vin": 4.5,
+            "vdrop": 1.25
+          },
+          "result": 3.25,
+          "unit": "V",
+          "min": 3.1,
+          "basis": "压差最大 1.25V@500mA（手册 p.3）；下限 3.1V 是 CH340C 3.3V 供电的最低电压（CH340 手册 p.9），模组最低 3.0V",
+          "computed": 3.25
+        },
+        {
+          "name": "Wi-Fi 持续发射时的结温",
+          "expr": "ta + rth * ((vin - vout) * iout + vin * iq)",
+          "values": {
+            "ta": 40,
+            "rth": 120,
+            "vin": 5.25,
+            "vout": 3.235,
+            "iout": 0.2574,
+            "iq": 0.01
+          },
+          "result": 108.5,
+          "unit": "°C",
+          "max": 125,
+          "basis": "热阻 120°C/W（手册 p.4，SOT-223），工作结温上限 125°C（p.3）。环境温度 40°C 是假设（契约没写）；输出电流取 Wi-Fi 发射平均 239mA + 转串口 13mA + 传感器 2.2mA + 指示灯和上拉 3.2mA；输出电压取下限。画板时散热片接大铜皮",
+          "computed": 108.539
+        },
+        {
+          "name": "峰值电流下的功耗（瞬时）",
+          "expr": "(vin - vout) * iout + vin * iq",
+          "values": {
+            "vin": 5.25,
+            "vout": 3.235,
+            "iout": 0.4,
+            "iq": 0.01
+          },
+          "result": 0.8585,
+          "unit": "W",
+          "basis": "峰值 379mA 只在 Wi-Fi 发射的突发里出现（模组手册 p.15），不会持续；如果一直是这个功耗，40°C 环境下结温会到 143°C，超过 125°C，靠 150°C 过热保护兜底（手册 p.4）",
+          "computed": 0.8585
+        }
+      ],
+      "loads": [
+        {
+          "rail": "VBUS",
+          "typ_ma": 5,
+          "max_ma": 10,
+          "basis": "静态电流典型 5mA、最大 10mA（手册 p.3）；流到 3V3 的负载电流记在各模块头上"
+        }
+      ],
+      "verdict": "ok"
+    },
+    {
+      "name": "USB 转串口",
+      "refs": [
+        "U2",
+        "C3",
+        "Q1",
+        "Q2",
+        "R3",
+        "R4"
+      ],
+      "pins": [
+        {
+          "ref": "U2",
+          "pin": "1",
+          "name": "GND",
+          "use": "接地",
+          "max_v": 0,
+          "page": 3
+        },
+        {
+          "ref": "U2",
+          "pin": "2",
+          "name": "TXD",
+          "use": "串口发送，接模组的 RXD0。引脚电压上限 VCC+0.5V，VCC 取下限 3.2V",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "3",
+          "name": "RXD",
+          "use": "串口接收，接模组的 TXD0",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "4",
+          "name": "V3",
+          "use": "3.3V 供电时接 VCC（手册 p.5）",
+          "max_v": 3.6,
+          "page": 5
+        },
+        {
+          "ref": "U2",
+          "pin": "5",
+          "name": "D+",
+          "use": "USB D+，直接接 Type-C 座，不串电阻（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "6",
+          "name": "D-",
+          "use": "USB D-，直接接 Type-C 座",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "7",
+          "name": "NC.",
+          "use": "空脚，CH340C 要求悬空（手册 p.4）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "8",
+          "name": "OUT#",
+          "use": "用不到的 MODEM 信号，悬空（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "9",
+          "name": "CTS#",
+          "use": "用不到的 MODEM 信号，悬空（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "10",
+          "name": "DSR#",
+          "use": "用不到的 MODEM 信号，悬空（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "11",
+          "name": "RI#",
+          "use": "用不到的 MODEM 信号，悬空（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "12",
+          "name": "DCD#",
+          "use": "用不到的 MODEM 信号，悬空（手册 p.5）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "13",
+          "name": "DTR#",
+          "use": "DTR# 输出，接自动下载电路",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "14",
+          "name": "RTS#",
+          "use": "RTS# 输出，接自动下载电路",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "15",
+          "name": "R232",
+          "use": "不用 RS232 电平功能，内置下拉，悬空（手册 p.4）",
+          "max_v": 3.7,
+          "page": 8
+        },
+        {
+          "ref": "U2",
+          "pin": "16",
+          "name": "VCC",
+          "use": "电源，接 3V3。3.3V 供电时 VCC 范围 3.1~3.6V（手册 p.9）",
+          "max_v": 3.6,
+          "page": 9
+        }
+      ],
+      "ratings": [
+        {
+          "ref": "C3",
+          "kind": "voltage",
+          "rated": 50,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 50V 出自器件库的型号参数；实际是 3V3 上限"
+        },
+        {
+          "ref": "Q1",
+          "kind": "voltage",
+          "rated": 40,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "集电极-发射极耐压 40V 出自器件库的型号参数；实际是 3V3 上限。基极-发射极反向时最多 3.4V，反向耐压没有核对手册"
+        },
+        {
+          "ref": "Q1",
+          "kind": "current",
+          "rated": 200,
+          "actual": 0.34,
+          "unit": "mA",
+          "basis": "集电极电流 200mA 出自器件库；实际是拉低 10kΩ 上拉时的电流 3.365V/10kΩ（拉低 EN 的瞬间还要放掉 1uF 的电，时间很短）"
+        },
+        {
+          "ref": "Q2",
+          "kind": "voltage",
+          "rated": 40,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "集电极-发射极耐压 40V 出自器件库的型号参数；实际是 3V3 上限。基极-发射极反向时最多 3.4V，反向耐压没有核对手册"
+        },
+        {
+          "ref": "Q2",
+          "kind": "current",
+          "rated": 200,
+          "actual": 0.34,
+          "unit": "mA",
+          "basis": "集电极电流 200mA 出自器件库；实际是拉低 10kΩ 上拉时的电流 3.365V/10kΩ（拉低 EN 的瞬间还要放掉 1uF 的电，时间很短）"
+        },
+        {
+          "ref": "R3",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，按基极接地、DTR 为高的上限算"
+        },
+        {
+          "ref": "R4",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，同 R3"
+        }
+      ],
+      "calcs": [
+        {
+          "name": "三极管基极电流",
+          "expr": "(voh - vbe) / rb",
+          "values": {
+            "voh": 3.365,
+            "vbe": 0.6,
+            "rb": 10000
+          },
+          "result": 0.0002765,
+          "unit": "A",
+          "max": 0.002,
+          "basis": "CH340C 输出高电平的驱动能力按 2mA 标定（手册 p.9：VOH ≥ VCC-0.6V@2mA）",
+          "computed": 0.0002765
+        },
+        {
+          "name": "CH340C 输出高电平对模组输入门限的余量",
+          "expr": "(vcc - 0.6) - 0.75 * vcc",
+          "values": {
+            "vcc": 3.2
+          },
+          "result": 0.2,
+          "unit": "V",
+          "min": 0,
+          "basis": "CH340C VOH ≥ VCC-0.6V（手册 p.9）；模组 VIH ≥ 0.75×VDD（模组手册 p.14）；两者同一路 3V3",
+          "computed": 0.2
+        },
+        {
+          "name": "模组输出高电平对 CH340C 输入门限的余量",
+          "expr": "0.8 * vcc - 1.9",
+          "values": {
+            "vcc": 3.2
+          },
+          "result": 0.66,
+          "unit": "V",
+          "min": 0,
+          "basis": "模组 VOH ≥ 0.8×VDD（模组手册 p.14）；CH340C 3.3V 供电时 VIH ≥ 1.9V（手册 p.9）",
+          "computed": 0.66
+        }
+      ],
+      "loads": [
+        {
+          "rail": "3V3",
+          "typ_ma": 4,
+          "max_ma": 13,
+          "basis": "3.3V 供电工作电流典型 4mA、最大 12mA（手册 p.9），加两路基极电流约 0.6mA"
+        }
+      ],
+      "verdict": "ok"
+    },
+    {
+      "name": "ESP32 模组",
+      "refs": [
+        "U3",
+        "C4",
+        "C5",
+        "R5",
+        "R6",
+        "C6",
+        "SW1",
+        "SW2",
+        "D2",
+        "R7"
+      ],
+      "pins": [
+        {
+          "ref": "U3",
+          "pin": "1",
+          "name": "GND",
+          "use": "接地",
+          "max_v": 0,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "2",
+          "name": "3V3",
+          "use": "电源，接 3V3。推荐 3.0~3.6V（手册 p.14）",
+          "max_v": 3.6,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "3",
+          "name": "EN",
+          "use": "使能，高电平工作。10kΩ 上拉加 1uF 对地（手册 p.24），按键和自动下载电路可以拉低。IO 电压上限 VDD+0.3V，VDD 取下限 3.2V",
+          "max_v": 3.5,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "4",
+          "name": "SENSOR_VP",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "5",
+          "name": "SENSOR_VN",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "6",
+          "name": "IO34",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "7",
+          "name": "IO35",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "8",
+          "name": "IO32",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "9",
+          "name": "IO33",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "10",
+          "name": "IO25",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "11",
+          "name": "IO26",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "12",
+          "name": "IO27",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "13",
+          "name": "IO14",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "14",
+          "name": "IO12",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "15",
+          "name": "GND",
+          "use": "接地",
+          "max_v": 0,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "16",
+          "name": "IO13",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "17",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "18",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "19",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "20",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "21",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "22",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "23",
+          "name": "IO15",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "24",
+          "name": "IO2",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "25",
+          "name": "IO0",
+          "use": "IO0 自举脚：上电时为低进下载模式。10kΩ 上拉，BOOT 键和自动下载电路可以拉低",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "26",
+          "name": "IO4",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "27",
+          "name": "IO16",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "28",
+          "name": "IO17",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "29",
+          "name": "IO5",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "30",
+          "name": "IO18",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "31",
+          "name": "IO19",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "32",
+          "name": "NC",
+          "use": "模组的空脚，悬空（手册 p.12）",
+          "max_v": 3.5,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "33",
+          "name": "IO21",
+          "use": "IO21，I2C 的 SDA",
+          "max_v": 3.5,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "34",
+          "name": "RXD0",
+          "use": "RXD0，接 CH340C 的 TXD",
+          "max_v": 3.5,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "35",
+          "name": "TXD0",
+          "use": "TXD0，接 CH340C 的 RXD",
+          "max_v": 3.5,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "36",
+          "name": "IO22",
+          "use": "IO22，I2C 的 SCL",
+          "max_v": 3.5,
+          "page": 14
+        },
+        {
+          "ref": "U3",
+          "pin": "37",
+          "name": "IO23",
+          "use": "用不到的 GPIO，悬空；上电后是高阻输入，自举脚 IO12、IO2、IO15、IO5 靠内部上下拉取默认值（手册 p.13）",
+          "max_v": 3.5,
+          "page": 13
+        },
+        {
+          "ref": "U3",
+          "pin": "38",
+          "name": "GND",
+          "use": "接地",
+          "max_v": 0,
+          "page": 12
+        },
+        {
+          "ref": "U3",
+          "pin": "39",
+          "name": "GND",
+          "use": "接地",
+          "max_v": 0,
+          "page": 12
+        }
+      ],
+      "ratings": [
+        {
+          "ref": "C4",
+          "kind": "voltage",
+          "rated": 25,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 25V 出自器件库的型号参数；实际是 3V3 上限"
+        },
+        {
+          "ref": "C5",
+          "kind": "voltage",
+          "rated": 50,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 50V 出自器件库的型号参数；实际是 3V3 上限"
+        },
+        {
+          "ref": "C6",
+          "kind": "voltage",
+          "rated": 50,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 50V 出自器件库的型号参数；实际是 3V3 上限"
+        },
+        {
+          "ref": "R5",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，复位键按下时"
+        },
+        {
+          "ref": "R6",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，BOOT 键按下时"
+        },
+        {
+          "ref": "SW1",
+          "kind": "voltage",
+          "rated": 12,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "额定 12V、50mA 出自立创商城商品页；实际是 3V3 上限"
+        },
+        {
+          "ref": "SW1",
+          "kind": "current",
+          "rated": 50,
+          "actual": 0.34,
+          "unit": "mA",
+          "basis": "实际是按下时上拉电阻的电流 3.365V/10kΩ；按下瞬间还要放掉 C6 的电（1uF、3.4V，约 6 微焦），时间很短，没有计入"
+        },
+        {
+          "ref": "SW2",
+          "kind": "voltage",
+          "rated": 12,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "额定 12V、50mA 出自立创商城商品页；实际是 3V3 上限"
+        },
+        {
+          "ref": "SW2",
+          "kind": "current",
+          "rated": 50,
+          "actual": 0.34,
+          "unit": "mA",
+          "basis": "实际是按下时上拉电阻的电流 3.365V/10kΩ"
+        },
+        {
+          "ref": "D2",
+          "kind": "current",
+          "rated": 25,
+          "actual": 1.87,
+          "unit": "mA",
+          "basis": "正向电流 25mA、VF 1.5~2.6V 出自立创商城商品页；实际按 VF 下限算 (3.365-1.5)/1kΩ"
+        },
+        {
+          "ref": "R7",
+          "kind": "power",
+          "rated": 100,
+          "actual": 3.48,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 1.865V²/1kΩ，3V3 上限减红灯压降下限"
+        }
+      ],
+      "calcs": [
+        {
+          "name": "EN 上电延时时间常数",
+          "expr": "r * c",
+          "values": {
+            "r": 10000,
+            "c": 0.000001
+          },
+          "result": 0.01,
+          "unit": "s",
+          "basis": "手册 p.24 图 7 的推荐值 R=10kΩ、C=1uF",
+          "computed": 0.01
+        },
+        {
+          "name": "指示灯电流上限",
+          "expr": "(v - vf) / r",
+          "values": {
+            "v": 3.365,
+            "vf": 1.5,
+            "r": 1000
+          },
+          "result": 0.001865,
+          "unit": "A",
+          "max": 0.02,
+          "basis": "红灯最大正向电流 25mA（立创商城商品页），取 80% 为 20mA",
+          "computed": 0.001865
+        }
+      ],
+      "loads": [
+        {
+          "rail": "3V3",
+          "typ_ma": 122,
+          "max_ma": 385,
+          "basis": "模组发射 802.11b 时峰值 379mA，接收 112mA（手册 p.15）；典型按接收为主、偶尔发射取 120mA。再加指示灯 1.9mA；上限另加两个按键同时按下时上拉的 0.7mA，再向上取整"
+        }
+      ],
+      "verdict": "ok"
+    },
+    {
+      "name": "温湿度传感器",
+      "refs": [
+        "U4",
+        "C7",
+        "R8",
+        "R9"
+      ],
+      "pins": [
+        {
+          "ref": "U4",
+          "pin": "1",
+          "name": "SDA",
+          "use": "I2C 数据，10kΩ 上拉。引脚电压上限 VDD+0.3V，VDD 取下限 3.2V",
+          "max_v": 3.5,
+          "page": 7
+        },
+        {
+          "ref": "U4",
+          "pin": "2",
+          "name": "ADDR",
+          "use": "地址选择，接地，地址 0x44；不能悬空（手册 p.8）",
+          "max_v": 3.5,
+          "page": 8
+        },
+        {
+          "ref": "U4",
+          "pin": "3",
+          "name": "ALERT",
+          "use": "报警输出，不用，悬空（手册 p.8：不用时必须悬空）",
+          "max_v": 3.5,
+          "page": 8
+        },
+        {
+          "ref": "U4",
+          "pin": "4",
+          "name": "SCL",
+          "use": "I2C 时钟，10kΩ 上拉",
+          "max_v": 3.5,
+          "page": 7
+        },
+        {
+          "ref": "U4",
+          "pin": "5",
+          "name": "VDD",
+          "use": "电源，接 3V3。工作范围 2.15~5.5V（手册 p.6）",
+          "max_v": 5.5,
+          "page": 6
+        },
+        {
+          "ref": "U4",
+          "pin": "6",
+          "name": "nRESET",
+          "use": "复位，低有效，内部有上拉，不用时悬空（手册 p.8）",
+          "max_v": 3.5,
+          "page": 8
+        },
+        {
+          "ref": "U4",
+          "pin": "7",
+          "name": "R",
+          "use": "没有电气功能，接地（手册 p.8）",
+          "max_v": 0,
+          "page": 8
+        },
+        {
+          "ref": "U4",
+          "pin": "8",
+          "name": "VSS",
+          "use": "地",
+          "max_v": 0,
+          "page": 8
+        },
+        {
+          "ref": "U4",
+          "pin": "9",
+          "name": "EPAD",
+          "use": "中心焊盘，接地（手册 p.8）",
+          "max_v": 0,
+          "page": 8
+        }
+      ],
+      "ratings": [
+        {
+          "ref": "C7",
+          "kind": "voltage",
+          "rated": 50,
+          "actual": 3.365,
+          "unit": "V",
+          "basis": "耐压 50V 出自器件库的型号参数；实际是 3V3 上限"
+        },
+        {
+          "ref": "R8",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，SDA 被拉低时"
+        },
+        {
+          "ref": "R9",
+          "kind": "power",
+          "rated": 100,
+          "actual": 1.13,
+          "unit": "mW",
+          "basis": "额定 100mW 出自器件库（0603 厚膜电阻，没有标温度条件）；实际 3.365V²/10kΩ，SCL 被拉低时"
+        }
+      ],
+      "calcs": [
+        {
+          "name": "I2C 拉低时的灌电流",
+          "expr": "v / r",
+          "values": {
+            "v": 3.365,
+            "r": 10000
+          },
+          "result": 0.0003365,
+          "unit": "A",
+          "max": 0.003,
+          "basis": "上拉 10kΩ 是手册 p.8 的举例值；I2C 规范要求器件至少能灌 3mA",
+          "computed": 0.0003365
+        }
+      ],
+      "loads": [
+        {
+          "rail": "3V3",
+          "typ_ma": 0.1,
+          "max_ma": 2.2,
+          "basis": "测量时最大 1.5mA，待机典型 0.2 微安（手册 p.6），每隔几秒测一次时平均不到 0.1mA；上限加两路上拉同时被拉低的 0.7mA"
+        }
+      ],
+      "verdict": "ok"
+    }
+  ]
+}
