@@ -106,3 +106,34 @@ test('手工登记闸门：通过要有用户同意的原话，契约里标明�
   // 手工登记失败不用同意。
   await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'fail', evidence: 'BOM 与选型表差一行' })
 })
+
+test('一个闸门在这一版里重做，它后面已经通过的闸门作废；改版后第一次登记不算重做', async (t) => {
+  const dir = await project(t)
+  await runLedger('init', { project_dir: dir, wish: 'w', items: [item('E1')] })
+  await passAll(dir)
+  // 手工把 selection 登记为不通过：后面在这一版上通过的全部作废，前面的不动。
+  const failed = await runLedger('gate', { project_dir: dir, gate: 'selection', status: 'fail', evidence: 'selection.md', note: '换料' })
+  const stale = failed.summary.gates.filter(gate => gate.state === 'stale')
+  assert.deepEqual(stale.map(gate => gate.gate), GATES.slice(GATES.indexOf('selection') + 1))
+  assert.ok(stale.every(gate => gate.redo === 'selection'))
+  assert.deepEqual(failed.summary.gates.slice(0, 2).map(gate => gate.state), ['pass', 'pass'])
+  assert.equal(failed.summary.nextGate, 'selection')
+  assert.deepEqual((await readContract(dir)).gates.selection.invalidated, GATES.slice(GATES.indexOf('selection') + 1))
+  assert.match(await readFile(join(dir, 'wish', 'contract.md'), 'utf8'), /\| erc \| stale（selection 重做了，要重跑） \|/u)
+  // selection 重新通过，后面的仍然要一个个重跑；重跑过的就算数。
+  const again = await runLedger('gate', { project_dir: dir, gate: 'selection', status: 'pass', evidence: 'selection.md', approved_by: '可以' })
+  assert.equal(again.summary.nextGate, 'erc')
+  assert.equal(again.summary.deliverable, false)
+  const erc = await runLedger('gate', { project_dir: dir, gate: 'erc', status: 'pass', evidence: 'erc.json', approved_by: '可以' })
+  assert.equal(erc.summary.gates.find(gate => gate.gate === 'erc').state, 'pass')
+  assert.equal(erc.summary.nextGate, 'netlist')
+
+  // 改版：affects 之外的闸门带到新版本；受影响的闸门第一次登记不算重做，不会连带作废带过来的那些。
+  await passAll(dir)
+  await runLedger('revise', { project_dir: dir, reason: '只重做 bom', affects: ['bom'] })
+  const first = await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'pass', evidence: 'bom.json', approved_by: '可以' })
+  assert.equal(first.summary.deliverable, true)
+  // 同一版里 bom 再登记一次才是重做：export 作废。
+  const second = await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'pass', evidence: 'bom.json', approved_by: '可以' })
+  assert.deepEqual(second.summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate), ['export'])
+})

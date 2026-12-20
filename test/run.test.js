@@ -165,3 +165,35 @@ test('一轮里通过的闸门带着结论和截图路径返回，截图路径�
   ])
   assert.equal((await readContract(dir)).gates.erc.image, undefined)
 })
+
+test('闸门退回前面的步骤重做时，中间已经通过的闸门一起作废、重跑', async (t) => {
+  const dir = await project(t)
+  await intake(dir)
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  const order = []
+  const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
+  const names = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
+  const runners = Object.fromEntries(names.map(g => [g, pass(g)]))
+  // 模块检查只把 selection 退回：erc、netlist 没有列在 reopen 里，也要跟着重做。
+  runners.module = async () => { order.push('module'); return { status: 'fail', evidence: 'wish/module.md', note: '换料', reopen: ['selection'] } }
+  const failed = await runWish({ project_dir: dir, runners })
+  assert.equal(failed.state, 'failed')
+  assert.deepEqual(failed.reopened, ['selection'])
+  const states = Object.fromEntries((await runLedger('status', { project_dir: dir })).summary.gates.map(gate => [gate.gate, gate.state]))
+  assert.deepEqual([states.selection, states.erc, states.netlist], ['fail', 'stale', 'stale'])
+
+  runners.module = pass('module')
+  order.length = 0
+  const done = await runWish({ project_dir: dir, runners })
+  assert.equal(done.state, 'done')
+  assert.deepEqual(order, names.slice(2), 'selection 之后的全部重跑')
+
+  // 全部通过后手工把 drc 登记为不通过，再跑：drc 之后的都重跑，run 的返回里说明作废了哪些。
+  await runLedger('gate', { project_dir: dir, gate: 'drc', status: 'fail', evidence: 'wish/drc.json', note: '要改板' })
+  order.length = 0
+  const redone = await runWish({ project_dir: dir, runners })
+  assert.equal(redone.state, 'done')
+  assert.deepEqual(order, ['drc', 'geometry', 'dfm', 'bom', 'export'])
+  const log = (await readFile(join(dir, 'wish', 'run-log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+  assert.ok(log.some(entry => entry.stage === 'module' && entry.reopened))
+})

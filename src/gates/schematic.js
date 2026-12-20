@@ -631,6 +631,111 @@ export function compareNetlist(circuit, actual) {
   return diffs
 }
 
+const AUTO_NET = /^\$/u
+const pinOrder = (a, b) => a.localeCompare(b, 'en', { numeric: true })
+
+/**
+ * 两版网表逐引脚对比。before、after：[{ref, lcsc, pins: {引脚号: 网络}}]（编辑器导出的网表）。
+ * 自动命名的网络（$ 开头）每次重画名字会变，所以按“哪些引脚连在一起”对：后一版的每个网络配上前一版里
+ * 和它共有引脚最多的那个，再列出各自多了、少了哪些引脚。
+ * 返回 {components: {added, removed, changed}, nets: [{name, was?, kind, added, removed}], pins: {total, changed, same}}。
+ */
+export function diffNetlist(before, after) {
+  const index = (list) => {
+    const lcsc = new Map()
+    const netOf = new Map()
+    const members = new Map()
+    for (const component of list) {
+      lcsc.set(component.ref, component.lcsc || '')
+      for (const [number, net] of Object.entries(component.pins ?? {})) {
+        const pin = `${component.ref}.${number}`
+        const name = String(net ?? '')
+        netOf.set(pin, name)
+        if (name !== '') members.set(name, [...(members.get(name) ?? []), pin])
+      }
+    }
+    return { lcsc, netOf, members }
+  }
+  const a = index(before)
+  const b = index(after)
+  const components = {
+    added: [...b.lcsc.keys()].filter(ref => !a.lcsc.has(ref)).sort(pinOrder).map(ref => ({ ref, lcsc: b.lcsc.get(ref) })),
+    removed: [...a.lcsc.keys()].filter(ref => !b.lcsc.has(ref)).sort(pinOrder).map(ref => ({ ref, lcsc: a.lcsc.get(ref) })),
+    changed: [...b.lcsc.keys()].filter(ref => a.lcsc.has(ref) && a.lcsc.get(ref) !== b.lcsc.get(ref)).sort(pinOrder).map(ref => ({ ref, from: a.lcsc.get(ref), to: b.lcsc.get(ref) })),
+  }
+  // 配对：共有引脚多的先配，一个前一版的网络只配一次。
+  const overlaps = []
+  for (const [name, pins] of b.members) {
+    const counts = new Map()
+    for (const pin of pins) {
+      const old = a.netOf.get(pin)
+      if (old) counts.set(old, (counts.get(old) ?? 0) + 1)
+    }
+    for (const [old, count] of counts) overlaps.push({ name, old, count })
+  }
+  overlaps.sort((x, y) => y.count - x.count || pinOrder(x.name, y.name) || pinOrder(x.old, y.old))
+  const pairOf = new Map()
+  const taken = new Set()
+  for (const { name, old } of overlaps) {
+    if (pairOf.has(name) || taken.has(old)) continue
+    pairOf.set(name, old)
+    taken.add(old)
+  }
+  const label = (name, pins) => (AUTO_NET.test(name) ? `（未命名：${[...pins].sort(pinOrder).slice(0, 4).join('、')}${pins.length > 4 ? ' 等' : ''}）` : name)
+  const nets = []
+  for (const [name, pins] of b.members) {
+    const old = pairOf.get(name)
+    if (old === undefined) { nets.push({ name: label(name, pins), kind: 'new', added: [...pins].sort(pinOrder), removed: [] }); continue }
+    const was = a.members.get(old)
+    const added = pins.filter(pin => !was.includes(pin)).sort(pinOrder)
+    const removed = was.filter(pin => !pins.includes(pin)).sort(pinOrder)
+    const renamed = name !== old && !(AUTO_NET.test(name) && AUTO_NET.test(old))
+    if (added.length > 0 || removed.length > 0 || renamed) nets.push({ name: label(name, pins), ...(renamed ? { was: label(old, was) } : {}), kind: 'changed', added, removed })
+  }
+  for (const [old, was] of a.members) if (!taken.has(old)) nets.push({ name: label(old, was), kind: 'gone', added: [], removed: [...was].sort(pinOrder) })
+  // 逐引脚：这个引脚自己换了网络（接上、断开、挪到别的网络），或者它所在的器件是新增、删除的，算变了。
+  // 同一个网络上别的引脚多了少了，不算这个引脚变。
+  const all = [...new Set([...a.netOf.keys(), ...b.netOf.keys()])]
+  const moved = new Set(nets.flatMap(net => [...net.added, ...net.removed]))
+  const changed = all.filter(pin => !a.netOf.has(pin) || !b.netOf.has(pin) || moved.has(pin)).sort(pinOrder)
+  return { components, nets, pins: { total: all.length, changed, same: all.length - changed.length } }
+}
+
+function renderNetlistDiff(diff, from, to) {
+  const { components, nets, pins } = diff
+  const none = components.added.length + components.removed.length + components.changed.length + nets.length === 0
+  const lines = [
+    '# 改版前后网表对比',
+    '',
+    `第 ${from} 版（wish/netlist-r${from}.json）→ 第 ${to} 版（wish/netlist-r${to}.json），都是编辑器导出的网表。按“哪些引脚连在一起”逐引脚对比，自动命名的网络只是名字变了不算。`,
+    '',
+    none ? '结论：没有差异。' : `结论：器件新增 ${components.added.length} 个、删除 ${components.removed.length} 个、换料 ${components.changed.length} 个；${nets.length} 个网络有变化；${pins.total} 个引脚里 ${pins.changed.length} 个的连接变了，${pins.same} 个没变。`,
+    '',
+  ]
+  if (components.added.length + components.removed.length + components.changed.length > 0) {
+    lines.push('## 器件', '', '| 位号 | 变化 | C 编号 |', '|---|---|---|',
+      ...components.added.map(item => `| ${item.ref} | 新增 | ${item.lcsc} |`),
+      ...components.removed.map(item => `| ${item.ref} | 删除 | ${item.lcsc} |`),
+      ...components.changed.map(item => `| ${item.ref} | 换料 | ${item.from} → ${item.to} |`), '')
+  }
+  if (nets.length > 0) {
+    const kind = { new: '新网络', changed: '有改动', gone: '没有了' }
+    lines.push('## 网络', '', '| 网络 | 变化 | 多了的引脚 | 少了的引脚 |', '|---|---|---|---|',
+      ...nets.map(net => `| ${net.name}${net.was ? `（原来叫 ${net.was}）` : ''} | ${kind[net.kind]} | ${net.added.join('、')} | ${net.removed.join('、')} |`), '')
+  }
+  if (pins.changed.length > 0) lines.push('## 连接变了的引脚', '', pins.changed.join('、'), '')
+  return lines.join('\n')
+}
+
+/** 更早一版留下的网表：wish/netlist-r<N>.json 里 N 最大、又小于当前版本的那一份。 */
+async function previousNetlist(projectDir, revision) {
+  for (let n = revision - 1; n >= 1; n--) {
+    const record = await readJson(projectDir, `wish/netlist-r${n}.json`)
+    if (Array.isArray(record?.components)) return { revision: n, components: record.components }
+  }
+  return undefined
+}
+
 /**
  * 构造 netlist 闸门的执行器。
  * @param {{editor: {netlist: Function}}} options
@@ -663,6 +768,16 @@ export function createNetlistRunner({ editor }) {
       '',
     ].join('\n'))
     if (diffs.length > 0) return { status: 'fail', evidence, note: `网表有 ${diffs.length} 处与连接关系不一致：${diffs.slice(0, 5).join('；')}` }
-    return { status: 'pass', evidence, note: '网表与连接关系逐引脚一致' }
+    // 改版：和上一版留下的网表逐引脚对比，改了什么、没改什么都落在文件里，评审时给用户看。
+    const previous = await previousNetlist(projectDir, revision)
+    let changes = ''
+    if (previous !== undefined) {
+      const diff = diffNetlist(previous.components, actual)
+      await writeWish(projectDir, `netlist-diff-r${revision}.json`, { revision, from: previous.revision, ...diff })
+      await writeWish(projectDir, `netlist-diff-r${revision}.md`, renderNetlistDiff(diff, previous.revision, revision))
+      const { components, nets, pins } = diff
+      changes = `。和第 ${previous.revision} 版的网表逐引脚对比：器件新增 ${components.added.length} 个、删除 ${components.removed.length} 个、换料 ${components.changed.length} 个，${nets.length} 个网络有变化，${pins.changed.length} 个引脚的连接变了、${pins.same} 个没变，见 wish/netlist-diff-r${revision}.md。对照这次改版的原因看：改到的是不是都该改，不该动的有没有被动到`
+    }
+    return { status: 'pass', evidence, note: `网表与连接关系逐引脚一致${changes}` }
   }
 }

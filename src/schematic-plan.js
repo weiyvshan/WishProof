@@ -188,7 +188,9 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   for (const c of circuit.components) {
     const shape = placedShape(symbols[c.lcsc], c.rotation, c.mirror)
     const at = [c.x, c.y]
-    if (!onGrid(at)) problems.push(`${c.ref} 的坐标 ${fmt(at)} 不在 5 的格点上`)
+    // 有的符号引脚相对原点就不在格点上（比如偏 4）：这时原点没法在格点上，只要求引脚落在格点上。
+    const pinsOffGrid = [...shape.pins.values()].some(pin => !onGrid(pin.at))
+    if (!pinsOffGrid && !onGrid(at)) problems.push(`${c.ref} 的坐标 ${fmt(at)} 不在 5 的格点上`)
     const pins = new Map()
     for (const pin of shape.pins.values()) {
       const p = [c.x + pin.at[0], c.y + pin.at[1]]

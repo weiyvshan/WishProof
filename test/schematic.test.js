@@ -659,3 +659,58 @@ test('退回时给改法：文字压到东西给出空位，悬空的线头指�
   // 差一格没接到汇流线上
   assert.match(rejectedBy((data) => { data.wires[2] = [[160, 500], [145, 500]] }), /导线的一端 \(145, 500\) 悬空：[^\n]*最近的引脚是 U1\.\d+（在 \(160, 500\)，横竖相距 15，已经接了线）/u)
 })
+
+test('改版前后网表对比：按连在一起的引脚对，自动网络改名不算；新增、删除、换料、挪线都列出来', async (t) => {
+  const { diffNetlist } = await import('../src/gates/schematic.js')
+  const before = [
+    { ref: 'U1', lcsc: 'C1', pins: { 1: 'GND', 2: '$1N5', 3: 'OUT', 4: '' } },
+    { ref: 'R1', lcsc: 'C2', pins: { 1: 'VCC', 2: '$1N5' } },
+    { ref: 'R2', lcsc: 'C2', pins: { 1: 'OUT', 2: 'GND' } },
+    { ref: 'C1', lcsc: 'C3', pins: { 1: 'VCC', 2: 'GND' } },
+  ]
+  const same = diffNetlist(before, before.map(c => ({ ...c, pins: Object.fromEntries(Object.entries(c.pins).map(([k, v]) => [k, v === '$1N5' ? '$1N9' : v])) })))
+  assert.deepEqual(same.nets, [])
+  assert.deepEqual(same.pins.changed, [])
+  assert.equal(same.pins.total, 10)
+
+  // 换 R1 的料；删 C1；加 D1、R3（U1.4 经 R3 接 D1，D1 接地）；R2.1 从 OUT 挪到 VCC。
+  const after = [
+    { ref: 'U1', lcsc: 'C1', pins: { 1: 'GND', 2: '$1N7', 3: 'OUT', 4: 'LED' } },
+    { ref: 'R1', lcsc: 'C9', pins: { 1: 'VCC', 2: '$1N7' } },
+    { ref: 'R2', lcsc: 'C2', pins: { 1: 'VCC', 2: 'GND' } },
+    { ref: 'R3', lcsc: 'C2', pins: { 1: 'LED', 2: '$1N8' } },
+    { ref: 'D1', lcsc: 'C4', pins: { 1: '$1N8', 2: 'GND' } },
+  ]
+  const diff = diffNetlist(before, after)
+  assert.deepEqual(diff.components, { added: [{ ref: 'D1', lcsc: 'C4' }, { ref: 'R3', lcsc: 'C2' }], removed: [{ ref: 'C1', lcsc: 'C3' }], changed: [{ ref: 'R1', from: 'C2', to: 'C9' }] })
+  const net = name => diff.nets.find(item => item.name === name)
+  assert.deepEqual(net('GND'), { name: 'GND', kind: 'changed', added: ['D1.2'], removed: ['C1.2'] })
+  assert.deepEqual(net('VCC'), { name: 'VCC', kind: 'changed', added: ['R2.1'], removed: ['C1.1'] })
+  assert.deepEqual(net('OUT'), { name: 'OUT', kind: 'changed', added: [], removed: ['R2.1'] })
+  assert.deepEqual(net('LED'), { name: 'LED', kind: 'new', added: ['R3.1', 'U1.4'], removed: [] })
+  assert.ok(diff.nets.some(item => item.kind === 'new' && item.name.startsWith('（未命名：D1.1、R3.2')))
+  assert.equal(diff.nets.length, 5, 'U1.2 和 R1.2 那个自动命名的网络没变，不列')
+  assert.ok(!diff.pins.changed.includes('U1.2') && !diff.pins.changed.includes('R1.2'))
+  assert.deepEqual(diff.pins.changed, ['C1.1', 'C1.2', 'D1.1', 'D1.2', 'R2.1', 'R3.1', 'R3.2', 'U1.4'], '同一个网络上别的引脚多了少了，不算这个引脚变')
+
+  // 闸门：第 1 版没有上一版，不出对比；改版后第 2 版对照第 1 版留下的网表，结论写进说明和文件，评审材料里也带上。
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-diff-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await runLedger('init', { project_dir: dir, wish: 'w', items: [] })
+  await mkdir(join(dir, 'wish'), { recursive: true })
+  const circuitOf = list => ({ components: list.map(c => ({ ref: c.ref, lcsc: c.lcsc })), no_connect: list.flatMap(c => Object.entries(c.pins).filter(([, n]) => n === '').map(([k]) => `${c.ref}.${k}`)), nets: Object.entries(list.reduce((m, c) => { for (const [k, n] of Object.entries(c.pins)) if (n) (m[n] ??= []).push(`${c.ref}.${k}`); return m }, {})).map(([name, pins]) => ({ name, pins, named: !name.startsWith('$') })) })
+  const gate = list => createNetlistRunner({ editor: { async netlist() { return list } } })
+  await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: circuitOf(before) }))
+  const first = await gate(before)({ projectDir: dir, contract: await readContract(dir) })
+  assert.equal(first.note, '网表与连接关系逐引脚一致')
+  await runLedger('revise', { project_dir: dir, reason: '加一颗灯' })
+  await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 2, circuit: circuitOf(after) }))
+  const second = await gate(after)({ projectDir: dir, contract: await readContract(dir) })
+  assert.equal(second.status, 'pass')
+  assert.match(second.note, /和第 1 版的网表逐引脚对比：器件新增 2 个、删除 1 个、换料 1 个，5 个网络有变化.*wish\/netlist-diff-r2\.md/u)
+  const md = await readFile(join(dir, 'wish', 'netlist-diff-r2.md'), 'utf8')
+  assert.match(md, /第 1 版（wish\/netlist-r1\.json）→ 第 2 版/u)
+  assert.match(md, /\| R1 \| 换料 \| C2 → C9 \|/u)
+  assert.match(md, /\| LED \| 新网络 \| R3\.1、U1\.4 \|  \|/u)
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'netlist-diff-r2.json'), 'utf8')).from, 1)
+})

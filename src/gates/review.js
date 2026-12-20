@@ -84,6 +84,9 @@ async function renderPackage(projectDir, contract) {
     lines.push('## 整板电流', '', '| 电源轨 | 按实际器件汇总 | 预算时的估算 | 供电能力 | 占用 |', '|---|---|---|---|---|',
       ...integration.rails.map(rail => row([rail.name, `${rail.total_ma}mA`, `${rail.budget_ma}mA`, `${rail.capacity_ma}mA`, `${Math.round(rail.usage * 100)}%`])), '')
   }
+  // 改版：这一版的网表和上一版逐引脚对比的结果，让用户看清这次到底改了什么。
+  const netlistDiff = await readFile(join(projectDir, 'wish', `netlist-diff-r${contract.revision}.md`), 'utf8').catch(() => undefined)
+  if (netlistDiff !== undefined) lines.push(...netlistDiff.replace(/^# /u, '## ').replace(/^## (器件|网络|连接变了的引脚)$/gmu, '### $1').trimEnd().split('\n'), '')
   lines.push('## 各步的结论', '', '| 闸门 | 状态 | 证据 | 说明 |', '|---|---|---|---|',
     ...gates.map(({ gate, record }) => row([gate, record === undefined ? '没有记录' : `${record.status}${record.by === 'manual' ? '（手工核对）' : ''}`, record?.evidence ?? '', record?.note ?? ''])), '',
     '## 程序没有核对的', '',

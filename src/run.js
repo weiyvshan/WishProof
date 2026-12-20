@@ -359,6 +359,10 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
     const { image, project_file: projectFile, reopen, ...verdict } = result
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
     await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program' })
+    // 这个闸门是重做的：它后面在这一版上通过的闸门被作废了，告诉 Agent 接下来要重跑哪些。
+    const invalidated = (await readContract(projectDir)).gates[gate]?.invalidated ?? []
+    if (invalidated.length > 0) await log(projectDir, { stage: gate, invalidated })
+    const redo = invalidated.length > 0 ? { invalidated, invalidated_note: `${gate} 在这一版里重做了，后面已经通过的 ${invalidated.join('、')} 作废，要重跑` } : {}
     if (verdict.status === 'fail') {
       // 这个闸门查出要返工：把要重做的前面几步也登记为不通过，下次 run 从最靠前的那一步接着走。
       const back = GATES.filter(name => (reopen ?? []).includes(name) && name !== gate)
@@ -366,9 +370,9 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
         await runLedger('gate', { project_dir: projectDir, gate: name, status: 'fail', evidence: verdict.evidence, note: `由 ${gate} 退回：${verdict.note}`, by: 'program' })
       }
       if (back.length > 0) await log(projectDir, { stage: gate, reopened: back })
-      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
+      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note, ...redo, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
     }
-    passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}), ...(projectFile ? { project_file: projectFile } : {}) })
+    passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}), ...(projectFile ? { project_file: projectFile } : {}), ...redo })
   }
 }
 

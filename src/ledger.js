@@ -106,6 +106,8 @@ export function summarize(contract) {
     const record = contract.gates[name]
     if (record === undefined) return { gate: name, state: 'missing' }
     if (record.revision < contract.revision) return { gate: name, state: 'stale', passedAt: record.revision }
+    // 前面的闸门在这一版里重做过：这个结果对的是重做之前的东西，要重跑。
+    if (record.redo !== undefined) return { gate: name, state: 'stale', redo: record.redo.gate, evidence: record.evidence }
     return { gate: name, state: record.status, evidence: record.evidence, ...(record.by === 'manual' ? { manual: true } : {}) }
   })
   const blocking = gates.filter(gate => gate.state !== 'pass' && gate.state !== 'waived').map(gate => gate.gate)
@@ -142,7 +144,7 @@ export function renderMarkdown(contract) {
     '',
     '| 闸门 | 状态 | 证据 |',
     '|---|---|---|',
-    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''} | ${gate.evidence ?? ''} |`),
+    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''}${gate.redo ? `（${gate.redo} 重做了，要重跑）` : ''} | ${gate.evidence ?? ''} |`),
     '',
     '## 版本记录',
     '',
@@ -235,14 +237,29 @@ const handlers = {
     if (by === 'manual' && args.status === 'pass' && approvedBy === '') {
       fail('NEEDS_APPROVAL', `手工登记 ${args.gate} 通过，需要 approved_by 写明用户同意手工核对这个闸门的原话；用户还没同意就先停下来问`)
     }
+    // 这个闸门在这一版里已经有过结果，现在又登记一次，就是重做：它后面在这一版上通过（或豁免）的闸门，
+    // 对的是重做之前的东西，一律作废，要重跑。改版后第一次登记不算重做，哪些闸门带到新版本由 revise 的 affects 定。
+    const redone = contract.gates[args.gate]?.revision === contract.revision
+    const at = new Date().toISOString()
+    const invalidated = []
+    if (redone) {
+      for (const later of GATES.slice(GATES.indexOf(args.gate) + 1)) {
+        const record = contract.gates[later]
+        if (record === undefined || record.revision !== contract.revision || record.redo !== undefined) continue
+        if (record.status !== 'pass' && record.status !== 'waived') continue
+        record.redo = { gate: args.gate, at }
+        invalidated.push(later)
+      }
+    }
     contract.gates[args.gate] = {
       status: args.status,
       revision: contract.revision,
       evidence: args.evidence.trim(),
-      at: new Date().toISOString(),
+      at,
       by,
       ...(by === 'manual' && approvedBy !== '' ? { approvedBy } : {}),
       ...(args.note ? { note: args.note } : {}),
+      ...(invalidated.length > 0 ? { invalidated } : {}),
     }
     return contract
   },
