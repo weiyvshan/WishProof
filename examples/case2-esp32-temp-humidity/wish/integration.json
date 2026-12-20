@@ -1,15 +1,15 @@
 {
-  "revision": 1,
-  "at": "2026-12-18T18:19:16.842Z",
+  "revision": 4,
+  "at": "2026-12-19T08:36:23.829Z",
   "margin": 0.2,
   "rails": [
     {
       "name": "VBUS",
       "capacity_ma": 1000,
-      "budget_ma": 408.2,
+      "budget_ma": 410.2,
       "direct_ma": 10,
-      "downstream_ma": 400.2,
-      "total_ma": 410.2,
+      "downstream_ma": 402.2,
+      "total_ma": 412.2,
       "usage": 0.41,
       "nets": [
         "VBUS"
@@ -18,10 +18,10 @@
     {
       "name": "3V3",
       "capacity_ma": 1000,
-      "budget_ma": 398.2,
-      "direct_ma": 400.2,
+      "budget_ma": 400.2,
+      "direct_ma": 402.2,
       "downstream_ma": 0,
-      "total_ma": 400.2,
+      "total_ma": 402.2,
       "usage": 0.4,
       "nets": [
         "3V3"

@@ -1,0 +1,57 @@
+{
+  "revision": 4,
+  "from": 1,
+  "components": {
+    "added": [
+      {
+        "ref": "D4",
+        "lcsc": "C84260"
+      },
+      {
+        "ref": "R10",
+        "lcsc": "C23138"
+      }
+    ],
+    "removed": [],
+    "changed": []
+  },
+  "nets": [
+    {
+      "name": "GND",
+      "kind": "changed",
+      "added": [
+        "D4.2"
+      ],
+      "removed": []
+    },
+    {
+      "name": "STATUS",
+      "kind": "new",
+      "added": [
+        "R10.1",
+        "U3.37"
+      ],
+      "removed": []
+    },
+    {
+      "name": "（未命名：D4.1、R10.2）",
+      "kind": "new",
+      "added": [
+        "D4.1",
+        "R10.2"
+      ],
+      "removed": []
+    }
+  ],
+  "pins": {
+    "total": 137,
+    "changed": [
+      "D4.1",
+      "D4.2",
+      "R10.1",
+      "R10.2",
+      "U3.37"
+    ],
+    "same": 132
+  }
+}

@@ -1,0 +1,5 @@
+{"reason":"用户要加一颗 GPIO 控制的状态灯，原话：“加状态灯”（从“加一颗 GPIO 控制的状态灯：模组一个空闲 IO 经电阻接一颗灯，采集或发送时闪”这个改法里选的）",
+ "affects":["budget","selection","erc","netlist","module","integration","review","drc","geometry","dfm","bom","export"],
+ "items":[
+  {"id":"F9","kind":"function","source":"user","text":"状态灯：模组的一个空闲 GPIO 经限流电阻控制一颗灯，采集或发送数据时由固件点亮或闪烁（用户：“加状态灯”）","value":"1 颗，GPIO 控制"}
+ ]}

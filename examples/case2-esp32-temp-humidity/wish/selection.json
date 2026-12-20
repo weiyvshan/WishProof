@@ -1,6 +1,6 @@
 {
-  "revision": 1,
-  "at": "2026-12-18T18:14:57.754Z",
+  "revision": 4,
+  "at": "2026-12-19T08:33:19.532Z",
   "parts": [
     {
       "block": "Type-C 输入",
@@ -493,6 +493,56 @@
         "lcscName": "1kΩ ±1% 100mW 厚膜电阻",
         "value": "1kΩ",
         "datasheet": "https://item.szlcsc.com/datasheet/0603WAF1001T5E/21904.html",
+        "designator": "R",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "ESP32 模组",
+      "role": "状态灯（绿）",
+      "lcsc": "C84260",
+      "mpn": "NCD0805G1",
+      "qty": 1,
+      "constraints": [
+        "F9"
+      ],
+      "basis": "用户评审时要求换成绿灯。接模组的 IO23（37 脚，不是自举脚），高电平点亮。国星光电 0805 绿灯，和电源指示灯同一个系列；立创商城商品页：正向压降 2.5~3.6V（测试电流 20mA）、功率 72mW、400mcd。商品页没有给最大正向电流，按测试电流 20mA 当上限用；没有读厂家手册",
+      "library": {
+        "lcsc": "C84260",
+        "mpn": "NCD0805G1",
+        "manufacturer": "国星光电",
+        "footprint": "0805",
+        "partClass": "Extended Part",
+        "lcscName": "片式发光二极管",
+        "datasheet": "https://item.szlcsc.com/datasheet/NCD0805G1/85429.html",
+        "designator": "LED",
+        "key": false,
+        "needsDatasheet": false,
+        "flags": []
+      }
+    },
+    {
+      "block": "ESP32 模组",
+      "role": "状态灯限流电阻",
+      "lcsc": "C23138",
+      "mpn": "0603WAF3300T5E",
+      "qty": 1,
+      "value": "330Ω",
+      "constraints": [
+        "F9"
+      ],
+      "basis": "绿灯压降高，1kΩ 时电流不到 1mA。换 330Ω：压降取下限 2.5V 时 (3.365V-2.5V)/330Ω≈2.6mA，远小于模组 GPIO 的拉电流能力（手册 p.15：40mA）；压降 3V 时约 1mA",
+      "library": {
+        "lcsc": "C23138",
+        "mpn": "0603WAF3300T5E",
+        "manufacturer": "UNI-ROYAL(厚声)",
+        "footprint": "0603",
+        "partClass": "Basic Part",
+        "lcscName": "330Ω ±1% 100mW 厚膜电阻",
+        "value": "330Ω",
+        "datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
         "designator": "R",
         "key": false,
         "needsDatasheet": false,

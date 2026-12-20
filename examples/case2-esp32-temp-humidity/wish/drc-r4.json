@@ -1,0 +1,26 @@
+{
+  "revision": 4,
+  "project": "wishproof-case2-esp32-temp-humidity-mxtaxin4",
+  "saved": true,
+  "project_file": "wish/project-r4.epro2",
+  "written": {
+    "lines": 161,
+    "vias": 48,
+    "pours": 4,
+    "keepouts": 1,
+    "labels": 30,
+    "batches": 10
+  },
+  "drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "groups": [],
+    "violations": []
+  },
+  "ratlines": {
+    "total": 0,
+    "items": []
+  },
+  "pours": []
+}

@@ -1,6 +1,6 @@
 {
   "revision": 1,
-  "at": "2026-12-18T17:54:57.950Z",
+  "at": "2026-12-20T14:44:42.663Z",
   "parts": [
     {
       "block": "ESP32 模组",
@@ -95,7 +95,7 @@
       "role": "Type-C 母座（带 USB 2.0 数据脚）",
       "lcsc": "C165948",
       "mpn": "TYPE-C-31-M-12",
-      "reason": "韩国韩荣，16P 卧贴，有 VBUS、GND、CC1、CC2、DP1/DN1、DP2/DN2。手册没读",
+      "reason": "韩国韩荣，16P 卧贴，有 VBUS、GND、CC1、CC2、DP1/DN1、DP2/DN2。手册只查了电压限值",
       "recommended": true,
       "approvedBy": "都按推荐的来",
       "library": {

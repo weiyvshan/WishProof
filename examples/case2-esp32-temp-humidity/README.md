@@ -1,4 +1,4 @@
-# 案例二：ESP32 温湿度采集板（四层，改过两版）
+# 案例二：ESP32 温湿度采集板（四层，改过三版）
 
 许愿：
 
@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-需求契约第 3 版，十三个闸门都通过，可以交付。实测环境：宿主 Claude Code（会话模型 Claude Fable 5.2），嘉立创EDA专业版，在新建的工程里画。
+需求契约第 4 版，十三个闸门都通过，可以交付。实测环境：宿主 Claude Code（会话模型 Claude Fable 5.2），嘉立创EDA专业版，在新建的工程里画。
 
 第 1 版走到评审通过、定了板型，准备画板时改了需求：两层板上 USB 数据线做不了阻抗控制，50 × 30 mm 的板子也给模组天线让不出位置，用户决定“那就换四层板并加长板子”“板长按 60×30mm”。于是用 `contract revise` 开了第 2 版：
 
@@ -16,29 +16,38 @@
 
 第 2 版画完后又开了第 3 版，这次契约里的约束一条没改，只重画板子：第 2 版时程序还不会在覆铜上挖禁铺区，模组的天线只好伸出右板边约 6.4 mm，整机约 66 mm，超过了用户说的 60 mm。用户看到后说“修复这个问题”。程序加了禁铺区（`keepouts`），第 3 版把模组整个收进板内，右边整条 6.9 mm 宽的天线净空区四层都不铺铜。`affects` 同样只列 `drc` 及之后的五个闸门。第 2 版（天线伸出板边的那一版）的证据文件没有放进仓库，这里只留第 3 版的成品。
 
+第 4 版改了电路：用户说“加状态灯”，契约新增约束 F9，模组的 IO23（37 脚，空闲、不是自举脚）经 R10（330Ω）接一颗绿灯 D4 到地，高电平点亮。这是在原来的嘉立创工程上改的，从系统预算一路重走到导出。
+
+- `affects` 列了除 `core` 以外的十二个闸门；核心器件没变，带了过来。
+- `netlist` 闸门把第 1 版和第 4 版编辑器导出的网表逐引脚对比，结果在 [wish/netlist-diff-r4.md](wish/netlist-diff-r4.md)：新增 D4、R10 两个器件；GND 多了 D4.2；多了 STATUS（U3.37、R10.1）和 D4.1、R10.2 两个网络；137 个引脚里 5 个的连接变了，132 个没变。第 2、3 版没动电路，没有重新导出网表，所以比的是第 1 版。
+- 评审重过了一次。第一次用户看过后说“换成绿灯”，退回选型：灯从红的 NCD0805R1 换成绿的 NCD0805G1，限流电阻从 1kΩ 换成 330Ω；器件库里绿灯的符号是 1 脚阳极、2 脚阴极，和红灯相反，连接关系跟着改了。重走到评审后用户表态“通过评审”。
+- 板子上 D4、R10 放在模组右下角 IO23 焊盘的正下方，别的器件和走线没有动。
+
 过程中退回过的：
 
 - 选型：四脚按键 TS-1187A-B-A-B 查不到哪两脚内部相通，换成两脚的 TS-1088-AR02016。
 - 用户在选型之后加了一条需求“需要静电保护”（约束 I4），选型、原理图、网表对照重做。原先选的 USBLC6-2SC6 把 VBUS 也接进去，商品页上的截止电压是 5V，VBUS 上限 5.25V 过不了 80% 降额；用户选了“数据线和 VBUS 分开保护”：数据线用 TPD2EUSB30DRTR，VBUS 另加一颗 SMF7.0A。
 - 原理图预检退回 4 处（引线穿过外形、说明文字压符号、型号文字出框），改了画法。
 - 布线（第 2 版）：第一次交回后编辑器 DRC 报模组底部中间那个接地小焊盘没连上，覆铜检查报按键焊盘和板边之间的地铜只剩一条细颈。补了接地焊盘之间的连线，把按键往板内挪了 25 mil 后通过。
+- 网表对比（第 4 版）：第一次出的对比文件写“35 个引脚的连接变了”，是把 GND 上原有的引脚也算了进去；程序改成只算自己换了网络的引脚后重出。
+- 模块检查（第 4 版）：稳压结温那条计算第一次没把状态灯的电流算进去，补上后重交。
 - 布线（第 3 版）：第一次交回后覆铜检查报 IO0 走线和传感器焊盘之间的地铜只剩一条细颈，把 IO0 的线压低 22 mil 把这条缝堵死后通过。
 
 | 闸门 | 状态 | 证据 |
 |---|---|---|
 | budget | 通过：系统预算，输入按 5V 1A 以上的充电器（约束 E2） | [wish/budget.md](wish/budget.md) |
 | core | 通过：核心器件由用户选定，原话记在证据里 | [wish/core.md](wish/core.md)，候选见 [wish/core-candidates.md](wish/core-candidates.md) |
-| selection | 通过：28 个器件，4 颗芯片（AMS1117-3.3、CH340C、ESP32-WROOM-32E、SHT30）对照了手册 | [wish/selection.md](wish/selection.md) |
-| erc | 通过：28 个器件、6 个功能块、18 个网络，画法核对无问题，编辑器原理图检查 0 项 | [wish/erc-r1.json](wish/erc-r1.json)，截图 [wish/schematic-r1.png](wish/schematic-r1.png) |
-| netlist | 通过：28 个器件、18 个网络逐引脚一致，39 个不连接的引脚 | [wish/netlist-check-r1.md](wish/netlist-check-r1.md) |
-| module | 通过：对着手册核对了 68 个引脚的电压、29 项额定值的余量（实际值不超过额定的 80%）、9 条计算 | [wish/module.md](wish/module.md) |
-| integration | 通过：按实际器件重算，VBUS 410.2mA（41%）、3V3 400.2mA（40%），8 个跨模块网络对上 | [wish/integration.md](wish/integration.md) |
-| review | 通过：用户看过评审材料后表态“通过评审” | [wish/review.md](wish/review.md) |
-| drc | 通过：板型是含受控阻抗接口的四层板（Type-C、USB 数据线、射频和天线、ESD 器件、带散热焊盘的芯片），板子 60 × 30 mm，28 个器件、158 段走线、47 个过孔、4 块覆铜、1 块禁铺区；编辑器 DRC 0 项，飞线 0 条 | `wish/pcb-profile.json`、`wish/pcb.json`、[wish/drc-r3.json](wish/drc-r3.json)、[wish/pcb-r3.png](wish/pcb-r3.png) |
-| geometry | 通过：从编辑器读回 162 段走线、47 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题；四层的覆铜都没有铺进禁铺区，编辑器里有对应的禁止区域 | [wish/geometry-r3.json](wish/geometry-r3.json) |
-| dfm | 通过：读导出的 Gerber（10 个图层文件，含两个内层，3 个钻孔文件），板框闭合、60 × 30 mm；53 个孔都在板内，最小孔径 0.305 mm；铜层最细线 0.152 mm | [wish/dfm-r3.json](wish/dfm-r3.json) |
-| bom | 通过：导出的 BOM 17 行、28 个器件，每个位号的 C 编号和原理图一致 | [wish/bom-r3.json](wish/bom-r3.json)、[wish/bom-r3.csv](wish/bom-r3.csv) |
-| export | 通过：Gerber 就是 `dfm` 查过的那一份，BOM、贴片坐标从编辑器导出，三样互相对得上 | [wish/export-r3.json](wish/export-r3.json)，成品在 [wish/out-r3/](wish/out-r3/)：`gerber.zip`、`bom.csv`、`pick-and-place.csv` |
+| selection | 通过：30 个器件，4 颗芯片（AMS1117-3.3、CH340C、ESP32-WROOM-32E、SHT30）对照了手册 | [wish/selection.md](wish/selection.md) |
+| erc | 通过：30 个器件、6 个功能块、20 个网络，画法核对无问题，编辑器原理图检查 0 项 | [wish/erc-r4.json](wish/erc-r4.json)，截图 [wish/schematic-r4.png](wish/schematic-r4.png) |
+| netlist | 通过：30 个器件、20 个网络逐引脚一致，38 个不连接的引脚；和第 1 版的网表逐引脚对比 | [wish/netlist-check-r4.md](wish/netlist-check-r4.md)、[wish/netlist-diff-r4.md](wish/netlist-diff-r4.md) |
+| module | 通过：对着手册核对了 68 个引脚的电压、31 项额定值的余量（实际值不超过额定的 80%）、11 条计算 | [wish/module.md](wish/module.md) |
+| integration | 通过：按实际器件重算，VBUS 412.2mA（41%）、3V3 402.2mA（40%），8 个跨模块网络对上 | [wish/integration.md](wish/integration.md) |
+| review | 通过：第 4 版重新评审，用户先提了“换成绿灯”，改完后表态“通过评审”；评审材料里带网表对比 | [wish/review.md](wish/review.md) |
+| drc | 通过：板型是含受控阻抗接口的四层板（Type-C、USB 数据线、射频和天线、ESD 器件、带散热焊盘的芯片），板子 60 × 30 mm，30 个器件、161 段走线、48 个过孔、4 块覆铜、1 块禁铺区；编辑器 DRC 0 项，飞线 0 条 | `wish/pcb-profile.json`、`wish/pcb.json`、[wish/drc-r4.json](wish/drc-r4.json)、[wish/pcb-r4.png](wish/pcb-r4.png) |
+| geometry | 通过：从编辑器读回 165 段走线、48 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题；四层的覆铜都没有铺进禁铺区，编辑器里有对应的禁止区域 | [wish/geometry-r4.json](wish/geometry-r4.json) |
+| dfm | 通过：读导出的 Gerber（10 个图层文件，含两个内层，3 个钻孔文件），板框闭合、60 × 30 mm；54 个孔都在板内，最小孔径 0.305 mm；铜层最细线 0.152 mm | [wish/dfm-r4.json](wish/dfm-r4.json) |
+| bom | 通过：导出的 BOM 19 行、30 个器件，每个位号的 C 编号和原理图一致 | [wish/bom-r4.json](wish/bom-r4.json)、[wish/bom-r4.csv](wish/bom-r4.csv) |
+| export | 通过：Gerber 就是 `dfm` 查过的那一份，BOM、贴片坐标从编辑器导出，三样互相对得上 | [wish/export-r4.json](wish/export-r4.json)，成品在 [wish/out-r4/](wish/out-r4/)：`gerber.zip`、`bom.csv`、`pick-and-place.csv` |
 
 需求约束和每条的来源见 [wish/contract.md](wish/contract.md)，每一步的记录见 [wish/run-log.jsonl](wish/run-log.jsonl)。原理图和板子的截图我（Agent）都打开看过。
 
@@ -52,7 +61,8 @@
 | USB 转串口 | CH340C（内置时钟，不用晶振），3.3V 供电时 V3 脚接 VCC；DTR、RTS 经两个 MMBT3904 交叉控制 EN 和 IO0，实现自动下载 | CH340 手册 p.9；乐鑫的自动下载电路 |
 | 主控 | ESP32-WROOM-32E 模组（带天线、晶振、Flash）；EN 上拉 10kΩ、对地 1µF；复位和 BOOT 两个按键 | 模组手册 p.10、p.14、p.15 |
 | 传感器 | SHT30-DIS，I2C 接模组的 IO21（SDA）、IO22（SCL），各 10kΩ 上拉 | SHT30 手册 p.6、p.8 |
-| 指示灯 | 3.3V 经 1kΩ 接红灯 | 约束 F6 |
+| 电源指示灯 | 3.3V 经 1kΩ 接红灯（D2） | 约束 F6 |
+| 状态灯 | 模组 IO23 经 330Ω 接绿灯（D4）到地，高电平点亮，最多约 2.6mA | 约束 F9；模组手册 p.13（自举脚）、p.15（GPIO 拉电流 40mA） |
 
 ## 板子
 
@@ -62,6 +72,7 @@
 - EN 的上拉电阻 R5 放在三极管 Q1 正下方，EN 线贴着模组左边往上走到复位按键，再从模组上方绕到 EN 脚。
 - 稳压芯片的散热片（接 3.3V）用宽线引出，旁边两个过孔接到内层 2 的 3.3V 平面。
 - 传感器放在板子下边，离稳压芯片约 26 mm。
+- 状态灯 D4 和限流电阻 R10 在右下角：R10 竖放在 IO23 焊盘正下方，D4 在它左边，阴极就近打一个过孔到地平面。R10 的位号丝印有一部分落在天线净空区里（丝印不是铜）。
 
 ## 没有核对的
 
@@ -70,10 +81,13 @@
 - **3.3V 的电流出处是借用的。** 契约里没有写 3.3V 的电流，`currents` 里 3V3 填的是 1A、出处写约束 E2（输入 1A 以上）：线性稳压的输出电流不会超过输入电流，按上限取。没有单独请用户确认。
 - **四层板的支持是这次新加的**（`src/pcb-check.js`、`src/gates/pcb.js`、`src/eda-pcb.js`、`src/manufacture.js`）：内层只能整层铺平面、不走线，过孔都是通孔；程序不核对阻抗，内层平面上有没有被过孔切出的缝也不查（只靠编辑器 DRC 和飞线检查说明每个焊盘都接上了）。
 - **禁铺区也是新加的**：只能写矩形，贯穿所有铜层。程序查了走线、过孔、焊盘不进禁铺区，读回覆铜的填充核对四层都没有铺进去；导出的 Gerber 里这一条有没有铜没有另外核对。净空区的大小是我按“天线下方加两侧整条板边”取的，模组手册 p.10 的推荐尺寸没有逐个数对过；天线性能没有仿真，也没有实测。
-- 改版时评审闸门没有重过：第 2 版只改了板子尺寸和层数，第 3 版只重画了板子，电路都没变，`affects` 只列了 `drc` 及之后的闸门。
+- **绿灯在 3.3V 下可能偏暗。** 商品页给的正向压降是 2.5~3.6V（20mA 下），上限比 3.3V 还高；压降 2.5V 时电流约 2.6mA，3.0V 时约 0.9mA。小电流下压降会低一些，低多少要看厂家手册的曲线，手册没有读到。商品页也没有给最大正向电流，按测试电流 20mA 当上限。要打样看亮度。
+- **绿灯的极性没有对照手册。** 1 脚阳极、2 脚阴极是器件库符号上写的，符号引脚和封装焊盘的对应、封装上的极性标记没有对照厂家手册核对。
+- 系统预算里状态灯的电流写的是“约 2mA”，那是选型前按红灯估的；换绿灯后最多 2.6mA，预算没有重做，模块检查和集成检查用的是新数。
+- 第 2、3 版改版时评审闸门没有重过：第 2 版只改了板子尺寸和层数，第 3 版只重画了板子，电路都没变，`affects` 只列了 `drc` 及之后的闸门。第 4 版改了电路，评审重过了。
 - 稳压芯片的温升只做了计算：Wi-Fi 持续发射时功耗约 0.57W，按手册的 120°C/W、环境 40°C 算结温约 109°C；发射峰值若持续，会超过 125°C。四层板上散热片接到内层平面后实际热阻会比手册的数小，没有仿真或实测。
 - CH340C 输出高电平对模组输入门限的余量只有 0.2V。
-- D1、D3 的截止电压来自器件库，没有读厂家手册；SMF7.0A 的钳位电压没有查。按键、红灯、Type-C 座的额定值来自商品页。三极管 BE 结的反向耐压没有查。
+- D1、D3 的截止电压来自器件库，没有读厂家手册；SMF7.0A 的钳位电压没有查。按键、红灯、绿灯、Type-C 座的额定值来自商品页。三极管 BE 结的反向耐压没有查。
 - TPD2EUSB30DRTR 的封装约 1 mm 见方，手工返修困难。
 - 库存和价格：编辑器的接口读不到，下单前请在立创商城核对。
 - 板面不匀：左下角和左上角各有一块空地，器件集中在中间。模组左边一排焊盘和 Q1、R3、R5 之间只隔一条 EN 线，位置比较挤。
@@ -81,7 +95,7 @@
 
 ## 复现
 
-需要 Node.js 20 以上、嘉立创EDA专业版客户端（已登录），在仓库根目录运行。[inputs/](inputs/) 里是本次 Agent 交回的数据。下面的步骤是按运行记录整理的，没有照着从头再跑一遍；`inputs/` 里的选型和原理图是加了静电保护之后的最终版，所以复现时不会经过上面“退回过的”那几步。
+需要 Node.js 20 以上、嘉立创EDA专业版客户端（已登录），在仓库根目录运行。[inputs/](inputs/) 里是本次 Agent 交回的数据。下面的步骤是按运行记录整理的，没有照着从头再跑一遍；`inputs/` 里第 1 版的选型和原理图是加了静电保护之后的那一份，第 4 版的是换成绿灯之后的那一份，所以复现时不会经过上面“退回过的”那几步，也不会经过“换成绿灯”那次退回（那次的评审意见留在 `inputs/review-r4-changes.json`）。
 
 ```bash
 D=examples/case2-esp32-temp-humidity-repro
@@ -106,6 +120,15 @@ node src/cli.js run    --dir $D --args $I/review.json
 node src/cli.js run    --dir $D --args $I/pcb-profile.json
 node src/cli.js contract revise --dir $D --args $I/revise-4layer.json
 node src/cli.js contract revise --dir $D --args $I/revise-keepout.json
+node src/cli.js contract revise --dir $D --args $I/revise-status-led.json
+node src/cli.js run    --dir $D --args $I/budget-r4.json
+node src/cli.js run    --dir $D --args $I/selection-r4.json
+node src/cli.js run    --dir $D --args $I/erc-connections-r4.json
+node src/cli.js run    --dir $D --args $I/erc-drawing-r4.json
+node src/cli.js run    --dir $D --args $I/module-r4.json
+node src/cli.js run    --dir $D --args $I/integration.json
+node src/cli.js run    --dir $D --args $I/review-r4.json
+node src/cli.js run    --dir $D --args $I/pcb-profile.json
 node src/cli.js run    --dir $D --args $I/pcb-placement.json
 node src/cli.js run    --dir $D --args $I/pcb-routing.json
 ```

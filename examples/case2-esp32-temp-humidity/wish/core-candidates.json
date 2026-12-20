@@ -1,6 +1,6 @@
 {
   "revision": 1,
-  "at": "2026-12-18T17:54:08.426Z",
+  "at": "2026-12-20T14:44:42.658Z",
   "candidates": [
     {
       "block": "ESP32 模组",
@@ -11,6 +11,15 @@
           "lcsc": "C7274980",
           "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
           "reason": "乐鑫原厂，经典 ESP32 双核，板载 PCB 天线，18×25.5mm，放得进 50×30mm 的板（M1）。配 USB 转串口芯片（F8）是最常见的用法，资料最多。手册没读，供电电流和引脚要在选型时按手册核对",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3,
+              "max_v": 3.6,
+              "page": 14
+            }
+          ],
           "library": {
             "lcsc": "C7274980",
             "mpn": "ESP32-WROOM-32E(M113EH6400PH3Q0)",
@@ -26,17 +35,27 @@
           }
         },
         {
-          "lcsc": "C2980301",
-          "mpn": "ESP32-C3-WROOM-02D-N4",
-          "reason": "乐鑫原厂，ESP32-C3 单核 RISC-V，模组更小。芯片自带 USB 串口，用它的话 F8 的转串口芯片其实是多余的。手册没读",
+          "lcsc": "C2934560",
+          "mpn": "ESP32-C3-WROOM-02-N4",
+          "reason": "乐鑫原厂，ESP32-C3 单核 RISC-V，模组更小。芯片自带 USB 串口，用它的话 F8 的转串口芯片其实是多余的。手册只查了电压限值（p.21 推荐工作条件）",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3,
+              "max_v": 3.6,
+              "page": 21
+            }
+          ],
           "library": {
-            "lcsc": "C2980301",
-            "mpn": "ESP32-C3-WROOM-02D-N4",
+            "lcsc": "C2934560",
+            "mpn": "ESP32-C3-WROOM-02-N4",
             "manufacturer": "ESPRESSIF(乐鑫)",
-            "footprint": "-",
+            "footprint": "SMD,20x18mm",
             "partClass": "Extended Part",
-            "lcscName": "不带固件",
-            "datasheet": "",
+            "lcscName": "不带固件 2.4GHz Wi-Fi（802.11b/g/n）+ 蓝牙5模组",
+            "value": "2.4GHz",
+            "datasheet": "https://item.szlcsc.com/datasheet/ESP32-C3-WROOM-02-N4/3281215.html",
             "designator": "U",
             "key": true,
             "needsDatasheet": true,
@@ -46,7 +65,16 @@
         {
           "lcsc": "C19949074",
           "mpn": "ESPC3-20-N4",
-          "reason": "四博智联，国产模组，ESP32-C3 芯片，20×18mm，器件库写兼容 ESP32-C3-WROOM-02。和原厂模组是否完全一致没有核对。手册没读",
+          "reason": "四博智联，国产模组，ESP32-C3 芯片，20×18mm，器件库写兼容 ESP32-C3-WROOM-02。和原厂模组是否完全一致没有核对。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3,
+              "max_v": 3.6,
+              "page": 9
+            }
+          ],
           "library": {
             "lcsc": "C19949074",
             "mpn": "ESPC3-20-N4",
@@ -73,6 +101,15 @@
           "lcsc": "C84681",
           "mpn": "CH340C",
           "reason": "沁恒，SOP-16，内置时钟不用外接晶振，引脚间距大好焊；有 DTR、RTS 可做自动下载（F5）。手册没读，3.3V 供电的接法要按手册核对",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3.1,
+              "max_v": 3.6,
+              "page": 9
+            }
+          ],
           "library": {
             "lcsc": "C84681",
             "mpn": "CH340C",
@@ -90,7 +127,16 @@
         {
           "lcsc": "C2846043",
           "mpn": "CH343P",
-          "reason": "沁恒，TQFN-16 3×3mm，更小、波特率更高；无引脚封装带散热焊盘，手工返修难一些。手册没读",
+          "reason": "沁恒，TQFN-16 3×3mm，更小、波特率更高；无引脚封装带散热焊盘，手工返修难一些。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3,
+              "max_v": 3.6,
+              "page": 5
+            }
+          ],
           "library": {
             "lcsc": "C2846043",
             "mpn": "CH343P",
@@ -108,7 +154,16 @@
         {
           "lcsc": "C969151",
           "mpn": "CP2102N-A02-GQFN24R",
-          "reason": "芯科，QFN-24 4×4mm，不用晶振；封装比 CH340C 小但引脚更多。手册没读",
+          "reason": "芯科，QFN-24 4×4mm，不用晶振；封装比 CH340C 小但引脚更多。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 3,
+              "max_v": 3.6,
+              "page": 10
+            }
+          ],
           "library": {
             "lcsc": "C969151",
             "mpn": "CP2102N-A02-GQFN24R",
@@ -134,6 +189,14 @@
           "lcsc": "C2891839",
           "mpn": "AMS1117-3.3",
           "reason": "永裕泰，SOT-223，器件库写 3.3V 1A、输入最高 12V。封装大、带散热片，Wi-Fi 发射时 (5.25-3.3)V×0.38A≈0.74W 的发热它最从容；系统预算里 3V3 要 377mA，占它的 38%。这类芯片压差约 1.1~1.3V，VBUS 掉到 4.5V 时输出会略低于 3.3V，要按手册核对。手册没读",
+          "limits": [
+            {
+              "rail": "VBUS",
+              "kind": "supply",
+              "max_v": 12,
+              "page": 2
+            }
+          ],
           "library": {
             "lcsc": "C2891839",
             "mpn": "AMS1117-3.3",
@@ -151,7 +214,16 @@
         {
           "lcsc": "C51118",
           "mpn": "AP2112K-3.3TRG1",
-          "reason": "美台，SOT-25，器件库写 3.3V 600mA、输入最高 6V。压差小，VBUS 偏低时输出更稳；但封装小，0.74W 的峰值发热要靠铺铜散热，持续开 Wi-Fi 时会很热。手册没读",
+          "reason": "美台，SOT-25，器件库写 3.3V 600mA、输入最高 6V。压差小，VBUS 偏低时输出更稳；但封装小，0.74W 的峰值发热要靠铺铜散热，持续开 Wi-Fi 时会很热。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "VBUS",
+              "kind": "supply",
+              "min_v": 2.5,
+              "max_v": 6,
+              "page": 3
+            }
+          ],
           "library": {
             "lcsc": "C51118",
             "mpn": "AP2112K-3.3TRG1",
@@ -169,7 +241,16 @@
         {
           "lcsc": "C82942",
           "mpn": "ME6211C33M5G-N",
-          "reason": "南京微盟，国产，SOT-23-5，器件库写 3.3V 500mA、输入最高 6V。377mA 占它的 75%，接近 80% 的上限，发热问题和 AP2112K 一样。手册没读",
+          "reason": "南京微盟，国产，SOT-23-5，器件库写 3.3V 500mA、输入最高 6V。377mA 占它的 75%，接近 80% 的上限，发热问题和 AP2112K 一样。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "VBUS",
+              "kind": "supply",
+              "min_v": 2,
+              "max_v": 6,
+              "page": 1
+            }
+          ],
           "library": {
             "lcsc": "C82942",
             "mpn": "ME6211C33M5G-N",
@@ -195,6 +276,15 @@
           "lcsc": "C77361",
           "mpn": "SHT30-DIS-B2.5KS",
           "reason": "盛思锐，DFN-8 2.5×2.5mm，器件库写 ±2%RH。I2C 接口，满足 F4。手册没读",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 2.15,
+              "max_v": 5.5,
+              "page": 6
+            }
+          ],
           "library": {
             "lcsc": "C77361",
             "mpn": "SHT30-DIS-B2.5KS",
@@ -212,7 +302,16 @@
         {
           "lcsc": "C2757850",
           "mpn": "AHT20",
-          "reason": "广州奥松，国产，3×3mm，器件库写完全标定、数字输出。精度比 SHT30 低一档是常见说法，没有按手册核对。手册没读",
+          "reason": "广州奥松，国产，3×3mm，器件库写完全标定、数字输出。精度比 SHT30 低一档是常见说法，没有按手册核对。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 2.2,
+              "max_v": 5.5,
+              "page": 2
+            }
+          ],
           "library": {
             "lcsc": "C2757850",
             "mpn": "AHT20",
@@ -230,7 +329,16 @@
         {
           "lcsc": "C2880044",
           "mpn": "SHTC3-TR-10KS",
-          "reason": "盛思锐，DFN-4 2×2mm，器件库写 ±2%RH（典型），最小。手册没读",
+          "reason": "盛思锐，DFN-4 2×2mm，器件库写 ±2%RH（典型），最小。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "3V3",
+              "kind": "supply",
+              "min_v": 1.62,
+              "max_v": 3.6,
+              "page": 3
+            }
+          ],
           "library": {
             "lcsc": "C2880044",
             "mpn": "SHTC3-TR-10KS",
@@ -256,7 +364,15 @@
         {
           "lcsc": "C165948",
           "mpn": "TYPE-C-31-M-12",
-          "reason": "韩国韩荣，16P 卧贴，有 VBUS、GND、CC1、CC2、DP1/DN1、DP2/DN2。手册没读",
+          "reason": "韩国韩荣，16P 卧贴，有 VBUS、GND、CC1、CC2、DP1/DN1、DP2/DN2。手册只查了电压限值",
+          "limits": [
+            {
+              "rail": "VBUS",
+              "kind": "withstand",
+              "max_v": 20,
+              "page": 1
+            }
+          ],
           "library": {
             "lcsc": "C165948",
             "mpn": "TYPE-C-31-M-12",

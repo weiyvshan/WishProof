@@ -1,6 +1,6 @@
 {
-  "revision": 1,
-  "at": "2026-12-18T17:58:54.844Z",
+  "revision": 4,
+  "at": "2026-12-19T08:03:26.648Z",
   "margin": 0.2,
   "blocks": [
     {
@@ -35,14 +35,15 @@
     },
     {
       "name": "ESP32 模组",
-      "function": "ESP32 模组读传感器、从串口输出数据；带 EN 上电复位电路、BOOT 和复位按键、电源指示灯",
+      "function": "ESP32 模组读传感器、从串口输出数据；带 EN 上电复位电路、BOOT 和复位按键、电源指示灯，另有一颗由 GPIO 控制的状态灯（接 IO23，37 脚，不是自举脚）",
       "constraints": [
         "F1",
         "F2",
         "F3",
         "F5",
         "F6",
-        "F7"
+        "F7",
+        "F9"
       ]
     },
     {
@@ -64,8 +65,8 @@
       "capacity_ma": 1000,
       "capacity_basis": "E2：用户确认用 5V 1A 以上的充电器；电压上限按 USB 的 5.25V，下限考虑线损按 4.5V",
       "direct_ma": 10,
-      "downstream_ma": 398.2,
-      "total_ma": 408.2
+      "downstream_ma": 400.2,
+      "total_ma": 410.2
     },
     {
       "name": "3V3",
@@ -76,9 +77,9 @@
       "block": "稳压",
       "capacity_ma": 1000,
       "capacity_basis": "用户选定的 AMS1117-3.3 额定 1A（手册 p.1）；压差和发热在模块检查里核对",
-      "direct_ma": 398.2,
+      "direct_ma": 400.2,
       "downstream_ma": 0,
-      "total_ma": 398.2
+      "total_ma": 400.2
     }
   ],
   "loads": [
@@ -106,9 +107,9 @@
     {
       "block": "ESP32 模组",
       "rail": "3V3",
-      "typ_ma": 120,
-      "max_ma": 383,
-      "basis": "F7 按 Wi-Fi 开启设计：ESP32-WROOM-32E 手册 p.15，802.11b 发射峰值 379mA，接收 112mA；电源指示灯约 2mA，EN、BOOT 上拉在按键按下时各 0.33mA"
+      "typ_ma": 121,
+      "max_ma": 385,
+      "basis": "F7 按 Wi-Fi 开启设计：ESP32-WROOM-32E 手册 p.15，802.11b 发射峰值 379mA，接收 112mA；电源指示灯约 2mA，状态灯（F9）点亮时约 2mA、从模组的 3V3 经 GPIO 流出，EN、BOOT 上拉在按键按下时各 0.33mA"
     },
     {
       "block": "温湿度传感器",

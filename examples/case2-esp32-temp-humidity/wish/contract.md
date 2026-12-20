@@ -2,7 +2,7 @@
 
 > 做一块 ESP32 的温湿度采集板，Type-C 供电，串口输出数据
 
-当前版本：第 3 版。可以交付。
+当前版本：第 4 版。可以交付。
 
 ## 约束
 
@@ -27,6 +27,7 @@
 | C1 | cost | 打样数量 | 5 片 | user | 是 | 第 1 版 |
 | F8 | function | 板上加 USB 转串口芯片和自动下载电路，接到 ESP32 模组的串口（用户：“方案 B”） | USB 转串口芯片 | user | 是 | 第 1 版 |
 | I4 | interface | USB 口加静电保护：D+、D- 和 VBUS（用户：“需要静电保护”） | ESD 保护器件 | user | 是 | 第 1 版 |
+| F9 | function | 状态灯：模组的一个空闲 GPIO 经限流电阻控制一颗灯，采集或发送数据时由固件点亮或闪烁（用户：“加状态灯”） | 1 颗，GPIO 控制 | user | 是 | 第 4 版 |
 
 ## 闸门
 
@@ -35,19 +36,20 @@
 | budget | pass | wish/budget.md |
 | core | pass | wish/core.md |
 | selection | pass | wish/selection.md |
-| erc | pass | wish/erc-r1.json |
-| netlist | pass | wish/netlist-check-r1.md |
+| erc | pass | wish/erc-r4.json |
+| netlist | pass | wish/netlist-check-r4.md |
 | module | pass | wish/module.md |
 | integration | pass | wish/integration.md |
 | review | pass | wish/review.md |
-| drc | pass | wish/drc-r3.json |
-| geometry | pass | wish/geometry-r3.json |
-| dfm | pass | wish/dfm-r3.json |
-| bom | pass | wish/bom-r3.json |
-| export | pass | wish/export-r3.json |
+| drc | pass | wish/drc-r4.json |
+| geometry | pass | wish/geometry-r4.json |
+| dfm | pass | wish/dfm-r4.json |
+| bom | pass | wish/bom-r4.json |
+| export | pass | wish/export-r4.json |
 
 ## 版本记录
 
 - 第 1 版（2026-12-18T17:49:27.108Z）：初始许愿
 - 第 2 版（2026-12-18T18:31:20.182Z）：用户：“那就换四层板并加长板子”“板长按 60×30mm，继续”
 - 第 3 版（2026-12-19T07:17:34.447Z）：用户看到“程序不会在覆铜上挖禁铺区，所以让天线伸出板边、整机约 66 mm”之后说：“修复这个问题”。程序加了禁铺区，模组整个收进 60 mm 板内，天线下方四层都挖开
+- 第 4 版（2026-12-19T08:03:20.795Z）：用户要加一颗 GPIO 控制的状态灯，原话：“加状态灯”（从“加一颗 GPIO 控制的状态灯：模组一个空闲 IO 经电阻接一颗灯，采集或发送时闪”这个改法里选的）
