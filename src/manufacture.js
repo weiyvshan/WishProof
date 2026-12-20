@@ -1,7 +1,7 @@
 // 制造文件的解析和核对：Gerber、钻孔、BOM、贴片坐标。纯计算，不碰编辑器。
 // 长度一律换成毫米再比：Gerber 和钻孔文件的单位、小数位数写在各自的文件头里，不能假定。
 import { inflateRawSync } from 'node:zlib'
-import { PCB_RULES } from './pcb-check.js'
+import { PCB_RULES, silkFloorMm } from './pcb-check.js'
 
 export const MM_PER_MIL = 0.0254
 const TOL = 0.002 // 毫米。导出的数值有 0.00001 的取整，留一点容差
@@ -293,8 +293,9 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
     if (thin === undefined) continue
     summary.thinnest[kind] = round(thin.width)
     const least = limit * MM_PER_MIL
-    // 0.15 mm 和 6 mil（0.1524 mm）在板厂的说明里是同一档，按 0.15 比
-    if (thin.width < Math.min(least, Math.floor(least * 100) / 100) - TOL) {
+    // 丝印按 silkFloorMm 比（0.15 mm 和 6 mil 是同一档）；铜层照原来的算法
+    const floor = issue === 'silk_width' ? silkFloorMm(rules) : Math.min(least, Math.floor(least * 100) / 100)
+    if (thin.width < floor - TOL) {
       issues.push({ kind: issue, message: `${LAYERS[kind]}上有 ${thin.count} 段线宽只有 ${round(thin.width)} mm（如 (${thin.at[0]}, ${thin.at[1]}) mm），小于 ${round(least)} mm` })
     }
   }

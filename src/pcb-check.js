@@ -26,6 +26,12 @@ export const PCB_RULES = {
 }
 export const VIA_DEFAULT = { hole: 12, diameter: 24 }
 
+/** 丝印线宽的下限（毫米）。0.15 mm 和 6 mil（0.1524 mm）在板厂的说明里是同一档，按 0.15 比。 */
+export function silkFloorMm(rules = PCB_RULES) {
+  const least = rules.silkWidth * 0.0254
+  return Math.min(least, Math.floor(least * 100) / 100)
+}
+
 /** 摆放定下来就能查的问题（器件、焊盘离板边、去耦电容的距离、位号丝印）；摆放这一步只核对这些。 */
 export const PLACEMENT_KINDS = new Set([
   'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'decap_far',

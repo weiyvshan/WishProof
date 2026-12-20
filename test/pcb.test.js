@@ -268,6 +268,14 @@ test('封装读数差 0.1 mil 时沿用第一次记下的，差得多才换', ()
   assert.equal(kept.R1.pads[0].net, 'NEW')
   assert.equal(kept.C1.pads[0].x, -20)
   assert.deepEqual(steady(again, undefined), again)
+  // 焊盘没动、只是封装的丝印改了：外框用新读到的（位号离谁近按外框算），焊盘还用记下的
+  const silk = clone(PARTS)
+  silk.R1.pads[0].x = -30.1
+  silk.R1.bbox = [-59.2, -30.2, 59.2, 30.2]
+  const widened = steady(silk, PARTS)
+  assert.deepEqual(widened.R1.bbox, [-59.2, -30.2, 59.2, 30.2])
+  assert.equal(widened.R1.pads[0].x, -30)
+  assert.deepEqual(widened.R2.bbox, PARTS.R2.bbox)
 })
 
 test('电流出处：要引用契约里写着这个电流的约束，数值对得上', () => {

@@ -141,6 +141,16 @@ test('器件库核对：编号不存在、型号不符、停产、社区器件�
   assert.match(text, /找不到手册文件 datasheets\/missing.pdf/)
 })
 
+test('库里的符号引脚共用编号、封装丝印太细的器件在选型时退回', async (t) => {
+  const dir = await ready(t)
+  const library = { ...fakeLibrary(), async packages() { return { C165948: { pins: ['A5', 'B5', '0', '0'], silk: [10] }, C8678: { pins: ['1', '2'], silk: [3.937] } } } }
+  const result = await runWish({ project_dir: dir, runners: { selection: createSelectionRunner({ library }) }, data: { selection: { parts: await goodParts(dir) } } })
+  assert.equal(result.state, 'needs_data')
+  const text = result.rejected.join('\n')
+  assert.match(text, /C165948 TYPE-C-31-M-12）：库里的符号有引脚共用编号（2 个引脚都叫 0）.*正式画图会失败/)
+  assert.match(text, /C8678 SS34）：库里的封装丝印太细（1 段 0.1 mm，下限 0.15 mm）/)
+})
+
 test('选型核对通过：写选型表、登记闸门，接着停在下一个闸门', async (t) => {
   const dir = await ready(t)
   const library = fakeLibrary()

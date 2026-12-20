@@ -1,11 +1,13 @@
 // 闸门 selection：选型。器件由 Agent 用会话模型选定后交回，这里负责核对：
 // 结构合法、约束编号存在且功能和接口约束都有器件落实、每个 C 编号在嘉立创系统库里真实存在
 // 且型号对得上、没有停产和社区器件、芯片和模组附了工程目录里的数据手册和典型应用页码；
+// 库里的符号引脚没有共用编号、封装丝印不比板厂下限细（留到画图、导出时才发现就要返工）；
 // 功能块是系统预算里的模块，芯片和模组是用户在 core 闸门里选定的。
 // 核对不过的退回给 Agent 改，全部通过才写选型表并登记闸门。
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { EdaError } from '../eda.js'
+import { checkPackages } from '../package-check.js'
 import { readBudget } from './budget.js'
 
 export const SELECTION_INSTRUCTIONS = `以资深硬件工程师的身份，为需求契约里的每个功能块选定器件，交回 parts。
@@ -19,6 +21,7 @@ export const SELECTION_INSTRUCTIONS = `以资深硬件工程师的身份，为�
 - 库里位号前缀是 U 的器件（芯片、模组）必须先读数据手册的典型应用，外围器件和取值按手册来。datasheet.file 写手册在工程目录里的相对路径，datasheet.pages 写典型应用所在的页码。没有手册时用 \`wishproof datasheet --dir <工程目录> --lcsc <C编号>\` 下载，下载前先征得用户同意。
 - 电容耐压要留余量：工作电压不超过额定电压的一半左右。
 - 不选商品名带“停产”的器件，不选 C99 开头的社区器件。扩展库器件可以正常用，规格相同时优先基础库。
+- 程序会读每个器件在库里的符号和封装：符号上几个引脚共用一个编号的、封装丝印线宽不到 0.15 mm 的会被退回，换一个型号再交。
 - 器件库读不到库存和价格，不要拿它们当依据。`
 
 const PART_SCHEMA = {
@@ -151,6 +154,7 @@ async function checkLibrary(projectDir, parts, library, core) {
   const approved = core === undefined ? undefined : new Set(core.parts.map(part => part.lcsc))
   const ids = [...new Set(parts.map(part => part.lcsc))]
   const devices = new Map((await library.getByLcscIds(ids)).map(device => [device.lcsc, device]))
+  const packages = await checkPackages(library, ids.filter(id => devices.has(id)))
   const problems = []
   const rows = []
   for (const [index, part] of parts.entries()) {
@@ -172,6 +176,9 @@ async function checkLibrary(projectDir, parts, library, core) {
     if (part.datasheet !== undefined) {
       const bad = await checkDatasheet(projectDir, part.datasheet.file)
       if (bad !== undefined) problems.push(`${at}：${bad}`)
+    }
+    for (const problem of packages.get(part.lcsc) ?? []) {
+      problems.push(`${at}：${problem}${approved?.has(part.lcsc) ? '。这是用户选定的核心器件：用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选' : ''}`)
     }
     rows.push({ ...part, library: device })
   }

@@ -426,7 +426,7 @@ export function boardNets(parts, circuit) {
 /**
  * 封装是从板上摆好的器件反算的，编辑器给的焊盘坐标只有 0.1 mil 的精度，同一个封装在不同位置、朝向下
  * 反算出来会差 0.1 mil。Agent 是照着这些数算坐标的，所以第一次读到的记下来，之后只要每个焊盘都
- * 差在 0.15 mil 以内就沿用记下的；差得多说明封装真的换了，用新的。
+ * 差在 0.15 mil 以内就沿用记下的；差得多说明封装真的换了，用新的。外框变了（焊盘没变）只换外框。
  */
 export function steady(parts, cached = {}) {
   const out = {}
@@ -436,8 +436,10 @@ export function steady(parts, cached = {}) {
       const before = old.pads[index]
       return before.number === pad.number && before.shape === pad.shape && Math.abs(before.x - pad.x) <= 0.15 && Math.abs(before.y - pad.y) <= 0.15 && Math.abs(before.w - pad.w) <= 0.15 && Math.abs(before.h - pad.h) <= 0.15
     })
+    // 外框单独比：焊盘没动、只改了封装的丝印（线宽、标记）时外框也会变，位号离谁近是按外框算的，要用新读到的。
+    const sameBox = same && Array.isArray(old.bbox) && old.bbox.length === part.bbox.length && part.bbox.every((value, index) => Math.abs(value - old.bbox[index]) <= 0.15)
     out[ref] = same
-      ? { ...old, lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), ...(part.label ? { label: part.label } : {}) }
+      ? { ...old, ...(sameBox ? {} : { bbox: part.bbox }), lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), ...(part.label ? { label: part.label } : {}) }
       : part
   }
   return out

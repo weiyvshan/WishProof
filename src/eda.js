@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LedgerError } from './ledger.js'
+import { PACKAGES_CODE } from './package-check.js'
 
 export class EdaError extends Error {
   constructor(message, detail) {
@@ -195,6 +196,11 @@ export function editorLibrary({ session } = {}) {
       if (ids.length === 0) return []
       const raw = await invoke(GET_CODE, { ids }, { session })
       return raw.map(normalizeDevice)
+    },
+    /** 按 C 编号读符号的引脚号和封装丝印的线宽，选型时查封装问题用：{C编号: {pins?, silk?}}。 */
+    async packages(ids) {
+      if (ids.length === 0) return {}
+      return invoke(PACKAGES_CODE, { ids }, { session, timeoutMs: 120000 })
     },
     /** 关键字模糊搜索。默认滤掉 C99 社区器件；型号与关键字完全相同的排在最前，停产的排最后。 */
     async search(key, { size = 20, page = 1, community = false } = {}) {
