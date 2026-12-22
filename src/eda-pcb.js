@@ -5,10 +5,41 @@
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
 import { EdaError, invoke } from './eda.js'
 import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
-import { rotate } from './pcb-check.js'
+import { placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
 
 const FILL_UNIT = 10
+
+// 给读回的器件带上库里封装的焊盘位置和槽孔（library）。单独成段，测试里拿假的 eda 真跑一遍。
+export const LIBRARY_CODE = `// 封装里的槽孔（定位孔这类不带铜的挖空）不是焊盘，器件接口读不到，要从库里的封装源码取：多层（12）上的实心区域。
+// 焊盘中心一起带回来，本地用它核对库里的封装和板上的是同一个、坐标对得上。读不到时记原因，不影响别的。
+async function attachLibrary(components) {
+  const ids = [...new Set(components.map(c => c.lcsc).filter(Boolean))];
+  const found = {};
+  let failed = '';
+  try {
+    for (const d of [].concat((ids.length && await eda.lib_Device.getByLcscIds(ids)) || [])) {
+      const lcsc = (d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId;
+      try {
+        const source = await eda.lib_Footprint.getDocumentSource(d.footprint.uuid, d.footprint.libraryUuid);
+        if (typeof source !== 'string') throw new Error('读不到封装源码');
+        const item = { pads: [], slots: [] };
+        for (const line of source.split('\\n')) {
+          const cut = line.indexOf('||');
+          if (cut < 0) continue;
+          let head, body;
+          try { head = JSON.parse(line.slice(0, cut)); body = JSON.parse(line.slice(cut + 2).replace(/\\|\\s*$/, '')); } catch (e) { continue; }
+          if (head.type === 'PAD') item.pads.push([String(body.num), body.centerX, body.centerY]);
+          else if (head.type === 'FILL' && body.layerId === 12) item.slots.push(body.path);
+        }
+        found[lcsc] = item;
+      } catch (e) { if (__aborted) throw e; found[lcsc] = { error: String((e && e.message) || e) }; }
+    }
+  } catch (e) { if (__aborted) throw e; failed = String((e && e.message) || e); }
+  for (const c of components) c.library = found[c.lcsc] || { error: failed || '器件库里没有 ' + (c.lcsc || '这个器件') };
+  return components;
+}
+`
 
 // 公共前缀：核对当前工程，找到板子的 PCB，打开并等它就绪。
 const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
@@ -52,7 +83,7 @@ async function readComponents() {
   }
   return out;
 }
-// 读出板上的铜：走线、过孔、板框、覆铜。
+${LIBRARY_CODE}// 读出板上的铜：走线、过孔、板框、覆铜。
 async function readCopper() {
   const lines = (await eda.pcb_PrimitiveLine.getAll()).map(l => ({ id: l.getState_PrimitiveId(), net: l.getState_Net() || '', layer: l.getState_Layer(), x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY(), width: l.getState_LineWidth() }));
   const arcs = (await eda.pcb_PrimitiveArc.getAllPrimitiveId()).length;
@@ -79,19 +110,19 @@ async function readCopper() {
 `
 
 // 读封装：先从原理图导入变更（只在内存里，不保存），再读每个器件的外框和焊盘。
-const FOOTPRINTS_CODE = `${CONTEXT}
+export const FOOTPRINTS_CODE = `${CONTEXT}
 await settle();
 if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('从原理图导入变更失败');
-return { components: await readComponents() };`
+return { components: await attachLibrary(await readComponents()) };`
 
-const READ_CODE = `${CONTEXT}
+export const READ_CODE = `${CONTEXT}
 await settle();
 const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
-return { components: await readComponents(), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) } };`
+return { components: await attachLibrary(await readComponents()), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) } };`
 
 // 导出制造文件：只读，不改板。文件内容按 base64 取回，编码留给本地判断。
 // ARGS.want 里列出要哪几样：gerber（ZIP）、bom、pickAndPlace（都是 CSV）。
-const MANUFACTURE_CODE = `${CONTEXT}
+export const MANUFACTURE_CODE = `${CONTEXT}
 await settle();
 async function pack(file) {
   if (!file) return { error: '接口没有返回文件' };
@@ -120,7 +151,7 @@ return out;`
 // - 先画线后打孔时 DRC 不认过孔连通，要原位 modify 一次（nxtos-hardware 在 V4.1.105 实测）。
 // - 脚本中途抛错时命令组不会自己关，必须回滚。
 // - 截图要等画布重绘。
-const DRAW_CODE = `${CONTEXT}
+export const DRAW_CODE = `${CONTEXT}
 ${PROJECT_FILE_CODE}
 const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
@@ -295,8 +326,28 @@ function labelOf(component) {
 }
 
 /**
+ * 库里封装的槽孔：[{x, y, r}（圆）或 {points}（多边形）]，坐标相对器件原点、旋转 0。
+ * pads 是板上这个器件的焊盘（同样的坐标），逐个核对和库里的位置一致，对不上就不敢用，返回 {error}。
+ */
+export function slotsOf(library, pads) {
+  if (library === undefined) return { error: '没有读封装源码' }
+  if (library.error !== undefined) return { error: library.error }
+  const slots = []
+  // 一个槽孔的 path 有两种写法：一条轮廓，或几条轮廓的数组。
+  for (const path of library.slots.flatMap(item => (Array.isArray(item) && Array.isArray(item[0]) ? item : [item]))) {
+    if (Array.isArray(path) && path[0] === 'CIRCLE' && path.slice(1, 4).every(Number.isFinite)) { slots.push({ x: path[1], y: path[2], r: path[3] }); continue }
+    const points = contourPoints(path)
+    if (points === undefined || points.length < 3) return { error: '有槽孔的形状程序读不懂' }
+    slots.push({ points })
+  }
+  if (slots.length === 0) return { slots }
+  const matched = library.pads.length === pads.length && library.pads.every(([number, x, y]) => pads.some(pad => pad.number === number && Math.abs(pad.x - x) <= 0.6 && Math.abs(pad.y - y) <= 0.6))
+  return matched ? { slots } : { error: '库里的封装和板上的焊盘位置对不上' }
+}
+
+/**
  * 把编辑器读出的器件换算成封装：坐标相对器件原点、旋转 0。
- * 返回 {ref: {ref, lcsc, footprint, bbox, pads}}；读不懂形状的焊盘带 problems。
+ * 返回 {ref: {ref, lcsc, footprint, bbox, pads, slots}}；读不懂形状的焊盘带 problems，槽孔读不到时带 slotsUnknown（原因）。
  */
 export function toParts(components) {
   const parts = {}
@@ -320,12 +371,14 @@ export function toParts(components) {
       if (typeof a !== 'number' || typeof b !== 'number') { problems.push(`${component.ref}.${pad.number} 的焊盘形状读不懂`); return { ...base, shape: 'RECT', w: 1, h: 1 } }
       return { ...base, shape, w: a, h: b }
     })
+    const { slots, error } = slotsOf(component.library, pads)
     parts[component.ref] = {
       ref: component.ref,
       lcsc: component.lcsc,
       footprint: component.footprint,
       bbox: [Math.min(corners[0][0], corners[1][0]), Math.min(corners[0][1], corners[1][1]), Math.max(corners[0][0], corners[1][0]), Math.max(corners[0][1], corners[1][1])],
       pads,
+      ...(slots !== undefined ? { slots } : { slotsUnknown: error }),
       ...(labelOf(component) ? { label: labelOf(component) } : {}),
       ...(problems.length > 0 ? { problems } : {}),
     }
@@ -348,6 +401,8 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [] }
     height: outline ? round(outline.bbox.maxY - outline.bbox.minY - 2 * half) : undefined,
     comps: [],
     pads: [],
+    slots: [],
+    slotsUnknown: [],
     tracks: copper.lines.filter(line => COPPER.has(line.layer) && line.net !== '').map(line => ({ ...line, x1: line.x1 - ox, y1: line.y1 - oy, x2: line.x2 - ox, y2: line.y2 - oy, id: `走线 ${line.id}` })),
     vias: copper.vias.map(via => ({ ...via, x: via.x - ox, y: via.y - oy, id: `过孔 ${via.id}` })),
     pours: copper.pours.filter(pour => COPPER.has(pour.layer)).map(pour => ({ net: pour.net, layer: pour.layer })),
@@ -383,7 +438,11 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [] }
     }
   }
   if (components.some(component => component.label !== undefined)) board.labels = []
+  const parts = toParts(components)
   for (const component of components) {
+    const part = parts[component.ref]
+    if (part.slots !== undefined) board.slots.push(...placeSlots(part, { x: component.x - ox, y: component.y - oy, rotation: component.rotation }))
+    else board.slotsUnknown.push(component.ref)
     if (board.labels && component.label !== undefined) {
       const label = component.label
       board.labels.push({

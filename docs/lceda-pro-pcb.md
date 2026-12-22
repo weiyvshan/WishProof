@@ -91,6 +91,12 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 - 区域要赶在重建覆铜之前画。区域本身不引起 DRC 违规。`getAll()`、`delete(ids)` 正常；`getState_RuleType()`、`getState_ComplexPolygon().getSource()` 读回的就是写进去的。
 - 程序用的是多层、规则 [5, 6, 7, 8]。
 
+## 封装里的槽孔（2026-12-23 实测，V4.1.128）
+
+- 定位孔这类不带铜的挖空不是焊盘，器件接口读不到；在封装源码里是多层（12）上的 `FILL`，`path` 有一条轮廓和几条轮廓的数组两种写法。用 `lib_Footprint.getDocumentSource` 读，坐标和板上旋转 0 时的焊盘坐标同一个原点。
+- DRC 里叫 Slot Region。走线到它要 11.811 mil（和铜到板边同一档），同一个封装里的焊盘到它要 6 mil。
+- `checkDetailed` 返回的 `minDistance`、`clearance` 以 10 mil 为单位（0.6 就是 6 mil），`position` 是 mil。
+
 ## 还没测
 
 - 无头窗口下 `save()` 的表现（可见窗口已实测，见“要注意的地方”）。

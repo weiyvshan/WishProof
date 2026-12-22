@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
-import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
@@ -209,7 +209,7 @@ function pcbCoords(rules, stage, layers = 2) {
     lines.push('- board 写 width、height，要等于契约里的板子尺寸。')
     lines.push('- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。器件都放在顶层。')
   } else {
-    lines.push('- pads 是每个焊盘的绝对坐标：id 是“位号.焊盘号”，x、y 是中心，w、h 是宽高，rot 是焊盘自身的转角，shape 是形状。components 是各器件外框的绝对位置 box [minX, minY, maxX, maxY]。')
+    lines.push('- pads 是每个焊盘的绝对坐标：id 是“位号.焊盘号”，x、y 是中心，w、h 是宽高，rot 是焊盘自身的转角，shape 是形状。components 是各器件外框的绝对位置 box [minX, minY, maxX, maxY]。有 slots 时是封装里槽孔、定位孔（板上挖空、没有铜的地方）的绝对位置。')
   }
   lines.push(layers === 4
     ? '- 层：1 是顶层，2 是底层，15 是内层 1，16 是内层 2。走线只写在 1、2 上；15、16 只铺整层平面。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，每一层都能接。过孔都是通孔，四层都通。'
@@ -222,7 +222,7 @@ function pcbPlacement(rules) {
 - 先放位置由结构决定的器件：连接器、开关、指示灯放在板边、朝外；板边连接器的外框要伸出板框时把位号列进 board.overhang。
 - 按功能块分区，跟着信号流向摆（电源输入 → 电源变换 → 主电路 → 输出），同一功能块的器件挨在一起。芯片的外围器件按数据手册的典型应用和 Layout 建议摆。
 - 每个芯片电源脚的去耦电容紧贴这个引脚，小容量的最近。反馈、定时这类高阻节点的器件贴着芯片引脚，走线短。
-- 同类器件方向一致、排列整齐。器件外框之间可以共用一条丝印线（重叠不超过 ${rules.share} mil），不能压到别的器件的焊盘；焊盘离板边至少 ${rules.edge} mil。
+- 同类器件方向一致、排列整齐。器件外框之间可以共用一条丝印线（重叠不超过 ${rules.share} mil），不能压到别的器件的焊盘；焊盘离板边至少 ${rules.edge} mil。parts 里带 slots 的器件有定位孔，别的器件的焊盘离它至少 ${rules.slot} mil，要从旁边出线的焊盘给走线留出绕开它的通道。
 - 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。器件之间给走线留出通道：两个焊盘之间要穿一条线，焊盘边到边至少要 ${rules.clearance * 2 + 10} mil（线宽 10 mil、两边各 ${rules.clearance} mil 间距）。
 位号丝印（和布局一起定，摆器件时就给位号留出位置）：
 - parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是字高，缺省 ${LABEL_DEFAULT.size} mil，最小 ${rules.labelSize} mil。
@@ -239,7 +239,7 @@ function pcbRouting(rules, layers = 2) {
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
 - 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA），再引用它。不要自己取一个数。
-- 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
+- 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil，离槽孔（slots）至少 ${rules.slot} mil，哪个网络都一样，每一层都要让开。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：至少两层各有走线或同网络覆铜接它。
 - pours 写整板覆铜，每层最多一块。POUR_HOWTO两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
 - keepouts 写禁铺区（没有就不写）：{"x1", "y1", "x2", "y2", "reason"}，矩形两个对角的坐标，reason 写为什么。禁铺区贯穿所有铜层：覆铜在这里挖开，里面不走线、不打过孔、不能有焊盘。板载天线的净空区按模组手册的尺寸写一块，天线朝板边放，净空区尽量贴着板边。
@@ -439,7 +439,7 @@ export function steady(parts, cached = {}) {
     // 外框单独比：焊盘没动、只改了封装的丝印（线宽、标记）时外框也会变，位号离谁近是按外框算的，要用新读到的。
     const sameBox = same && Array.isArray(old.bbox) && old.bbox.length === part.bbox.length && part.bbox.every((value, index) => Math.abs(value - old.bbox[index]) <= 0.15)
     out[ref] = same
-      ? { ...old, ...(sameBox ? {} : { bbox: part.bbox }), lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), ...(part.label ? { label: part.label } : {}) }
+      ? { ...old, ...(sameBox ? {} : { bbox: part.bbox }), lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), slots: part.slots, slotsUnknown: part.slotsUnknown, ...(part.label ? { label: part.label } : {}) }
       : part
   }
   return out
@@ -451,6 +451,8 @@ const brief = part => ({
   footprint: part.footprint,
   bbox: part.bbox,
   pads: part.pads.map(({ number, net, layer, x, y, rot, shape, w, h }) => ({ number, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
+  // 封装里不带铜的定位孔、槽孔：圆是 {x, y, r}，其余是 {points}。
+  ...(part.slots?.length > 0 ? { slots: part.slots } : {}),
   // 位号丝印在默认字高下的长度（沿文字方向，含笔画）。
   ...(part.label ? { label: { text: part.label.text, length: labelLength(part.label, LABEL_DEFAULT.size) } } : {}),
 })
@@ -461,6 +463,9 @@ function sizeProblem(plan, size) {
   if (fits(size.width, size.height) || fits(size.height, size.width)) return undefined
   return `板框 ${plan.board.width} × ${plan.board.height} mil 不等于契约 ${size.id} 的 ${size.text}（${Math.round(size.width * 10) / 10} × ${Math.round(size.height * 10) / 10} mil）`
 }
+
+// 槽孔读不到的器件没法查，结果里照实写出来，不当成没有问题。
+const unknownSlots = board => (board.slotsUnknown?.length > 0 ? `。${board.slotsUnknown.join('、')} 的封装读不到槽孔，铜到槽孔的间距没有在本地查，以编辑器 DRC 为准` : '')
 
 const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
 
@@ -482,7 +487,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
     const cached = (await readJson(projectDir, PARTS_JSON))?.parts
     let parts
-    if (check && cached !== undefined) parts = cached
+    // 加上槽孔检查之前存下的那份没有槽孔的数据，不能用它预检，当作没读过。
+    const complete = cached !== undefined && Object.values(cached).every(part => part.slots !== undefined || part.slotsUnknown !== undefined)
+    if (check && complete) parts = cached
     else {
       try {
         parts = await editor.footprints(projectDir)
@@ -576,6 +583,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           placement: { path: PLACEMENT_JSON, board: placed.board },
           components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
+          ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
           nets: netList,
           ...(rejected !== undefined ? { rejected } : {}),
           ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
@@ -614,7 +622,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (unsourced.length > 0) return needsRouting(placement, unsourced)
     const issues = checkBoard(board, { rules, nets })
     if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
-    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查` } }
+    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}` } }
 
     const revision = contract.revision
     const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
@@ -692,7 +700,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
@@ -752,6 +760,6 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
     if (issues.length > 0) {
       return { status: 'fail', evidence, note: `读回的板有 ${issues.length} 项问题：${issues.slice(0, 5).map(issue => issue.message).join('；')}。drc 已在这一版通过，要改板子先用 contract revise 开新版本（affects 从 drc 起），再重交计划` }
     }
-    return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条` }
+    return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条${unknownSlots(board)}` }
   }
 }

@@ -9,6 +9,7 @@
 export const PCB_RULES = {
   clearance: 6,       // 不同网络的铜之间（编辑器默认：线-线 4，其余 6）
   edge: 12,           // 铜到板边（编辑器默认 11.8）
+  slot: 12,           // 走线、过孔、别的器件的焊盘到槽孔（编辑器和铜到板边同一档，11.8；同一封装里的焊盘是 6，选器件时查）
   minWidth: 6,        // 最细走线
   powerWidth: 15,     // 电源网络走线的下限，另按电流用 IPC-2221 核对
   viaHole: 12,        // 过孔最小孔径
@@ -34,7 +35,7 @@ export function silkFloorMm(rules = PCB_RULES) {
 
 /** 摆放定下来就能查的问题（器件、焊盘离板边、去耦电容的距离、位号丝印）；摆放这一步只核对这些。 */
 export const PLACEMENT_KINDS = new Set([
-  'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'decap_far',
+  'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
 ])
 
@@ -181,6 +182,36 @@ export function placePart(part, { x, y, rotation = 0 }) {
   return { ref: part.ref, box, pads }
 }
 
+/** 器件封装里的槽孔换算到板上：圆是 {x, y, r}，其余是 {points}；id 用来在问题里指认。 */
+export function placeSlots(part, { x, y, rotation = 0 }) {
+  return (part.slots ?? []).map((slot, index) => {
+    const move = (px, py) => { const [rx, ry] = rotate(px, py, rotation); return [round(x + rx), round(y + ry)] }
+    const base = { ref: part.ref, id: `${part.ref} 的槽孔 ${index + 1}` }
+    if (slot.points) return { ...base, points: slot.points.map(([px, py]) => move(px, py)) }
+    const [cx, cy] = move(slot.x, slot.y)
+    return { ...base, x: cx, y: cy, r: slot.r }
+  })
+}
+
+/** 线段到槽孔边缘的距离；穿过槽孔或在里面时不大于 0。 */
+const slotToSegment = (slot, a, b) => (slot.points ? segmentPolygon(a, b, slot.points) : pointSegment(slot.x, slot.y, a[0], a[1], b[0], b[1]) - slot.r)
+
+/** 焊盘铜皮到槽孔边缘的距离。 */
+function slotToPad(slot, pad) {
+  if (!slot.points) return padToSegment(pad, [slot.x, slot.y], [slot.x, slot.y]) - slot.r
+  let best = Infinity
+  for (let i = 0; i < slot.points.length; i++) best = Math.min(best, padToSegment(pad, slot.points[i], slot.points[(i + 1) % slot.points.length]))
+  return slotToSegment(slot, [pad.x, pad.y], [pad.x, pad.y]) <= 0 ? 0 : best
+}
+
+/** 给 Agent 看的槽孔位置。 */
+export const slotText = (slot) => {
+  if (!slot.points) return `圆心 (${round(slot.x)}, ${round(slot.y)})、半径 ${round(slot.r)}`
+  const xs = slot.points.map(point => point[0])
+  const ys = slot.points.map(point => point[1])
+  return `x ${round(Math.min(...xs))}～${round(Math.max(...xs))}、y ${round(Math.min(...ys))}～${round(Math.max(...ys))}`
+}
+
 /** IPC-2221 外层走线：温升 10 ℃、1 oz 铜，承载 amps 安培需要的线宽（mil）。 */
 export function widthForCurrent(amps) {
   const area = (amps / (0.048 * 10 ** 0.44)) ** (1 / 0.725)
@@ -311,7 +342,7 @@ function segmentToBox(a, b, box) {
 
 export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
   const problems = []
-  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], tracks: [], vias: [], pours: [], keepouts: [], currents: {}, currentFrom: {} }
+  const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], slots: [], slotsUnknown: [], tracks: [], vias: [], pours: [], keepouts: [], currents: {}, currentFrom: {} }
   if (!finite(board.width) || !finite(board.height) || board.width <= 0 || board.height <= 0) {
     problems.push('board 要写板框的宽和高（mil），板框是左下角在原点的矩形')
     return { board, problems }
@@ -329,6 +360,8 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
     const placed = placePart(part, { x: item.x, y: item.y, rotation })
     board.comps.push({ ref: item.ref, x: item.x, y: item.y, rotation, box: placed.box, overhang: overhang.has(item.ref) })
     board.pads.push(...placed.pads)
+    board.slots.push(...placeSlots(part, { x: item.x, y: item.y, rotation }))
+    if (part.slotsUnknown !== undefined) board.slotsUnknown.push(item.ref)
     // 位号丝印：板上量得到文字大小的器件都要写。x、y 是文字框的中心。
     if (part.label !== undefined) {
       board.labels ??= []
@@ -484,7 +517,7 @@ function mergeIssues(issues) {
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
- * 检查一块板。board：{width, height, comps, pads, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
+ * 检查一块板。board：{width, height, comps, pads, slots?, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
  * nets：网络名 → {kind}，用来认电源网络；省略时不查电源线宽。
  * 返回问题列表 [{kind, message}]，全部要清零。
  */
@@ -584,6 +617,25 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     for (const [index, pad] of board.pads.entries()) {
       const [x0, y0, x1, y1] = boxes[index]
       if (Math.min(Math.min(x1, kx1) - Math.max(x0, kx0), Math.min(y1, ky1) - Math.max(y0, ky0)) > TOL) add('keepout', `焊盘 ${pad.id} 在${name}里：禁铺区里不能有焊盘，挪器件或者改禁铺区`)
+    }
+  }
+
+  // 3.6 槽孔：板上挖空的地方，没有网络，任何网络的铜都要让开。封装自己的焊盘改不了，在选器件时查。
+  for (const slot of board.slots ?? []) {
+    const name = `${slot.id}（${slotText(slot)}）`
+    const gapText = gap => (gap <= 0 ? `压到了 ${name}` : `离 ${name}只有 ${round(gap)} mil`)
+    for (const track of board.tracks) {
+      const gap = slotToSegment(slot, [track.x1, track.y1], [track.x2, track.y2]) - track.width / 2
+      if (gap < rules.slot - TOL) add('slot', `${track.id}（${track.net}）${gapText(gap)}，要 ${rules.slot} mil：槽孔是板上挖空的地方，绕开`, `slot|${slot.id}|${lineOf(track.id)}`, gap)
+    }
+    for (const via of board.vias) {
+      const gap = slotToSegment(slot, [via.x, via.y], [via.x, via.y]) - via.diameter / 2
+      if (gap < rules.slot - TOL) add('slot', `${via.id}（${via.net}）${gapText(gap)}，要 ${rules.slot} mil：槽孔是板上挖空的地方，挪开过孔`)
+    }
+    for (const pad of board.pads) {
+      if (pad.ref === slot.ref) continue
+      const gap = slotToPad(slot, pad)
+      if (gap < rules.slot - TOL) add('slot_pad', `焊盘 ${pad.id} ${gapText(gap)}，要 ${rules.slot} mil：把两个器件拉开`)
     }
   }
 
