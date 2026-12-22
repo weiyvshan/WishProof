@@ -470,6 +470,35 @@ const unknownSlots = board => (board.slotsUnknown?.length > 0 ? `。${board.slot
 const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
 
 /**
+ * 从编辑器读回的板再查一遍（覆铜的填充另查）。drc 画完就查，geometry 重新读一次再查，用的是同一套：
+ * 编辑器存下的图元和计划不完全一样（会合并、拆开走线），在 drc 这一步发现，改了计划就能重交；
+ * 等 drc 登记通过之后才由 geometry 发现，就只能开新版本了。
+ * actual：{components, copper, ratlines}。返回 {board, keepouts, issues}。
+ */
+function readBack(actual, { plan, contract, schematic, rules }) {
+  const keepouts = keepoutBoxes(plan)
+  const board = toBoard(actual, { overhang: plan.board?.overhang ?? [], keepouts })
+  board.currents = planCurrents(plan)
+  const issues = []
+  if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
+  else {
+    const wrongSize = sizeProblem({ board }, boardSize(contract))
+    if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
+    const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
+    issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
+    // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
+    if (board.regions !== undefined) {
+      for (const keepout of keepouts) {
+        const covered = board.regions.some(region => region.box[0] <= keepout.box[0] + 3 && region.box[1] <= keepout.box[1] + 3 && region.box[2] >= keepout.box[2] - 3 && region.box[3] >= keepout.box[3] - 3)
+        if (!covered) issues.push({ kind: 'keepout_missing', message: `计划里的禁铺区 ${keepout.id} [${keepout.box.join(', ')}] 在编辑器里没有对应的禁止区域` })
+      }
+    }
+  }
+  if (actual.copper.arcs > 0) issues.push({ kind: 'arc', message: `板上有 ${actual.copper.arcs} 段圆弧走线，本地检查不认圆弧，改成直线和 45° 倒角` })
+  return { board, keepouts, issues }
+}
+
+/**
  * 构造 drc 闸门的执行器。
  * @param {{editor: {footprints: Function, draw: Function}, rules?: object}} options
  */
@@ -664,7 +693,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const exported = await saveProjectFile(projectDir, revision, drawn)
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-    const filled = drawn.components && drawn.copper ? toBoard({ components: drawn.components, copper: drawn.copper }, { keepouts: board.keepouts }) : undefined
+    const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, rules }) : undefined
+    const filled = back?.board
     const poured = filled ? checkPours(filled, { rules }) : []
     // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
     const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
@@ -687,6 +717,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       drc: drawn.drc,
       ratlines: drawn.ratlines,
       pours: poured,
+      ...(back ? { read_back: back.issues } : {}),
       ...(pourFile ? { pour_file: pourFile } : {}),
     })
     const failed = []
@@ -696,6 +727,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
     if (board.keepouts.length > 0 && drawn.created.keepouts !== board.keepouts.length) failed.push(`计划里有 ${board.keepouts.length} 块禁铺区，编辑器里只画出 ${drawn.created.keepouts ?? 0} 块`)
     if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
+    if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。改计划重交`)
     if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
     return {
       status: 'pass',
@@ -723,26 +755,8 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       if (error instanceof EdaError) return { blocked: `读 PCB 时${error.message}` }
       throw error
     }
-    const keepouts = keepoutBoxes(record.plan)
-    const board = toBoard(actual, { overhang: record.plan.board?.overhang ?? [], keepouts })
-    board.currents = planCurrents(record.plan)
-    const issues = []
-    if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
-    else {
-      const wrongSize = sizeProblem({ board }, boardSize(contract))
-      if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
-      const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
-      issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
-      issues.push(...checkPours(board, { rules }))
-      // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
-      if (board.regions !== undefined) {
-        for (const keepout of keepouts) {
-          const covered = board.regions.some(region => region.box[0] <= keepout.box[0] + 3 && region.box[1] <= keepout.box[1] + 3 && region.box[2] >= keepout.box[2] - 3 && region.box[3] >= keepout.box[3] - 3)
-          if (!covered) issues.push({ kind: 'keepout_missing', message: `计划里的禁铺区 ${keepout.id} [${keepout.box.join(', ')}] 在编辑器里没有对应的禁止区域` })
-        }
-      }
-    }
-    if (actual.copper.arcs > 0) issues.push({ kind: 'arc', message: `板上有 ${actual.copper.arcs} 段圆弧走线，本地检查不认圆弧，改成直线和 45° 倒角` })
+    const { board, keepouts, issues } = readBack(actual, { plan: record.plan, contract, schematic, rules })
+    if (board.width !== undefined) issues.push(...checkPours(board, { rules }))
     if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
 
     const revision = contract.revision

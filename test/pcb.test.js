@@ -1018,3 +1018,63 @@ test('禁铺区：drc 把禁铺区交给编辑器，没画出来不算过；geom
   assert.equal((await createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })).status, 'pass')
   await rm(dir, { recursive: true, force: true })
 })
+
+// VIN 从 J1.1 往下，在 (189, 285) 打过孔，底层拉到 (60, 285) 再上来；顶层的线继续往下到 R1.1。
+const viaPlan = () => {
+  const plan = clone(PLAN)
+  plan.tracks[2] = { net: 'VIN', layer: 1, width: 15, points: ['J1.1', [189, 285], [189, 269], 'R1.1'] }
+  plan.tracks.push({ net: 'VIN', layer: 2, width: 15, points: [[189, 285], [60, 285]] }, { net: 'VIN', layer: 1, width: 15, points: [[60, 285], [60, 260], 'R1.1'] })
+  plan.vias = [{ net: 'VIN', x: 189, y: 285 }, { net: 'VIN', x: 60, y: 285 }]
+  return plan
+}
+/** 照编辑器的做法，把过孔处断开的两段同向走线合成一根。 */
+const merged = (raw) => {
+  const [first, second] = [raw.copper.lines.findIndex(l => l.y1 === 330 && l.y2 === 285), raw.copper.lines.findIndex(l => l.y1 === 285 && l.y2 === 269)]
+  assert.ok(first >= 0 && second >= 0)
+  raw.copper.lines[first] = { ...raw.copper.lines[first], y2: 269 }
+  raw.copper.lines.splice(second, 1)
+  return raw
+}
+
+test('走线穿过同网络的过孔、焊盘中心算接上：编辑器把过孔两侧的走线合成一根后，读回和预检结论一样', () => {
+  const plan = viaPlan()
+  assert.deepEqual(kinds(plan), [])
+  const back = raw => { const board = toBoard(raw); board.currents = { VIN: 0.5 }; return checkBoard(board, { nets: NETS }).map(issue => issue.kind) }
+  assert.deepEqual(back(rawFrom(plan)), [])
+  assert.deepEqual(back(merged(rawFrom(plan))), [])
+  // 没从中心过的不算：过孔偏开 5 mil，照样报没起换层作用。
+  const off = merged(rawFrom(plan))
+  off.copper.vias[0].x += 5
+  assert.ok(back(off).includes('useless_via'))
+  // 别的层的线从过孔位置穿过，也算这一层接上；别的网络的不算（报间距）。
+  const other = merged(rawFrom(plan))
+  other.copper.vias[0].net = 'MID'
+  assert.ok(back(other).includes('clearance') && back(other).includes('useless_via'))
+})
+
+test('走线穿过焊盘中心：接上了；斜着穿过细长焊盘照样报', () => {
+  const pads = (w, h) => [['A', 100], ['B', 200], ['C', 300]].map(([ref, x]) => ({ id: `${ref}.1`, ref, number: '1', net: 'N', layer: 1, x, y: 100, rot: 0, shape: 'RECT', w, h, hole: false }))
+  const board = (list, track) => ({ width: 400, height: 400, comps: [], pads: list, tracks: [{ net: 'N', layer: 1, width: 10, id: 't', ...track }], vias: [], pours: [] })
+  const straight = { x1: 100, y1: 100, x2: 300, y2: 100 }
+  assert.deepEqual(checkBoard(board(pads(20, 20), straight)), [])
+  assert.ok(checkBoard(board(pads(20, 20).map((pad, i) => (i === 1 ? { ...pad, y: 104 } : pad)), straight)).some(issue => issue.kind === 'unrouted'), '偏离中心不算接上')
+  const slanted = pads(20, 20).map((pad, i) => ({ ...pad, y: 100 + i * 100, ...(i === 1 ? { w: 20, h: 60 } : {}) }))
+  assert.deepEqual(checkBoard(board(slanted, { x1: 100, y1: 100, x2: 300, y2: 300 })).map(issue => issue.kind), ['oblique_exit'])
+})
+
+test('drc：画完就用读回的图元复查，和计划对不上时在这一步退回，不等到 geometry', async () => {
+  const dir = await project()
+  const contract = await readContract(dir)
+  const plan = viaPlan()
+  const good = merged(rawFrom(plan))
+  const fine = await createDrcRunner({ editor: fakeEditor({ drawn: { components: good.components, copper: { ...good.copper, fills: undefined } } }) })({ projectDir: dir, contract, data: clone(plan) })
+  assert.doesNotMatch(fine.note, /画完读回来的板/)
+  // 编辑器少存了一段底层走线：DRC 没报也要拦下。
+  const lost = rawFrom(plan)
+  lost.copper.lines = lost.copper.lines.filter(l => l.layer !== 2)
+  const failed = await createDrcRunner({ editor: fakeEditor({ drawn: { components: lost.components, copper: lost.copper } }) })({ projectDir: dir, contract, data: clone(plan) })
+  assert.equal(failed.status, 'fail')
+  assert.match(failed.note, /画完读回来的板有 \d+ 项问题.*没有起到换层的作用/)
+  const evidence = JSON.parse(await readFile(join(dir, failed.evidence), 'utf8'))
+  assert.ok(evidence.read_back.some(issue => issue.kind === 'useless_via'))
+})

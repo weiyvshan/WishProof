@@ -277,7 +277,7 @@ try {
   enter('读回');
   const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
   out.ratlines = { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) };
-  out.components = await readComponents();
+  out.components = await attachLibrary(await readComponents());
   out.copper = await readCopper();
   enter('截图');
   try {

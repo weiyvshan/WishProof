@@ -720,6 +720,25 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     }
   }
 
+  // 5.5 走线从同网络的过孔、焊盘中心穿过去也是接上了。计划里在过孔处断开的两段，编辑器会合成一根直线
+  //     （同向、同宽、同层，V4.1.128 实测），读回来过孔就落在线中间：只认线头的话，同一块板预检过、读回不过。
+  for (const [index, track] of board.tracks.entries()) {
+    const a = [track.x1, track.y1]
+    const b = [track.x2, track.y2]
+    const through = (x, y) => !sameSpot(x, y, a[0], a[1]) && !sameSpot(x, y, b[0], b[1]) && pointSegment(x, y, a[0], a[1], b[0], b[1]) <= TOL
+    for (const [viaIndex, via] of board.vias.entries()) {
+      if (via.net !== track.net || !through(via.x, via.y)) continue
+      viaLayers[viaIndex].add(track.layer)
+      groups.join(trackKey(index), viaKey(viaIndex))
+    }
+    for (const pad of board.pads) {
+      if (pad.net !== track.net || !padOnLayer(pad, track.layer) || !through(pad.x, pad.y)) continue
+      groups.join(trackKey(index), padKey(pad))
+      const relative = ((((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI - padLongAxis(pad)) % 180) + 180) % 180
+      if (padAspect(pad) > 1.15 && Math.min(relative % 90, 90 - (relative % 90)) > 1) add('oblique_exit', `${track.id}（${track.net}）斜着穿过细长焊盘 ${pad.id}：先沿焊盘长轴走出焊盘再拐`)
+    }
+  }
+
   // 6. 拐角：不留锐角；悬空的拐弯用 45° 倒角，不留直角。
   for (const here of joints.values()) {
     const angles = here.directions
