@@ -3,11 +3,11 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fetchDatasheet } from './datasheet.js'
-import { cli, editorLibrary, queryLibrary } from './eda.js'
+import { doctor } from './doctor.js'
+import { editorLibrary, queryLibrary } from './eda.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
 import { statsMarkdown, statsWish } from './stats.js'
-import { CODE_VERSION } from './version.js'
 
 const USAGE = `用法：
   wishproof run      --dir <工程目录> [--wish "<一句话需求>"] [--args <JSON 文件>] [--data <JSON 文件>]   # 从当前状态往前推，停在需要外部输入或还没实现的地方
@@ -110,12 +110,6 @@ async function stats(argv) {
   if (!argv.includes('--md')) return result
   process.stdout.write(statsMarkdown(result))
   return undefined
-}
-
-async function doctor() {
-  const probe = await cli(['doctor'], { timeoutMs: 15000 })
-  const editor = probe.ok ? probe.value : { connected: false, error: probe.error?.message ?? '没有输出' }
-  return { node: process.version, code: CODE_VERSION, editor }
 }
 
 async function main() {

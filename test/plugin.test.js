@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createLibTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createInfoTool, createLibTool, createRunTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
 import { EdaError } from '../src/eda.js'
+import { CODE_VERSION, versionStatus } from '../src/version.js'
 
 const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url))
 
@@ -35,6 +36,48 @@ test('wish_run 的运行日志记下发起调用的会话，子代理另记父�
   await runTool.execute({ action: 'run', project_dir: dir, wish: '做一块呼吸灯板' })
   const lines = (await readFile(join(dir, 'wish', 'run-log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   assert.deepEqual(lines.map(line => [line.session, line.parent_session]), [['s1', undefined], ['s2', 's1'], [undefined, undefined]])
+  assert.deepEqual(lines.map(line => line.host), ['DSH', 'DSH', 'DSH'], '宿主自动记成 DSH，拿不到会话时也记')
+  assert.ok(lines.every(line => line.code === CODE_VERSION))
+})
+
+test('代码版本：加载的和磁盘上的不一样才算旧，算不出来时不下结论', () => {
+  assert.deepEqual(versionStatus(), { code: CODE_VERSION, stale: false })
+  const old = versionStatus({ loaded: '0.1.0+aaaaaaaaaa', disk: '0.1.0+bbbbbbbbbb' })
+  assert.equal(old.stale, true)
+  assert.equal(old.disk_code, '0.1.0+bbbbbbbbbb')
+  assert.match(old.stale_note, /完全退出宿主再启动/)
+  assert.deepEqual(versionStatus({ loaded: 'unknown' }), { code: 'unknown' })
+  assert.deepEqual(versionStatus({ loaded: '0.1.0+aaaaaaaaaa', disk: 'unknown' }), { code: '0.1.0+aaaaaaaaaa' })
+})
+
+test('wish_run 跑的是旧代码时在返回里说出来，不旧时不带', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const version = () => versionStatus({ loaded: '0.1.0+aaaaaaaaaa', disk: '0.1.0+bbbbbbbbbb' })
+  const args = { action: 'run', project_dir: dir, wish: '做一块呼吸灯板' }
+  const stale = JSON.parse(await createRunTool({ version }).execute(args))
+  assert.equal(stale.state, 'needs_items', '流程照常返回')
+  assert.equal(stale.stale_code.code, '0.1.0+aaaaaaaaaa')
+  assert.match(stale.stale_code.note, /旧代码/)
+  assert.equal(JSON.parse(await runTool.execute(args)).stale_code, undefined)
+})
+
+test('wish_info：doctor 报编辑器和代码版本，stats 统计运行记录，参数不对作为结果返回', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const online = createInfoTool({ probe: async () => ({ ok: true, value: { connected: true } }) })
+  const healthy = JSON.parse(await online.execute({ action: 'doctor' }))
+  assert.deepEqual([healthy.code, healthy.stale, healthy.editor.connected], [CODE_VERSION, false, true])
+  const offline = createInfoTool({ probe: async () => ({ ok: false, error: { message: '没连上' } }) })
+  assert.deepEqual(JSON.parse(await offline.execute({ action: 'doctor' })).editor, { connected: false, error: '没连上' })
+
+  await runTool.execute({ action: 'run', project_dir: dir, wish: '做一块呼吸灯板' })
+  const stats = JSON.parse(await online.execute({ action: 'stats', project_dirs: [dir] }))
+  assert.deepEqual(stats.projects[0].hosts, ['DSH'])
+  assert.equal(stats.projects[0].code.stale, false)
+  for (const bad of [{ action: 'stats' }, { action: 'stats', project_dirs: ['relative'] }, { action: 'stats', project_dirs: [dir], top: 0 }, { action: 'x' }]) {
+    assert.equal(JSON.parse(await online.execute(bad)).rejected, 'BAD_ARGS', JSON.stringify(bad))
+  }
 })
 
 test('wish_contract 把规则拒绝作为结果返回', async (t) => {
@@ -182,7 +225,7 @@ test('一个工具的定义被宿主拒绝时，其余工具照常注册', async
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet'])
+  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info'])
   assert.equal(warnings.length, 1)
   assert.match(warnings[0], /wish_run（unsupported JSON schema）/)
   // 原因也写进系统提示，Agent 和用户都看得到。
@@ -191,7 +234,7 @@ test('一个工具的定义被宿主拒绝时，其余工具照常注册', async
   assert.doesNotMatch(sections[1].text, /wish_contract/)
 })
 
-test('apply 注册四个工具', async () => {
+test('apply 注册五个工具', async () => {
   const registered = []
   const pending = []
   const ctx = {
@@ -215,7 +258,7 @@ test('apply 注册四个工具', async () => {
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet'])
+  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info'])
 })
 
 test('apply 在没有 tools 和 systemPrompt 服务时仍注册技能', async () => {
@@ -244,5 +287,5 @@ test('apply 在 defineTool 解析不到时给出警告而不是抛错', async ()
   apply(ctx)
   await Promise.all(pending)
   assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet（找不到宿主的 defineTool/)
+  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet、wish_info（找不到宿主的 defineTool/)
 })

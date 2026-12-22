@@ -5,14 +5,18 @@ import { createRequire } from 'node:module'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchDatasheet } from '../src/datasheet.js'
+import { doctor } from '../src/doctor.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
 import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
+import { statsWish } from '../src/stats.js'
+import { versionStatus } from '../src/version.js'
 
 export const name = 'wishproof'
 export const inject = ['skills']
 
 const PROVIDER = 'wishproof'
+const HOST = 'DSH' // 记进每条运行日志，比较不同宿主时按它分
 const BUNDLED_SKILL_RANK = 600 // 与 @deepseek-ai/dsh-skill 的 BUNDLED_SKILL_RANK 一致
 const DEFAULT_SKILL_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
 
@@ -125,10 +129,17 @@ export function callerOf(exec) {
   return { session: header.id, ...(typeof header.parentSession === 'string' ? { parent_session: header.parentSession } : {}) }
 }
 
-/** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。 */
-export const runTool = {
+// 宿主不重启就不重新加载插件，而技能说明每次都重新读盘：代码更新后，说明是新的、闸门是旧的。
+// 这时在 wish_run 的返回里直接说出来，不指望模型自己想起来查版本。
+function withVersion(result, version) {
+  const { stale, code, disk_code, stale_note } = version()
+  return stale === true ? { ...result, stale_code: { code, disk_code, note: stale_note } } : result
+}
+
+/** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。version 在测试时换成假的。 */
+export const createRunTool = ({ version = versionStatus } = {}) => ({
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。返回里有 stale_code 时正在跑的是旧代码，停下来照它的 note 告诉用户。流程顺序由程序决定，不要自己跳步。',
   parameters: {
     action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（erc、drc 支持）| answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
@@ -156,18 +167,20 @@ export const runTool = {
   },
   async execute(args, exec) {
     try {
-      return await asCaller(callerOf(exec), async () => {
-        if (args.action === 'answer') return JSON.stringify(await answerWish(args))
+      return await asCaller({ host: HOST, ...callerOf(exec) }, async () => {
+        if (args.action === 'answer') return JSON.stringify(withVersion(await answerWish(args), version))
         const { project_dir, wish, items, data, data_file } = args
-        if (args.action === 'check') return JSON.stringify(await checkWish({ project_dir, data, data_file }))
-        return JSON.stringify(await runWish({ project_dir, wish, items, data, data_file }))
+        if (args.action === 'check') return JSON.stringify(withVersion(await checkWish({ project_dir, data, data_file }), version))
+        return JSON.stringify(withVersion(await runWish({ project_dir, wish, items, data, data_file }), version))
       })
     } catch (error) {
       if (error instanceof LedgerError) return JSON.stringify({ rejected: error.code, reason: error.message })
       throw error
     }
   },
-}
+})
+
+export const runTool = createRunTool()
 
 const textOutput = {
   schema: { type: 'string' },
@@ -229,11 +242,37 @@ export function createDatasheetTool({ library = editorLibrary, fetchImpl } = {})
   }
 }
 
+const STATS_TOP = 10 // 每个闸门默认只列条数最多的几条规则，免得返回太长被宿主截断
+
+/** `wish_info` 的定义：只读，查运行环境和运行记录。probe、version 在测试时换成假的。 */
+export function createInfoTool({ probe, version } = {}) {
+  return {
+    name: 'wish_info',
+    description: '只读查询，不改工程、不推进流程。doctor：编辑器连没连上，正在跑的 wishproof 是哪一版代码（code），stale 为 true 时是旧代码，照 stale_note 告诉用户。stats：统计一个或几个工程的运行记录，每个闸门预检和退回了几次、退回的问题按规则各多少条、花了多久，用户问哪一步最费劲、老是被什么退回时用。',
+    parameters: {
+      action: { type: 'string', required: true, enum: ['doctor', 'stats'], description: 'doctor 查编辑器连接和代码版本 | stats 统计运行记录' },
+      project_dirs: { type: 'array', items: { type: 'string' }, description: 'stats：硬件工程目录的绝对路径，给几个时另出合计' },
+      top: { type: 'number', description: `stats：每个闸门列条数最多的前几条规则，默认 ${STATS_TOP}` },
+    },
+    output: textOutput,
+    execute({ action, project_dirs: dirs, top = STATS_TOP }) {
+      return asResult(() => {
+        if (action === 'doctor') return doctor({ ...(probe ? { probe } : {}), ...(version ? { version } : {}) })
+        if (action !== 'stats') throw new LedgerError('BAD_ARGS', 'action 只能是 doctor 或 stats')
+        if (!Array.isArray(dirs) || dirs.length === 0 || !dirs.every(dir => typeof dir === 'string' && isAbsolute(dir))) throw new LedgerError('BAD_ARGS', 'stats 需要 project_dirs：工程目录的绝对路径，至少一个')
+        if (!Number.isInteger(top) || top <= 0) throw new LedgerError('BAD_ARGS', 'top 要写正整数')
+        return statsWish({ dirs, top })
+      })
+    },
+  }
+}
+
 export const libTool = createLibTool()
 export const datasheetTool = createDatasheetTool()
+export const infoTool = createInfoTool()
 
 /** 插件注册的全部工具。 */
-export const TOOLS = [runTool, contractTool, libTool, datasheetTool]
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool]
 
 // 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
 // 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。

@@ -32,3 +32,18 @@ function load() {
 
 /** 加载时算好的代码版本：包版本号加源码指纹，如 0.1.0+3fa9c1d2e7。算不出来时是 unknown。 */
 export const CODE_VERSION = load()
+
+/**
+ * 正在跑的这版和磁盘上现在的源码是不是同一版。每次调用都重新读盘。
+ * 不一样时带 stale: true 和 disk_code；有一头算不出来就不下结论，不带 stale。
+ */
+export function versionStatus({ loaded = CODE_VERSION, disk = load() } = {}) {
+  if (loaded === 'unknown' || disk === 'unknown') return { code: loaded }
+  if (loaded === disk) return { code: loaded, stale: false }
+  return {
+    code: loaded,
+    disk_code: disk,
+    stale: true,
+    stale_note: `正在跑的是旧代码（${loaded}），磁盘上已经是 ${disk}：闸门查的东西可能和技能说明对不上。停下来告诉用户，请用户完全退出宿主再启动，然后接着跑`,
+  }
+}
