@@ -19,6 +19,8 @@ import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
+import { countRules, projectNames } from './stats.js'
+import { CODE_VERSION } from './version.js'
 
 export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用户对一块电路板的一句话描述拆成需求约束。
 - 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
@@ -108,7 +110,20 @@ async function log(projectDir, entry) {
   const dir = join(projectDir, 'wish')
   await mkdir(dir, { recursive: true })
   const who = caller.getStore()
-  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, ...who })}\n`, 'utf8')
+  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, code: CODE_VERSION, ...environment(), ...who })}\n`, 'utf8')
+}
+
+// 是哪个宿主、哪个模型在跑，程序自己看不出来：由启动它的一方用环境变量告诉它，记进每条日志，
+// 比较不同宿主和模型时按它分。没设就不记。
+function environment() {
+  const host = process.env.WISHPROOF_HOST?.trim()
+  const model = process.env.WISHPROOF_MODEL?.trim()
+  return { ...(host ? { host } : {}), ...(model ? { model } : {}) }
+}
+
+// 退回的问题按规则计数，记进日志：之后能统计哪条规则退回得最多（wishproof stats）。
+async function rulesOf(projectDir, rejected) {
+  return Array.isArray(rejected) && rejected.length > 0 ? { rules: countRules(rejected, await projectNames(projectDir)) } : {}
 }
 
 // 返回给 Agent 的数据要有界：宿主会把过长的工具结果掐头去尾（DSH 的留存策略），被掐掉中段的 JSON 没法用；
@@ -267,7 +282,7 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
   const relativePath = `wish/check-${gate}.json`
   await mkdir(join(projectDir, 'wish'), { recursive: true })
   await writeFile(join(projectDir, 'wish', `check-${gate}.json`), `${JSON.stringify({ at: new Date().toISOString(), stage, rejected: rejected ?? [] }, null, 1)}\n`, 'utf8')
-  await log(projectDir, { stage: gate, check: true, ok: false, rejected: (rejected ?? []).length })
+  await log(projectDir, { stage: gate, check: true, ok: false, rejected: (rejected ?? []).length, ...(await rulesOf(projectDir, rejected)) })
   return {
     ...base,
     ok: false,
@@ -349,7 +364,7 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
     pending = undefined
     if (result.needs !== undefined) {
       const rejected = result.needs.rejected
-      await log(projectDir, { stage: gate, ...(rejected !== undefined ? { ok: false, rejected } : { requested: true }) })
+      await log(projectDir, { stage: gate, ...(rejected !== undefined ? { ok: false, rejected, ...(await rulesOf(projectDir, rejected)) } : { requested: true }) })
       return done({ state: 'needs_data', revision: summary.revision, gate, ...(await boundNeeds(projectDir, gate, result.needs)) })
     }
     if (result.blocked !== undefined) {

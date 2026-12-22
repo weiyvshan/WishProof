@@ -6,6 +6,8 @@ import { fetchDatasheet } from './datasheet.js'
 import { cli, editorLibrary, queryLibrary } from './eda.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
+import { statsMarkdown, statsWish } from './stats.js'
+import { CODE_VERSION } from './version.js'
 
 const USAGE = `用法：
   wishproof run      --dir <工程目录> [--wish "<一句话需求>"] [--args <JSON 文件>] [--data <JSON 文件>]   # 从当前状态往前推，停在需要外部输入或还没实现的地方
@@ -15,7 +17,8 @@ const USAGE = `用法：
   wishproof lib search --key <型号或料号> [--size 20] [--page 1] [--community]   # 搜嘉立创系统器件库
   wishproof lib get    --lcsc <C编号,C编号...>                                 # 按 C 编号核对器件
   wishproof datasheet  --dir <工程目录> --lcsc <C编号> [--mpn <型号>] [--out datasheets]   # 下载数据手册到工程目录
-  wishproof doctor
+  wishproof stats    --dir <工程目录> [--dir <另一个工程>...] [--top 10] [--md]   # 统计运行记录：每个闸门交了几次、退回的问题按规则各多少条；--md 输出给人看的表
+  wishproof doctor                                              # 编辑器连没连上、现在是哪一版代码（code）
 
 --args 指向一个 JSON 文件，内容是该操作的参数（wish、items、data、ids、reason、gate、status、evidence…）。
 省略 --args 且标准输入不是终端时，从标准输入读 JSON。
@@ -24,6 +27,7 @@ run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 i
 闸门要数据时 run 返回 needs_data，按 instructions 和 schema 产出后写成 {"data":{"<闸门>":{...}}} 用 --args 交回；
 也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
 dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对，文件在 wish/out-r<版本>/。闸门不能用 contract gate 手工登记通过。
+设环境变量 WISHPROOF_HOST、WISHPROOF_MODEL 时，运行记录的每一条都带上宿主和模型的名字，stats 里能看到。
 用到编辑器的命令（run 的选型核对、lib、datasheet）都可以加 --session <会话ID>，默认用第一个打开的窗口。`
 
 function option(argv, name) {
@@ -93,10 +97,25 @@ async function answer(argv) {
   return answerWish({ ...(await readArgs(argv)), project_dir: projectDir(argv) })
 }
 
+function options(argv, name) {
+  return argv.flatMap((value, index) => (value === name && argv[index + 1] !== undefined ? [argv[index + 1]] : []))
+}
+
+async function stats(argv) {
+  const dirs = options(argv, '--dir')
+  if (dirs.length === 0) throw new LedgerError('BAD_ARGS', '缺少 --dir')
+  const top = option(argv, '--top')
+  if (top !== undefined && !(Number.isInteger(Number(top)) && Number(top) > 0)) throw new LedgerError('BAD_ARGS', '--top 要写正整数')
+  const result = await statsWish({ dirs, ...(top !== undefined ? { top: Number(top) } : {}) })
+  if (!argv.includes('--md')) return result
+  process.stdout.write(statsMarkdown(result))
+  return undefined
+}
+
 async function doctor() {
   const probe = await cli(['doctor'], { timeoutMs: 15000 })
   const editor = probe.ok ? probe.value : { connected: false, error: probe.error?.message ?? '没有输出' }
-  return { node: process.version, editor }
+  return { node: process.version, code: CODE_VERSION, editor }
 }
 
 async function main() {
@@ -107,6 +126,7 @@ async function main() {
   if (command === 'contract') return contract(rest)
   if (command === 'lib') return lib(rest)
   if (command === 'datasheet') return datasheet(rest)
+  if (command === 'stats') return stats(rest)
   if (command === 'doctor') return doctor()
   process.stderr.write(`${USAGE}\n`)
   process.exitCode = 2
