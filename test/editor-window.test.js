@@ -20,7 +20,9 @@ function fakeCli(sessions) {
     }
     if (args[0] === 'open') {
       const sessionId = `new${next++}`
-      sessions.push({ sessionId, status: 'alive', origin: 'cli', headless: args.includes('--headless') })
+      // 不写 --headless 时按 4.1.140 的默认：隐藏。
+      const flag = args.indexOf('--headless')
+      sessions.push({ sessionId, status: 'alive', origin: 'cli', headless: flag === -1 || args[flag + 1] !== 'false' })
       return { ok: true, value: { sessionId } }
     }
     return { ok: false, error: { message: 'unexpected' } }

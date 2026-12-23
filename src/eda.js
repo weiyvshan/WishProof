@@ -131,7 +131,9 @@ export async function programWindow({ headless = process.env.WISHPROOF_HEADLESS 
   const current = sessions.find(s => s.sessionId === registry.current && s.status === 'alive' && s.origin === 'cli')
   if (current && Boolean(current.headless) === headless) return current.sessionId
   for (const id of new Set([...registry.opened, ...(registry.current ? [registry.current] : [])])) await closeWindow(id, { run })
-  const opened = await run(headless ? ['open', '--headless', 'true'] : ['open'], { timeoutMs: 120000 })
+  // 可见、隐藏都要写明：open 的默认值随版本变（4.1.128 默认可见，4.1.140 默认隐藏）。
+  // 靠默认值时开出来的窗口对不上要求，下一次调用又会关掉重开。
+  const opened = await run(['open', '--headless', String(headless)], { timeoutMs: 120000 })
   if (!opened.ok || !opened.value?.sessionId) throw new EdaError(`打不开编辑器窗口：${opened.error?.message ?? '没有返回会话'}`, opened.error)
   await writeRegistry({ current: opened.value.sessionId, opened: [opened.value.sessionId] })
   return opened.value.sessionId
