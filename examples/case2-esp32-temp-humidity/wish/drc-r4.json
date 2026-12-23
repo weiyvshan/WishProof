@@ -1,6 +1,6 @@
 {
   "revision": 4,
-  "project": "wishproof-case2-esp32-temp-humidity-mxtaxin4",
+  "project": "wishproof-case2-esp32-temp-humidity-my1e7qi7",
   "saved": true,
   "project_file": "wish/project-r4.epro2",
   "written": {
@@ -8,6 +8,7 @@
     "vias": 48,
     "pours": 4,
     "keepouts": 1,
+    "holes": 0,
     "labels": 30,
     "batches": 10
   },
@@ -22,5 +23,6 @@
     "total": 0,
     "items": []
   },
-  "pours": []
+  "pours": [],
+  "read_back": []
 }
