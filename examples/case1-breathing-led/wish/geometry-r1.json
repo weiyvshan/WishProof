@@ -7,9 +7,10 @@
   "checked": {
     "components": 24,
     "pads": 81,
-    "tracks": 108,
+    "tracks": 110,
     "vias": 16,
-    "pours": 2
+    "pours": 2,
+    "keepouts": 0
   },
   "ratlines": 0,
   "counts": {},

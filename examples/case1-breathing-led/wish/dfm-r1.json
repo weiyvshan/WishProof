@@ -2,8 +2,8 @@
   "revision": 1,
   "gerber": {
     "file": "wish/out-r1/gerber.zip",
-    "bytes": 74026,
-    "sha256": "5a879529434669f36a7c18bce473a676a02c06d166160bcb7f9714974cfaced4"
+    "bytes": 74094,
+    "sha256": "16d8685511a12d3034be1ef82c5f486439335f3ed9535a9a8c4be0c6ad4246f8"
   },
   "limits": {
     "unit": "mm",

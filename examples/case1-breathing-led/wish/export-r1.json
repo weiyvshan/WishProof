@@ -3,8 +3,8 @@
   "files": {
     "gerber": {
       "file": "wish/out-r1/gerber.zip",
-      "bytes": 74026,
-      "sha256": "5a879529434669f36a7c18bce473a676a02c06d166160bcb7f9714974cfaced4"
+      "bytes": 74094,
+      "sha256": "16d8685511a12d3034be1ef82c5f486439335f3ed9535a9a8c4be0c6ad4246f8"
     },
     "bom": {
       "file": "wish/out-r1/bom.csv",
@@ -13,8 +13,8 @@
     },
     "pickAndPlace": {
       "file": "wish/out-r1/pick-and-place.csv",
-      "bytes": 10346,
-      "sha256": "0bc935d1e508c339a53fb88216edc1ec48f6caeb78e03f31df06bcab1518bf3b"
+      "bytes": 10340,
+      "sha256": "045bffb588b0eaf68ff185e5ca3e7e94e577fb991bfe1e624c4028dc17075a1f"
     }
   },
   "gerber": {
@@ -102,22 +102,22 @@
       },
       {
         "ref": "C3",
-        "x": 32.69,
+        "x": 33.152,
         "y": 15.85,
         "layer": "T",
         "rotation": 0
       },
       {
         "ref": "C4",
-        "x": 33.223,
-        "y": 13.881,
+        "x": 33.566,
+        "y": 13.779,
         "layer": "T",
         "rotation": 0
       },
       {
         "ref": "C5",
         "x": 25.067,
-        "y": 9.779,
+        "y": 9.474,
         "layer": "T",
         "rotation": 180
       },
@@ -131,21 +131,21 @@
       {
         "ref": "D1",
         "x": 23.368,
-        "y": 14.021,
+        "y": 13.919,
         "layer": "T",
         "rotation": 0
       },
       {
         "ref": "D2",
         "x": 23.416,
-        "y": 11.867,
+        "y": 11.595,
         "layer": "T",
         "rotation": 0
       },
       {
         "ref": "D3",
         "x": 37.366,
-        "y": 8.471,
+        "y": 8.369,
         "layer": "T",
         "rotation": 180
       },
@@ -166,7 +166,7 @@
       {
         "ref": "Q1",
         "x": 37.465,
-        "y": 5.273,
+        "y": 5.326,
         "layer": "T",
         "rotation": 180
       },
@@ -193,15 +193,15 @@
       },
       {
         "ref": "R4",
-        "x": 19.685,
-        "y": 14.021,
+        "x": 19.5,
+        "y": 13.919,
         "layer": "T",
         "rotation": 180
       },
       {
         "ref": "R5",
-        "x": 19.685,
-        "y": 11.867,
+        "x": 19.5,
+        "y": 11.595,
         "layer": "T",
         "rotation": 180
       },
@@ -214,7 +214,7 @@
       },
       {
         "ref": "R7",
-        "x": 29.329,
+        "x": 29.548,
         "y": 15.85,
         "layer": "T",
         "rotation": 0
@@ -222,7 +222,7 @@
       {
         "ref": "R8",
         "x": 32.766,
-        "y": 6.223,
+        "y": 6.276,
         "layer": "T",
         "rotation": 0
       },
@@ -249,8 +249,8 @@
       },
       {
         "ref": "U2",
-        "x": 29.21,
-        "y": 11.176,
+        "x": 29.317,
+        "y": 11.074,
         "layer": "T",
         "rotation": 0
       }

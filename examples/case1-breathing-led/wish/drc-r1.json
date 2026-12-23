@@ -1,12 +1,14 @@
 {
   "revision": 1,
-  "project": "wishproof-case1-breathing-led-mxt9a2b5",
+  "project": "wishproof-case1-breathing-led-my1dumja",
   "saved": true,
   "project_file": "wish/project-r1.epro2",
   "written": {
-    "lines": 108,
+    "lines": 110,
     "vias": 16,
     "pours": 2,
+    "keepouts": 0,
+    "holes": 0,
     "labels": 24,
     "batches": 6
   },
@@ -21,5 +23,6 @@
     "total": 0,
     "items": []
   },
-  "pours": []
+  "pours": [],
+  "read_back": []
 }
