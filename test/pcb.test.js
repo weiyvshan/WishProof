@@ -517,6 +517,54 @@ test('drc：编辑器里已有用户画的异形板框时停下，不读封装�
   await rm(dir, { recursive: true, force: true })
 })
 
+test('安装孔和固定的连接器：说明里下发位置，摆放、画板、读回都核对', async () => {
+  // PLAN 的 J1 在 (150, 330)、外框 y 258～445；孔放在右上角。
+  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: '2mm @ (13,10.5)' }, { id: 'M3', kind: 'mechanical', source: 'user', text: '电源插座', value: '朝左，y=8.92mm' }]
+  const dir = await project(items)
+  const contract = await readContract(dir)
+  const plan = clone(PLAN)
+  plan.board.fixed = [{ constraint: 'M3', ref: 'J1', opening: 'left', because: '测试' }]
+  const run = (editor, data) => createDrcRunner({ editor })({ projectDir: dir, contract, data })
+  const asked = await run(fakeEditor(), undefined)
+  assert.equal(asked.needs.fixed.holes.length, 1)
+  assert.deepEqual([asked.needs.fixed.ports[0].constraint, asked.needs.fixed.ports[0].facing], ['M3', '朝左'])
+
+  assert.match((await run(fakeEditor(), clone(PLAN))).needs.rejected.join('；'), /在 board.fixed 里写明/u)
+  const swapped = clone(plan)
+  swapped.board = { ...swapped.board, width: 500, height: 600 }
+  assert.match((await run(fakeEditor(), swapped)).needs.rejected.join('；'), /长宽不能对调/u)
+  const moved = clone(plan)
+  moved.components[0].y += 30
+  const off = (await run(fakeEditor(), moved)).needs
+  assert.equal(off.stage, 'placement')
+  assert.match(off.rejected.join('；'), /J1（契约 M3：朝左） 的中心 y/u)
+
+  const editor = fakeEditor({ drawn: { created: { lines: 4, vias: 0, pours: 2, keepouts: 1, holes: 1 } } })
+  const good = await run(editor, clone(plan))
+  assert.equal(good.status, 'pass', JSON.stringify(good.needs?.rejected ?? good.note))
+  assert.match(good.note, /1 个安装孔、固定位置的连接器（M3 对应 J1）/u)
+  const [hole] = editor.calls.draw[0].holes
+  assert.deepEqual([hole.number, Math.round(hole.x), Math.round(hole.y), Math.round(hole.diameter)], ['WPH1', 512, 413, 79])
+  assert.equal(editor.calls.draw[0].keepouts.length, 1)
+  assert.match((await run(fakeEditor(), clone(plan))).note, /1 个安装孔，编辑器里只画出 0 个/u)
+
+  // 读回：孔对得上才过；少了、器件挪了都报
+  const geometry = async (change) => {
+    const raw = rawFrom(plan, [1000, -200])
+    // 编辑器会把器件自己的通孔焊盘也一起返回，不能当成多出来的孔
+    const own = raw.components.flatMap(component => component.pads).filter(pad => pad.hole).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, diameter: 30, plated: true }))
+    assert.ok(own.length > 0)
+    raw.copper.holes = [...own, { number: 'WPH1', x: hole.x + 1000, y: hole.y - 200, diameter: hole.diameter, plated: false }]
+    change(raw)
+    return createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })
+  }
+  const back = await geometry(() => {})
+  assert.equal(back.status, 'pass', back.note)
+  assert.match(back.note, /固定的位置都对得上：1 个安装孔/u)
+  assert.match((await geometry((raw) => { raw.copper.holes = [] })).note, /在板上没有/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
 test('geometry：没过 drc 时 blocked', async () => {
   const dir = await project()
   assert.match((await createGeometryRunner({ editor: fakeEditor() })({ projectDir: dir, contract: await readContract(dir) })).blocked, /先过 drc/u)

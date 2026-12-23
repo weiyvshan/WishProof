@@ -11,8 +11,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
-import { toBoard } from '../eda-pcb.js'
-import { RECTANGLE_ONLY, boardOutline, outlineBlock } from '../outline.js'
+import { toBoard, toParts } from '../eda-pcb.js'
+import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, mechanicalBlock } from '../fixed.js'
+import { RECTANGLE_ONLY, boardOutline } from '../outline.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
@@ -262,6 +263,21 @@ export const PCB_SCHEMA = {
         width: { type: 'number', description: '板宽，mil' },
         height: { type: 'number', description: '板高，mil' },
         overhang: { type: 'array', items: { type: 'string' }, description: '外框允许伸出板框的板边连接器位号' },
+        fixed: {
+          type: 'array',
+          description: '契约里固定了位置的连接器，各对应哪个器件',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['constraint', 'ref', 'opening', 'because'],
+            properties: {
+              constraint: { type: 'string', description: '契约里的约束编号，如 M3' },
+              ref: { type: 'string', description: '器件位号' },
+              opening: { type: 'string', enum: ['left', 'right', 'up', 'down'], description: '封装旋转 0 时开口（或操作面）朝哪边' },
+              because: { type: 'string', description: '开口方向的依据：手册封装图，或焊盘在哪一侧' },
+            },
+          },
+        },
       },
     },
     components: {
@@ -450,15 +466,36 @@ const brief = part => ({
   ...(part.label ? { label: { text: part.label.text, length: labelLength(part.label, LABEL_DEFAULT.size) } } : {}),
 })
 
-function sizeProblem(plan, size) {
+// exact：契约里有固定坐标时长宽不能对调，不然坐标就对不上了。
+function sizeProblem(plan, size, exact = false) {
   if (size === undefined) return undefined
   const fits = (w, h) => Math.abs(plan.board.width - w) <= 1 && Math.abs(plan.board.height - h) <= 1
-  if (fits(size.width, size.height) || fits(size.height, size.width)) return undefined
-  return `板框 ${plan.board.width} × ${plan.board.height} mil 不等于契约 ${size.id} 的 ${size.text}（${Math.round(size.width * 10) / 10} × ${Math.round(size.height * 10) / 10} mil）`
+  if (fits(size.width, size.height) || (!exact && fits(size.height, size.width))) return undefined
+  return `板框 ${plan.board.width} × ${plan.board.height} mil 不等于契约 ${size.id} 的 ${size.text}（${Math.round(size.width * 10) / 10} × ${Math.round(size.height * 10) / 10} mil）${exact ? '；契约里有固定坐标，长宽不能对调' : ''}`
 }
 
 // 槽孔读不到的器件没法查，结果里照实写出来，不当成没有问题。
 const unknownSlots = board => (board.slotsUnknown?.length > 0 ? `。${board.slotsUnknown.join('、')} 的封装读不到槽孔，铜到槽孔的间距没有在本地查，以编辑器 DRC 为准` : '')
+
+const hasCoordinates = ({ holes, ports }) => holes.length > 0 || ports.some(port => port.along !== undefined || port.front !== undefined)
+
+// 结果里写明固定位置各核对了什么。
+function fixedSummary({ holes, ports }, plan) {
+  const matched = ports.map(port => `${port.constraint} 对应 ${plan.board.fixed?.find(entry => entry.constraint === port.constraint)?.ref}`)
+  return `${holes.length > 0 ? `、${holes.length} 个安装孔` : ''}${matched.length > 0 ? `、固定位置的连接器（${matched.join('，')}）` : ''}`
+}
+
+// 随说明下发的固定位置：坐标换成 mil。
+function fixedHint({ holes, ports }) {
+  if (holes.length + ports.length === 0) return {}
+  return {
+    fixed: {
+      note: '契约定死的位置，不能动。安装孔由程序画，不用写进计划；避让半径以内不放器件，外接的正方形里不铺铜、不走线、不打过孔。连接器在 board.fixed 里写明是哪个器件；along 是沿板边方向的中心（外框的中心），front 是端面（外框朝外那条边）',
+      ...(holes.length > 0 ? { holes: holes.map(({ id, x, y, diameter, zone }) => ({ id, x, y, diameter, zone })) } : {}),
+      ...(ports.length > 0 ? { ports: ports.map(({ constraint, text, facing, along, front }) => ({ constraint, text, facing: `朝${SIDE_TEXT[facing]}`, ...(along !== undefined ? { [facing === 'left' || facing === 'right' ? 'along_y' : 'along_x']: Math.round(along * 10) / 10 } : {}), ...(front !== undefined ? { [facing === 'left' || facing === 'right' ? 'front_x' : 'front_y']: Math.round(front * 10) / 10 } : {}) })) } : {}),
+    },
+  }
+}
 
 const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
 
@@ -469,17 +506,20 @@ const describe = violation => `${violation.errorType}${violation.obj1Type ? `（
  * actual：{components, copper, ratlines}。返回 {board, keepouts, issues}。
  */
 function readBack(actual, { plan, contract, schematic, rules }) {
-  const keepouts = keepoutBoxes(plan)
+  const places = fixedPlaces(contract, rules)
+  const keepouts = [...keepoutBoxes(plan), ...holeKeepouts(places.holes, plan.board)]
   const board = toBoard(actual, { overhang: plan.board?.overhang ?? [], keepouts })
   board.currents = planCurrents(plan)
   const issues = []
   if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
   else {
     if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。${RECTANGLE_ONLY}；间距和覆铜按矩形核对，对这块板不作数。要程序重画，先由用户在编辑器里删掉它或改回矩形并保存` })
-    const wrongSize = sizeProblem({ board }, boardSize(contract))
+    const wrongSize = sizeProblem({ board }, boardSize(contract), hasCoordinates(places))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
     issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
+    const { assigned, problems } = assignPorts(plan, places.ports, toParts(actual.components))
+    issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...compareHoles(places.holes, board.holes), ...checkFixed(board, { holes: places.holes, assigned }))
     // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
     if (board.regions !== undefined) {
       for (const keepout of keepouts) {
@@ -503,8 +543,16 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
     const layers = layerCount(contract)
     if (layers !== undefined && layers !== 2 && layers !== 4) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板和四层板` }
-    const unsupported = outlineBlock(contract)
-    if (unsupported !== undefined) return { blocked: unsupported }
+    const block = mechanicalBlock(contract)
+    if (block !== undefined) return { blocked: block.reason }
+    const places = fixedPlaces(contract, rules)
+    // 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。
+    const resolve = (plan) => {
+      const { board, problems } = resolvePlan(plan, parts, nets, stack)
+      const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
+      if (problems.length === 0) board.keepouts.push(...holeKeepouts(places.holes, board))
+      return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets }), ...checkFixed(board, { holes: places.holes, assigned })] }
+    }
     const layerTotal = layers ?? 2
     const stack = { layers: copperLayers(layerTotal) }
     const size = boardSize(contract)
@@ -590,6 +638,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         instructions: pcbInstructions(rules, guide, profile, 'placement', layerTotal),
         schema: PLACEMENT_SCHEMA,
         ...boardHint,
+        ...fixedHint(places),
         parts: Object.values(parts).map(brief),
         nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
@@ -609,6 +658,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           instructions: pcbInstructions(rules, guide, profile, 'routing', layerTotal),
           schema: ROUTING_SCHEMA,
           placement: { path: PLACEMENT_JSON, board: placed.board },
+          ...fixedHint(places),
           components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
           ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
@@ -629,11 +679,11 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (placing) {
       // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
       const placed = pick(data, PLACEMENT_KEYS)
-      const { board: laid, problems } = resolvePlan(placed, parts, nets, stack)
+      const { board: laid, problems, inspect } = resolve(placed)
       if (problems.length > 0) return needsPlacement(problems)
-      const wrongSize = sizeProblem(placed, size)
+      const wrongSize = sizeProblem(placed, size, hasCoordinates(places))
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
-      const issues = checkBoard(laid, { rules, nets }).filter(issue => PLACEMENT_KINDS.has(issue.kind))
+      const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
       if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
       placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
       if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放` } }
@@ -644,11 +694,11 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     }
 
     data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
-    const { board, problems } = resolvePlan(data, parts, nets, stack)
+    const { board, problems, notes, inspect } = resolve(data)
     if (problems.length > 0) return needsRouting(placement, problems)
     const unsourced = currentProblems(board, contract)
     if (unsourced.length > 0) return needsRouting(placement, unsourced)
-    const issues = checkBoard(board, { rules, nets })
+    const issues = inspect()
     if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
     if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}` } }
 
@@ -659,6 +709,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       drawn = await editor.draw(projectDir, {
         board: { width: board.width, height: board.height, inset: rules.edge },
         layers: layerTotal,
+        holes: places.holes.map(({ number, x, y, diameter }) => ({ number, x, y, diameter })),
         components: board.comps.map(comp => ({
           ref: comp.ref,
           x: comp.x,
@@ -725,13 +776,14 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
     if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
     if (board.keepouts.length > 0 && drawn.created.keepouts !== board.keepouts.length) failed.push(`计划里有 ${board.keepouts.length} 块禁铺区，编辑器里只画出 ${drawn.created.keepouts ?? 0} 块`)
+    if (places.holes.length > 0 && drawn.created.holes !== places.holes.length) failed.push(`契约里有 ${places.holes.length} 个安装孔，编辑器里只画出 ${drawn.created.holes ?? 0} 个`)
     if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
     if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。改计划重交`)
     if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}。截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
@@ -773,6 +825,6 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
     if (issues.length > 0) {
       return { status: 'fail', evidence, note: `读回的板有 ${issues.length} 项问题：${issues.slice(0, 5).map(issue => issue.message).join('；')}。drc 已在这一版通过，要改板子先用 contract revise 开新版本（affects 从 drc 起），再重交计划` }
     }
-    return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条${unknownSlots(board)}` }
+    return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条${fixedSummary(fixedPlaces(contract, rules), record.plan) ? `；契约固定的位置都对得上：${fixedSummary(fixedPlaces(contract, rules), record.plan).slice(1)}` : ''}${unknownSlots(board)}` }
   }
 }

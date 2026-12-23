@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, mechanicalBlock } from '../src/fixed.js'
+import { placePart } from '../src/pcb-check.js'
+
+const SIZE = ['M1', '板子尺寸', '50x30mm']
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, text, ...(value !== undefined ? { value } : {}) }])) })
+const places = (...rows) => fixedPlaces(contract(SIZE, ...rows))
+const mm = value => Math.round(value * 0.0254 * 100) / 100
+const holesOf = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => [mm(hole.x), mm(hole.y), mm(hole.diameter), mm(hole.zone * 2)]) }
+const portOf = (text, value) => { const { ports, problems } = places(['M3', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return ports.map(({ facing, along, front }) => [facing, along && mm(along), front && mm(front)]) }
+
+test('安装孔：认孔径、坐标和避让；没写避让时按铜到槽孔的间距留', () => {
+  assert.deepEqual(holesOf('安装孔', '3.2mm @ (4,4) (46,4)'), [[4, 4, 3.2, 3.81], [46, 4, 3.2, 3.81]])
+  assert.deepEqual(holesOf('四角 M3 安装孔', '直径 3.2 mm，2 个，圆心（4，4）、（46，26）mm，避让 6mm'), [[4, 4, 3.2, 6], [46, 26, 3.2, 6]])
+  assert.deepEqual(holesOf('螺丝孔 2.2mm (4.5, 25.5)'), [[4.5, 25.5, 2.2, 2.81]])
+  assert.deepEqual(holesOf('安装孔', '无'), [])
+  assert.deepEqual(holesOf('不要安装孔'), [])
+  assert.deepEqual(holesOf('板子尺寸（含安装孔）', '50x30mm'), [])
+})
+
+test('连接器：几种写法都认；从右边、上边量的换算成坐标；没说位置的不算', () => {
+  assert.deepEqual(portOf('Type-C 口位置', '朝左，中心离下边 15mm'), [['left', 15, undefined]])
+  assert.deepEqual(portOf('Type-C 口', '朝左，y=15mm，x=-1mm'), [['left', 15, -1]])
+  assert.deepEqual(portOf('Type-C 口', '朝左 (-1, 15)mm'), [['left', 15, -1]])
+  assert.deepEqual(portOf('电池插座', '朝上，中心距右边 10mm'), [['up', 40, undefined]])
+  assert.deepEqual(portOf('电池插座在右侧，中心离上边 10mm'), [['right', 20, undefined]])
+  assert.deepEqual(portOf('Type-C 放在左侧短边'), [['left', undefined, undefined]])
+  for (const [text, value] of [['连接器高度', '5mm'], ['外壳内腔', '80x50mm'], ['Type-C 接口高度 3.2mm 以下']]) assert.deepEqual(portOf(text, value), [], text)
+})
+
+test('写了但认不出、放不下的固定位置都报出来', () => {
+  const why = (text, value, size = SIZE) => fixedPlaces(contract(...(size ? [size] : []), ['M2', text, value])).problems.map(item => item.reason).join('；')
+  assert.match(why('四角 M3 安装孔'), /没有写坐标/u)
+  assert.match(why('安装孔', 'M3 @ (4,4)'), /没有写孔径/u)
+  assert.match(why('安装孔', '4 个 3.2mm (4,4) (46,4)'), /写了 4 个安装孔，坐标却有 2 个/u)
+  assert.match(why('安装孔', '3.2mm (4,4)，避让 3mm'), /比孔径/u)
+  assert.match(why('安装孔', '3.2mm (1,4)'), /离板边不到/u)
+  assert.match(why('安装孔', '3.2mm (4,40)'), /板子外面/u)
+  assert.match(why('安装孔', '3.2mm (4,4) (6,4)'), /挨得太近/u)
+  assert.match(why('安装孔', '3.2mm (4,4)', null), /没有板子尺寸/u)
+  assert.match(why('Type-C 口', '中心离下边 15mm'), /没写朝哪边/u)
+  assert.match(why('Type-C 口', '朝左，x=-1mm'), /沿板边方向的位置认不出来/u)
+  assert.match(why('Type-C 口', '朝左，y=35mm'), /在板子外面/u)
+  // 和板框的问题并在一起说
+  const block = mechanicalBlock(contract(['M1', '板子尺寸', '圆形，直径 40mm'], ['M2', '安装孔', '3.2mm']))
+  assert.deepEqual(block.unsupported.map(item => item.id), ['M1', 'M2'])
+  assert.match(block.reason, /只能画矩形板框.*固定位置没法照着做/u)
+  assert.equal(mechanicalBlock(contract(SIZE, ['M2', '安装孔', '3.2mm (4,4)'])), undefined)
+})
+
+test('安装孔里的孔径、间距不当成板子尺寸，也不当成板框形状', () => {
+  const { holes, problems } = fixedPlaces(contract(['M2', '四角安装孔，间距 42x22mm', '直径 3.2mm (4,4) (46,4) (4,26) (46,26)'], SIZE))
+  assert.deepEqual(problems, [])
+  assert.equal(holes.length, 4)
+  assert.equal(mechanicalBlock(contract(['M2', '四角安装孔', '直径 3.2mm (4,4)'], SIZE)), undefined)
+})
+
+// USB 座：旋转 0 时开口朝下，尺寸取自案例二的 J1。
+const USB = { ref: 'J1', bbox: [-194, -205, 194, 123], pads: [{ number: '1', x: -170, y: 97, w: 10, h: 10 }, { number: '2', x: 170, y: -97, w: 10, h: 10 }] }
+const PARTS = { J1: USB, R1: { ref: 'R1', bbox: [-58, -29, 58, 29], pads: [{ number: '1', x: 0, y: 0, w: 10, h: 10 }] } }
+const entry = { constraint: 'M3', ref: 'J1', opening: 'down', because: '手册封装图，焊盘在后侧' }
+
+test('board.fixed：每个固定的连接器要写明是哪个器件、开口朝哪、依据', () => {
+  const { ports } = places(['M3', 'Type-C 口', '朝左，y=15mm'])
+  const problems = fixed => assignPorts({ board: { fixed } }, ports, PARTS).problems.join('；')
+  assert.equal(problems([entry]), '')
+  assert.match(problems(undefined), /M3.*在 board.fixed 里写明/u)
+  assert.match(problems([{ ...entry, constraint: 'M9' }]), /不是契约里固定连接器位置的约束/u)
+  assert.match(problems([{ ...entry, ref: 'J9' }]), /不在原理图里/u)
+  assert.match(problems([entry, entry]), /写了两次/u)
+  assert.match(problems([{ ...entry, opening: '左' }]), /opening 要写/u)
+  assert.match(problems([{ ...entry, because: ' ' }]), /没写 because/u)
+  assert.deepEqual(assignPorts({ board: { fixed: [entry] } }, ports, PARTS).notes, [])
+  assert.match(assignPorts({ board: { fixed: [{ ...entry, opening: 'up' }] } }, ports, PARTS).notes[0], /可能写反/u)
+})
+
+test('核对连接器：朝向、中心、端面；报出该转多少、挪多少', () => {
+  const check = (value, at) => {
+    const { ports } = places(['M3', 'Type-C 口', value])
+    const { assigned } = assignPorts({ board: { fixed: [entry] } }, ports, PARTS)
+    const board = { width: 1968.5, height: 1181.1, comps: [{ ref: 'J1', rotation: at.rotation, box: placePart(USB, at).box }] }
+    return checkFixed(board, { holes: [], assigned }).map(issue => issue.message).join('；')
+  }
+  const y = 15 / 0.0254
+  // 开口朝下的封装转 270° 后朝左，端面在 x − 205
+  assert.equal(check('朝左，y=15mm', { x: 205, y, rotation: 270 }), '')
+  assert.equal(check('朝左，y=15mm，x=-1mm', { x: 205 - 39.37, y, rotation: 270 }), '')
+  assert.match(check('朝左，y=15mm', { x: 205, y, rotation: 90 }), /开口朝右：rotation 要写 270/u)
+  assert.match(check('朝左，y=15mm', { x: 205, y: y - 50, rotation: 270 }), /y 加 50/u)
+  assert.match(check('朝左，y=15mm', { x: 300, y, rotation: 270 }), /端面缩在板边里面 95 mil/u)
+  assert.match(check('朝左，y=15mm，x=-1mm', { x: 205, y, rotation: 270 }), /x 加 -39.37/u)
+  assert.equal(check('在左侧短边', { x: 205, y: 300, rotation: 270 }), '')
+})
+
+test('核对安装孔：器件和位号让开；禁铺区裁到板内；读回的位置、孔径、镀不镀铜都对', () => {
+  const { holes } = places(['M2', '安装孔', '3.2mm (4,4) (46,4)，避让 10mm'])
+  const [first] = holes
+  const boxAt = dx => [first.x + first.zone + dx, first.y - 10, first.x + first.zone + dx + 50, first.y + 10]
+  const kinds = board => checkFixed({ comps: [], ...board }, { holes, assigned: [] }).map(issue => issue.kind)
+  assert.deepEqual(kinds({ comps: [{ ref: 'R1', box: boxAt(0) }] }), [])
+  assert.deepEqual(kinds({ comps: [{ ref: 'R1', box: boxAt(-5) }] }), ['hole_body'])
+  assert.deepEqual(kinds({ labels: [{ ref: 'R1', box: [first.x - 5, first.y - 5, first.x + 5, first.y + 5] }] }), ['label_on_hole'])
+  assert.deepEqual(holeKeepouts(holes, { width: 1968.5, height: 1181.1 })[0].box.slice(0, 2), [0, 0])
+
+  const actual = change => holes.map(({ x, y, diameter }, index) => ({ x, y, diameter, plated: false, ...(index === 0 ? change : {}) }))
+  const compared = list => compareHoles(holes, list).map(issue => issue.kind)
+  assert.deepEqual(compared(actual({})), [])
+  assert.deepEqual(compared(actual({ x: first.x + 5 })), ['hole_missing', 'hole_extra'])
+  assert.deepEqual(compared(actual({ diameter: 100 })), ['hole_size'])
+  assert.deepEqual(compared(actual({ plated: true })), ['hole_plated'])
+  assert.deepEqual(compared(undefined), ['hole_missing'])
+  assert.deepEqual(compareHoles([], undefined), [])
+})

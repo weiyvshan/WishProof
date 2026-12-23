@@ -37,6 +37,7 @@ export function silkFloorMm(rules = PCB_RULES) {
 export const PLACEMENT_KINDS = new Set([
   'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
+  'hole_body', 'label_on_hole', 'port_facing', 'port_position',
 ])
 
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差

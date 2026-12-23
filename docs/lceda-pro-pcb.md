@@ -31,6 +31,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 | 包围盒 | `pcb_Primitive.getPrimitivesBBox([id])` | `{minX, minY, maxX, maxY}` |
 | 布局 | `pcb_PrimitiveComponent.modify(id, {x, y, rotation, layer})` | 移动、旋转、换到底层都生效，焊盘坐标和层跟着变 |
 | 板框 | `pcb_MathPolygon.createPolygon([...])` 后 `pcb_PrimitivePolyline.create('', 11, polygon, 10)` | 正常。板框必须用折线，不能用 `pcb_PrimitiveLine`。保存后工程文件里是第 11 层的一条 `POLY`，`path` 就是写进去的折线；封装的定位孔不在这一层，但导出 Gerber 时会画进板框层（`.GKO`） |
+| 安装孔 | `pcb_PrimitivePad.create(12, 'WPH1', x, y, 0, ['ELLIPSE', d, d], '', ['ROUND', d], 0, 0, 0, false, 0)` | 正常（V4.1.140）。焊盘和孔一样大、不金属化、不挂网络，DRC 不报；导出后在 `Drill_NPTH_Through.DRL` 里，孔径和坐标与写入的一致，不进板框层。`pcb_PrimitivePad.getAll()` 读得回来，但它连器件自己的焊盘也一起返回，要自己去掉 |
 | 走线 | `pcb_PrimitiveLine.create(net, layer, x1, y1, x2, y2, width)` | 正常 |
 | 过孔 | `pcb_PrimitiveVia.create(net, x, y, holeDiameter, diameter)` | 正常，默认是通孔 |
 | 网络长度 | `pcb_Net.getNetLength(net)` | 两段线共 423.6 mil，数值对 |

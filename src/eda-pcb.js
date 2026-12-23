@@ -109,7 +109,9 @@ async function readCopper() {
     regions = [];
     for (const r of await eda.pcb_PrimitiveRegion.getAll()) regions.push({ id: r.getState_PrimitiveId(), layer: r.getState_Layer(), rules: r.getState_RuleType() || [], name: r.getState_RegionName() || '', bbox: await eda.pcb_Primitive.getPrimitivesBBox([r.getState_PrimitiveId()]) });
   } catch (e) { regions = undefined; }
-  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions };
+  // 带孔的焊盘，本地再去掉器件自己的（getAll 会一起返回，V4.1.140 实测），剩下的是安装孔。
+  const holes = (await eda.pcb_PrimitivePad.getAll()).filter(q => q.getState_Hole()).map(q => { const h = q.getState_Hole(); return { number: String(q.getState_PadNumber()), x: q.getState_X(), y: q.getState_Y(), plated: q.getState_Metallization() !== false, ...(h[0] === 'ROUND' ? { diameter: h[1] } : {}) }; });
+  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes };
 }
 `
 
@@ -165,7 +167,7 @@ return out;`
 // - 截图要等画布重绘。
 export const DRAW_CODE = `${CONTEXT}
 ${PROJECT_FILE_CODE}
-const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0 }, batches: [], timings: {} };
+const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, holes: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
 const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); step = name; };
@@ -193,6 +195,9 @@ try {
     const left = await api.getAllPrimitiveId();
     if (left.length) throw new Error('旧图元没删干净，还剩 ' + left.length + ' 个');
   }
+  // 程序以前画的安装孔：编号 WPH 加数字、不镀铜。getAll 会连器件自己的焊盘一起返回，用这个独有的编号认，别的一概不动。
+  const oldHoles = (await eda.pcb_PrimitivePad.getAll()).filter(q => /^WPH[0-9]+$/.test(String(q.getState_PadNumber())) && q.getState_Metallization() === false).map(q => q.getState_PrimitiveId());
+  if (oldHoles.length) await eda.pcb_PrimitivePad.delete(oldHoles);
 
   // 铜层数：新建的 PCB 是两层；四层板要先加出内层 1（15）、内层 2（16）才能往上铺铜。旧图元已经删掉，层数可以改回两层。
   if (ARGS.layers) {
@@ -240,6 +245,13 @@ try {
   enter('板框');
   const rect = [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
   await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(rect), 10);
+  // 安装孔：和孔一样大、不镀铜、没有网络的通孔焊盘，导出后在非金属化钻孔文件里。
+  for (const h of ARGS.holes || []) {
+    step = '安装孔';
+    const made = await eda.pcb_PrimitivePad.create(12, h.number, h.x, h.y, 0, ['ELLIPSE', h.diameter, h.diameter], '', ['ROUND', h.diameter], 0, 0, 0, false, 0);
+    if (!made) throw new Error(h.number + ' 没画出来');
+    out.created.holes++;
+  }
 
   enter('走线和过孔');
   for (const [index, batch] of ARGS.batches.entries()) {
@@ -446,6 +458,11 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [] }
   }
   const shape = outline ? outlineProblem(copper) : undefined
   if (shape !== undefined) board.outlineProblem = shape
+  if (copper.holes !== undefined) {
+    const own = components.flatMap(component => component.pads)
+    const free = copper.holes.filter(hole => !own.some(pad => String(pad.number) === hole.number && Math.abs(pad.x - hole.x) <= 0.2 && Math.abs(pad.y - hole.y) <= 0.2))
+    board.holes = free.map(hole => ({ ...hole, x: hole.x - ox, y: hole.y - oy }))
+  }
   if (Array.isArray(copper.regions)) board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) }))
   if (Array.isArray(copper.fills)) {
     // 填充的坐标是 10 mil 一个单位（V4.1.126 实测），原点和图元相同。

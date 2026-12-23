@@ -240,6 +240,7 @@ function outerContour(layer) {
  * - layer_extra：两层板的包里多出了内层（导出的不是这块板）。
  * - outline_open / outline_size / outline_shape：板框没闭合、尺寸和板子对不上、最外圈不是矩形。
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
+ * - mount_hole：契约定的安装孔（expect.holes：[{id, x, y, diameter}]，毫米，相对板框左下角）不在非金属化钻孔文件里，或孔径不对。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
  * - copper_width / silk_width：铜层、丝印层上有比下限更细的线。
  */
@@ -301,6 +302,16 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
     }
   }
   summary.holes = seen.size
+  if (board !== undefined && expect.holes?.length > 0) {
+    const bare = pack.drills.filter(drill => drill.plated === false).flatMap(drill => drill.holes)
+    for (const hole of expect.holes) {
+      const found = bare.find(item => item.x2 === undefined && Math.hypot(item.x - board[0] - hole.x, item.y - board[1] - hole.y) <= 0.05)
+      const where = `${hole.id}（(${round(hole.x)}, ${round(hole.y)}) mm、孔径 ${round(hole.diameter)} mm）`
+      if (found === undefined) issues.push({ kind: 'mount_hole', message: `非金属化钻孔文件里没有${where}` })
+      else if (Math.abs(found.diameter - hole.diameter) > 0.05) issues.push({ kind: 'mount_hole', message: `${where}在钻孔文件里的孔径是 ${round(found.diameter)} mm` })
+    }
+    summary.mountHoles = expect.holes.length
+  }
   if (expect.vias !== undefined && viaHoles !== undefined && viaHoles !== expect.vias) {
     issues.push({ kind: 'via_count', message: `钻孔文件里有 ${viaHoles} 个过孔，板上查过的是 ${expect.vias} 个：导出的不是 geometry 查过的那块板` })
   }

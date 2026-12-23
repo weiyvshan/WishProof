@@ -20,12 +20,21 @@ const SIZE_WORD = /尺寸|大小|长宽|边长|直径|半径|外形|\b(?:size|di
 // 别的东西的形状：圆形按键、外壳开缺口、覆铜挖空，都不是板框的要求。
 const OTHERS = /外壳|机壳|壳体|壳|电池|按键|按钮|旋钮|屏|孔|螺丝|螺柱|铜|焊盘|丝印|金手指|天线|走线|网络|匹配|器件|元件|连接器|接口|插座|支架|排成|排列/u
 const OTHERS_SIZE = new RegExp(`(?:${OTHERS.source})的?(?:尺寸|大小|外形|形状|轮廓|直径)?`, 'gu')
+// 安装孔另有写法（见 fixed.js），里面的孔径、间距不是板子的尺寸。
+export const HOLE_WORD = /(?:安装|螺丝|螺钉|固定)孔|mounting\s*holes?/iu
 const NEGATED = /(?:不|无|没|非|免)[^，,；;。]{0,4}$/u
 
 const clausesOf = text => text.split(/[，,。；;、（）()\n]/u).map(clause => clause.trim()).filter(Boolean)
 
+/** 这条约束专讲安装孔；“板子尺寸（含安装孔）”讲的是板子，不算。 */
+export function isHoleItem(item) {
+  if (HOLE_WORD.test(item.text)) return !/外形|形状|轮廓|尺寸|大小|板框/u.test(item.text.replace(OTHERS_SIZE, ''))
+  return HOLE_WORD.test(item.value ?? '') && !aboutBoard(item)
+}
+
 /** 这条 mechanical 约束说的是不是板子的外形：先看内容，内容里看不出来再看取值。 */
 function aboutBoard(item) {
+  if (HOLE_WORD.test(item.text) && isHoleItem(item)) return false
   if (OTHERS.test(item.text)) return OUTLINE.test(item.text.replace(OTHERS_SIZE, ''))
   return BOARD.test(item.text) || OUTLINE.test(item.text) || BOARD.test(item.value ?? '')
 }
@@ -69,7 +78,7 @@ export function boardOutline(contract) {
     return undefined
   }
   // 先找专讲板子的约束，免得把前面一条外壳、安装孔间距的尺寸当成板子的。
-  const size = sized(board, item => item.value) ?? sized(board, item => item.text) ?? sized(mechanical, item => item.value)
+  const size = sized(board, item => item.value) ?? sized(board, item => item.text) ?? sized(mechanical.filter(item => !isHoleItem(item)), item => item.value)
   const unsupported = []
   for (const item of items) {
     const shapes = shapesIn(item)
@@ -78,13 +87,6 @@ export function boardOutline(contract) {
     else if (size === undefined && board.includes(item) && SIZE_WORD.test(text) && LENGTH.test(text)) unsupported.push({ id: item.id, text, reason: '写了尺寸，但程序认不出长和宽，只认“50x30mm”这种写法（单位毫米）' })
   }
   return { size, unsupported }
-}
-
-/** 把 unsupported 写成一句话；没有时返回 undefined。 */
-export function outlineBlock(contract) {
-  const { unsupported } = boardOutline(contract)
-  if (unsupported.length === 0) return undefined
-  return `契约里的板框要求程序做不到：${unsupported.map(item => `${item.id}（${item.text}）${item.reason}`).join('；')}。${RECTANGLE_ONLY}`
 }
 
 /**

@@ -141,6 +141,11 @@ test('dfm 核对：整包没问题；缺层、板框、钻孔、线宽各自报�
   assert.deepEqual(kinds({ 'Drill_PTH_Through_Via.DRL': drill('PLATED', [[1, '0.30480']], [[1, '5.0', '5.0']]) }), ['via_count'])
   assert.deepEqual(kinds({ 'Gerber_BottomLayer.GBL': layer([[10, 'C,0.1016']], `G54D10*\n${line(2, 5, 8, 5)}`) }), ['copper_width'])
   assert.deepEqual(kinds({ 'Gerber_TopSilkscreenLayer.GTO': layer([[10, 'C,0.1']], `G54D10*\n${line(3, 7, 6, 7)}`) }), ['silk_width'])
+  // 契约定的安装孔：要在非金属化钻孔文件里，位置、孔径都对
+  const mount = (change) => checkGerber(readGerberPackage(unzip(zip(gerberFiles(change)))), { ...BOARD, holes: [{ id: '安装孔 M2 第 1 个', x: 16, y: 8, diameter: 2.2 }] }).issues.map(issue => issue.message)
+  assert.deepEqual(mount({ 'Drill_NPTH_Through.DRL': drill('NON_PLATED', [[1, '2.20000']], [[1, '16.0', '8.0']]) }), [])
+  assert.match(mount({ 'Drill_NPTH_Through.DRL': drill('NON_PLATED', [[1, '3.00000']], [[1, '16.0', '8.0']]) })[0], /孔径是 3 mm/u)
+  assert.match(mount({ 'Drill_PTH_Mount.DRL': drill('PLATED', [[1, '2.20000']], [[1, '16.0', '8.0']]) })[0], /非金属化钻孔文件里没有安装孔 M2/u)
   // 读不懂的层报读不懂，不再报缺层
   assert.deepEqual(kinds({ 'Gerber_TopLayer.GTL': 'G01X1Y1D02*' }), ['unreadable'])
 })
