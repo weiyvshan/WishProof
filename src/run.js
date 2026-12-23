@@ -18,6 +18,7 @@ import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
+import { boardOutline, outlineBlock } from './outline.js'
 import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
 import { countRules, projectNames } from './stats.js'
 import { CODE_VERSION } from './version.js'
@@ -28,6 +29,7 @@ export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用�
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
 - 层数必须有一条（manufacturing 类），value 写“2”或“4”。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
+- 板子尺寸写成“长x宽mm”（如 40x30mm）。用户要圆形、圆角、缺口、开槽这类不是矩形的板框，照原话写成 mechanical 约束，不要改成矩形，也不要漏掉：程序还不支持，会停下来说明，由用户决定。
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
 
 const ITEM_SCHEMA = {
@@ -315,11 +317,14 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
   // 假设没确认完，后面的步骤一律不做。
   const questions = questionsFor(contract)
   if (questions.length > 0) {
+    // 做不到的板框要求趁这时一起告诉用户，不用等确认完再说。
+    const outline = boardOutline(contract).unsupported
     return {
       state: 'needs_input',
       revision: contract.revision,
       questions,
-      hint: '逐条请用户确认或给出取值，然后用 answer 提交；全部确认后再运行 run',
+      ...(outline.length > 0 ? { warning: outlineBlock(contract) } : {}),
+      hint: `逐条请用户确认或给出取值，然后用 answer 提交；全部确认后再运行 run${outline.length > 0 ? '。warning 里的板框要求程序做不到，问的时候一起告诉用户，由用户决定改不改' : ''}`,
     }
   }
 
@@ -328,6 +333,24 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
   if (unlocked.length > 0) {
     await runLedger('lock', { project_dir: projectDir, ids: unlocked })
     await log(projectDir, { stage: 'lock', locked: unlocked })
+  }
+
+  // 做不到的板框要求现在就停，不等原理图都画完、走到 drc 才说。
+  // 这一版的 drc 已经通过或豁免的不拦：豁免就是用户决定自己画 PCB。
+  const drc = contract.gates.drc
+  const settled = drc?.revision === contract.revision && ['pass', 'waived'].includes(drc.status)
+  const unsupported = settled ? undefined : outlineBlock(contract)
+  if (unsupported !== undefined) {
+    const { summary } = await runLedger('status', { project_dir: projectDir })
+    await log(projectDir, { stage: 'outline', blocked: unsupported })
+    return {
+      state: 'blocked',
+      revision: summary.revision,
+      reason: unsupported,
+      unsupported: boardOutline(contract).unsupported,
+      hint: '告诉用户，由用户选：改成矩形，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话）；或者只让程序做原理图、PCB 由用户自己画，把 drc 登记成 waived 并在 note 里写用户原话。用户没决定之前不要自己改成矩形',
+      gates: summary.gates,
+    }
   }
 
   let pending = data

@@ -129,7 +129,7 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框闭合，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的矩形，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
     }
   }
 }

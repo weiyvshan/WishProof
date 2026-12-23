@@ -30,7 +30,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 | 读焊盘 | `pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id)` | 编号、网络、层、坐标、旋转、形状、孔 |
 | 包围盒 | `pcb_Primitive.getPrimitivesBBox([id])` | `{minX, minY, maxX, maxY}` |
 | 布局 | `pcb_PrimitiveComponent.modify(id, {x, y, rotation, layer})` | 移动、旋转、换到底层都生效，焊盘坐标和层跟着变 |
-| 板框 | `pcb_MathPolygon.createPolygon([...])` 后 `pcb_PrimitivePolyline.create('', 11, polygon, 10)` | 正常。板框必须用折线，不能用 `pcb_PrimitiveLine` |
+| 板框 | `pcb_MathPolygon.createPolygon([...])` 后 `pcb_PrimitivePolyline.create('', 11, polygon, 10)` | 正常。板框必须用折线，不能用 `pcb_PrimitiveLine`。保存后工程文件里是第 11 层的一条 `POLY`，`path` 就是写进去的折线；封装的定位孔不在这一层，但导出 Gerber 时会画进板框层（`.GKO`） |
 | 走线 | `pcb_PrimitiveLine.create(net, layer, x1, y1, x2, y2, width)` | 正常 |
 | 过孔 | `pcb_PrimitiveVia.create(net, x, y, holeDiameter, diameter)` | 正常，默认是通孔 |
 | 网络长度 | `pcb_Net.getNetLength(net)` | 两段线共 423.6 mil，数值对 |

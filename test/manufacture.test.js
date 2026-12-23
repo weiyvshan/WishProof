@@ -130,6 +130,12 @@ test('dfm 核对：整包没问题；缺层、板框、钻孔、线宽各自报�
   assert.deepEqual(checkGerber(readGerberPackage(unzip(zip(gerberFiles(inner)))), { ...BOARD, layers: 2 }).issues.map(issue => issue.kind), ['layer_extra', 'layer_extra'])
   assert.deepEqual(kinds({ 'Gerber_BoardOutlineLayer.GKO': layer([[10, 'C,0.0254']], `G54D10*\n${line(0, 0, 20, 0)}${line(20, 0, 20, 10)}${line(20, 10, 0, 10)}`) }), ['outline_open'])
   assert.deepEqual(kinds({ 'Gerber_BoardOutlineLayer.GKO': layer([[10, 'C,0.0254']], `G54D10*\n${rectangle(20, 12)}`) }), ['outline_size'])
+  // 外接尺寸对得上、形状不是矩形：缺口、圆角（圆弧）都报；板内的定位孔轮廓不算
+  const gko = body => ({ 'Gerber_BoardOutlineLayer.GKO': layer([[10, 'C,0.0254']], `G54D10*\n${body}`) })
+  const path = points => points.slice(1).map(([x, y], index) => line(...points[index], x, y)).join('')
+  assert.deepEqual(kinds(gko(path([[0, 0], [8, 0], [8, 2], [12, 2], [12, 0], [20, 0], [20, 10], [0, 10], [0, 0]]))), ['outline_shape'])
+  assert.deepEqual(kinds(gko(`${path([[0, 0], [18, 0]])}G03X${n(20)}Y${n(2)}I0J${n(2)}D01*\n${path([[20, 2], [20, 10], [0, 10], [0, 0]])}`)), ['outline_shape'])
+  assert.deepEqual(kinds(gko(`${rectangle(20, 10)}${path([[3, 3], [4, 3], [4.5, 3.5], [4, 4], [3, 4], [3, 3]])}`)), [])
   assert.deepEqual(kinds({ 'Drill_PTH_Through.DRL': drill('PLATED', [[1, '0.20000']], [[1, '5.0', '5.0']]) }), ['drill_small'])
   assert.deepEqual(kinds({ 'Drill_PTH_Through.DRL': drill('PLATED', [[2, '0.80000']], [[2, '19.9', '5.0']]) }), ['drill_off_board'])
   assert.deepEqual(kinds({ 'Drill_PTH_Through_Via.DRL': drill('PLATED', [[1, '0.30480']], [[1, '5.0', '5.0']]) }), ['via_count'])

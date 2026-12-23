@@ -1,6 +1,7 @@
 // 制造文件的解析和核对：Gerber、钻孔、BOM、贴片坐标。纯计算，不碰编辑器。
 // 长度一律换成毫米再比：Gerber 和钻孔文件的单位、小数位数写在各自的文件头里，不能假定。
 import { inflateRawSync } from 'node:zlib'
+import { RECTANGLE_ONLY, notRectangle } from './outline.js'
 import { PCB_RULES, silkFloorMm } from './pcb-check.js'
 
 export const MM_PER_MIL = 0.0254
@@ -72,7 +73,7 @@ function apertureSize(shape, params) {
 
 /**
  * 读一层 Gerber（RS-274X）。只取核对要用的东西，长度都换成毫米：
- * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture}]（不含区域填充的边）,
+ * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture, arc?}]（不含区域填充的边；圆弧带 arc: true）,
  *  flashes: [{x, y, aperture}], regions: 区域填充的块数, box: 所有坐标的范围 [minX, minY, maxX, maxY] 或 undefined}。
  * 圆弧按弦算（只影响范围的精度）。没有写单位或坐标格式时抛 Error。
  */
@@ -103,6 +104,7 @@ export function parseGerber(text) {
   let aperture
   let region = false
   let regions = 0
+  let arc = false // G02、G03 之后一直是圆弧，直到 G01
   // 去掉参数块（%...%），剩下的按 * 切成一条条命令
   for (const raw of text.replace(/%[^%]*%/gu, '').split('*')) {
     const command = raw.trim()
@@ -111,6 +113,8 @@ export function parseGerber(text) {
     if (command === 'G37') { region = false; continue }
     const select = /^(?:G54)?D(\d+)$/u.exec(command)
     if (select && Number(select[1]) >= 10) { aperture = select[1]; continue }
+    const mode = /^G0?([123])(?!\d)/u.exec(command)
+    if (mode) arc = mode[1] !== '1'
     const op = /^(?:G0?[0123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?D0?([123])$/u.exec(command)
     if (!op) continue
     const nx = op[1] === undefined ? x : scaled(op[1])
@@ -118,7 +122,7 @@ export function parseGerber(text) {
     if (op[3] === '1') {
       see(x, y)
       see(nx, ny)
-      if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture })
+      if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture, ...(arc ? { arc: true } : {}) })
     } else if (op[3] === '3') {
       see(nx, ny)
       flashes.push({ x: nx, y: ny, aperture })
@@ -216,12 +220,25 @@ function openEnds(layer) {
   return [...ends.values()].filter(entry => entry.count % 2 === 1)
 }
 
+// 板框层最外面那一圈的线段。封装的定位孔、槽孔也画在这一层，它们在板内，不算板框。
+function outerContour(layer) {
+  const [minX, minY, maxX, maxY] = layer.box
+  const key = (x, y) => `${Math.round(x * 500)}|${Math.round(y * 500)}`
+  const at = new Map()
+  for (const stroke of layer.strokes) for (const id of [key(stroke.x1, stroke.y1), key(stroke.x2, stroke.y2)]) at.set(id, [...(at.get(id) ?? []), stroke])
+  const onEdge = (x, y) => Math.min(Math.abs(x - minX), Math.abs(x - maxX), Math.abs(y - minY), Math.abs(y - maxY)) <= TOL
+  const outer = new Set(layer.strokes.filter(stroke => onEdge(stroke.x1, stroke.y1) || onEdge(stroke.x2, stroke.y2)))
+  // 往外接矩形上的线段两头接着找，Set 边加边遍历。
+  for (const stroke of outer) for (const id of [key(stroke.x1, stroke.y1), key(stroke.x2, stroke.y2)]) for (const next of at.get(id)) outer.add(next)
+  return [...outer]
+}
+
 /**
  * 核对整包 Gerber。expect：{width, height}（板子尺寸，毫米）、vias（板上的过孔数，可缺）、layers（铜层数 2 或 4，可缺）。
  * 返回 {summary, issues}；issues 为空才算过。
  * - file_missing：缺必要的层；四层板缺内层。
  * - layer_extra：两层板的包里多出了内层（导出的不是这块板）。
- * - outline_open / outline_size：板框没闭合、尺寸和板子对不上。
+ * - outline_open / outline_size / outline_shape：板框没闭合、尺寸和板子对不上、最外圈不是矩形。
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
  * - copper_width / silk_width：铜层、丝印层上有比下限更细的线。
@@ -254,6 +271,8 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
       summary.board = { unit: 'mm', width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100, origin: [round(board[0]), round(board[1])], from: `文件头写的单位是${outline.unit === 'mm' ? '毫米' : '英寸'}` }
       const open = openEnds(outline)
       if (open.length > 0) issues.push({ kind: 'outline_open', message: `板框没有闭合：有 ${open.length} 个线头没接上，如 (${round(open[0].x)}, ${round(open[0].y)}) mm` })
+      const shape = open.length === 0 && outline.strokes.length > 0 ? notRectangle(outerContour(outline), { tolerance: TOL, unit: 'mm' }) : undefined
+      if (shape !== undefined) issues.push({ kind: 'outline_shape', message: `Gerber 里的板框不是矩形：${shape}。${RECTANGLE_ONLY}` })
       if (expect.width !== undefined && (Math.abs(width - expect.width) > 0.05 || Math.abs(height - expect.height) > 0.05)) {
         issues.push({ kind: 'outline_size', message: `Gerber 里板框是 ${round(width)} × ${round(height)} mm，板子应为 ${round(expect.width)} × ${round(expect.height)} mm` })
       }

@@ -44,9 +44,9 @@ wishproof run    --dir <工程目录> --data wish/draft.json   # 预检没问题
 | state | 含义 | 你要做的 |
 |---|---|---|
 | `needs_items` | 新工程还没有契约 | 按返回的 `instructions` 和 `schema` 把 `wish` 拆成约束，带上同样的 `wish` 交回 `items`。有 `rejected` 时是上次被退回的原因，改正后重交全部约束 |
-| `needs_input` | 有假设等用户确认，`questions` 里逐条列出，`proposed` 是建议值 | 把 `questions` 整理成一张表一次问完。用户同意建议值的只回 `id`，给了新值的带 `value`，用 `answer` 提交；全部确认后再 `run`。不替用户回答 |
+| `needs_input` | 有假设等用户确认，`questions` 里逐条列出，`proposed` 是建议值 | 把 `questions` 整理成一张表一次问完。用户同意建议值的只回 `id`，给了新值的带 `value`，用 `answer` 提交；全部确认后再 `run`。不替用户回答。带 `warning` 时是有板框要求程序做不到，问的时候一起告诉用户 |
 | `needs_data` | `gate` 这个闸门要你产出数据 | 按返回的 `instructions` 和 `schema` 产出，用 `run` 的 `data.<gate>` 交回。返回里有 `files` 时，大块数据（封装、网络、`schema`、`previous` 等，`files.keys` 列出）没有放在返回里：先读 `files.path` 这个文件（完整的一份 JSON）再动手。有 `rejected` 时逐条改正后重交全部数据，这时说明没变就不重发，要重看读同一个文件；有 `previous` 时是上一版的结果，只改受需求变更影响的部分 |
-| `blocked` | 外部条件不满足（`reason` 里写明，如编辑器没连上） | 先解决再 `run`；解决不了就向用户说明卡在哪，不要绕过去 |
+| `blocked` | 外部条件不满足（`reason` 里写明，如编辑器没连上） | 先解决再 `run`；解决不了就向用户说明卡在哪，不要绕过去。带 `unsupported` 时是板框要求做不到，见“许愿 → 契约” |
 | `checked` | 只在 `check` 时返回：`ok` 为真是本地核对没有问题，为假时问题在 `rejected` 里 | 按 `rejected` 改了再 `check`；没问题后用 `run` 正式交 |
 | `failed` | 闸门没过，`evidence`、`note` 里是原因 | 向用户说明原因，修正后再 `run` |
 | `done` | 所有闸门在当前版本上都过了 | 按“汇报”一节交付 |
@@ -99,6 +99,11 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 ### 1. 许愿 → 契约（由 run 驱动）
 
 拆约束的规则在 `run` 返回的 `instructions` 里，照着做。用户全部确认后，`run` 把用户给出的约束全部锁定。
+
+**板框只支持矩形。** 板子尺寸写成 `50x30mm`。用户要圆形、圆角、斜角、缺口、板内开槽时，照原话写进契约，不要自己改成矩形：`run` 会在第一个闸门之前停下，返回 `blocked`，`unsupported` 里列出是哪几条；写了尺寸但认不出长和宽的也在这里停。告诉用户，由用户选：
+
+- 改成矩形：用 `revise` 改这几条约束，带上 `unlock_approved_by`。
+- 只让程序做原理图，PCB 用户自己画：把 `drc` 登记成 `waived`，`note` 里写用户的原话。
 
 ### 2. 系统预算（闸门 `budget`，已自动化）
 
@@ -331,7 +336,7 @@ wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手�
 
 这三个闸门不要你交数据：`run` 走到它们时从编辑器把文件导出来，由程序读文件核对，不改板上的任何东西。
 
-1. `dfm`：导出 Gerber 包，按每个文件头里写的单位和坐标格式读，核对：必要的层都在（顶底层铜、阻焊、顶层丝印、板框）；板框闭合、尺寸和 `geometry` 查过的板一致；每个孔都在板内、孔径不小于 0.3 mm；过孔钻孔数和板上的过孔数一致；铜层和丝印层上没有比下限更细的线（6 mil，约 0.15 mm）。结果存 `wish/dfm-r<版本>.json`。
+1. `dfm`：导出 Gerber 包，按每个文件头里写的单位和坐标格式读，核对：必要的层都在（顶底层铜、阻焊、顶层丝印、板框）；板框是闭合的矩形、尺寸和 `geometry` 查过的板一致；每个孔都在板内、孔径不小于 0.3 mm；过孔钻孔数和板上的过孔数一致；铜层和丝印层上没有比下限更细的线（6 mil，约 0.15 mm）。结果存 `wish/dfm-r<版本>.json`。
 2. `bom`：导出 BOM，逐个位号对照原理图里的 C 编号，型号和数量对照选型表，多了、少了、重复了都报。BOM 存 `wish/bom-r<版本>.csv`，结果存 `wish/bom-r<版本>.json`。
 3. `export`：把整套制造文件放到 `wish/out-r<版本>/`（`gerber.zip`、`bom.csv`、`pick-and-place.csv`）。Gerber 用 `dfm` 查过的那一份，不重新导出（编辑器每次导出的包里带导出时间，重导一次校验和就变了）；BOM 和贴片坐标从编辑器导出。把上面两项再查一遍，另查贴片坐标：每个器件都在、坐标落在 Gerber 的板框里。大小和 SHA-256 记在 `wish/export-r<版本>.json`。
 

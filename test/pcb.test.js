@@ -229,7 +229,7 @@ function rawFrom(plan, offset = [0, 0]) {
       lines: board.tracks.map((track, index) => ({ id: `l${index}`, net: track.net, layer: track.layer, x1: track.x1 + ox, y1: track.y1 + oy, x2: track.x2 + ox, y2: track.y2 + oy, width: track.width })),
       arcs: 0,
       vias: board.vias.map((via, index) => ({ id: `v${index}`, net: via.net, x: via.x + ox, y: via.y + oy, hole: via.hole, diameter: via.diameter })),
-      polylines: [{ id: 'outline', layer: 11, width: 10, bbox: { minX: ox - 5, minY: oy - 5, maxX: board.width + ox + 5, maxY: board.height + oy + 5 } }],
+      polylines: [{ id: 'outline', layer: 11, width: 10, bbox: { minX: ox - 5, minY: oy - 5, maxX: board.width + ox + 5, maxY: board.height + oy + 5 }, source: [ox, oy, 'L', board.width + ox, oy, board.width + ox, board.height + oy, ox, board.height + oy, ox, oy] }],
       pours: board.pours.map((pour, index) => ({ id: `p${index}`, ...pour })),
     },
     ratlines: { total: 0, items: [] },
@@ -463,6 +463,33 @@ test('geometry：读回的板没问题才过；断头线、飞线都拦下', asy
   const report = JSON.parse(await readFile(join(dir, 'wish', 'geometry-r1.json'), 'utf8'))
   assert.equal(report.counts.dangling, 1)
   assert.equal(report.counts.ratline, 1)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('板框不是矩形：契约里要的 drc 不画；读回时外接尺寸对得上也报', async () => {
+  const round = ITEMS.map(item => (item.id === 'M1' ? { ...item, value: '15.24x12.7mm，圆角 R2' } : item))
+  const other = await project(round, { profile: false })
+  const editor = fakeEditor()
+  const refused = await createDrcRunner({ editor })({ projectDir: other, contract: await readContract(other), data: clone(PLAN) })
+  assert.match(refused.blocked, /M1.*圆角.*只能画矩形板框/u)
+  assert.equal(editor.calls.draw.length, 0)
+  await rm(other, { recursive: true, force: true })
+
+  const dir = await project()
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ revision: 1, plan: PLAN }), 'utf8')
+  const contract = await readContract(dir)
+  const check = async (change) => {
+    const raw = rawFrom(PLAN)
+    change(raw.copper)
+    const result = await createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })
+    assert.equal(result.status, 'fail')
+    assert.deepEqual(JSON.parse(await readFile(join(dir, 'wish', 'geometry-r1.json'), 'utf8')).counts, { outline_shape: 1 })
+    return result.note
+  }
+  assert.match(await check((copper) => { copper.polylines[0].source = ['R', 0, 500, 600, 500, 0, 40] }), /板框带圆角（半径 40 mil）/u)
+  assert.match(await check((copper) => { copper.polylines.push({ ...copper.polylines[0], id: 'slot' }) }), /有 2 条折线/u)
+  assert.match(await check((copper) => { copper.outlineArcs = 2 }), /还有 2 段单独的直线或圆弧/u)
+  assert.match(await check((copper) => { delete copper.polylines[0].source }), /读不到板框的形状/u)
   await rm(dir, { recursive: true, force: true })
 })
 

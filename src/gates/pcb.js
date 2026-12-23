@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard } from '../eda-pcb.js'
+import { RECTANGLE_ONLY, boardOutline, outlineBlock } from '../outline.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
@@ -21,7 +22,6 @@ const PCB_JSON = 'wish/pcb.json'
 const PARTS_JSON = 'wish/pcb-parts.json'
 const PROFILE_JSON = 'wish/pcb-profile.json'
 const PLACEMENT_JSON = 'wish/pcb-placement.json'
-const MIL_PER_MM = 1 / 0.0254
 
 export const DEFAULT_GUIDE_PATH = fileURLToPath(new URL('../../skills/wishproof/pcb-layout.md', import.meta.url))
 const GUIDE_HEADING = '## 布局布线规范'
@@ -357,14 +357,7 @@ async function writeWish(projectDir, name, content) {
 }
 
 /** 契约里的板子尺寸（mechanical 类、取值形如 50x30mm），换成 mil；没有时返回 undefined。 */
-export function boardSize(contract) {
-  for (const item of Object.values(contract.items)) {
-    if (item.kind !== 'mechanical') continue
-    const match = /(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*mm/iu.exec(item.value ?? '')
-    if (match) return { id: item.id, width: Number(match[1]) * MIL_PER_MM, height: Number(match[2]) * MIL_PER_MM, text: item.value }
-  }
-  return undefined
-}
+export const boardSize = contract => boardOutline(contract).size
 
 const CURRENT = /(\d+(?:\.\d+)?)\s*(mA|A)(?![A-Za-z])/gu
 
@@ -482,6 +475,7 @@ function readBack(actual, { plan, contract, schematic, rules }) {
   const issues = []
   if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
   else {
+    if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。${RECTANGLE_ONLY}；间距和覆铜按矩形核对，对这块板不作数。重画会把板框换回矩形` })
     const wrongSize = sizeProblem({ board }, boardSize(contract))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
@@ -509,6 +503,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
     const layers = layerCount(contract)
     if (layers !== undefined && layers !== 2 && layers !== 4) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板和四层板` }
+    const unsupported = outlineBlock(contract)
+    if (unsupported !== undefined) return { blocked: unsupported }
     const layerTotal = layers ?? 2
     const stack = { layers: copperLayers(layerTotal) }
     const size = boardSize(contract)

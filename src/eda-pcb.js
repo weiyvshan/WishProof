@@ -5,6 +5,7 @@
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
 import { EdaError, invoke } from './eda.js'
 import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
+import { polygonNotRectangle } from './outline.js'
 import { placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
 
@@ -86,10 +87,13 @@ async function readComponents() {
 ${LIBRARY_CODE}// 读出板上的铜：走线、过孔、板框、覆铜。
 async function readCopper() {
   const lines = (await eda.pcb_PrimitiveLine.getAll()).map(l => ({ id: l.getState_PrimitiveId(), net: l.getState_Net() || '', layer: l.getState_Layer(), x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY(), width: l.getState_LineWidth() }));
-  const arcs = (await eda.pcb_PrimitiveArc.getAllPrimitiveId()).length;
+  // 圆弧分开数：板框层（11）上的是板框的边，其余当走线。
+  const arcLayers = (await eda.pcb_PrimitiveArc.getAll()).map(a => a.getState_Layer());
+  const outlineArcs = arcLayers.filter(layer => layer === 11).length;
+  const arcs = arcLayers.length - outlineArcs;
   const vias = (await eda.pcb_PrimitiveVia.getAll()).map(v => ({ id: v.getState_PrimitiveId(), net: v.getState_Net() || '', x: v.getState_X(), y: v.getState_Y(), hole: v.getState_HoleDiameter(), diameter: v.getState_Diameter() }));
   const polylines = [];
-  for (const pl of await eda.pcb_PrimitivePolyline.getAll()) polylines.push({ id: pl.getState_PrimitiveId(), layer: pl.getState_Layer(), bbox: await eda.pcb_Primitive.getPrimitivesBBox([pl.getState_PrimitiveId()]), width: pl.getState_LineWidth() });
+  for (const pl of await eda.pcb_PrimitivePolyline.getAll()) polylines.push({ id: pl.getState_PrimitiveId(), layer: pl.getState_Layer(), bbox: await eda.pcb_Primitive.getPrimitivesBBox([pl.getState_PrimitiveId()]), width: pl.getState_LineWidth(), ...(pl.getState_Layer() === 11 ? { source: pl.getState_Polygon().getSource() } : {}) });
   const pours = (await eda.pcb_PrimitivePour.getAll()).map(q => ({ id: q.getState_PrimitiveId(), net: q.getState_Net() || '', layer: q.getState_Layer() }));
   // 覆铜重建后的实际填充：fill 为 true 的是铜皮（带洞），其余是热焊盘的辐条。坐标单位是 10 mil。
   let fills;
@@ -105,7 +109,7 @@ async function readCopper() {
     regions = [];
     for (const r of await eda.pcb_PrimitiveRegion.getAll()) regions.push({ id: r.getState_PrimitiveId(), layer: r.getState_Layer(), rules: r.getState_RuleType() || [], name: r.getState_RegionName() || '', bbox: await eda.pcb_Primitive.getPrimitivesBBox([r.getState_PrimitiveId()]) });
   } catch (e) { regions = undefined; }
-  return { lines, arcs, vias, polylines, pours, fills, regions };
+  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions };
 }
 `
 
@@ -386,7 +390,16 @@ export function toParts(components) {
   return parts
 }
 
-/** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒。 */
+/** 板框层上的东西是不是正好一个矩形。是返回 undefined，不是时返回原因。 */
+function outlineProblem(copper) {
+  const frames = copper.polylines.filter(polyline => polyline.layer === 11)
+  const loose = copper.lines.filter(line => line.layer === 11).length + (copper.outlineArcs ?? 0)
+  if (frames.length > 1) return `板框层上有 ${frames.length} 条折线，不是一个矩形（可能是板内开槽，或者重复画了板框）`
+  if (loose > 0) return `板框层上除了板框折线，还有 ${loose} 段单独的直线或圆弧`
+  return polygonNotRectangle(frames[0].source)
+}
+
+/** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒，不是矩形时带 outlineProblem。 */
 // 铜层：顶层、底层，四层板另有内层 1、内层 2。
 const COPPER = new Set([1, 2, 15, 16])
 
@@ -409,6 +422,8 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [] }
     // 禁铺区以计划为准（坐标已经是相对板框左下角的）；编辑器里实际画出的禁止覆铜区域另记在 regions 里，用来对数。
     keepouts,
   }
+  const shape = outline ? outlineProblem(copper) : undefined
+  if (shape !== undefined) board.outlineProblem = shape
   if (Array.isArray(copper.regions)) board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) }))
   if (Array.isArray(copper.fills)) {
     // 填充的坐标是 10 mil 一个单位（V4.1.126 实测），原点和图元相同。
