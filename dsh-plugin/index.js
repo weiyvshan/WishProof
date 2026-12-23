@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchDatasheet } from '../src/datasheet.js'
 import { doctor } from '../src/doctor.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
+import { importKicad } from '../src/kicad-import.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
 import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
 import { statsWish } from '../src/stats.js'
@@ -242,6 +243,32 @@ export function createDatasheetTool({ library = editorLibrary, fetchImpl } = {})
   }
 }
 
+/** `wish_kicad` 的定义：把 KiCad 工程导入嘉立创EDA 并分析。run 在测试时换成假的。 */
+export function createKicadTool({ run = importKicad } = {}) {
+  return {
+    name: 'wish_kicad',
+    description: '把一个 KiCad 工程（本机目录，或 GitHub 仓库的某个提交）导入嘉立创EDA专业版并分析：在当前账号里新建一个工程，读回来和 KiCad 的 PCB 逐引脚核对，在 output_dir 里写 report.md（先读它）、netlist.json（位号、型号、逐引脚连接）、project.epro2、schematic.png 和原文件。需要本机已打开并登录嘉立创EDA专业版；repo 会访问外网。返回里 ok 为 false 时 problems 列出哪里和原工程不一致，要告诉用户，不要当成导入成功；verified 为 false 是没有 PCB 可对照。同一份文件重复调用不会再建工程。用的是同一个编辑器窗口，不要同时调用几次，也不要和 wish_run 同时用。',
+    parameters: {
+      output_dir: { type: 'string', required: true, description: '放结果的目录，绝对路径，每个 KiCad 工程用一个单独的目录' },
+      src: { type: 'string', description: '本机的 KiCad 工程目录，或其中的 .kicad_pro 文件，绝对路径。和 repo 二选一' },
+      repo: { type: 'string', description: 'GitHub 仓库地址，如 https://github.com/esp-rs/esp-rust-board。和 src 二选一' },
+      commit: { type: 'string', description: 'repo：提交号、标签或分支。省略时取默认分支的最新提交，用了哪一个记在结果里' },
+      path: { type: 'string', description: 'repo：只在仓库的这个子目录里找工程' },
+      project: { type: 'string', description: '里面有几个工程时指定一个。不知道有哪些就先不填，报错里会列出来' },
+      fresh: { type: 'boolean', description: '不用上次导入的工程，重新导入（会再建一个工程）。默认不用给' },
+    },
+    output: textOutput,
+    execute({ output_dir: dir, src, repo, commit, path, project, fresh }) {
+      return asResult(() => {
+        for (const [name, value] of [['output_dir', dir], ...(src === undefined ? [] : [['src', src]])]) {
+          if (typeof value !== 'string' || !isAbsolute(value)) throw new LedgerError('BAD_ARGS', `${name} 要是绝对路径`)
+        }
+        return run({ dir, src, repo, commit, path, project, fresh: fresh === true })
+      })
+    },
+  }
+}
+
 const STATS_TOP = 10 // 每个闸门默认只列条数最多的几条规则，免得返回太长被宿主截断
 
 /** `wish_info` 的定义：只读，查运行环境和运行记录。probe、version 在测试时换成假的。 */
@@ -270,9 +297,10 @@ export function createInfoTool({ probe, version } = {}) {
 export const libTool = createLibTool()
 export const datasheetTool = createDatasheetTool()
 export const infoTool = createInfoTool()
+export const kicadTool = createKicadTool()
 
 /** 插件注册的全部工具。 */
-export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool]
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, kicadTool]
 
 // 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
 // 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。

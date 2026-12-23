@@ -1,4 +1,8 @@
 node_modules/
+
+# 导入的 KiCad 工程和分析结果：别人的设计，不提交
+imports/
+
 *.tmp
 .tmp/
 

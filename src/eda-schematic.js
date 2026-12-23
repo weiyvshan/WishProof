@@ -36,7 +36,7 @@ return p ? { uuid: p.uuid } : null;`
  */
 const OP_TIMEOUT_MS = 30000
 const SLOW_OP_TIMEOUT_MS = 120000
-const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject', 'getProjectFile']
+const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject', 'getProjectFile', 'importProjectByProjectFile', 'checkDetailed']
 export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
   return `const __eda = eda;
 let __aborted;

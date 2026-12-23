@@ -136,7 +136,29 @@ node src/cli.js run --dir demo --wish "做一块锂电池供电的 555 呼吸灯
 
 ### DSH 插件
 
-在 DSH 里打开 **Plugins → Add plugin**，选择本仓库的根目录。安装后新建会话，技能目录里会出现 `wishproof`，工具里会出现 `wish_run`、`wish_contract`、`wish_lib`（查器件库）、`wish_datasheet`（下载手册）和 `wish_info`（查编辑器连接和代码版本、统计运行记录）。
+在 DSH 里打开 **Plugins → Add plugin**，选择本仓库的根目录。安装后新建会话，技能目录里会出现 `wishproof`，工具里会出现 `wish_run`、`wish_contract`、`wish_lib`（查器件库）、`wish_datasheet`（下载手册）、`wish_info`（查编辑器连接和代码版本、统计运行记录）和 `wish_kicad`（导入 KiCad 工程来分析）。
+
+## 导入 KiCad 工程
+
+把现成的 KiCad 工程导入嘉立创EDA，核对没有导错，再出一份分析：
+
+```bash
+wishproof kicad --dir imports/esp-rust-board --repo https://github.com/esp-rs/esp-rust-board --commit efe1e8a
+wishproof kicad --dir imports/my-board --src D:/hardware/my-board      # 本机的工程，只读不改
+```
+
+要求嘉立创EDA专业版已打开并登录，KiCad 6 以上的格式。它会在你的账号里新建一个 `wishproof-kicad-…` 工程，`--dir` 里写出：
+
+| 文件 | 内容 |
+|---|---|
+| `report.md` | 先看这个：导入核对的结果、编辑器检查、要人看的地方（型号和立创编号对不上等）、电源网络、器件表 |
+| `netlist.json` | 统一格式的网表：位号、数值、型号、封装，每个引脚的编号、名称和网络 |
+| `project.epro2`、`schematic.png` | 导入后的工程文件和顶层原理图 |
+| `source/`、`import.json` | 原文件、许可证，来源的提交号 |
+
+导入用的是编辑器自带的接口（beta）。它出错时不一定报错，所以每次都拿 KiCad 的 PCB 文件逐引脚对照，对不上时 `ok` 为 `false` 并列出是哪些引脚；网表的连接始终以 KiCad 的 PCB 为准。没有 PCB 文件、或 PCB 还是空的工程没有可靠的对照，`verified` 为 `false`。同一份文件再跑会接着用上次导入的工程，加 `--fresh` 重新导入。从 GitHub 取文件不用登录，每小时有次数限制，不够时设环境变量 `GITHUB_TOKEN`。已知的两个接口问题在导入前就处理掉，见[实测记录](docs/lceda-pro-kicad.md)。
+
+别人的设计受原许可证约束，`imports/` 已在 `.gitignore` 里。
 
 ## 当前进度
 
