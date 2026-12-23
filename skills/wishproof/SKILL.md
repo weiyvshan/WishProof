@@ -105,6 +105,8 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 - 改成矩形：用 `revise` 改这几条约束，带上 `unlock_approved_by`。
 - 只让程序做原理图，PCB 用户自己画：把 `drc` 登记成 `waived`，`note` 里写用户的原话。
 
+用户已经在编辑器里画了异形板框时，`drc` 也会停下，不删它。用户不要这个板框，请用户在编辑器里删掉或改成矩形、保存后再 `run`；要保留就按上面第二条办。
+
 ### 2. 系统预算（闸门 `budget`，已自动化）
 
 选型之前先粗算一遍，免得做到后面才发现前面要返工。`run` 返回 `needs_data`，规则在 `instructions` 里。交五样东西：

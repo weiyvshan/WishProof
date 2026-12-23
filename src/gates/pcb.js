@@ -475,7 +475,7 @@ function readBack(actual, { plan, contract, schematic, rules }) {
   const issues = []
   if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
   else {
-    if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。${RECTANGLE_ONLY}；间距和覆铜按矩形核对，对这块板不作数。重画会把板框换回矩形` })
+    if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。${RECTANGLE_ONLY}；间距和覆铜按矩形核对，对这块板不作数。要程序重画，先由用户在编辑器里删掉它或改回矩形并保存` })
     const wrongSize = sizeProblem({ board }, boardSize(contract))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
@@ -494,7 +494,7 @@ function readBack(actual, { plan, contract, schematic, rules }) {
 
 /**
  * 构造 drc 闸门的执行器。
- * @param {{editor: {footprints: Function, draw: Function}, rules?: object}} options
+ * @param {{editor: {outline: Function, footprints: Function, draw: Function}, rules?: object}} options
  */
 export function createDrcRunner({ editor, rules = PCB_RULES }) {
   return Object.assign(async function drc({ projectDir, contract, data: given, check = false }) {
@@ -517,6 +517,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (check && complete) parts = cached
     else {
       try {
+        // 画板会删掉板上原来的板框。用户自己画了异形板框时先停下，不替用户删；一开始就查，不等计划都交了才说。
+        const drawn = await editor.outline(projectDir)
+        if (drawn !== undefined) return { blocked: `编辑器里已经有一个不是矩形的板框：${drawn}。${RECTANGLE_ONLY}，画板会把它删掉换成矩形，所以没有动它。告诉用户，由用户选：不要这个板框，就在编辑器里删掉或改成矩形、保存后再运行；要保留它，PCB 由用户自己画，把 drc 登记成 waived 并在 note 里写用户原话` }
         parts = await editor.footprints(projectDir)
       } catch (error) {
         if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }

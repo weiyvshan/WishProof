@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { DRAW_CODE, FOOTPRINTS_CODE, LIBRARY_CODE, MANUFACTURE_CODE, READ_CODE, slotsOf, toBoard, toParts } from '../src/eda-pcb.js'
+import { DRAW_CODE, FOOTPRINTS_CODE, LIBRARY_CODE, MANUFACTURE_CODE, OUTLINE_CODE, READ_CODE, slotsOf, toBoard, toParts } from '../src/eda-pcb.js'
 import { boardNets, createDrcRunner, steady } from '../src/gates/pcb.js'
 import { checkBoard, placeSlots, resolvePlan } from '../src/pcb-check.js'
 
@@ -45,7 +45,7 @@ test('槽孔：跟着器件转；过孔和别的器件的焊盘也查，自己�
 })
 
 test('槽孔：编辑器脚本语法都对；读库的脚本取出焊盘位置和槽孔，读不到时记原因', async () => {
-  for (const code of [DRAW_CODE, FOOTPRINTS_CODE, READ_CODE, MANUFACTURE_CODE]) assert.doesNotThrow(() => new AsyncFunction('eda', 'ARGS', '__aborted', '__eda', code))
+  for (const code of [DRAW_CODE, FOOTPRINTS_CODE, READ_CODE, OUTLINE_CODE, MANUFACTURE_CODE]) assert.doesNotThrow(() => new AsyncFunction('eda', 'ARGS', '__aborted', '__eda', code))
   const source = [
     '{"type":"PAD","id":"e1"}||{"num":"1","centerX":-40,"centerY":0}|',
     '{"type":"FILL","id":"e2"}||{"layerId":12,"path":[["CIRCLE",100,0,12.8]]}|  ',
@@ -86,7 +86,7 @@ test('槽孔：drc 下发位置、退回太近的走线；旧的封装缓存没�
   await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ circuit: CIRCUIT }))
   let reads = 0
   let parts = PARTS
-  const run = createDrcRunner({ editor: { async footprints() { reads += 1; return JSON.parse(JSON.stringify(parts)) } } })
+  const run = createDrcRunner({ editor: { async outline() {}, async footprints() { reads += 1; return JSON.parse(JSON.stringify(parts)) } } })
   const contract = { revision: 1, items: {} }
   const call = (data, check = false) => run({ projectDir: dir, contract, data, check })
   await call({ profile: { features: [] } })

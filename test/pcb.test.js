@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
-import { toBoard, toParts } from '../src/eda-pcb.js'
+import { existingOutlineProblem, toBoard, toParts } from '../src/eda-pcb.js'
 import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
 import { batches, checkBoard, componentRows, copperLayers, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
@@ -324,6 +324,7 @@ function fakeEditor(overrides = {}) {
   const calls = { draw: [] }
   return {
     calls,
+    async outline() { return undefined },
     async footprints() { return clone(PARTS) },
     async draw(projectDir, plan) {
       calls.draw.push(plan)
@@ -490,6 +491,29 @@ test('板框不是矩形：契约里要的 drc 不画；读回时外接尺寸对
   assert.match(await check((copper) => { copper.polylines.push({ ...copper.polylines[0], id: 'slot' }) }), /有 2 条折线/u)
   assert.match(await check((copper) => { copper.outlineArcs = 2 }), /还有 2 段单独的直线或圆弧/u)
   assert.match(await check((copper) => { delete copper.polylines[0].source }), /读不到板框的形状/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('drc：编辑器里已有用户画的异形板框时停下，不读封装、不画板；矩形的照常重画', async () => {
+  const at = (copper) => existingOutlineProblem({ lines: [], outlineArcs: 0, polylines: [], ...copper })
+  const lines = points => points.slice(1).map(([x2, y2], index) => ({ layer: 11, x1: points[index][0], y1: points[index][1], x2, y2 }))
+  const rect = [[0, 0], [600, 0], [600, 500], [0, 500], [0, 0]]
+  assert.equal(at({}), undefined, '还没有板框')
+  assert.equal(at({ polylines: [{ layer: 11, source: ['R', 0, 500, 600, 500, 0, 0] }] }), undefined)
+  assert.equal(at({ lines: lines(rect) }), undefined, '四段直线围成的矩形')
+  assert.equal(at({ lines: [{ layer: 1, x1: 0, y1: 0, x2: 5, y2: 9 }] }), undefined, '别的层上的线不算')
+  assert.match(at({ polylines: [{ layer: 11, source: ['CIRCLE', 0, 0, 300] }] }), /圆形/u)
+  assert.match(at({ lines: lines([[0, 0], [500, 0], [600, 100], [600, 500], [0, 500], [0, 0]]) }), /不在外接矩形上/u)
+  assert.match(at({ lines: lines(rect), outlineArcs: 1 }), /弧线/u)
+  assert.match(at({ lines: lines(rect.slice(0, 2)) }), /围不成矩形/u)
+
+  const dir = await project()
+  let read = 0
+  const editor = fakeEditor({ methods: { async outline() { return '板框是圆形' }, async footprints() { read += 1; return clone(PARTS) } } })
+  const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
+  assert.match(result.blocked, /已经有一个不是矩形的板框：板框是圆形.*没有动它.*waived/u)
+  assert.equal(read, 0)
+  assert.equal(editor.calls.draw.length, 0)
   await rm(dir, { recursive: true, force: true })
 })
 

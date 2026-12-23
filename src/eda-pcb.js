@@ -5,7 +5,7 @@
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
 import { EdaError, invoke } from './eda.js'
 import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
-import { polygonNotRectangle } from './outline.js'
+import { notRectangle, polygonNotRectangle } from './outline.js'
 import { placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
 
@@ -123,6 +123,14 @@ export const READ_CODE = `${CONTEXT}
 await settle();
 const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
 return { components: await attachLibrary(await readComponents()), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) } };`
+
+// 板框层（11）上现在有什么：只读。画板会把这一层删掉重画，删之前先看是不是用户自己画的异形板框。
+export const OUTLINE_CODE = `${CONTEXT}
+await settle();
+const lines = (await eda.pcb_PrimitiveLine.getAll()).filter(l => l.getState_Layer() === 11).map(l => ({ layer: 11, x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY() }));
+const outlineArcs = (await eda.pcb_PrimitiveArc.getAll()).filter(a => a.getState_Layer() === 11).length;
+const polylines = (await eda.pcb_PrimitivePolyline.getAll()).filter(q => q.getState_Layer() === 11).map(q => ({ layer: 11, source: q.getState_Polygon().getSource() }));
+return { copper: { lines, outlineArcs, polylines } };`
 
 // 导出制造文件：只读，不改板。文件内容按 base64 取回，编码留给本地判断。
 // ARGS.want 里列出要哪几样：gerber（ZIP）、bom、pickAndPlace（都是 CSV）。
@@ -399,6 +407,20 @@ function outlineProblem(copper) {
   return polygonNotRectangle(frames[0].source)
 }
 
+/**
+ * 画板之前板上已有的板框能不能删掉重画。没有板框、是矩形（一条折线，或几段直线围成）返回 undefined；
+ * 不是矩形时返回原因：那是用户自己画的，不能替用户删。
+ */
+export function existingOutlineProblem(copper) {
+  const lines = copper.lines.filter(line => line.layer === 11)
+  if (copper.polylines.some(polyline => polyline.layer === 11)) return outlineProblem(copper)
+  if (copper.outlineArcs > 0) return '板框有弧线边'
+  if (lines.length === 0) return undefined
+  if (lines.length < 4) return `板框层上只有 ${lines.length} 段直线，围不成矩形`
+  const problem = notRectangle(lines, { tolerance: 0.5, unit: 'mil' })
+  return problem === undefined ? undefined : `板框从 ${problem}`
+}
+
 /** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒，不是矩形时带 outlineProblem。 */
 // 铜层：顶层、底层，四层板另有内层 1、内层 2。
 const COPPER = new Set([1, 2, 15, 16])
@@ -509,6 +531,11 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     return { project, ...value }
   }
   return {
+    /** 板上已有的板框不是矩形时返回原因，没有板框或是矩形时返回 undefined。只读。 */
+    async outline(projectDir) {
+      const { copper } = await call(projectDir, OUTLINE_CODE, {}, 180000)
+      return existingOutlineProblem(copper)
+    },
     /** 从原理图导入变更（不保存），返回各器件的封装：{ref: {lcsc, footprint, bbox, pads}}。 */
     async footprints(projectDir) {
       const { components } = await call(projectDir, FOOTPRINTS_CODE, {}, 180000)
