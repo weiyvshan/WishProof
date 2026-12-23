@@ -153,7 +153,7 @@ wishproof kicad --dir imports/my-board --src D:/hardware/my-board      # 本机�
 |---|---|
 | `report.md` | 先看这个：导入核对的结果、编辑器检查、要人看的地方（型号和立创编号对不上等）、电源网络、器件表 |
 | `netlist.json` | 统一格式的网表：位号、数值、型号、封装，每个引脚的编号、名称和网络 |
-| `project.epro2`、`schematic.png` | 导入后的工程文件和顶层原理图 |
+| `project.epro2`、`schematic.png` | 导入后的工程文件（去掉了编辑器写进去的账号信息）和顶层原理图 |
 | `source/`、`import.json` | 原文件、许可证，来源的提交号 |
 
 导入用的是编辑器自带的接口（beta）。它出错时不一定报错，所以每次都拿 KiCad 的 PCB 文件逐引脚对照，对不上时 `ok` 为 `false` 并列出是哪些引脚；网表的连接始终以 KiCad 的 PCB 为准。没有 PCB 文件、或 PCB 还是空的工程没有可靠的对照，`verified` 为 `false`。同一份文件再跑会接着用上次导入的工程，加 `--fresh` 重新导入。从 GitHub 取文件不用登录，每小时有次数限制，不够时设环境变量 `GITHUB_TOKEN`。已知的两个接口问题在导入前就处理掉，见[实测记录](docs/lceda-pro-kicad.md)。

@@ -11,10 +11,11 @@ const round = value => Math.round(value * 1000) / 1000
 // ---------- ZIP ----------
 
 /**
- * 解开 ZIP（只认不压缩和 deflate，够读编辑器导出的 Gerber 包）。返回 [{name, data}]。
+ * 解开 ZIP（只认不压缩和 deflate，够读编辑器导出的文件）。返回 [{name, data, crc}]，crc 是包里记的校验和，这里不核对。
+ * 目录条目默认跳过，directories 为 true 时一并返回。
  * 不是 ZIP 或读不懂时抛 Error。
  */
-export function unzip(buffer) {
+export function unzip(buffer, { directories = false } = {}) {
   let end = -1
   for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i--) {
     if (buffer.readUInt32LE(i) === 0x06054b50) { end = i; break }
@@ -26,6 +27,7 @@ export function unzip(buffer) {
   for (let n = 0; n < count; n++) {
     if (buffer.readUInt32LE(at) !== 0x02014b50) throw new Error('ZIP 目录损坏')
     const method = buffer.readUInt16LE(at + 10)
+    const crc = buffer.readUInt32LE(at + 16)
     const packed = buffer.readUInt32LE(at + 20)
     const size = buffer.readUInt32LE(at + 24)
     const nameLength = buffer.readUInt16LE(at + 28)
@@ -34,7 +36,7 @@ export function unzip(buffer) {
     const local = buffer.readUInt32LE(at + 42)
     const name = buffer.subarray(at + 46, at + 46 + nameLength).toString('utf8')
     at += 46 + nameLength + extraLength + commentLength
-    if (name.endsWith('/')) continue
+    if (name.endsWith('/') && !directories) continue
     if (buffer.readUInt32LE(local) !== 0x04034b50) throw new Error(`ZIP 里 ${name} 的文件头损坏`)
     const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28)
     const raw = buffer.subarray(start, start + packed)
@@ -43,7 +45,7 @@ export function unzip(buffer) {
     else if (method === 8) data = inflateRawSync(raw)
     else throw new Error(`ZIP 里 ${name} 用了不认识的压缩方式 ${method}`)
     if (data.length !== size) throw new Error(`ZIP 里 ${name} 解出来的长度不对`)
-    files.push({ name, data })
+    files.push({ name, data, crc })
   }
   return files
 }

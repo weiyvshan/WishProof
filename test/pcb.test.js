@@ -444,6 +444,8 @@ test('drc：编辑器 DRC 有违规、有飞线、没保存、画到一半出错
     const result = await createDrcRunner({ editor: fakeEditor({ drawn }) })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
     assert.equal(result.status, 'fail')
     assert.match(result.note, expected)
+    // 存下了工程文件、账号信息又没清掉时，不通过的说明里也要写。
+    assert.equal(/账号信息.*没有清掉/u.test(result.note), drawn.saved !== false && drawn.error === undefined)
     await rm(dir, { recursive: true, force: true })
   }
 })

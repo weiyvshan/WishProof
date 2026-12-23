@@ -591,6 +591,7 @@ test('编辑器检查有违规、画图中途出错时闸门不过；连不上�
   const failed = await runWish({ project_dir: dir, runners, data: { erc: CIRCUIT } })
   assert.equal(failed.state, 'failed')
   assert.match(failed.note, /CHECKFLOATPIN（warn）：U1\.5/)
+  assert.match(failed.note, /project-r1\.epro2：.*账号信息.*没有清掉/u, '闸门不通过时文件也存了，账号没清掉一样要说')
   assert.ok(JSON.parse(await readFile(join(dir, 'wish', 'erc-r1.json'), 'utf8')).violations.length === 1)
 
   runners = { erc: createErcRunner({ editor: fakeEditor({ error: '放置 R2：超时', tag: 'broken' }) }) }

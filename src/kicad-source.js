@@ -208,7 +208,7 @@ const CRC = Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1
   return c >>> 0
 })
-function crc32(data) {
+export function crc32(data) {
   let c = 0xFFFFFFFF
   for (const byte of data) c = CRC[(c ^ byte) & 0xFF] ^ (c >>> 8)
   return (c ^ 0xFFFFFFFF) >>> 0

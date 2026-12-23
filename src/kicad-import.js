@@ -7,6 +7,7 @@ import { editorKicad } from './eda-kicad.js'
 import { buildNetlist, compareCounts, compareFields, comparePins, isWired, pinTable, placedSymbols, readBoard, settleParts } from './kicad.js'
 import { githubSource, localSource, prepareImport, sheetLocator } from './kicad-source.js'
 import { LedgerError } from './ledger.js'
+import { removeAccount } from './project-file.js'
 
 const byRef = (a, b) => a.localeCompare(b, 'en', { numeric: true })
 const prefixOf = ref => /^[A-Za-z]+/u.exec(ref)?.[0].toUpperCase() ?? ref
@@ -257,13 +258,14 @@ export async function importKicad({ dir, src, repo, commit, path, project, fresh
   const netlist = buildNetlist(verified ? board.parts : undefined, schematic)
   checks.lcsc = await checkLcsc(netlist.parts, library).catch(error => ({ error: error.message }))
   const { epro2, epro2Error, png, pngError, schematic: _schematic, board: _board, ...editorResult } = read
-  if (epro2) await write('project.epro2', Buffer.from(epro2, 'base64'))
+  const projectFile = epro2 ? removeAccount(Buffer.from(epro2, 'base64')) : undefined
+  if (projectFile) await write('project.epro2', projectFile.bytes)
   if (png) await write('schematic.png', Buffer.from(png, 'base64'))
   await write('checks.json', json({ ok, verified, problems, ...checks, editor: editorResult }))
   await write('report.md', reportMarkdown({ record, netlist, analysis: analyze(netlist), checks, problems, notes, editor: read }))
   await write('netlist.json', json({ source: { name: source.name, ...source.origin }, verified, ok, ...netlist }))
 
-  const warnings = [epro2Error && `工程文件没有导出：${epro2Error}`, pngError && `截图没有导出：${pngError}`].filter(Boolean)
+  const warnings = [epro2Error && `工程文件没有导出：${epro2Error}`, projectFile?.warning, pngError && `截图没有导出：${pngError}`].filter(Boolean)
   return {
     ok,
     verified,

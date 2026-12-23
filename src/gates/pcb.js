@@ -779,7 +779,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (places.holes.length > 0 && drawn.created.holes !== places.holes.length) failed.push(`契约里有 ${places.holes.length} 个安装孔，编辑器里只画出 ${drawn.created.holes ?? 0} 个`)
     if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
     if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。改计划重交`)
-    if (failed.length > 0) return { status: 'fail', evidence, note: failed.join('；') }
+    if (failed.length > 0) return { status: 'fail', evidence, note: `${failed.join('；')}${exported.warning ?? ''}` }
     return {
       status: 'pass',
       evidence,

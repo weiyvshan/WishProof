@@ -313,6 +313,12 @@ test('整个流程：核对一致时 ok，写出报告、网表、原文件；�
   assert.deepEqual(editor.calls, ['import', 'read p1', 'read p1'])
   await importKicad({ dir, src, fresh: true }, { editor, library })
   assert.equal(editor.calls[3], 'import', '--fresh 重新导入')
+  // 工程文件里的账号信息（编造的）存之前清掉；读不懂的照样存，但要提醒。
+  const account = user => zip([['x.epru', Buffer.from(`{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","user":${JSON.stringify(user)}}|\n`)]])
+  const named = fakeEditor(imported({ epro2: account({ uuid: 'u1', nickname: '测试员', username: 'demo_user_01' }).toString('base64') }))
+  assert.equal((await importKicad({ dir, src }, { editor: named, library })).warnings, undefined)
+  assert.deepEqual(await readFile(join(dir, 'project.epro2')), account({}))
+  assert.match(result.warnings[0], /账号信息.*没有清掉/u)
   // 打不开时不自作主张重建，也不留下上次的“一致”。
   const gone = fakeEditor(imported(), { gone: new Set(['p4']) })
   await assert.rejects(importKicad({ dir, src }, { editor: gone, library }), /工程打不开/u)
