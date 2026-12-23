@@ -17,7 +17,7 @@ export const PCB_RULES = {
   decap: 200,         // 芯片电源脚到同网络去耦电容焊盘的最大距离（中心到中心），约 5 mm
   pourNeck: 6,        // 覆铜上连着两大块铜的铜条最窄宽度，和最细走线一样（按 1 mil 的格子量，是约数）
   pourIsland: 2500,   // 小于这个面积（平方 mil）的覆铜碎片不算数，编辑器自己会去掉
-  share: 6,           // 相邻器件外框允许重叠的深度（共用一条丝印线）
+  body: 4,            // 相邻器件外框（含丝印）之间，对角按直线距离（编辑器默认 3.937，即 0.1 mm，V4.1.140 实测；V4.1.128 是 0）
   labelSize: 40,      // 位号丝印最小字高，约 1 mm（保守取值，不是从嘉立创博客里来的；下单前以板厂工艺为准）
   silkWidth: 6,       // 丝印最细线宽，约 0.15 mm（制造文件里核对；下单前以板厂工艺为准）
   labelGap: 4,        // 位号丝印到焊盘、板边的最小距离
@@ -35,7 +35,7 @@ export function silkFloorMm(rules = PCB_RULES) {
 
 /** 摆放定下来就能查的问题（器件、焊盘离板边、去耦电容的距离、位号丝印）；摆放这一步只核对这些。 */
 export const PLACEMENT_KINDS = new Set([
-  'off_board', 'body_overlap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
+  'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
   'hole_body', 'label_on_hole', 'port_facing', 'port_position',
 ])
@@ -536,10 +536,11 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   }
   for (let i = 0; i < board.comps.length; i++) {
     for (let j = i + 1; j < board.comps.length; j++) {
-      const a = board.comps[i].box
-      const b = board.comps[j].box
-      const depth = Math.min(Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1]))
-      if (depth > rules.share + TOL) add('body_overlap', `${board.comps[i].ref} 和 ${board.comps[j].ref} 的外框重叠 ${round(depth)} mil（相邻器件最多共用 ${rules.share} mil 的丝印线）`)
+      const gap = boxGap(board.comps[i].box, board.comps[j].box)
+      const names = `${board.comps[i].ref} 和 ${board.comps[j].ref} 的外框`
+      // 外框是全精度的，不用焊盘坐标那么大的容差：编辑器在 3.8 mil 时已经会报。
+      if (gap < 0) add('body_overlap', `${names}重叠 ${round(-gap)} mil，外框（含丝印）之间至少留 ${rules.body} mil`)
+      else if (gap < rules.body - 0.05) add('body_gap', `${names}只隔 ${round(gap)} mil，外框（含丝印）之间至少留 ${rules.body} mil`)
     }
   }
   const boxes = board.pads.map(padBox)

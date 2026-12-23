@@ -115,6 +115,37 @@ async function readCopper() {
 }
 `
 
+// 清掉旧泪滴，返回清掉的条数。单独成段，测试里拿假的 eda 真跑一遍。
+//
+// 泪滴没有图元接口，只能改文档源码，而且要赶在按 ID 删线之前：先删线的话，线带的泪滴从这次会话的源码里消失，
+// 却还留在文档里跟着保存下去，重开窗口又冒出来。器件没挪时它们和新泪滴重合看不出来，一挪位置 DRC 就报一串
+// Safe Spacing（对象类型 TearDrop）。实测见 docs/lceda-pro-pcb.md。
+export const TEARDROP_CODE = `async function clearTeardrops() {
+  const read = async () => {
+    const source = await eda.sys_FileManager.getDocumentSource();
+    if (typeof source !== 'string' || source === '') throw new Error('读不到 PCB 的源码，没法确认板上有没有旧泪滴');
+    return source.split('\\n');
+  };
+  const typeOf = line => (/^{"type":"([^"]+)"/.exec(line) || [])[1];
+  const lines = await read();
+  const count = lines.filter(line => typeOf(line) === 'TEARDROP').length;
+  if (count === 0) return 0;
+  // 走线、过孔这些反正要删了重画，和泪滴一起去掉：只去泪滴、留着走线，写回时编辑器会按走线重新生成一批（V4.1.140 实测）。
+  const drop = new Set(['TEARDROP', 'LINE', 'ARC', 'VIA', 'POLY', 'POUR', 'POURED', 'REGION']);
+  // 编辑器自己写出来的“空网络名”规则选择器，写回时它自己又不认，整份拒收（V4.1.140 实测）。去掉它，写回后编辑器会原样补上。
+  const unnamed = JSON.stringify(['RULE_SELECTOR', ['NET', '']]);
+  const rejected = line => typeOf(line) === 'RULE_SELECTOR' && JSON.parse(line.slice(0, line.indexOf('||'))).id === unnamed;
+  // 每行以竖线结尾，只有最后一行没有；原来的末行去掉之后，新的末行要把竖线去掉，否则也是整份拒收。
+  const kept = lines.filter(line => !drop.has(typeOf(line)) && !rejected(line)).join('\\n').replace(/[|]\\s*$/, '');
+  if (!(await eda.sys_FileManager.setDocumentSource(kept))) throw new Error('板上的旧泪滴清不掉：编辑器不接受去掉泪滴之后的源码');
+  await sleep(1500);
+  await settle();
+  const left = (await read()).filter(line => typeOf(line) === 'TEARDROP').length;
+  if (left > 0) throw new Error('板上的旧泪滴没清干净，还剩 ' + left + ' 个');
+  return count;
+}
+`
+
 // 读封装：先从原理图导入变更（只在内存里，不保存），再读每个器件的外框和焊盘。
 export const FOOTPRINTS_CODE = `${CONTEXT}
 await settle();
@@ -167,6 +198,7 @@ return out;`
 // - 截图要等画布重绘。
 export const DRAW_CODE = `${CONTEXT}
 ${PROJECT_FILE_CODE}
+${TEARDROP_CODE}
 const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, holes: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
@@ -178,17 +210,7 @@ try {
   if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('importChanges 返回 false');
 
   enter('删除旧的铜');
-  // 泪滴没有图元接口，只能从文档源码里去掉，而且要赶在删线之前：先删线的话，线带的泪滴从这次会话的源码里
-  // 消失，却还留在文档里跟着保存下去，重开窗口又冒出来，DRC 报一串 Safe Spacing（对象类型 TearDrop）。
-  // 器件没挪时它们和新泪滴重合看不出来，一挪位置就全露出来（V4.1.126 实测，见 docs/lceda-pro-pcb.md）。
-  const source = await eda.sys_FileManager.getDocumentSource();
-  if (typeof source === 'string' && source.includes('{"type":"TEARDROP"')) {
-    const kept = source.split('\\n').filter(line => !line.startsWith('{"type":"TEARDROP"'));
-    if (!(await eda.sys_FileManager.setDocumentSource(kept.join('\\n')))) throw new Error('板上的旧泪滴清不掉');
-    await sleep(1500);
-    await settle();
-    out.clearedTeardrops = source.split('\\n').length - kept.length;
-  }
+  out.clearedTeardrops = await clearTeardrops();
   for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitiveVia, eda.pcb_PrimitivePolyline, eda.pcb_PrimitivePour, eda.pcb_PrimitiveRegion]) {
     const ids = await api.getAllPrimitiveId();
     if (ids.length) await api.delete(ids);

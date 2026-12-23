@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { existingOutlineProblem, toBoard, toParts } from '../src/eda-pcb.js'
 import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
-import { batches, checkBoard, componentRows, copperLayers, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
+import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
@@ -41,14 +41,14 @@ const CIRCUIT = {
 const NETS = boardNets(PARTS, CIRCUIT)
 
 // 一块 600 × 500 的板：J1 在上，R1、R2 排成一行，C1 竖放在两个电阻中间的下方。
-// R1.2 在 (180, 200)，R2.1 在 (270, 200)，C1.1 在 (225, 140)，J1.1 在 (189, 330)，R1.1 在 (120, 200)。
+// R1.2 在 (180, 200)，R2.1 在 (270, 200)，C1.1 在 (225, 137)，J1.1 在 (189, 330)，R1.1 在 (120, 200)。
 const PLAN = {
   board: { width: 600, height: 500 },
   components: [
     { ref: 'J1', x: 150, y: 330 },
     { ref: 'R1', x: 150, y: 200 },
     { ref: 'R2', x: 300, y: 200 },
-    { ref: 'C1', x: 225, y: 112, rotation: 270 },
+    { ref: 'C1', x: 225, y: 109, rotation: 270 },
   ],
   tracks: [
     { net: 'MID', layer: 1, width: 10, points: ['R1.2', 'R2.1'] },
@@ -195,6 +195,31 @@ test('器件：外框重叠、压到别人的焊盘、伸出板框', () => {
   assert.ok(kinds({ ...off, tracks: [] }).includes('off_board'))
   off.board.overhang = ['J1']
   assert.ok(!kinds({ ...off, tracks: [] }).includes('off_board'))
+})
+
+test('器件：外框之间不到 4 mil 就报，对角按直线距离；摆放这一步就查', () => {
+  // R1 的外框是 [92, 171, 208, 229]，R2 宽 116、高 58。dx、dy 是两个外框在两个方向上的间隔。
+  const issues = (dx, dy) => {
+    const plan = { ...clone(PLAN), tracks: [] }
+    plan.board.width = 700
+    plan.components[2] = { ref: 'R2', x: 208 + dx + 58, y: 229 + dy + 29 }
+    plan.components[0] = { ref: 'J1', x: 550, y: 330 }
+    const { board, problems } = resolvePlan(plan, PARTS, NETS)
+    assert.deepEqual(problems, [])
+    return checkBoard(board, { nets: NETS }).filter(issue => issue.kind.startsWith('body'))
+  }
+  assert.deepEqual(issues(4, -58), [], '并排隔 4 mil 够了')
+  // V4.1.140 实测：重叠和刚好贴着报 0，竖向隔 3.196、2.063、0.197 都报。
+  const [close] = issues(3.2, -58)
+  assert.equal(close.kind, 'body_gap')
+  assert.match(close.message, /R1 和 R2 的外框只隔 3\.2 mil，外框（含丝印）之间至少留 4 mil/)
+  assert.equal(issues(0, -58)[0].kind, 'body_gap', '贴着也不行')
+  assert.equal(issues(-5.5, -58)[0].kind, 'body_overlap', '以前允许共用 6 mil 的丝印线')
+  // 斜对着：各隔 2.7，直线距离 3.818，编辑器报；各隔 3，直线距离 4.243，编辑器不报。
+  assert.match(issues(2.7, 2.7)[0].message, /只隔 3\.818 mil/)
+  assert.deepEqual(issues(3, 3), [])
+  assert.ok(PLACEMENT_KINDS.has('body_gap') && PLACEMENT_KINDS.has('body_overlap'))
+  assert.match(pcbInstructions(PCB_RULES, '', undefined, 'placement'), /器件外框（bbox，含丝印）之间至少留 4 mil/)
 })
 
 test('分批：每批不超过上限，同一簇不拆开', () => {
@@ -395,7 +420,7 @@ test('drc：通过后落盘计划、DRC 结果和截图', async () => {
   assert.equal(result.evidence, 'wish/drc-r1.json')
   const sent = editor.calls.draw[0]
   assert.deepEqual(sent.board, { width: 600, height: 500, inset: 12 })
-  assert.deepEqual(sent.components.find(c => c.ref === 'C1').pads, [{ number: '1', x: 225, y: 140, net: 'MID' }, { number: '2', x: 225, y: 84, net: 'GND' }])
+  assert.deepEqual(sent.components.find(c => c.ref === 'C1').pads, [{ number: '1', x: 225, y: 137, net: 'MID' }, { number: '2', x: 225, y: 81, net: 'GND' }])
   assert.equal(sent.batches[0].lines.length, 4)
   const record = JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8'))
   assert.deepEqual(record.plan, PLAN)
@@ -906,7 +931,7 @@ test('位号丝印：方阵里的器件归挨得更紧的方向；隔得远的�
   const box = (ref, x, y) => ({ ref, box: [x - 58, y - 29, x + 58, y + 29] })
   const pads = ref => [{ ref, layer: 1, hole: false }, { ref, layer: 1, hole: false }]
   const grid = { comps: [box('R1', 100, 100), box('R2', 210, 100), box('R3', 100, 180), box('R4', 210, 180), box('R5', 600, 100)], pads: ['R1', 'R2', 'R3', 'R4', 'R5'].flatMap(pads) }
-  // 横向外框重叠 6 mil，竖向相距 22 mil：归横排。R5 离 R2 有 274 mil，不算。
+  // 只看怎么分排：横向外框重叠 6 mil，竖向相距 22 mil：归横排。R5 离 R2 有 274 mil，不算。
   assert.deepEqual(componentRows(grid), [{ direction: 'h', refs: ['R1', 'R2'] }, { direction: 'h', refs: ['R3', 'R4'] }])
   // 竖着叠的一列。
   const column = { comps: [box('R1', 100, 100), box('R2', 100, 200)], pads: ['R1', 'R2'].flatMap(pads) }
@@ -976,7 +1001,7 @@ test('drc：先交摆放，核对通过后给出焊盘的绝对坐标，再交�
   assert.equal(placed.needs.schema, ROUTING_SCHEMA)
   assert.match(placed.needs.hint, /摆放核对通过/u)
   assert.deepEqual(placed.needs.pads.find(pad => pad.id === 'R1.2'), { id: 'R1.2', net: 'MID', layer: 1, x: 180, y: 200, shape: 'RECT', w: 32, h: 34 })
-  assert.deepEqual(placed.needs.components.find(comp => comp.ref === 'C1').box, [196, 54, 254, 170])
+  assert.deepEqual(placed.needs.components.find(comp => comp.ref === 'C1').box, [196, 51, 254, 167])
   assert.equal(placed.needs.parts, undefined, '布线这一步不用再给相对坐标的封装')
   assert.match(placed.needs.instructions, /不留 90° 直角/u)
   assert.equal(editor.calls.draw.length, 0)
