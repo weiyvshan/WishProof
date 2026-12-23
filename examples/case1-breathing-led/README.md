@@ -91,4 +91,4 @@ node src/cli.js run    --dir $D --data wish/pcb-placement.json
 node src/cli.js run    --dir $D --data wish/pcb-routing.json
 ```
 
-`erc.json` 那一步会在程序自己开的编辑器窗口里新建工程、画原理图，跑 ERC 和网表对照。`review.json` 里是用户评审时的原话，评审材料由前一步 `integration.json` 那次调用生成。最后一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`，成品在 `wish/out-r<版本>/`。布线计划里自动命名的网络（`$1N…`）和焊盘坐标以编辑器为准，新建的工程里可能和这份计划差一点，预检会指出来。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载；下载不到时，自己从厂商或立创商城下载，按 `datasheets/TP4056-42-EMSOP8.pdf`、`datasheets/TLC555CDR.pdf` 放进工程目录，再交 `selection.json`。这份计划在 V4.1.140 上重放通过。
+`erc.json` 那一步会在程序自己开的编辑器窗口里新建工程、画原理图，跑 ERC 和网表对照。`review.json` 里是用户评审时的原话，评审材料由前一步 `integration.json` 那次调用生成。最后一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`，成品在 `wish/out-r<版本>/`。布线计划里自动命名的网络（`$1N…`）和焊盘坐标以编辑器为准，新建的工程里可能和这份计划差一点，预检会指出来。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载，TI 官网传得慢，TLC555 那份要一分钟左右。下载不到时报错会写明打开哪个网址、存到哪里：两份分别是工程目录里的 `datasheets/TP4056-42-EMSOP8.pdf`、`datasheets/TLC555CDR.pdf`，自己下载放好后直接交 `selection.json`。立创商城上 TP4056 的手册有两版，选型和模块检查引用的页码对应 REV_2.4（15 页），命令下载的就是这一版；商城页面默认显示的是 REV_2.0（17 页），页码对不上。这份计划在 V4.1.140 上重放通过。
