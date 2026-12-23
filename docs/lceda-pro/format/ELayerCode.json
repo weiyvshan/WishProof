@@ -1,0 +1,420 @@
+{
+  "name": "ELayerCode",
+  "comment": "层编号（`LAYER` 行的 `layerId`，以及各处按层索引的「层号」）\n\n**两套写法一一对应**：同一层除了本类型的**数字编号**，还有一个**字符串名**写法\n（就是 `LAYER` 行的 `layerType` 字段，如顶层是 `\"TOP\"`）。\n对照关系逐条写在下面每个成员的注释里（**不要按成员名硬推** —— `TopSolder` 对应的是\n`\"TOP_SOLDER_MASK\"` 而不是 `\"TOP_SOLDER\"`）。\n\n⚠️ **两套的取值集合并不等大**：数字这套多出**内层** `Inner1`~`Inner32`（字符串那套里\n只笼统叫 `\"SIGNAL\"`）、**飞线层** `Ratline`，以及 `1001` 往后的一批**工具层**\n（`DRCRESULT` / `Mask` / `TextColor` / `Board` …）—— 那几类在字符串那套里没有对应取值。\n\n⚠️ **取值不在本仓定义** —— 它来自 pro-pcb 的层编号枚举（`LayerCode`），本类型只是把它搬进来\n单独成页，方便查「第几号是哪一层」。本仓的字段仍按 `number` 收，**没有收窄成这个枚举**。\n下面列的是**有名字的**编号；此外还有按**段**分配的层号（自定义层、基板等），段位以编辑器实现为准。",
+  "values": [
+    {
+      "name": "Top",
+      "value": 1,
+      "writeAs": "ELayerCode.Top",
+      "description": "顶层铜层 （层类型写法 `\"TOP\"`）"
+    },
+    {
+      "name": "TopSilk",
+      "value": 3,
+      "writeAs": "ELayerCode.TopSilk",
+      "description": "顶层丝印层 （层类型写法 `\"TOP_SILK\"`）"
+    },
+    {
+      "name": "TopSolder",
+      "value": 5,
+      "writeAs": "ELayerCode.TopSolder",
+      "description": "顶层阻焊层 （层类型写法 `\"TOP_SOLDER_MASK\"`）"
+    },
+    {
+      "name": "TopPaste",
+      "value": 7,
+      "writeAs": "ELayerCode.TopPaste",
+      "description": "顶层锡膏层 （层类型写法 `\"TOP_PASTE_MASK\"`）"
+    },
+    {
+      "name": "TopAssembly",
+      "value": 9,
+      "writeAs": "ELayerCode.TopAssembly",
+      "description": "顶层装配层 （层类型写法 `\"TOP_ASSEMBLY\"`）"
+    },
+    {
+      "name": "TopStiffener",
+      "value": 58,
+      "writeAs": "ELayerCode.TopStiffener",
+      "description": "顶层补强板层 （层类型写法 `\"TOP_STIFFENER\"`）"
+    },
+    {
+      "name": "Bottom",
+      "value": 2,
+      "writeAs": "ELayerCode.Bottom",
+      "description": "底层铜层 （层类型写法 `\"BOTTOM\"`）"
+    },
+    {
+      "name": "BottomSilk",
+      "value": 4,
+      "writeAs": "ELayerCode.BottomSilk",
+      "description": "底层丝印层 （层类型写法 `\"BOT_SILK\"`）"
+    },
+    {
+      "name": "BottomSolder",
+      "value": 6,
+      "writeAs": "ELayerCode.BottomSolder",
+      "description": "底层阻焊层 （层类型写法 `\"BOT_SOLDER_MASK\"`）"
+    },
+    {
+      "name": "BottomPaste",
+      "value": 8,
+      "writeAs": "ELayerCode.BottomPaste",
+      "description": "底层锡膏层 （层类型写法 `\"BOT_PASTE_MASK\"`）"
+    },
+    {
+      "name": "BottomAssembly",
+      "value": 10,
+      "writeAs": "ELayerCode.BottomAssembly",
+      "description": "底层装配层 （层类型写法 `\"BOT_ASSEMBLY\"`）"
+    },
+    {
+      "name": "BottomStiffener",
+      "value": 59,
+      "writeAs": "ELayerCode.BottomStiffener",
+      "description": "底层补强板层 （层类型写法 `\"BOTTOM_STIFFENER\"`）"
+    },
+    {
+      "name": "Outline",
+      "value": 11,
+      "writeAs": "ELayerCode.Outline",
+      "description": "板框层 （层类型写法 `\"OUTLINE\"`）"
+    },
+    {
+      "name": "Multi",
+      "value": 12,
+      "writeAs": "ELayerCode.Multi",
+      "description": "多层 - 跨层对象或通用层 （层类型写法 `\"MULTI\"`）"
+    },
+    {
+      "name": "Document",
+      "value": 13,
+      "writeAs": "ELayerCode.Document",
+      "description": "文档层 （层类型写法 `\"DOCUMENT\"`）"
+    },
+    {
+      "name": "Mechanical",
+      "value": 14,
+      "writeAs": "ELayerCode.Mechanical",
+      "description": "机械层 （层类型写法 `\"MECHANICAL\"`）"
+    },
+    {
+      "name": "Ratline",
+      "value": 57,
+      "writeAs": "ELayerCode.Ratline",
+      "description": "飞线层 - 显示未连接网络的飞线 （层类型写法 `\"RATLINE\"`）"
+    },
+    {
+      "name": "Inner1",
+      "value": 15,
+      "writeAs": "ELayerCode.Inner1",
+      "description": "内部层1 - 第一个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner2",
+      "value": 16,
+      "writeAs": "ELayerCode.Inner2",
+      "description": "内部层2 - 第二个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner3",
+      "value": 17,
+      "writeAs": "ELayerCode.Inner3",
+      "description": "内部层3 - 第三个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner4",
+      "value": 18,
+      "writeAs": "ELayerCode.Inner4",
+      "description": "内部层4 - 第四个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner5",
+      "value": 19,
+      "writeAs": "ELayerCode.Inner5",
+      "description": "内部层5 - 第五个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner6",
+      "value": 20,
+      "writeAs": "ELayerCode.Inner6",
+      "description": "内部层6 - 第六个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner7",
+      "value": 21,
+      "writeAs": "ELayerCode.Inner7",
+      "description": "内部层7 - 第七个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner8",
+      "value": 22,
+      "writeAs": "ELayerCode.Inner8",
+      "description": "内部层8 - 第八个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner9",
+      "value": 23,
+      "writeAs": "ELayerCode.Inner9",
+      "description": "内部层9 - 第九个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner10",
+      "value": 24,
+      "writeAs": "ELayerCode.Inner10",
+      "description": "内部层10 - 第十个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner11",
+      "value": 25,
+      "writeAs": "ELayerCode.Inner11",
+      "description": "内部层11 - 第十一个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner12",
+      "value": 26,
+      "writeAs": "ELayerCode.Inner12",
+      "description": "内部层12 - 第十二个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner13",
+      "value": 27,
+      "writeAs": "ELayerCode.Inner13",
+      "description": "内部层13 - 第十三个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner14",
+      "value": 28,
+      "writeAs": "ELayerCode.Inner14",
+      "description": "内部层14 - 第十四个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner15",
+      "value": 29,
+      "writeAs": "ELayerCode.Inner15",
+      "description": "内部层15 - 第十五个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner16",
+      "value": 30,
+      "writeAs": "ELayerCode.Inner16",
+      "description": "内部层16 - 第十六个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner17",
+      "value": 31,
+      "writeAs": "ELayerCode.Inner17",
+      "description": "内部层17 - 第十七个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner18",
+      "value": 32,
+      "writeAs": "ELayerCode.Inner18",
+      "description": "内部层18 - 第十八个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner19",
+      "value": 33,
+      "writeAs": "ELayerCode.Inner19",
+      "description": "内部层19 - 第十九个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner20",
+      "value": 34,
+      "writeAs": "ELayerCode.Inner20",
+      "description": "内部层20 - 第二十个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner21",
+      "value": 35,
+      "writeAs": "ELayerCode.Inner21",
+      "description": "内部层21 - 第二十一个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner22",
+      "value": 36,
+      "writeAs": "ELayerCode.Inner22",
+      "description": "内部层22 - 第二十二个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner23",
+      "value": 37,
+      "writeAs": "ELayerCode.Inner23",
+      "description": "内部层23 - 第二十三个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner24",
+      "value": 38,
+      "writeAs": "ELayerCode.Inner24",
+      "description": "内部层24 - 第二十四个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner25",
+      "value": 39,
+      "writeAs": "ELayerCode.Inner25",
+      "description": "内部层25 - 第二十五个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner26",
+      "value": 40,
+      "writeAs": "ELayerCode.Inner26",
+      "description": "内部层26 - 第二十六个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner27",
+      "value": 41,
+      "writeAs": "ELayerCode.Inner27",
+      "description": "内部层27 - 第二十七个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner28",
+      "value": 42,
+      "writeAs": "ELayerCode.Inner28",
+      "description": "内部层28 - 第二十八个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner29",
+      "value": 43,
+      "writeAs": "ELayerCode.Inner29",
+      "description": "内部层29 - 第二十九个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner30",
+      "value": 44,
+      "writeAs": "ELayerCode.Inner30",
+      "description": "内部层30 - 第三十个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner31",
+      "value": 45,
+      "writeAs": "ELayerCode.Inner31",
+      "description": "内部层31 - 第三十一个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Inner32",
+      "value": 46,
+      "writeAs": "ELayerCode.Inner32",
+      "description": "内部层32 - 第三十二个内部布线层/电源/地平面層"
+    },
+    {
+      "name": "Custom1",
+      "value": 71,
+      "writeAs": "ELayerCode.Custom1",
+      "description": "自定义层1"
+    },
+    {
+      "name": "Custom30",
+      "value": 270,
+      "writeAs": "ELayerCode.Custom30",
+      "description": "自定义层30"
+    },
+    {
+      "name": "Substrate1",
+      "value": 361,
+      "writeAs": "ELayerCode.Substrate1",
+      "description": "基板层1"
+    },
+    {
+      "name": "Hole",
+      "value": 47,
+      "writeAs": "ELayerCode.Hole",
+      "description": "钻孔层 （层类型写法 `\"HOLE\"`）"
+    },
+    {
+      "name": "ComponentShape",
+      "value": 48,
+      "writeAs": "ELayerCode.ComponentShape",
+      "description": "元件轮廓层 （层类型写法 `\"COMPONENT_SHAPE\"`）"
+    },
+    {
+      "name": "ComponentMarking",
+      "value": 49,
+      "writeAs": "ELayerCode.ComponentMarking",
+      "description": "元件标记层 （层类型写法 `\"COMPONENT_MARKING\"`）"
+    },
+    {
+      "name": "PinSoldering",
+      "value": 50,
+      "writeAs": "ELayerCode.PinSoldering",
+      "description": "引脚焊接层 （层类型写法 `\"PIN_SOLDERING\"`）"
+    },
+    {
+      "name": "PinFloating",
+      "value": 51,
+      "writeAs": "ELayerCode.PinFloating",
+      "description": "浮动引脚层 （层类型写法 `\"PIN_FLOATING\"`）"
+    },
+    {
+      "name": "ComponentModel",
+      "value": 52,
+      "writeAs": "ELayerCode.ComponentModel",
+      "description": "元件模型层 （层类型写法 `\"COMPONENT_MODEL\"`）"
+    },
+    {
+      "name": "_3DShellOutline",
+      "value": 53,
+      "writeAs": "ELayerCode._3DShellOutline",
+      "description": "3D外壳轮廓层 （层类型写法 `\"3D_SHELL_OUTLINE\"`）"
+    },
+    {
+      "name": "_3DShellTop",
+      "value": 54,
+      "writeAs": "ELayerCode._3DShellTop",
+      "description": "3D外壳顶层 （层类型写法 `\"3D_SHELL_TOP\"`）"
+    },
+    {
+      "name": "_3DShellBottom",
+      "value": 55,
+      "writeAs": "ELayerCode._3DShellBottom",
+      "description": "3D外壳底层 （层类型写法 `\"3D_SHELL_BOTTOM\"`）"
+    },
+    {
+      "name": "DrillDrawing",
+      "value": 56,
+      "writeAs": "ELayerCode.DrillDrawing",
+      "description": "钻孔绘图层 （层类型写法 `\"DRILL_DRAWING\"`）"
+    },
+    {
+      "name": "DRCRESULT",
+      "value": 1001,
+      "writeAs": "ELayerCode.DRCRESULT",
+      "description": "DRC错误结果显示层"
+    },
+    {
+      "name": "Mask",
+      "value": 1002,
+      "writeAs": "ELayerCode.Mask",
+      "description": "遮罩层"
+    },
+    {
+      "name": "TextColor",
+      "value": 1003,
+      "writeAs": "ELayerCode.TextColor",
+      "description": "文本颜色层"
+    },
+    {
+      "name": "Partition",
+      "value": 1004,
+      "writeAs": "ELayerCode.Partition",
+      "description": "分区层"
+    },
+    {
+      "name": "Mask2",
+      "value": 1005,
+      "writeAs": "ELayerCode.Mask2",
+      "description": "遮罩层2 - 相较于Mask，没有半透明效果"
+    },
+    {
+      "name": "Board",
+      "value": 1006,
+      "writeAs": "ELayerCode.Board",
+      "description": "板子层"
+    },
+    {
+      "name": "Board3D",
+      "value": 1007,
+      "writeAs": "ELayerCode.Board3D",
+      "description": "3D模型板子数据层"
+    }
+  ]
+}

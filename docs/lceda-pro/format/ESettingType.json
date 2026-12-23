@@ -1,0 +1,18 @@
+{
+  "name": "ESettingType",
+  "comment": "工程设置的数据类型值",
+  "values": [
+    {
+      "name": "UNIVERSAL",
+      "value": "UNIVERSAL",
+      "writeAs": "ESettingType.UNIVERSAL",
+      "description": "通用设置"
+    },
+    {
+      "name": "META",
+      "value": "META",
+      "writeAs": "ESettingType.META",
+      "description": "基础信息"
+    }
+  ]
+}

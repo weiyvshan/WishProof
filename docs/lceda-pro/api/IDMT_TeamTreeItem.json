@@ -1,0 +1,37 @@
+{
+  "name": "IDMT_TeamTreeItem",
+  "comment": "团队树节点属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Team\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "团队名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "团队 UUID",
+      "required": true
+    },
+    {
+      "name": "folders",
+      "type": "Array<IDMT_FolderTreeItem>",
+      "comment": "团队下的文件夹列表，仅包含一级文件夹",
+      "required": true
+    },
+    {
+      "name": "projects",
+      "type": "Array<{ name: string; lastModifiedAt?: string; itemType: \"Project\" | \"CBB Project\"; uuid: string; friendlyName: string; teamUuid: string; folderUuid?: string }>",
+      "comment": "直接挂在团队根目录下的工程列表",
+      "required": true
+    }
+  ]
+}

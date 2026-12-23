@@ -1,0 +1,55 @@
+{
+  "name": "IPCB_PrimitiveImageModifyOptions",
+  "comment": "图像修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "BBox 左上点坐标 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "BBox 左上点坐标 Y",
+      "required": false
+    },
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfImage",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "horizonMirror",
+      "type": "boolean",
+      "comment": "是否水平镜像",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "x-visibility": "public",
+  "x-remarks": "键为属性名，值为属性值",
+  "$comment": "器件属性键值对"
+}

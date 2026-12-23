@@ -1,0 +1,25 @@
+{
+  "name": "IDMT_SourceProjectVirtualOpenedItem",
+  "comment": "已虚拟打开的工程条目",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "工程链接名称",
+      "required": false
+    },
+    {
+      "name": "friendlyName",
+      "type": "string",
+      "comment": "工程友好名称",
+      "required": false
+    }
+  ]
+}

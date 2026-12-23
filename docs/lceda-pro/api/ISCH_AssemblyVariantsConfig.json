@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_AssemblyVariantsConfig",
+  "comment": "装配体变量配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "显示文本",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "配置值",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "EPadShapeType",
+  "comment": "焊盘形状类型",
+  "values": [
+    {
+      "name": "ELLIPSE",
+      "value": "ELLIPSE",
+      "writeAs": "EPadShapeType.ELLIPSE",
+      "description": "圆焊盘"
+    },
+    {
+      "name": "RECT",
+      "value": "RECT",
+      "writeAs": "EPadShapeType.RECT",
+      "description": "矩形焊盘"
+    },
+    {
+      "name": "OVAL",
+      "value": "OVAL",
+      "writeAs": "EPadShapeType.OVAL",
+      "description": "长圆焊盘"
+    },
+    {
+      "name": "POLYGON",
+      "value": "POLYGON",
+      "writeAs": "EPadShapeType.POLYGON",
+      "description": "多边形焊盘"
+    }
+  ]
+}

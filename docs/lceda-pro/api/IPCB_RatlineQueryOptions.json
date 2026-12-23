@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_RatlineQueryOptions",
+  "comment": "飞线查询入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称过滤",
+      "required": false
+    },
+    {
+      "name": "cursor",
+      "type": "string",
+      "comment": "分页游标",
+      "required": false
+    },
+    {
+      "name": "limit",
+      "type": "number",
+      "comment": "单页数量上限，默认 `200`",
+      "required": false
+    }
+  ]
+}

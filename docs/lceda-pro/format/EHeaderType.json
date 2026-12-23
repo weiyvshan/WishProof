@@ -1,0 +1,126 @@
+{
+  "name": "EHeaderType",
+  "comment": "文件头类型枚举\n\n原声明在 `type/public.ts`，2026-09-18 迁到这里：format-skill 生成器按 glob 收类型、不沿\nimport 递归，放在 public.ts 下收不到（会连带 DOCHEAD 校验失效）。public.ts 仍原样 re-export，\n对外 API 不变。这里也顺带取代了本文件里那份缺 DOCHEAD / EDIT_HEAD 的过期副本。",
+  "values": [
+    {
+      "name": "DOCHEAD",
+      "value": "DOCHEAD",
+      "writeAs": "EHeaderType.DOCHEAD",
+      "description": "文档头标识"
+    },
+    {
+      "name": "EDIT_HEAD",
+      "value": "EDIT_HEAD",
+      "writeAs": "EHeaderType.EDIT_HEAD",
+      "description": "编辑头标识"
+    },
+    {
+      "name": "SCH",
+      "value": "SCH",
+      "writeAs": "EHeaderType.SCH",
+      "description": "原理图"
+    },
+    {
+      "name": "SCH_PAGE",
+      "value": "SCH_PAGE",
+      "writeAs": "EHeaderType.SCH_PAGE",
+      "description": "原理图页"
+    },
+    {
+      "name": "PCB",
+      "value": "PCB",
+      "writeAs": "EHeaderType.PCB",
+      "description": "PCB"
+    },
+    {
+      "name": "PANEL",
+      "value": "PANEL",
+      "writeAs": "EHeaderType.PANEL",
+      "description": "面板"
+    },
+    {
+      "name": "PANEL_LIB",
+      "value": "PANEL_LIB",
+      "writeAs": "EHeaderType.PANEL_LIB",
+      "description": "面板库"
+    },
+    {
+      "name": "SYMBOL",
+      "value": "SYMBOL",
+      "writeAs": "EHeaderType.SYMBOL",
+      "description": "符号"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": "FOOTPRINT",
+      "writeAs": "EHeaderType.FOOTPRINT",
+      "description": "封装"
+    },
+    {
+      "name": "DEVICE",
+      "value": "DEVICE",
+      "writeAs": "EHeaderType.DEVICE",
+      "description": "器件"
+    },
+    {
+      "name": "BLOB",
+      "value": "BLOB",
+      "writeAs": "EHeaderType.BLOB",
+      "description": "二进制数据"
+    },
+    {
+      "name": "INSTANCE",
+      "value": "INSTANCE",
+      "writeAs": "EHeaderType.INSTANCE",
+      "description": "实例属性"
+    },
+    {
+      "name": "CONFIG",
+      "value": "CONFIG",
+      "writeAs": "EHeaderType.CONFIG",
+      "description": "配置文件"
+    },
+    {
+      "name": "BOARD",
+      "value": "BOARD",
+      "writeAs": "EHeaderType.BOARD",
+      "description": "板子"
+    },
+    {
+      "name": "FONT",
+      "value": "FONT",
+      "writeAs": "EHeaderType.FONT",
+      "description": "字体"
+    },
+    {
+      "name": "VARIANT",
+      "value": "VARIANT",
+      "writeAs": "EHeaderType.VARIANT",
+      "description": "变体"
+    },
+    {
+      "name": "COMPONENT_GROUP",
+      "value": "COMPONENT_GROUP",
+      "writeAs": "EHeaderType.COMPONENT_GROUP",
+      "description": "元件分组"
+    },
+    {
+      "name": "COMPONENT_GROUP_DATA",
+      "value": "COMPONENT_GROUP_DATA",
+      "writeAs": "EHeaderType.COMPONENT_GROUP_DATA",
+      "description": "元件分组属性"
+    },
+    {
+      "name": "SIMULATION",
+      "value": "SIMULATION",
+      "writeAs": "EHeaderType.SIMULATION",
+      "description": "仿真页"
+    },
+    {
+      "name": "SIM_SCH",
+      "value": "SIMULATION_SCH",
+      "writeAs": "EHeaderType.SIM_SCH",
+      "description": "仿真原理图"
+    }
+  ]
+}

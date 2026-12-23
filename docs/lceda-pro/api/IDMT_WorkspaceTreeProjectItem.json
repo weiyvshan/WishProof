@@ -1,0 +1,50 @@
+{
+  "name": "IDMT_WorkspaceTreeProjectItem",
+  "comment": "工作区树中的工程节点属性",
+  "remarks": "工程文档的数据量太大，不随树返回：本类型不含 `data` 字段（不是空数组），需要时按工程 UUID 通过其它接口获取\n\n`description` 与 `collaborationMode` 当前不在工程列表接口返回，因此也不随树返回",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "工程链接名称",
+      "required": true
+    },
+    {
+      "name": "lastModifiedAt",
+      "type": "string",
+      "comment": "工程最后修改时间",
+      "required": false
+    },
+    {
+      "name": "itemType",
+      "type": "\"Project\" | \"CBB Project\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "friendlyName",
+      "type": "string",
+      "comment": "工程友好名称",
+      "required": true
+    },
+    {
+      "name": "teamUuid",
+      "type": "string",
+      "comment": "所属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "folderUuid",
+      "type": "string",
+      "comment": "所属文件夹 UUID",
+      "required": false
+    }
+  ]
+}

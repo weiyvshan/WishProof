@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_SourceSchematicRemoveSchematicResult",
+  "comment": "删除原理图结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称",
+      "required": true
+    },
+    {
+      "name": "removedPageCount",
+      "type": "number",
+      "comment": "连带删除的图页数量",
+      "required": true
+    }
+  ]
+}

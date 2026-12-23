@@ -1,0 +1,74 @@
+{
+  "name": "IPCB_AutoRouteNetClass",
+  "comment": "极速引擎单端网络类",
+  "remarks": "同优先级按数组顺序首匹配，命中即停，不叠加",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "类名标签",
+      "required": false
+    },
+    {
+      "name": "nets",
+      "type": "Array<string>",
+      "comment": "网络名模式数组（支持 `*` / `?` glob 与 `/regex/flags`）",
+      "required": false
+    },
+    {
+      "name": "widths",
+      "type": "Array<number>",
+      "comment": "宽度档数组，内部降序，优先于 `width`",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "期望线宽",
+      "required": false
+    },
+    {
+      "name": "neck",
+      "type": "number",
+      "comment": "细间距颈缩线宽",
+      "required": false
+    },
+    {
+      "name": "priority",
+      "type": "number",
+      "comment": "同阶段优先级，越大越先布线",
+      "required": false
+    },
+    {
+      "name": "viaCost",
+      "type": "number",
+      "comment": "换层代价",
+      "required": false
+    },
+    {
+      "name": "layers",
+      "type": "Array<number>",
+      "comment": "允许参与布线的层 ID 数组",
+      "required": false
+    },
+    {
+      "name": "layerCost",
+      "type": "Record<K, T>",
+      "comment": "按层追加的长度代价，形如 `{ \"2\": 1.2 }`",
+      "required": false
+    },
+    {
+      "name": "neckCost",
+      "type": "number",
+      "comment": "降宽档的长度代价",
+      "required": false
+    },
+    {
+      "name": "decouple",
+      "type": "boolean | null",
+      "comment": "是否参与去耦绑定",
+      "required": false
+    }
+  ]
+}

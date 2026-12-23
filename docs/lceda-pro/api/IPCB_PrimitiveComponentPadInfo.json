@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_PrimitiveComponentPadInfo",
+  "comment": "器件焊盘摘要",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "焊盘的图元 ID",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "焊盘所属的网络名称",
+      "required": true
+    },
+    {
+      "name": "padNumber",
+      "type": "string",
+      "comment": "焊盘编号",
+      "required": true
+    }
+  ]
+}

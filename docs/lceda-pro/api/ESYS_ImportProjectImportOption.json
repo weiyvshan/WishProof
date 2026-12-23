@@ -1,0 +1,25 @@
+{
+  "name": "ESYS_ImportProjectImportOption",
+  "comment": "导入工程导入选项",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "IMPORT_DOCUMENT",
+      "value": "ImportDocument",
+      "writeAs": "ESYS_ImportProjectImportOption.IMPORT_DOCUMENT",
+      "description": "导入文档"
+    },
+    {
+      "name": "EXTRACT_LIBRARIES",
+      "value": "ExtractLibraries",
+      "writeAs": "ESYS_ImportProjectImportOption.EXTRACT_LIBRARIES",
+      "description": "提取库文件"
+    },
+    {
+      "name": "IMPORT_DOCUMENT_EXTRACT_LIBRARIES",
+      "value": "ImportDocumentExtractLibraries",
+      "writeAs": "ESYS_ImportProjectImportOption.IMPORT_DOCUMENT_EXTRACT_LIBRARIES",
+      "description": "导入文档并提取库"
+    }
+  ]
+}

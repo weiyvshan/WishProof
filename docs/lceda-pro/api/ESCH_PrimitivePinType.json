@@ -1,0 +1,73 @@
+{
+  "name": "ESCH_PrimitivePinType",
+  "comment": "引脚类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "IN",
+      "value": "IN",
+      "writeAs": "ESCH_PrimitivePinType.IN",
+      "description": "输入"
+    },
+    {
+      "name": "OUT",
+      "value": "OUT",
+      "writeAs": "ESCH_PrimitivePinType.OUT",
+      "description": "输出"
+    },
+    {
+      "name": "BI",
+      "value": "BI",
+      "writeAs": "ESCH_PrimitivePinType.BI",
+      "description": "双向"
+    },
+    {
+      "name": "PASSIVE",
+      "value": "Passive",
+      "writeAs": "ESCH_PrimitivePinType.PASSIVE",
+      "description": "无源"
+    },
+    {
+      "name": "OPEN_COLLECTOR",
+      "value": "Open Collector",
+      "writeAs": "ESCH_PrimitivePinType.OPEN_COLLECTOR",
+      "description": "开集电极"
+    },
+    {
+      "name": "OPEN_EMITTER",
+      "value": "Open Emitter",
+      "writeAs": "ESCH_PrimitivePinType.OPEN_EMITTER",
+      "description": "开发射极"
+    },
+    {
+      "name": "POWER",
+      "value": "Power",
+      "writeAs": "ESCH_PrimitivePinType.POWER",
+      "description": "电源"
+    },
+    {
+      "name": "GROUND",
+      "value": "Ground",
+      "writeAs": "ESCH_PrimitivePinType.GROUND",
+      "description": "地"
+    },
+    {
+      "name": "HIZ",
+      "value": "HIZ",
+      "writeAs": "ESCH_PrimitivePinType.HIZ",
+      "description": "高阻"
+    },
+    {
+      "name": "TERMINATOR",
+      "value": "Terminator",
+      "writeAs": "ESCH_PrimitivePinType.TERMINATOR",
+      "description": "信号终端"
+    },
+    {
+      "name": "UNDEFINED",
+      "value": "Undefined",
+      "writeAs": "ESCH_PrimitivePinType.UNDEFINED",
+      "description": "未定义"
+    }
+  ]
+}

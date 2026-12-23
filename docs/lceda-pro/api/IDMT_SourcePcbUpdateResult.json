@@ -1,0 +1,13 @@
+{
+  "name": "IDMT_SourcePcbUpdateResult",
+  "comment": "修改 PCB 结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pcbName",
+      "type": "string",
+      "comment": "修改后的 PCB 名称",
+      "required": true
+    }
+  ]
+}

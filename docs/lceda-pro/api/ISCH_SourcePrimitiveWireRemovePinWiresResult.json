@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_SourcePrimitiveWireRemovePinWiresResult",
+  "comment": "引脚走线删除结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    },
+    {
+      "name": "removedWires",
+      "type": "number",
+      "comment": "删除的走线数量",
+      "required": true
+    }
+  ]
+}

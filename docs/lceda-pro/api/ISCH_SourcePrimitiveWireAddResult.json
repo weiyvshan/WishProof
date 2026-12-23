@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_SourcePrimitiveWireAddResult",
+  "comment": "导线创建结果",
+  "remarks": "仅返回图元 ID 的最小结果，供删除等无需回读细节的接口复用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    }
+  ]
+}

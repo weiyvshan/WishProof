@@ -1,0 +1,31 @@
+{
+  "name": "ESCH_PrimitiveEventType",
+  "comment": "图元事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DELETE",
+      "value": "delete",
+      "writeAs": "ESCH_PrimitiveEventType.DELETE",
+      "description": "删除"
+    },
+    {
+      "name": "CREATE",
+      "value": "create",
+      "writeAs": "ESCH_PrimitiveEventType.CREATE",
+      "description": "创建"
+    },
+    {
+      "name": "MOVE",
+      "value": "move",
+      "writeAs": "ESCH_PrimitiveEventType.MOVE",
+      "description": "移动"
+    },
+    {
+      "name": "CHANGE",
+      "value": "change",
+      "writeAs": "ESCH_PrimitiveEventType.CHANGE",
+      "description": "属性变更（除位置外的属性变更）"
+    }
+  ]
+}

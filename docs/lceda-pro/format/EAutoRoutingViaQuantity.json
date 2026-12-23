@@ -1,0 +1,24 @@
+{
+  "name": "EAutoRoutingViaQuantity",
+  "comment": "自动布线 - 过孔数量",
+  "values": [
+    {
+      "name": "LESS",
+      "value": "LESS",
+      "writeAs": "EAutoRoutingViaQuantity.LESS",
+      "description": "较少"
+    },
+    {
+      "name": "MID",
+      "value": "MID",
+      "writeAs": "EAutoRoutingViaQuantity.MID",
+      "description": "中等"
+    },
+    {
+      "name": "MORE",
+      "value": "MORE",
+      "writeAs": "EAutoRoutingViaQuantity.MORE",
+      "description": "较多"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "ESYS_NetlistType",
+  "comment": "网表类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ALLEGRO",
+      "value": "Allegro",
+      "writeAs": "ESYS_NetlistType.ALLEGRO",
+      "description": "Allegro"
+    },
+    {
+      "name": "PADS",
+      "value": "PADS",
+      "writeAs": "ESYS_NetlistType.PADS",
+      "description": "PADS"
+    },
+    {
+      "name": "PROTEL2",
+      "value": "Protel2",
+      "writeAs": "ESYS_NetlistType.PROTEL2",
+      "description": "Protel 2"
+    },
+    {
+      "name": "JLCEDA_PRO",
+      "value": "JLCEDA",
+      "writeAs": "ESYS_NetlistType.JLCEDA_PRO",
+      "description": "嘉立创 EDA 专业版"
+    },
+    {
+      "name": "EASYEDA_PRO",
+      "value": "EasyEDA",
+      "writeAs": "ESYS_NetlistType.EASYEDA_PRO",
+      "description": "EasyEDA Pro Edition"
+    },
+    {
+      "name": "DISA",
+      "value": "DISA",
+      "writeAs": "ESYS_NetlistType.DISA",
+      "description": "数字化工业软件联盟"
+    },
+    {
+      "name": "DISA_SIMULATION",
+      "value": "DSNET",
+      "writeAs": "ESYS_NetlistType.DISA_SIMULATION",
+      "description": "数字化工业软件联盟仿真"
+    }
+  ]
+}

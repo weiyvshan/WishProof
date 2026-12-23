@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_Stackup",
+  "comment": "物理叠层数据",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layers",
+      "type": "Array<IPCB_StackupLayer>",
+      "comment": "叠层列表，按 `zIndex` 从顶层到底层排列",
+      "required": true
+    },
+    {
+      "name": "totalThickness",
+      "type": "number",
+      "comment": "板厚合计",
+      "required": true
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "comment": "长度单位",
+      "required": true
+    }
+  ]
+}

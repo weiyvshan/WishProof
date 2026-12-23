@@ -1,0 +1,78 @@
+{
+  "name": "SelectionConfig",
+  "comment": "选择配置",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"single\" | \"multiple\" | \"checkbox\"",
+      "comment": "选择模式：\n- single：单击单选一行\n- multiple：单击 + Ctrl/Shift 多选\n- checkbox：勾选框列（勾选仅通过 checkbox，行点击不改变勾选）",
+      "required": true
+    },
+    {
+      "name": "selectedKeys",
+      "type": "Array<string>",
+      "comment": "受控：外部维护的选中行 key 列表",
+      "required": false
+    },
+    {
+      "name": "defaultSelectedKeys",
+      "type": "Array<string>",
+      "comment": "非受控：初始选中行 key 列表",
+      "required": false
+    },
+    {
+      "name": "selectOnRowClick",
+      "type": "boolean",
+      "comment": "单击行时是否触发选中（type=single 时默认 true）",
+      "required": false
+    },
+    {
+      "name": "ctrlSelect",
+      "type": "boolean",
+      "comment": "是否支持 Ctrl 多选，默认 true",
+      "required": false
+    },
+    {
+      "name": "shiftSelect",
+      "type": "boolean",
+      "comment": "是否支持 Shift 范围选，默认 true",
+      "required": false
+    },
+    {
+      "name": "rangeSelect",
+      "type": "boolean",
+      "comment": "是否启用 Ctrl/Shift 范围选择，默认 false（type=multiple 时可开启）",
+      "required": false
+    },
+    {
+      "name": "disabledSelectKeys",
+      "type": "Array<string>",
+      "comment": "不可选的行 key 列表",
+      "required": false
+    },
+    {
+      "name": "disabledCheckboxKeys",
+      "type": "Array<string>",
+      "comment": "禁用勾选框的行 key 列表",
+      "required": false
+    },
+    {
+      "name": "checkboxColumnWidth",
+      "type": "number",
+      "comment": "勾选框列宽度，默认 30",
+      "required": false
+    },
+    {
+      "name": "align",
+      "type": "Align",
+      "comment": "勾选框列对齐，默认 'left'",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(info: { selectedKeys: string[]; selectedRows: any[]; detail: { action: \"select\" | \"unselect\" | \"selectAll\" | \"clear\"; row?: any; triggerFromCheck?: undefined | false | true } }) => void",
+      "comment": "选择变更通知（受控模式必传）",
+      "required": false
+    }
+  ]
+}

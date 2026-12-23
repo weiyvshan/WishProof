@@ -1,0 +1,134 @@
+{
+  "name": "ILIB_DeviceAssociation",
+  "comment": "器件创建关联参数",
+  "remarks": "如同时传入 `symbol` 与 `symbolUuid`，则以 `symbol` 为准，`footprint` 与 `footprintUuid` 亦是如此",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "symbolType",
+      "type": "ELIB_SymbolType",
+      "comment": "符号类型，仅在未传入 `symbol` 与 `symbolUuid` 时生效，此时将创建该类型的新符号",
+      "required": false,
+      "enumValues": {
+        "COMPONENT": 2,
+        "NET_FLAG": 18,
+        "NET_PORT": 19,
+        "DRAWING": 20,
+        "NON_ELECTRICAL": 21,
+        "SHORT_CIRCUIT_FLAG": 22,
+        "OFF_PAGE_CONNECTOR": 25,
+        "DIFFERENTIAL_PAIRS_FLAG": 31,
+        "CBB_SYMBOL": 17
+      },
+      "writeAs": "ELIB_SymbolType.COMPONENT"
+    },
+    {
+      "name": "symbolUuid",
+      "type": "string",
+      "comment": "关联的已有符号 UUID，与 `footprintUuid` 同时传入时仅在与所创建器件相同的库内关联",
+      "required": false
+    },
+    {
+      "name": "symbol",
+      "type": "ILIB_DeviceAssociationItemIndex",
+      "comment": "关联的已有符号，在 `libraryUuid` 指定的库内关联；与 `symbolUuid` 同时传入时以本字段为准",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素 UUID"
+          },
+          "libraryUuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素所属库 UUID"
+          }
+        },
+        "required": [
+          "uuid",
+          "libraryUuid"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "器件关联元素索引"
+      }
+    },
+    {
+      "name": "footprintUuid",
+      "type": "string",
+      "comment": "关联的已有封装 UUID，与 `symbolUuid` 同时传入时仅在与所创建器件相同的库内关联",
+      "required": false
+    },
+    {
+      "name": "footprint",
+      "type": "ILIB_DeviceAssociationItemIndex",
+      "comment": "关联的已有封装，在 `libraryUuid` 指定的库内关联；与 `footprintUuid` 同时传入时以本字段为准",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素 UUID"
+          },
+          "libraryUuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素所属库 UUID"
+          }
+        },
+        "required": [
+          "uuid",
+          "libraryUuid"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "器件关联元素索引"
+      }
+    },
+    {
+      "name": "model3D",
+      "type": "ILIB_DeviceAssociationItemIndex",
+      "comment": "关联的已有 3D 模型",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素 UUID"
+          },
+          "libraryUuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素所属库 UUID"
+          }
+        },
+        "required": [
+          "uuid",
+          "libraryUuid"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "器件关联元素索引"
+      }
+    },
+    {
+      "name": "imageData",
+      "type": "File | Blob",
+      "comment": "器件图像数据",
+      "required": false
+    }
+  ]
+}

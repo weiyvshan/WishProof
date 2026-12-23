@@ -1,0 +1,35 @@
+{
+  "name": "ISYS_LogLine",
+  "comment": "日志行",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "timestamp",
+      "type": "number",
+      "comment": "时间戳",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "ESYS_LogType",
+      "comment": "日志类型",
+      "required": true,
+      "enumValues": {
+        "INFO": "info",
+        "WARNING": "warn",
+        "ERROR": "error",
+        "FATAL_ERROR": "fatalError",
+        "FIND": "find",
+        "REPLACE": "replace",
+        "OPEN_PROJECT": "openProject"
+      },
+      "writeAs": "ESYS_LogType.INFO"
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "comment": "日志内容",
+      "required": true
+    }
+  ]
+}

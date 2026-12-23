@@ -1,0 +1,62 @@
+{
+  "name": "ISYS_DialogShowInputOptions",
+  "comment": "输入窗口附加属性",
+  "remarks": "对应 HTML `input` 元素的属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "max",
+      "type": "number",
+      "comment": "允许输入的最大值",
+      "required": false
+    },
+    {
+      "name": "maxlength",
+      "type": "number",
+      "comment": "允许输入的最大字符数",
+      "required": false
+    },
+    {
+      "name": "min",
+      "type": "number",
+      "comment": "允许输入的最小值",
+      "required": false
+    },
+    {
+      "name": "minlength",
+      "type": "number",
+      "comment": "允许输入的最小字符数",
+      "required": false
+    },
+    {
+      "name": "multiple",
+      "type": "boolean",
+      "comment": "是否允许多个值",
+      "required": false
+    },
+    {
+      "name": "pattern",
+      "type": "RegExp",
+      "comment": "输入值需匹配的正则表达式",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "comment": "输入框占位提示文本",
+      "required": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "comment": "是否只读",
+      "required": false
+    },
+    {
+      "name": "step",
+      "type": "number",
+      "comment": "数值输入的步长",
+      "required": false
+    }
+  ]
+}

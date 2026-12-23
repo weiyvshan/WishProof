@@ -1,0 +1,736 @@
+{
+  "title": "系统 / 数学计算类",
+  "remarks": "提供多边形几何计算方法，支持离散点坐标和 {@link TPCB_PolygonSourceArray} 多边形数据",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "containsPoint",
+      "comment": "判断点是否在多边形内部",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "distanceToPoint",
+      "comment": "计算点到多边形边界的最短距离",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "intersects",
+      "comment": "判断两个多边形是否相交",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "contains",
+      "comment": "判断 polygon1 是否完全包含 polygon2",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getBBox",
+      "comment": "获取多边形的最小外接矩形（BBox）",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "bboxIntersects",
+      "comment": "快速判断两个 BBox 是否相交",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "calculateArea",
+      "comment": "计算多边形面积",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "calculatePerimeter",
+      "comment": "计算多边形周长",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCentroid",
+      "comment": "计算多边形质心",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "translate",
+      "comment": "平移多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "rotate",
+      "comment": "旋转多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "scale",
+      "comment": "缩放多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "union",
+      "comment": "计算两个多边形的并集",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "subtract",
+      "comment": "计算两个多边形的差集（polygon1 - polygon2）",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "intersection",
+      "comment": "计算两个多边形的交集",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "xor",
+      "comment": "计算两个多边形的对称差集（异或）",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_Math",
+  "methodDetails": {
+    "containsPoint": {
+      "title": "判断点是否在多边形内部",
+      "remarks": "使用射线法（Ray Casting）判断点是否在多边形内部\n\n由于射线法的特性，边界上的点行为不一致：部分边界上的点可能返回 `true`，部分可能返回 `false`，\n具体取决于射线方向与边界的几何关系\n\n如需严格判断点是否在边界上，请结合 {@link SYS_Math.distanceToPoint} 判断距离是否为 `0`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        },
+        {
+          "name": "point",
+          "type": "ISYS_MathPoint",
+          "description": "待判断的点",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "X 坐标"
+              },
+              "y": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "Y 坐标"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "离散点"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否在多边形内部"
+      },
+      "example": "```javascript\n// 1. 定义一块禁布区，测试三个典型位置的点\nconst keepout = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst inside = { x: 50, y: 40 };    // 区域中心，明显在内部\nconst outside = { x: 150, y: 40 };  // 区域右侧，明显在外部\nconst corner = { x: 0, y: 0 };      // 顶点，落在边界上\n\nconsole.log('中心点在禁布区内：', eda.sys_Math.containsPoint(keepout, inside));\nconsole.log('外部点在禁布区内：', eda.sys_Math.containsPoint(keepout, outside));\nconsole.log('顶点在禁布区内：', eda.sys_Math.containsPoint(keepout, corner));\n\n// 2. 严格判断边界点：距离为 0 说明点恰好在边界上\nconsole.log('顶点到边界的距离：', eda.sys_Math.distanceToPoint(keepout, corner));\n```",
+      "isAsync": false
+    },
+    "distanceToPoint": {
+      "title": "计算点到多边形边界的最短距离",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        },
+        {
+          "name": "point",
+          "type": "ISYS_MathPoint",
+          "description": "待计算的点",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "X 坐标"
+              },
+              "y": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "Y 坐标"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "离散点"
+          }
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "最短距离，如点在多边形内部则返回 `0`"
+      },
+      "example": "```javascript\n// 1. 定义矩形区域（右边界在 x = 100）\nconst zone = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\n\n// 2. 外部点：到右边界的水平距离为 50\nconst outsidePoint = { x: 150, y: 40 };\nconsole.log('外部点到边界的最短距离：', eda.sys_Math.distanceToPoint(zone, outsidePoint));\n\n// 3. 内部点：在多边形内部时返回 0\nconst insidePoint = { x: 50, y: 40 };\nconsole.log('内部点到边界的最短距离：', eda.sys_Math.distanceToPoint(zone, insidePoint));\n\n// 4. 斜向最近边不是正对的那条边时，结果取真实垂线距离\nconst diagonalPoint = { x: 130, y: 110 };\nconsole.log('斜向点到边界的最短距离：', eda.sys_Math.distanceToPoint(zone, diagonalPoint));\n```",
+      "isAsync": false
+    },
+    "intersects": {
+      "title": "判断两个多边形是否相交",
+      "remarks": "判断两个多边形的区域是否有任何重叠（包括包含、部分相交、边界接触）",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 1",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 2",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否相交"
+      },
+      "example": "```javascript\n// 1. 部分重叠的两个矩形 → true\nconst trace = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst keepout = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\nconsole.log('走线闯入禁布区：', eda.sys_Math.intersects(trace, keepout));\n\n// 2. 完全分离 → false\nconst far = [{ x: 200, y: 0 }, { x: 280, y: 0 }, { x: 280, y: 40 }, { x: 200, y: 40 }];\nconsole.log('走线远离另一区域：', eda.sys_Math.intersects(trace, far));\n\n// 3. 完全包含也是相交的一种 → true\nconst small = [{ x: 20, y: 20 }, { x: 60, y: 20 }, { x: 60, y: 50 }, { x: 20, y: 50 }];\nconsole.log('小区域整体在走线范围内：', eda.sys_Math.intersects(trace, small));\n\n// 4. 仅边界贴合同样算相交 → true\nconst touching = [{ x: 100, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 40 }, { x: 100, y: 40 }];\nconsole.log('两区域边界贴合：', eda.sys_Math.intersects(trace, touching));\n```",
+      "isAsync": false
+    },
+    "contains": {
+      "title": "判断 polygon1 是否完全包含 polygon2",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "外部多边形",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "内部多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "polygon1 是否完全包含 polygon2"
+      },
+      "example": "```javascript\n// 1. 小矩形完全落在大矩形内部 → true\nconst board = [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 120 }, { x: 0, y: 120 }];\nconst device = [{ x: 50, y: 40 }, { x: 90, y: 40 }, { x: 90, y: 70 }, { x: 50, y: 70 }];\nconsole.log('板框完全包含器件：', eda.sys_Math.contains(board, device));\n\n// 2. 器件跨越板框边界（部分重叠，不是完全包含）→ false\nconst overhang = [{ x: 150, y: 40 }, { x: 250, y: 40 }, { x: 250, y: 70 }, { x: 150, y: 70 }];\nconsole.log('板框完全包含越界器件：', eda.sys_Math.contains(board, overhang));\n\n// 3. 只关心区域重叠不关心完全包含时，配合 intersects 使用\nconsole.log('两器件区域有重叠：', eda.sys_Math.intersects(device, overhang));\n```",
+      "isAsync": false
+    },
+    "getBBox": {
+      "title": "获取多边形的最小外接矩形（BBox）",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MathBBox",
+        "description": "BBox",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "minX": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "最小 X 坐标"
+            },
+            "minY": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "最小 Y 坐标"
+            },
+            "maxX": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "最大 X 坐标"
+            },
+            "maxY": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "最大 Y 坐标"
+            }
+          },
+          "required": [
+            "minX",
+            "minY",
+            "maxX",
+            "maxY"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "BBox（最小外接矩形）"
+        }
+      },
+      "example": "```javascript\n// 1. 斜置的三角形，外接矩形由三个顶点的极值决定\nconst triangle = [{ x: 30, y: 10 }, { x: 120, y: 50 }, { x: 60, y: 90 }];\nconst bbox = eda.sys_Math.getBBox(triangle);\nconsole.log('三角形的最小外接矩形：', JSON.stringify(bbox));\n\n// 2. 布尔运算得到的多边形组同样可以求 BBox（取整组的外包范围）\nconst rectA = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst rectB = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\nconst merged = eda.sys_Math.union(rectA, rectB);\nconsole.log('合并区域的最小外接矩形：', JSON.stringify(eda.sys_Math.getBBox(merged)));\n\n// 3. BBox 直接作为 bboxIntersects() 的输入做快速相交预检\nconst other = { minX: 200, minY: 0, maxX: 280, maxY: 40 };\nconsole.log('两区域外接矩形相交：', eda.sys_Math.bboxIntersects(bbox, other));\n```",
+      "isAsync": false
+    },
+    "bboxIntersects": {
+      "title": "快速判断两个 BBox 是否相交",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "bbox1",
+          "type": "ISYS_MathBBox",
+          "description": "BBox 1",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "minX": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最小 X 坐标"
+              },
+              "minY": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最小 Y 坐标"
+              },
+              "maxX": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最大 X 坐标"
+              },
+              "maxY": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最大 Y 坐标"
+              }
+            },
+            "required": [
+              "minX",
+              "minY",
+              "maxX",
+              "maxY"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "BBox（最小外接矩形）"
+          }
+        },
+        {
+          "name": "bbox2",
+          "type": "ISYS_MathBBox",
+          "description": "BBox 2",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "minX": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最小 X 坐标"
+              },
+              "minY": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最小 Y 坐标"
+              },
+              "maxX": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最大 X 坐标"
+              },
+              "maxY": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "最大 Y 坐标"
+              }
+            },
+            "required": [
+              "minX",
+              "minY",
+              "maxX",
+              "maxY"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "BBox（最小外接矩形）"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否相交"
+      },
+      "isAsync": false
+    },
+    "calculateArea": {
+      "title": "计算多边形面积",
+      "remarks": "使用 Shoelace 公式计算：\n\n- 传入单个多边形时，返回该多边形的绝对面积\n- 传入多边形组（{@link TSYS_MathPolygonGroup}，如布尔运算的返回值）时，\n  计算所有外环面积之和减去所有孔洞面积之和，得到净面积",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形或多边形组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "面积（单个多边形为绝对面积，多边形组为净面积）"
+      },
+      "example": "```javascript\n// 1. 单个矩形 100 x 80（单位随输入坐标系，PCB 场景下通常是 mil）\nconst rect = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconsole.log('矩形面积：', eda.sys_Math.calculateArea(rect));\n\n// 2. 单个三角形（底 100 高 60，面积应为 3000）\nconst triangle = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 60 }];\nconsole.log('三角形面积：', eda.sys_Math.calculateArea(triangle));\n\n// 3. 布尔运算返回的多边形组直接作为输入，得到净面积（含孔洞时自动扣除）\nconst overlap = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\nconst merged = eda.sys_Math.union(rect, overlap);\nconsole.log('两矩形合并后的净面积：', eda.sys_Math.calculateArea(merged));\n```",
+      "isAsync": false
+    },
+    "calculatePerimeter": {
+      "title": "计算多边形周长",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "周长"
+      },
+      "example": "```javascript\n// 1. 矩形 100 x 80，周长应为 360\nconst rect = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconsole.log('矩形周长：', eda.sys_Math.calculatePerimeter(rect));\n\n// 2. L 形轮廓（缺口裁掉一个角，周长按实际边界累加）\nconst lShape = [\n  { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 40 },\n  { x: 40, y: 40 }, { x: 40, y: 80 }, { x: 0, y: 80 },\n];\nconsole.log('L 形轮廓周长：', eda.sys_Math.calculatePerimeter(lShape));\n\n// 3. 布尔运算返回的多边形组同样可以作为输入\nconst hole = [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 70, y: 60 }, { x: 30, y: 60 }];\nconst cut = eda.sys_Math.subtract(rect, hole);\nconsole.log('挖孔后多边形组的周长：', eda.sys_Math.calculatePerimeter(cut));\n```",
+      "isAsync": false
+    },
+    "getCentroid": {
+      "title": "计算多边形质心",
+      "remarks": "按面积加权：外环计入正权重、孔洞计入负权重，因此带孔区域的质心不在孔洞内\n\n传入多边形组（{@link TSYS_MathPolygonGroup}）时按各环的净面积合并，结果落在实际图形上\n退化为零面积（全部顶点共线、孔洞大于外环）时返回顶点均值",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MathPoint",
+        "description": "质心坐标",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "X 坐标"
+            },
+            "y": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "Y 坐标"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "离散点"
+        }
+      },
+      "example": "```javascript\n// 1. 规则矩形：质心就是几何中心 (50, 40)\nconst rect = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconsole.log('矩形质心：', JSON.stringify(eda.sys_Math.getCentroid(rect)));\n\n// 2. L 形轮廓：质心向材料厚的一侧偏移，不再等于外接矩形中心 (50, 40)\nconst lShape = [\n  { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 40 },\n  { x: 40, y: 40 }, { x: 40, y: 80 }, { x: 0, y: 80 },\n];\nconst centroid = eda.sys_Math.getCentroid(lShape);\nconsole.log('L 形质心：', JSON.stringify(centroid));\n\n// 3. 以质心为中心做旋转，图形绕自身几何中心原地转动\nconst rotated = eda.sys_Math.rotate(rect, 90);\nconsole.log('绕质心旋转 90 度后的第一个点：', JSON.stringify(rotated[0]));\n```",
+      "isAsync": false
+    },
+    "translate": {
+      "title": "平移多边形",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        },
+        {
+          "name": "dx",
+          "type": "number",
+          "description": "X 方向偏移量",
+          "required": true
+        },
+        {
+          "name": "dy",
+          "type": "number",
+          "description": "Y 方向偏移量",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<ISYS_MathPoint>",
+        "description": "平移后的离散点数组"
+      },
+      "example": "```javascript\n// 1. 定义一个器件占位轮廓\nconst footprint = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\n\n// 2. 向右平移 200、向上平移 150（得到排布到新位置的轮廓）\nconst placed = eda.sys_Math.translate(footprint, 200, 150);\nconsole.log('平移后的顶点：', JSON.stringify(placed));\n\n// 3. 负偏移向左下方平移\nconst back = eda.sys_Math.translate(placed, -200, -150);\nconsole.log('再平移回原位后的第一个点：', JSON.stringify(back[0]));\n\n// 4. 平移前后形状不变，周长与面积保持一致\nconsole.log('平移前后周长：', eda.sys_Math.calculatePerimeter(footprint), '/', eda.sys_Math.calculatePerimeter(placed));\n```",
+      "isAsync": false
+    },
+    "rotate": {
+      "title": "旋转多边形",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        },
+        {
+          "name": "angle",
+          "type": "number",
+          "description": "旋转角度（角度制，正值为逆时针）",
+          "required": true
+        },
+        {
+          "name": "centerX",
+          "type": "number",
+          "description": "旋转中心 X 坐标，默认为质心",
+          "required": false
+        },
+        {
+          "name": "centerY",
+          "type": "number",
+          "description": "旋转中心 Y 坐标，默认为质心",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ISYS_MathPoint>",
+        "description": "旋转后的离散点数组"
+      },
+      "example": "```javascript\n// 1. 定义一个矩形安装座\nconst mount = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\n\n// 2. 不传中心：绕质心 (50, 40) 逆时针旋转 90 度，占位原地转身\nconst selfRotated = eda.sys_Math.rotate(mount, 90);\nconsole.log('绕质心旋转后的顶点：', JSON.stringify(selfRotated));\n\n// 3. 传中心参数：绕坐标原点 (0, 0) 旋转 90 度，图形整体公转\n//    逆时针 90 度把 (x, y) 映射为 (-y, x)\nconst originRotated = eda.sys_Math.rotate(mount, 90, 0, 0);\nconsole.log('绕原点旋转后的顶点：', JSON.stringify(originRotated));\n\n// 4. 负角度顺时针旋转，与正角度互为逆变换\nconst back = eda.sys_Math.rotate(originRotated, -90, 0, 0);\nconsole.log('再顺时针转回后的第一个点：', JSON.stringify(back[0]));\n```",
+      "isAsync": false
+    },
+    "scale": {
+      "title": "缩放多边形",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形",
+          "required": true
+        },
+        {
+          "name": "scaleX",
+          "type": "number",
+          "description": "X 方向缩放比例",
+          "required": true
+        },
+        {
+          "name": "scaleY",
+          "type": "number",
+          "description": "Y 方向缩放比例，默认与 scaleX 相同",
+          "required": false
+        },
+        {
+          "name": "centerX",
+          "type": "number",
+          "description": "缩放中心 X 坐标，默认为质心",
+          "required": false
+        },
+        {
+          "name": "centerY",
+          "type": "number",
+          "description": "缩放中心 Y 坐标，默认为质心",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ISYS_MathPoint>",
+        "description": "缩放后的离散点数组"
+      },
+      "example": "```javascript\n// 1. 定义一个矩形焊区\nconst pad = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\n\n// 2. 等比放大 1.5 倍：绕质心原地放大，面积变为 2.25 倍\nconst enlarged = eda.sys_Math.scale(pad, 1.5);\nconsole.log('放大 1.5 倍后的顶点：', JSON.stringify(enlarged));\nconsole.log('放大后的面积：', eda.sys_Math.calculateArea(enlarged));\n\n// 3. X、Y 采用不同比例：只在 X 方向拉宽 2 倍（绕质心，Y 不变）\nconst stretched = eda.sys_Math.scale(pad, 2, 1);\nconsole.log('仅 X 方向放大 2 倍后的顶点：', JSON.stringify(stretched));\n\n// 4. 指定缩放中心 (0, 0)：各点坐标直接乘以比例\nconst fromOrigin = eda.sys_Math.scale(pad, 2, 2, 0, 0);\nconsole.log('绕原点放大后的第一个点：', JSON.stringify(fromOrigin[0]));\n```",
+      "isAsync": false
+    },
+    "union": {
+      "title": "计算两个多边形的并集",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 1",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 2",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "TSYS_MathPolygonGroup",
+        "description": "并集结果的多边形组，保留外环与孔洞的归属关系",
+        "inlineType": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISYS_MathPolygonWithHoles",
+            "x-tsType": "ISYS_MathPolygonWithHoles"
+          },
+          "x-tsType": "Array<ISYS_MathPolygonWithHoles>",
+          "x-visibility": "public",
+          "x-remarks": "布尔运算的返回类型，由多个带孔洞的多边形组成，保留外环与孔洞的归属关系",
+          "$comment": "多边形组"
+        }
+      },
+      "example": "```javascript\n// 1. 两块部分重叠的铺铜区域\nconst copperA = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst copperB = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\n\n// 2. 合并：结果是一个多边形组（重叠区域融合成单一外环，无孔洞）\nconst merged = eda.sys_Math.union(copperA, copperB);\nconsole.log('合并后多边形个数：', merged.length);\nconsole.log('合并后外环顶点数：', merged[0].outer.length);\nconsole.log('合并后孔洞数：', merged[0].holes.length);\n\n// 3. 合并后的净面积：8000 + 4000 - 重叠的 2000 = 10000（重叠只算一次）\nconsole.log('合并后面积：', eda.sys_Math.calculateArea(merged));\n\n// 4. 完全分离的两个多边形合并时仍是两个独立多边形\nconst far = [{ x: 200, y: 0 }, { x: 280, y: 0 }, { x: 280, y: 40 }, { x: 200, y: 40 }];\nconsole.log('分离区域合并后个数：', eda.sys_Math.union(copperA, far).length);\n```",
+      "isAsync": false
+    },
+    "subtract": {
+      "title": "计算两个多边形的差集（polygon1 - polygon2）",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "被减多边形",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "减去的多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "TSYS_MathPolygonGroup",
+        "description": "差集结果的多边形组，保留外环与孔洞的归属关系",
+        "inlineType": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISYS_MathPolygonWithHoles",
+            "x-tsType": "ISYS_MathPolygonWithHoles"
+          },
+          "x-tsType": "Array<ISYS_MathPolygonWithHoles>",
+          "x-visibility": "public",
+          "x-remarks": "布尔运算的返回类型，由多个带孔洞的多边形组成，保留外环与孔洞的归属关系",
+          "$comment": "多边形组"
+        }
+      },
+      "example": "```javascript\n// 1. 大矩形铺铜区域与一个完全落在其内部的矩形开孔区\nconst copper = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst hole = [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 70, y: 60 }, { x: 30, y: 60 }];\n\n// 2. 挖孔：差集结果的多边形组里，开孔区被记为孔洞\nconst cut = eda.sys_Math.subtract(copper, hole);\nconsole.log('差集结果多边形个数：', cut.length);\nconsole.log('孔洞数：', cut[0].holes.length);\n\n// 3. 挖孔后的净面积：100 x 80 - 40 x 40 = 6400\nconsole.log('挖孔后的净面积：', eda.sys_Math.calculateArea(cut));\n\n// 4. 减去完全分离的多边形不产生任何变化（结果仍是原形状的等价组）\nconst far = [{ x: 200, y: 0 }, { x: 280, y: 0 }, { x: 280, y: 40 }, { x: 200, y: 40 }];\nconst untouched = eda.sys_Math.subtract(copper, far);\nconsole.log('减去分离区域后的面积：', eda.sys_Math.calculateArea(untouched));\n```",
+      "isAsync": false
+    },
+    "intersection": {
+      "title": "计算两个多边形的交集",
+      "remarks": "返回值的 `outer` / `holes` 是**不重复首点**的顶点序列，面积可直接交给\n{@link SYS_Math.calculateArea | calculateArea} 计算。相邻多边形只有公共边、没有公共面积时\n（例如两个矩形贴边），交集退化为线段，本方法丢弃这类退化环、返回空数组",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 1",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 2",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "TSYS_MathPolygonGroup",
+        "description": "交集结果的多边形组，空数组表示无交集",
+        "inlineType": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISYS_MathPolygonWithHoles",
+            "x-tsType": "ISYS_MathPolygonWithHoles"
+          },
+          "x-tsType": "Array<ISYS_MathPolygonWithHoles>",
+          "x-visibility": "public",
+          "x-remarks": "布尔运算的返回类型，由多个带孔洞的多边形组成，保留外环与孔洞的归属关系",
+          "$comment": "多边形组"
+        }
+      },
+      "example": "```javascript\n// 1. 两块部分重叠的矩形区域\nconst copperA = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst copperB = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\n\n// 2. 求交集，结果为一个新的多边形组\nconst overlap = eda.sys_Math.intersection(copperA, copperB);\nconsole.log('重叠区域个数：', overlap.length);\nconsole.log('重叠区域外环顶点：', overlap[0].outer.length, '个');\nconsole.log('重叠区域孔洞数：', overlap[0].holes.length);\n\n// 3. 交集面积：x 方向 50..100 与 y 方向 20..60 的重叠部分为 50 x 40 = 2000\nconsole.log('重叠区域面积：', eda.sys_Math.calculateArea(overlap));\n\n// 4. 完全分离的两个多边形没有交集，返回空数组\nconst far = [{ x: 200, y: 0 }, { x: 280, y: 0 }, { x: 280, y: 40 }, { x: 200, y: 40 }];\nconsole.log('分离区域的交集个数：', eda.sys_Math.intersection(copperA, far).length);\n```",
+      "isAsync": false
+    },
+    "xor": {
+      "title": "计算两个多边形的对称差集（异或）",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon1",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 1",
+          "required": true
+        },
+        {
+          "name": "polygon2",
+          "type": "TSYS_MathPolygonInput",
+          "description": "多边形 2",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "TSYS_MathPolygonGroup",
+        "description": "对称差集结果的多边形组，保留外环与孔洞的归属关系",
+        "inlineType": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ISYS_MathPolygonWithHoles",
+            "x-tsType": "ISYS_MathPolygonWithHoles"
+          },
+          "x-tsType": "Array<ISYS_MathPolygonWithHoles>",
+          "x-visibility": "public",
+          "x-remarks": "布尔运算的返回类型，由多个带孔洞的多边形组成，保留外环与孔洞的归属关系",
+          "$comment": "多边形组"
+        }
+      },
+      "example": "```javascript\n// 1. 新旧两版部分重叠的板框轮廓\nconst oldOutline = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 0, y: 80 }];\nconst newOutline = [{ x: 50, y: 20 }, { x: 150, y: 20 }, { x: 150, y: 60 }, { x: 50, y: 60 }];\n\n// 2. 异或：重叠的中间区域被扣除，剩下两侧不重叠的部分\nconst diff = eda.sys_Math.xor(oldOutline, newOutline);\nconsole.log('差异区域多边形个数：', diff.length);\n\n// 3. 异或面积：8000 + 4000 - 2 x 重叠 2000 = 8000（重叠部分两次都不算）\nconsole.log('差异区域总面积：', eda.sys_Math.calculateArea(diff));\n\n// 4. 完全相同的两个多边形异或结果为空数组（无差异；空组不能再传给\n//    calculateArea，空输入会抛『无法识别的多边形输入格式』）\nconsole.log('自身与自身异或的差异区域个数：', eda.sys_Math.xor(oldOutline, oldOutline).length);\n```",
+      "isAsync": false
+    }
+  }
+}

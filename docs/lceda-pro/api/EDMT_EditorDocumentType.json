@@ -1,0 +1,145 @@
+{
+  "name": "EDMT_EditorDocumentType",
+  "comment": "编辑器文档类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "HOME",
+      "value": -1,
+      "writeAs": "EDMT_EditorDocumentType.HOME",
+      "description": "开始页"
+    },
+    {
+      "name": "BLANK",
+      "value": 0,
+      "writeAs": "EDMT_EditorDocumentType.BLANK",
+      "description": "空白页"
+    },
+    {
+      "name": "PROJECT",
+      "value": 5,
+      "writeAs": "EDMT_EditorDocumentType.PROJECT",
+      "description": "工程"
+    },
+    {
+      "name": "SCHEMATIC_PAGE",
+      "value": 1,
+      "writeAs": "EDMT_EditorDocumentType.SCHEMATIC_PAGE",
+      "description": "原理图图页"
+    },
+    {
+      "name": "PCB",
+      "value": 3,
+      "writeAs": "EDMT_EditorDocumentType.PCB",
+      "description": "PCB"
+    },
+    {
+      "name": "PCB_2D_PREVIEW",
+      "value": 12,
+      "writeAs": "EDMT_EditorDocumentType.PCB_2D_PREVIEW",
+      "description": "PCB 2D 预览"
+    },
+    {
+      "name": "PCB_3D_PREVIEW",
+      "value": 15,
+      "writeAs": "EDMT_EditorDocumentType.PCB_3D_PREVIEW",
+      "description": "PCB 3D 预览"
+    },
+    {
+      "name": "PANEL",
+      "value": 26,
+      "writeAs": "EDMT_EditorDocumentType.PANEL",
+      "description": "面板"
+    },
+    {
+      "name": "PANEL_3D_PREVIEW",
+      "value": 27,
+      "writeAs": "EDMT_EditorDocumentType.PANEL_3D_PREVIEW",
+      "description": "面板 3D 预览"
+    },
+    {
+      "name": "SYMBOL_COMPONENT",
+      "value": 2,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_COMPONENT",
+      "description": "元件符号"
+    },
+    {
+      "name": "SYMBOL_NET_FLAG",
+      "value": 18,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_NET_FLAG",
+      "description": "网络标识符号"
+    },
+    {
+      "name": "SYMBOL_NET_PORT",
+      "value": 19,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_NET_PORT",
+      "description": "网络端口符号"
+    },
+    {
+      "name": "SYMBOL_DRAWING",
+      "value": 20,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_DRAWING",
+      "description": "图纸符号"
+    },
+    {
+      "name": "SYMBOL_NON_ELECTRICAL",
+      "value": 21,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_NON_ELECTRICAL",
+      "description": "无电气符号"
+    },
+    {
+      "name": "SYMBOL_SHORT_CIRCUIT_FLAG",
+      "value": 22,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_SHORT_CIRCUIT_FLAG",
+      "description": "短接标识符号"
+    },
+    {
+      "name": "SYMBOL_OFF_PAGE_CONNECTOR_FLAG",
+      "value": 25,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_OFF_PAGE_CONNECTOR_FLAG",
+      "description": "跨页连接标识符号"
+    },
+    {
+      "name": "SYMBOL_CBB",
+      "value": 17,
+      "writeAs": "EDMT_EditorDocumentType.SYMBOL_CBB",
+      "description": "复用模块符号"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": 4,
+      "writeAs": "EDMT_EditorDocumentType.FOOTPRINT",
+      "description": "封装"
+    },
+    {
+      "name": "PANEL_LIBRARY",
+      "value": 29,
+      "writeAs": "EDMT_EditorDocumentType.PANEL_LIBRARY",
+      "description": "面板库"
+    },
+    {
+      "name": "SIMULATION_SCHEMATIC_PAGE_NGSPICE",
+      "value": 8,
+      "writeAs": "EDMT_EditorDocumentType.SIMULATION_SCHEMATIC_PAGE_NGSPICE",
+      "description": "仿真原理图图页：Ngspice"
+    },
+    {
+      "name": "SIMULATION_SCHEMATIC_PAGE_SIMULIDE",
+      "value": 9,
+      "writeAs": "EDMT_EditorDocumentType.SIMULATION_SCHEMATIC_PAGE_SIMULIDE",
+      "description": "仿真原理图图页：SimulIDE"
+    },
+    {
+      "name": "SIMULATION_SYMBOL_COMPONENT_NGSPICE",
+      "value": 7,
+      "writeAs": "EDMT_EditorDocumentType.SIMULATION_SYMBOL_COMPONENT_NGSPICE",
+      "description": "仿真元件符号：Ngspice"
+    },
+    {
+      "name": "SIMULATION_SYMBOL_COMPONENT_SIMULIDE",
+      "value": 32,
+      "writeAs": "EDMT_EditorDocumentType.SIMULATION_SYMBOL_COMPONENT_SIMULIDE",
+      "description": "仿真元件符号：SimulIDE"
+    }
+  ]
+}

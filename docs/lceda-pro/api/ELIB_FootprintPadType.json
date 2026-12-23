@@ -1,0 +1,25 @@
+{
+  "name": "ELIB_FootprintPadType",
+  "comment": "封装焊盘功能",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NORMAL",
+      "value": "NORMAL",
+      "writeAs": "ELIB_FootprintPadType.NORMAL",
+      "description": "普通焊盘"
+    },
+    {
+      "name": "TEST",
+      "value": "TEST",
+      "writeAs": "ELIB_FootprintPadType.TEST",
+      "description": "测试点"
+    },
+    {
+      "name": "MARKER",
+      "value": "MARKER",
+      "writeAs": "ELIB_FootprintPadType.MARKER",
+      "description": "标识点"
+    }
+  ]
+}

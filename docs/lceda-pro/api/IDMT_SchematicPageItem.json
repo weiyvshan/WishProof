@@ -1,0 +1,43 @@
+{
+  "name": "IDMT_SchematicPageItem",
+  "comment": "原理图图页属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Schematic Page\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "原理图图页 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "原理图图页名称",
+      "required": true
+    },
+    {
+      "name": "parentSchematicUuid",
+      "type": "string",
+      "comment": "所属原理图 UUID",
+      "required": true
+    },
+    {
+      "name": "showTitleBlock",
+      "type": "boolean",
+      "comment": "是否显示明细表",
+      "required": true
+    },
+    {
+      "name": "titleBlockData",
+      "type": "{ [key: string]: { showTitle: boolean; showValue: boolean; value: any } }",
+      "comment": "明细表数据",
+      "required": true
+    }
+  ]
+}

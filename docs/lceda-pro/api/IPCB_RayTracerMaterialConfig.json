@@ -1,0 +1,205 @@
+{
+  "name": "IPCB_RayTracerMaterialConfig",
+  "comment": "光追选中材质（PBR）配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "materialId",
+      "type": "string",
+      "comment": "材质 ID",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "基础色",
+      "required": false
+    },
+    {
+      "name": "colorTexture",
+      "type": "IPCB_RayTracerTexture",
+      "comment": "基础色贴图",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "贴图名"
+          },
+          "scale": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "缩放"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追贴图（名称 + 缩放）"
+      }
+    },
+    {
+      "name": "metallic",
+      "type": "number",
+      "comment": "金属度",
+      "required": false
+    },
+    {
+      "name": "metallicTexture",
+      "type": "IPCB_RayTracerTexture",
+      "comment": "金属度贴图",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "贴图名"
+          },
+          "scale": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "缩放"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追贴图（名称 + 缩放）"
+      }
+    },
+    {
+      "name": "roughness",
+      "type": "number",
+      "comment": "粗糙度",
+      "required": false
+    },
+    {
+      "name": "roughnessTexture",
+      "type": "IPCB_RayTracerTexture",
+      "comment": "粗糙度贴图",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "贴图名"
+          },
+          "scale": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "缩放"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追贴图（名称 + 缩放）"
+      }
+    },
+    {
+      "name": "normalIntensity",
+      "type": "number",
+      "comment": "法线强度",
+      "required": false
+    },
+    {
+      "name": "normalTexture",
+      "type": "IPCB_RayTracerTexture",
+      "comment": "法线贴图",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "贴图名"
+          },
+          "scale": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "缩放"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追贴图（名称 + 缩放）"
+      }
+    },
+    {
+      "name": "ior",
+      "type": "number",
+      "comment": "折射率",
+      "required": false
+    },
+    {
+      "name": "iorLevel",
+      "type": "number",
+      "comment": "折射等级",
+      "required": false
+    },
+    {
+      "name": "clearcoatIntensity",
+      "type": "number",
+      "comment": "清漆强度",
+      "required": false
+    },
+    {
+      "name": "clearcoatTintColor",
+      "type": "string",
+      "comment": "清漆着色",
+      "required": false
+    },
+    {
+      "name": "clearcoatIor",
+      "type": "number",
+      "comment": "清漆折射率",
+      "required": false
+    },
+    {
+      "name": "clearcoatRoughness",
+      "type": "number",
+      "comment": "清漆粗糙度",
+      "required": false
+    },
+    {
+      "name": "colorTextureFile",
+      "type": "File",
+      "comment": "基础色贴图文件",
+      "required": false
+    },
+    {
+      "name": "metallicTextureFile",
+      "type": "File",
+      "comment": "金属度贴图文件",
+      "required": false
+    },
+    {
+      "name": "roughnessTextureFile",
+      "type": "File",
+      "comment": "粗糙度贴图文件",
+      "required": false
+    },
+    {
+      "name": "normalTextureFile",
+      "type": "File",
+      "comment": "法线贴图文件",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_NetClassItem",
+  "comment": "网络类属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "网络类名称",
+      "required": true
+    },
+    {
+      "name": "nets",
+      "type": "Array<string>",
+      "comment": "网络名称数组",
+      "required": true
+    },
+    {
+      "name": "color",
+      "type": "{ r: number; g: number; b: number; alpha: number } | null",
+      "comment": "网络类颜色",
+      "required": true
+    }
+  ]
+}

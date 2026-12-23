@@ -1,0 +1,19 @@
+{
+  "name": "ILIB_DeviceBatchSearchOptions",
+  "comment": "批量搜索的入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uid",
+      "type": "string",
+      "comment": "库来源",
+      "required": false
+    },
+    {
+      "name": "queries",
+      "type": "Array<ILIB_DeviceBatchSearchQuery>",
+      "comment": "搜索词列表，最多 100 个；超出部分会被截断",
+      "required": true
+    }
+  ]
+}

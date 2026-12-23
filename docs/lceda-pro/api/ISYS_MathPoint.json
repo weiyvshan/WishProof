@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_MathPoint",
+  "comment": "离散点",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "Y 坐标",
+      "required": true
+    }
+  ]
+}

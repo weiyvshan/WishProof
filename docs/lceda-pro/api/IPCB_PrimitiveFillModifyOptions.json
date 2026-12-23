@@ -1,0 +1,54 @@
+{
+  "name": "IPCB_PrimitiveFillModifyOptions",
+  "comment": "填充图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfFill",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "complexPolygon",
+      "type": "IPCB_Polygon",
+      "comment": "复杂多边形",
+      "required": false,
+      "typeFields": [
+        "getSource",
+        "getCenter",
+        "discretize"
+      ]
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": false
+    },
+    {
+      "name": "fillMode",
+      "type": "EPCB_PrimitiveFillMode",
+      "comment": "填充模式",
+      "required": false,
+      "enumValues": {
+        "SOLID": 0,
+        "MESH": 1,
+        "INNER_ELECTRICAL_LAYER": 2
+      },
+      "writeAs": "EPCB_PrimitiveFillMode.SOLID"
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

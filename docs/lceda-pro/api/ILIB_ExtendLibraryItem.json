@@ -1,0 +1,32 @@
+{
+  "name": "ILIB_ExtendLibraryItem",
+  "comment": "外部库元素",
+  "remarks": "此处需要传递 `url` 或 `data` 字段，如若同时传入，则取 `data` 的数据，忽略 `url` 字段\n\n如若仅传入 `url` 字段，将会对其发起请求并尝试获取其库文件\n\n`data` 的数据可为 Blob 格式或 DataURL 格式",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库 UUID",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "库名称",
+      "required": true
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "comment": "库文件地址",
+      "required": false
+    },
+    {
+      "name": "data",
+      "type": "string | Blob",
+      "comment": "库文件数据",
+      "required": false
+    }
+  ]
+}

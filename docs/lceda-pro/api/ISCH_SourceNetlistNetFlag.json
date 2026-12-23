@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_SourceNetlistNetFlag",
+  "comment": "网表网络中的网络符号",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "网络符号图元 ID",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "comment": "网络符号类型",
+      "required": true
+    }
+  ]
+}

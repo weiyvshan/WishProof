@@ -1,0 +1,84 @@
+{
+  "name": "DialogProps",
+  "comment": "对话框组件：带标题栏、可拖拽缩放的组合弹窗",
+  "fields": [
+    {
+      "name": "children",
+      "type": "any",
+      "comment": "对话框内容子节点",
+      "required": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "标题文本（必填）",
+      "required": true
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽度（像素）",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number | \"auto\"",
+      "comment": "高度（像素）或 'auto'（由内容撑开，此时禁用 resizeY）",
+      "required": false
+    },
+    {
+      "name": "left",
+      "type": "number",
+      "comment": "距左侧位置（像素）",
+      "required": false
+    },
+    {
+      "name": "top",
+      "type": "number",
+      "comment": "距顶部位置（像素）",
+      "required": false
+    },
+    {
+      "name": "hide",
+      "type": "boolean",
+      "comment": "是否隐藏对话框",
+      "required": false
+    },
+    {
+      "name": "overlay",
+      "type": "boolean",
+      "comment": "是否显示遮罩层",
+      "required": false
+    },
+    {
+      "name": "maxDragY",
+      "type": "number",
+      "comment": "最大垂直拖拽距离（像素）",
+      "required": false
+    },
+    {
+      "name": "modal",
+      "type": "boolean",
+      "comment": "是否以模态方式显示",
+      "required": false
+    },
+    {
+      "name": "resizeX",
+      "type": "boolean",
+      "comment": "是否允许水平调整大小",
+      "required": false
+    },
+    {
+      "name": "resizeY",
+      "type": "boolean",
+      "comment": "是否允许垂直调整大小",
+      "required": false
+    },
+    {
+      "name": "onClose",
+      "type": "() => void",
+      "comment": "关闭对话框时触发",
+      "required": false
+    }
+  ]
+}

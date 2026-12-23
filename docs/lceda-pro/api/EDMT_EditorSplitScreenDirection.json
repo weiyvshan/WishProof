@@ -1,0 +1,19 @@
+{
+  "name": "EDMT_EditorSplitScreenDirection",
+  "comment": "编辑器分屏方向",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "HORIZONTAL",
+      "value": "horizontal",
+      "writeAs": "EDMT_EditorSplitScreenDirection.HORIZONTAL",
+      "description": "水平"
+    },
+    {
+      "name": "VERTICAL",
+      "value": "vertical",
+      "writeAs": "EDMT_EditorSplitScreenDirection.VERTICAL",
+      "description": "垂直"
+    }
+  ]
+}

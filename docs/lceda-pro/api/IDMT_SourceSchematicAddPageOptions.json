@@ -1,0 +1,26 @@
+{
+  "name": "IDMT_SourceSchematicAddPageOptions",
+  "comment": "创建原理图图页选项",
+  "remarks": "不指定 `pageName` 时由内部按现有规则命名",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "目标原理图名称",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，省略则由内部按现有规则命名",
+      "required": false
+    }
+  ]
+}

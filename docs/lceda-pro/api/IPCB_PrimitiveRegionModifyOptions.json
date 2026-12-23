@@ -1,0 +1,63 @@
+{
+  "name": "IPCB_PrimitiveRegionModifyOptions",
+  "comment": "区域图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfRegion",
+      "comment": "层",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/TPCB_LayersOfCopper",
+            "x-tsType": "TPCB_LayersOfCopper"
+          },
+          {
+            "const": 12,
+            "x-tsType": "EPCB_LayerId.MULTI"
+          }
+        ],
+        "x-tsType": "TPCB_LayersOfCopper | EPCB_LayerId.MULTI",
+        "x-visibility": "public",
+        "$comment": "区域所属层"
+      }
+    },
+    {
+      "name": "complexPolygon",
+      "type": "IPCB_Polygon",
+      "comment": "复杂多边形",
+      "required": false,
+      "typeFields": [
+        "getSource",
+        "getCenter",
+        "discretize"
+      ]
+    },
+    {
+      "name": "ruleType",
+      "type": "Array<EPCB_PrimitiveRegionRuleType>",
+      "comment": "区域规则类型",
+      "required": false
+    },
+    {
+      "name": "regionName",
+      "type": "string",
+      "comment": "区域名称",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

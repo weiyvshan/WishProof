@@ -1,0 +1,19 @@
+{
+  "name": "ESCH_SpiceSimulationEnginePullEventType",
+  "comment": "Spice 仿真引擎拉取事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SIMULATE_NETLIST",
+      "value": "SIMULATE_NETLIST",
+      "writeAs": "ESCH_SpiceSimulationEnginePullEventType.SIMULATE_NETLIST",
+      "description": "仿真网表"
+    },
+    {
+      "name": "VALIDATE_NETLIST",
+      "value": "VALIDATE_NETLIST",
+      "writeAs": "ESCH_SpiceSimulationEnginePullEventType.VALIDATE_NETLIST",
+      "description": "验证网表"
+    }
+  ]
+}

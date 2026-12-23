@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_DocumentOverlapComponent",
+  "comment": "重叠检查中的器件实例",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "器件图元 ID，用于区分共用同一位号的实例",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "器件位号，未分配时省略",
+      "required": false
+    }
+  ]
+}

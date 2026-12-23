@@ -1,0 +1,36 @@
+{
+  "name": "EFpcMaterial",
+  "comment": "柔性工艺补强板材质",
+  "values": [
+    {
+      "name": "PI",
+      "value": "Polyimide",
+      "writeAs": "EFpcMaterial.PI",
+      "description": "PI"
+    },
+    {
+      "name": "FR4",
+      "value": "FR4",
+      "writeAs": "EFpcMaterial.FR4",
+      "description": "FR4"
+    },
+    {
+      "name": "STEEL_SHEET",
+      "value": "Stainless Steel",
+      "writeAs": "EFpcMaterial.STEEL_SHEET",
+      "description": "钢片"
+    },
+    {
+      "name": "M3_DOUBLE_SIDED_TAPE",
+      "value": "3M Tape",
+      "writeAs": "EFpcMaterial.M3_DOUBLE_SIDED_TAPE",
+      "description": "3M双面胶"
+    },
+    {
+      "name": "EMI_SHIELDING_FILM",
+      "value": "EMI Shielding Film",
+      "writeAs": "EFpcMaterial.EMI_SHIELDING_FILM",
+      "description": "电磁屏蔽膜"
+    }
+  ]
+}

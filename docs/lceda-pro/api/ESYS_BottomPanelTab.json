@@ -1,0 +1,37 @@
+{
+  "name": "ESYS_BottomPanelTab",
+  "comment": "底部面板标签页",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "LIBRARY",
+      "value": "library",
+      "writeAs": "ESYS_BottomPanelTab.LIBRARY",
+      "description": "库"
+    },
+    {
+      "name": "LOG",
+      "value": "log",
+      "writeAs": "ESYS_BottomPanelTab.LOG",
+      "description": "日志"
+    },
+    {
+      "name": "PCB_DRC",
+      "value": "drcResult",
+      "writeAs": "ESYS_BottomPanelTab.PCB_DRC",
+      "description": "PCB：DRC"
+    },
+    {
+      "name": "SCHEMATIC_DRC",
+      "value": "schDrcResult",
+      "writeAs": "ESYS_BottomPanelTab.SCHEMATIC_DRC",
+      "description": "原理图：DRC"
+    },
+    {
+      "name": "FIND",
+      "value": "findResult",
+      "writeAs": "ESYS_BottomPanelTab.FIND",
+      "description": "查找结果"
+    }
+  ]
+}

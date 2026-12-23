@@ -1,0 +1,89 @@
+{
+  "name": "IPCB_FindPrimitivesOptions",
+  "comment": "空间查询入参",
+  "remarks": "至少传入一个过滤条件，否则返回 `INVALID_PARAM`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "bbox",
+      "type": "IPCB_BBox",
+      "comment": "包围盒过滤",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "right": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "top": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          },
+          "bottom": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          }
+        },
+        "required": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-privateRemarks": "坐标单位均为 mil",
+        "$comment": "包围盒"
+      }
+    },
+    {
+      "name": "layers",
+      "type": "Array<number>",
+      "comment": "图层 ID 过滤",
+      "required": false
+    },
+    {
+      "name": "types",
+      "type": "Array<EPCB_PrimitiveType>",
+      "comment": "图元类型过滤",
+      "required": false
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称过滤",
+      "required": false
+    },
+    {
+      "name": "locked",
+      "type": "boolean",
+      "comment": "锁定状态过滤",
+      "required": false
+    },
+    {
+      "name": "cursor",
+      "type": "string",
+      "comment": "分页游标，缺省从第一页开始",
+      "required": false
+    },
+    {
+      "name": "limit",
+      "type": "number",
+      "comment": "单页数量上限，取值范围 `1..1000`，默认 `200`\n\n超过 `1000` 时返回 `INVALID_PARAM`，不会静默截断；结果多于一页时用返回值里的 `nextCursor` 继续取下一页",
+      "required": false
+    }
+  ]
+}

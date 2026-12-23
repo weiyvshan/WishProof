@@ -1,0 +1,59 @@
+{
+  "name": "ISYS_LogFindCondition",
+  "comment": "日志查找条件",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "查找内容",
+      "required": true
+    },
+    {
+      "name": "attr",
+      "type": "ISYS_LogFindAttr",
+      "comment": "查找附加属性",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "ID"
+          },
+          "path": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "路径"
+          },
+          "sheet": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "图页"
+          },
+          "pcbid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "PCB ID"
+          },
+          "type": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "类型"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "本结构的字段语义暂无代码侧取证，描述仅按字段名给出",
+        "$comment": "日志查找附加属性"
+      }
+    }
+  ]
+}

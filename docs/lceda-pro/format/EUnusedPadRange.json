@@ -1,0 +1,24 @@
+{
+  "name": "EUnusedPadRange",
+  "comment": "移除未使用焊盘的范围",
+  "values": [
+    {
+      "name": "ALL",
+      "value": "ALL",
+      "writeAs": "EUnusedPadRange.ALL",
+      "description": "所有"
+    },
+    {
+      "name": "PAD",
+      "value": "PAD",
+      "writeAs": "EUnusedPadRange.PAD",
+      "description": "仅焊盘"
+    },
+    {
+      "name": "VIA",
+      "value": "VIA",
+      "writeAs": "EUnusedPadRange.VIA",
+      "description": "仅过孔"
+    }
+  ]
+}

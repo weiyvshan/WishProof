@@ -1,0 +1,15 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TPCB_LayersOfCopper",
+      "x-tsType": "TPCB_LayersOfCopper"
+    },
+    {
+      "const": 12,
+      "x-tsType": "EPCB_LayerId.MULTI"
+    }
+  ],
+  "x-tsType": "TPCB_LayersOfCopper | EPCB_LayerId.MULTI",
+  "x-visibility": "public",
+  "$comment": "区域所属层"
+}

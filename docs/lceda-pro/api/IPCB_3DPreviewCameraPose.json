@@ -1,0 +1,38 @@
+{
+  "name": "IPCB_3DPreviewCameraPose",
+  "comment": "PCB 3D 预览相机姿态",
+  "remarks": "设置相机姿态时，仅更新传入的字段",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "position",
+      "type": "{ x: number; y: number; z: number }",
+      "comment": "相机世界坐标位置",
+      "required": false
+    },
+    {
+      "name": "target",
+      "type": "{ x: number; y: number; z: number }",
+      "comment": "观察目标点",
+      "required": false
+    },
+    {
+      "name": "up",
+      "type": "{ x: number; y: number; z: number }",
+      "comment": "上方向",
+      "required": false
+    },
+    {
+      "name": "scale",
+      "type": "number",
+      "comment": "缩放",
+      "required": false
+    },
+    {
+      "name": "isOrth",
+      "type": "boolean",
+      "comment": "正交投影（true 正交 / false 透视）",
+      "required": false
+    }
+  ]
+}

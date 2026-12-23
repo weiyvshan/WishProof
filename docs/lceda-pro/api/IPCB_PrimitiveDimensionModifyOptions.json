@@ -1,0 +1,81 @@
+{
+  "name": "IPCB_PrimitiveDimensionModifyOptions",
+  "comment": "尺寸标注修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "dimensionType",
+      "type": "EPCB_PrimitiveDimensionType",
+      "comment": "尺寸标注类型",
+      "required": false,
+      "enumValues": {
+        "RADIUS": "Radius Dimension",
+        "LENGTH": "Length Dimension",
+        "ANGLE": "Protractor Dimension"
+      },
+      "writeAs": "EPCB_PrimitiveDimensionType.RADIUS"
+    },
+    {
+      "name": "coordinateSet",
+      "type": "TPCB_PrimitiveDimensionCoordinateSet",
+      "required": false
+    },
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfDimension",
+      "comment": "层",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/TPCB_LayersOfCustom",
+            "x-tsType": "TPCB_LayersOfCustom"
+          },
+          {
+            "const": 3,
+            "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+          },
+          {
+            "const": 4,
+            "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+          },
+          {
+            "const": 13,
+            "x-tsType": "EPCB_LayerId.DOCUMENT"
+          },
+          {
+            "const": 14,
+            "x-tsType": "EPCB_LayerId.MECHANICAL"
+          }
+        ],
+        "x-tsType": "TPCB_LayersOfCustom | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL",
+        "x-visibility": "public",
+        "$comment": "尺寸标注所属层"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "\"mm\" | \"cm\" | \"inch\" | \"mil\"",
+      "comment": "单位",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "precision",
+      "type": "number",
+      "comment": "精度",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

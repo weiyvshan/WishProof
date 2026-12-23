@@ -1,0 +1,31 @@
+{
+  "name": "ESCH_PrimitiveLineType",
+  "comment": "线型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SOLID",
+      "value": 0,
+      "writeAs": "ESCH_PrimitiveLineType.SOLID",
+      "description": "实线"
+    },
+    {
+      "name": "DASHED",
+      "value": 1,
+      "writeAs": "ESCH_PrimitiveLineType.DASHED",
+      "description": "短划线"
+    },
+    {
+      "name": "DOTTED",
+      "value": 2,
+      "writeAs": "ESCH_PrimitiveLineType.DOTTED",
+      "description": "点线"
+    },
+    {
+      "name": "DOT_DASHED",
+      "value": 3,
+      "writeAs": "ESCH_PrimitiveLineType.DOT_DASHED",
+      "description": "点划线"
+    }
+  ]
+}

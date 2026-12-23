@@ -1,0 +1,535 @@
+{
+  "name": "EPCB_LayerId",
+  "comment": "图层 ID",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "TOP",
+      "value": 1,
+      "writeAs": "EPCB_LayerId.TOP",
+      "description": "顶层"
+    },
+    {
+      "name": "TOP_SILKSCREEN",
+      "value": 3,
+      "writeAs": "EPCB_LayerId.TOP_SILKSCREEN",
+      "description": "顶层丝印层"
+    },
+    {
+      "name": "TOP_SOLDER_MASK",
+      "value": 5,
+      "writeAs": "EPCB_LayerId.TOP_SOLDER_MASK",
+      "description": "顶层阻焊层"
+    },
+    {
+      "name": "TOP_PASTE_MASK",
+      "value": 7,
+      "writeAs": "EPCB_LayerId.TOP_PASTE_MASK",
+      "description": "顶层锡膏（助焊）层"
+    },
+    {
+      "name": "TOP_ASSEMBLY",
+      "value": 9,
+      "writeAs": "EPCB_LayerId.TOP_ASSEMBLY",
+      "description": "顶层装配层"
+    },
+    {
+      "name": "TOP_STIFFENER",
+      "value": 58,
+      "writeAs": "EPCB_LayerId.TOP_STIFFENER",
+      "description": "顶层 FPC 补强层"
+    },
+    {
+      "name": "BOTTOM",
+      "value": 2,
+      "writeAs": "EPCB_LayerId.BOTTOM",
+      "description": "底层"
+    },
+    {
+      "name": "BOTTOM_SILKSCREEN",
+      "value": 4,
+      "writeAs": "EPCB_LayerId.BOTTOM_SILKSCREEN",
+      "description": "底层丝印层"
+    },
+    {
+      "name": "BOTTOM_SOLDER_MASK",
+      "value": 6,
+      "writeAs": "EPCB_LayerId.BOTTOM_SOLDER_MASK",
+      "description": "底层阻焊层"
+    },
+    {
+      "name": "BOTTOM_PASTE_MASK",
+      "value": 8,
+      "writeAs": "EPCB_LayerId.BOTTOM_PASTE_MASK",
+      "description": "底层锡膏（助焊）层"
+    },
+    {
+      "name": "BOTTOM_ASSEMBLY",
+      "value": 10,
+      "writeAs": "EPCB_LayerId.BOTTOM_ASSEMBLY",
+      "description": "底层装配层"
+    },
+    {
+      "name": "BOTTOM_STIFFENER",
+      "value": 59,
+      "writeAs": "EPCB_LayerId.BOTTOM_STIFFENER",
+      "description": "底层 FPC 补强层"
+    },
+    {
+      "name": "BOARD_OUTLINE",
+      "value": 11,
+      "writeAs": "EPCB_LayerId.BOARD_OUTLINE",
+      "description": "板框层"
+    },
+    {
+      "name": "MULTI",
+      "value": 12,
+      "writeAs": "EPCB_LayerId.MULTI",
+      "description": "多层"
+    },
+    {
+      "name": "DOCUMENT",
+      "value": 13,
+      "writeAs": "EPCB_LayerId.DOCUMENT",
+      "description": "文档层"
+    },
+    {
+      "name": "MECHANICAL",
+      "value": 14,
+      "writeAs": "EPCB_LayerId.MECHANICAL",
+      "description": "机械层"
+    },
+    {
+      "name": "RATLINE",
+      "value": 57,
+      "writeAs": "EPCB_LayerId.RATLINE",
+      "description": "飞线层"
+    },
+    {
+      "name": "INNER_1",
+      "value": 15,
+      "writeAs": "EPCB_LayerId.INNER_1",
+      "description": "内层 1"
+    },
+    {
+      "name": "INNER_2",
+      "value": 16,
+      "writeAs": "EPCB_LayerId.INNER_2",
+      "description": "内层 2"
+    },
+    {
+      "name": "INNER_3",
+      "value": 17,
+      "writeAs": "EPCB_LayerId.INNER_3",
+      "description": "内层 3"
+    },
+    {
+      "name": "INNER_4",
+      "value": 18,
+      "writeAs": "EPCB_LayerId.INNER_4",
+      "description": "内层 4"
+    },
+    {
+      "name": "INNER_5",
+      "value": 19,
+      "writeAs": "EPCB_LayerId.INNER_5",
+      "description": "内层 5"
+    },
+    {
+      "name": "INNER_6",
+      "value": 20,
+      "writeAs": "EPCB_LayerId.INNER_6",
+      "description": "内层 6"
+    },
+    {
+      "name": "INNER_7",
+      "value": 21,
+      "writeAs": "EPCB_LayerId.INNER_7",
+      "description": "内层 7"
+    },
+    {
+      "name": "INNER_8",
+      "value": 22,
+      "writeAs": "EPCB_LayerId.INNER_8",
+      "description": "内层 8"
+    },
+    {
+      "name": "INNER_9",
+      "value": 23,
+      "writeAs": "EPCB_LayerId.INNER_9",
+      "description": "内层 9"
+    },
+    {
+      "name": "INNER_10",
+      "value": 24,
+      "writeAs": "EPCB_LayerId.INNER_10",
+      "description": "内层 10"
+    },
+    {
+      "name": "INNER_11",
+      "value": 25,
+      "writeAs": "EPCB_LayerId.INNER_11",
+      "description": "内层 11"
+    },
+    {
+      "name": "INNER_12",
+      "value": 26,
+      "writeAs": "EPCB_LayerId.INNER_12",
+      "description": "内层 12"
+    },
+    {
+      "name": "INNER_13",
+      "value": 27,
+      "writeAs": "EPCB_LayerId.INNER_13",
+      "description": "内层 13"
+    },
+    {
+      "name": "INNER_14",
+      "value": 28,
+      "writeAs": "EPCB_LayerId.INNER_14",
+      "description": "内层 14"
+    },
+    {
+      "name": "INNER_15",
+      "value": 29,
+      "writeAs": "EPCB_LayerId.INNER_15",
+      "description": "内层 15"
+    },
+    {
+      "name": "INNER_16",
+      "value": 30,
+      "writeAs": "EPCB_LayerId.INNER_16",
+      "description": "内层 16"
+    },
+    {
+      "name": "INNER_17",
+      "value": 31,
+      "writeAs": "EPCB_LayerId.INNER_17",
+      "description": "内层 17"
+    },
+    {
+      "name": "INNER_18",
+      "value": 32,
+      "writeAs": "EPCB_LayerId.INNER_18",
+      "description": "内层 18"
+    },
+    {
+      "name": "INNER_19",
+      "value": 33,
+      "writeAs": "EPCB_LayerId.INNER_19",
+      "description": "内层 19"
+    },
+    {
+      "name": "INNER_20",
+      "value": 34,
+      "writeAs": "EPCB_LayerId.INNER_20",
+      "description": "内层 20"
+    },
+    {
+      "name": "INNER_21",
+      "value": 35,
+      "writeAs": "EPCB_LayerId.INNER_21",
+      "description": "内层 21"
+    },
+    {
+      "name": "INNER_22",
+      "value": 36,
+      "writeAs": "EPCB_LayerId.INNER_22",
+      "description": "内层 22"
+    },
+    {
+      "name": "INNER_23",
+      "value": 37,
+      "writeAs": "EPCB_LayerId.INNER_23",
+      "description": "内层 23"
+    },
+    {
+      "name": "INNER_24",
+      "value": 38,
+      "writeAs": "EPCB_LayerId.INNER_24",
+      "description": "内层 24"
+    },
+    {
+      "name": "INNER_25",
+      "value": 39,
+      "writeAs": "EPCB_LayerId.INNER_25",
+      "description": "内层 25"
+    },
+    {
+      "name": "INNER_26",
+      "value": 40,
+      "writeAs": "EPCB_LayerId.INNER_26",
+      "description": "内层 26"
+    },
+    {
+      "name": "INNER_27",
+      "value": 41,
+      "writeAs": "EPCB_LayerId.INNER_27",
+      "description": "内层 27"
+    },
+    {
+      "name": "INNER_28",
+      "value": 42,
+      "writeAs": "EPCB_LayerId.INNER_28",
+      "description": "内层 28"
+    },
+    {
+      "name": "INNER_29",
+      "value": 43,
+      "writeAs": "EPCB_LayerId.INNER_29",
+      "description": "内层 29"
+    },
+    {
+      "name": "INNER_30",
+      "value": 44,
+      "writeAs": "EPCB_LayerId.INNER_30",
+      "description": "内层 30"
+    },
+    {
+      "name": "CUSTOM_1",
+      "value": 71,
+      "writeAs": "EPCB_LayerId.CUSTOM_1",
+      "description": "自定义层 1"
+    },
+    {
+      "name": "CUSTOM_2",
+      "value": 72,
+      "writeAs": "EPCB_LayerId.CUSTOM_2",
+      "description": "自定义层 2"
+    },
+    {
+      "name": "CUSTOM_3",
+      "value": 73,
+      "writeAs": "EPCB_LayerId.CUSTOM_3",
+      "description": "自定义层 3"
+    },
+    {
+      "name": "CUSTOM_4",
+      "value": 74,
+      "writeAs": "EPCB_LayerId.CUSTOM_4",
+      "description": "自定义层 4"
+    },
+    {
+      "name": "CUSTOM_5",
+      "value": 75,
+      "writeAs": "EPCB_LayerId.CUSTOM_5",
+      "description": "自定义层 5"
+    },
+    {
+      "name": "CUSTOM_6",
+      "value": 76,
+      "writeAs": "EPCB_LayerId.CUSTOM_6",
+      "description": "自定义层 6"
+    },
+    {
+      "name": "CUSTOM_7",
+      "value": 77,
+      "writeAs": "EPCB_LayerId.CUSTOM_7",
+      "description": "自定义层 7"
+    },
+    {
+      "name": "CUSTOM_8",
+      "value": 78,
+      "writeAs": "EPCB_LayerId.CUSTOM_8",
+      "description": "自定义层 8"
+    },
+    {
+      "name": "CUSTOM_9",
+      "value": 79,
+      "writeAs": "EPCB_LayerId.CUSTOM_9",
+      "description": "自定义层 9"
+    },
+    {
+      "name": "CUSTOM_10",
+      "value": 80,
+      "writeAs": "EPCB_LayerId.CUSTOM_10",
+      "description": "自定义层 10"
+    },
+    {
+      "name": "CUSTOM_11",
+      "value": 81,
+      "writeAs": "EPCB_LayerId.CUSTOM_11",
+      "description": "自定义层 11"
+    },
+    {
+      "name": "CUSTOM_12",
+      "value": 82,
+      "writeAs": "EPCB_LayerId.CUSTOM_12",
+      "description": "自定义层 12"
+    },
+    {
+      "name": "CUSTOM_13",
+      "value": 83,
+      "writeAs": "EPCB_LayerId.CUSTOM_13",
+      "description": "自定义层 13"
+    },
+    {
+      "name": "CUSTOM_14",
+      "value": 84,
+      "writeAs": "EPCB_LayerId.CUSTOM_14",
+      "description": "自定义层 14"
+    },
+    {
+      "name": "CUSTOM_15",
+      "value": 85,
+      "writeAs": "EPCB_LayerId.CUSTOM_15",
+      "description": "自定义层 15"
+    },
+    {
+      "name": "CUSTOM_16",
+      "value": 86,
+      "writeAs": "EPCB_LayerId.CUSTOM_16",
+      "description": "自定义层 16"
+    },
+    {
+      "name": "CUSTOM_17",
+      "value": 87,
+      "writeAs": "EPCB_LayerId.CUSTOM_17",
+      "description": "自定义层 17"
+    },
+    {
+      "name": "CUSTOM_18",
+      "value": 88,
+      "writeAs": "EPCB_LayerId.CUSTOM_18",
+      "description": "自定义层 18"
+    },
+    {
+      "name": "CUSTOM_19",
+      "value": 89,
+      "writeAs": "EPCB_LayerId.CUSTOM_19",
+      "description": "自定义层 19"
+    },
+    {
+      "name": "CUSTOM_20",
+      "value": 90,
+      "writeAs": "EPCB_LayerId.CUSTOM_20",
+      "description": "自定义层 20"
+    },
+    {
+      "name": "CUSTOM_21",
+      "value": 91,
+      "writeAs": "EPCB_LayerId.CUSTOM_21",
+      "description": "自定义层 21"
+    },
+    {
+      "name": "CUSTOM_22",
+      "value": 92,
+      "writeAs": "EPCB_LayerId.CUSTOM_22",
+      "description": "自定义层 22"
+    },
+    {
+      "name": "CUSTOM_23",
+      "value": 93,
+      "writeAs": "EPCB_LayerId.CUSTOM_23",
+      "description": "自定义层 23"
+    },
+    {
+      "name": "CUSTOM_24",
+      "value": 94,
+      "writeAs": "EPCB_LayerId.CUSTOM_24",
+      "description": "自定义层 24"
+    },
+    {
+      "name": "CUSTOM_25",
+      "value": 95,
+      "writeAs": "EPCB_LayerId.CUSTOM_25",
+      "description": "自定义层 25"
+    },
+    {
+      "name": "CUSTOM_26",
+      "value": 96,
+      "writeAs": "EPCB_LayerId.CUSTOM_26",
+      "description": "自定义层 26"
+    },
+    {
+      "name": "CUSTOM_27",
+      "value": 97,
+      "writeAs": "EPCB_LayerId.CUSTOM_27",
+      "description": "自定义层 27"
+    },
+    {
+      "name": "CUSTOM_28",
+      "value": 98,
+      "writeAs": "EPCB_LayerId.CUSTOM_28",
+      "description": "自定义层 28"
+    },
+    {
+      "name": "CUSTOM_29",
+      "value": 99,
+      "writeAs": "EPCB_LayerId.CUSTOM_29",
+      "description": "自定义层 29"
+    },
+    {
+      "name": "CUSTOM_30",
+      "value": 100,
+      "writeAs": "EPCB_LayerId.CUSTOM_30",
+      "description": "自定义层 30"
+    },
+    {
+      "name": "SUBSTRATE_1",
+      "value": 101,
+      "writeAs": "EPCB_LayerId.SUBSTRATE_1",
+      "description": "夹层（介电基板）1"
+    },
+    {
+      "name": "HOLE",
+      "value": 47,
+      "writeAs": "EPCB_LayerId.HOLE",
+      "description": "孔层（焊盘、过孔的内孔）"
+    },
+    {
+      "name": "COMPONENT_SHAPE",
+      "value": 48,
+      "writeAs": "EPCB_LayerId.COMPONENT_SHAPE",
+      "description": "元件外形层"
+    },
+    {
+      "name": "COMPONENT_MARKING",
+      "value": 49,
+      "writeAs": "EPCB_LayerId.COMPONENT_MARKING",
+      "description": "元件标识层"
+    },
+    {
+      "name": "PIN_SOLDERING",
+      "value": 50,
+      "writeAs": "EPCB_LayerId.PIN_SOLDERING",
+      "description": "引脚焊接层"
+    },
+    {
+      "name": "PIN_FLOATING",
+      "value": 51,
+      "writeAs": "EPCB_LayerId.PIN_FLOATING",
+      "description": "引脚悬空层"
+    },
+    {
+      "name": "COMPONENT_MODEL",
+      "value": 52,
+      "writeAs": "EPCB_LayerId.COMPONENT_MODEL",
+      "description": "元件模型层"
+    },
+    {
+      "name": "SHELL_3D_OUTLINE",
+      "value": 53,
+      "writeAs": "EPCB_LayerId.SHELL_3D_OUTLINE",
+      "description": "3D 外壳边框层"
+    },
+    {
+      "name": "SHELL_3D_TOP",
+      "value": 54,
+      "writeAs": "EPCB_LayerId.SHELL_3D_TOP",
+      "description": "3D 外壳顶层"
+    },
+    {
+      "name": "SHELL_3D_BOTTOM",
+      "value": 55,
+      "writeAs": "EPCB_LayerId.SHELL_3D_BOTTOM",
+      "description": "3D 外壳底层"
+    },
+    {
+      "name": "DRILL_DRAWING",
+      "value": 56,
+      "writeAs": "EPCB_LayerId.DRILL_DRAWING",
+      "description": "钻孔图层"
+    }
+  ]
+}

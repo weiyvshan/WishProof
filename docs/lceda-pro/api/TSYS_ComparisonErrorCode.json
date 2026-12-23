@@ -1,0 +1,31 @@
+{
+  "name": "TSYS_ComparisonErrorCode",
+  "comment": "对比失败错误码",
+  "visibility": "public",
+  "values": [
+    {
+      "value": "INVALID_PARAM",
+      "writeAs": "INVALID_PARAM"
+    },
+    {
+      "value": "SAME_PCB",
+      "writeAs": "SAME_PCB"
+    },
+    {
+      "value": "SAME_SCH",
+      "writeAs": "SAME_SCH"
+    },
+    {
+      "value": "PCB_NOT_FOUND",
+      "writeAs": "PCB_NOT_FOUND"
+    },
+    {
+      "value": "SCH_NOT_FOUND",
+      "writeAs": "SCH_NOT_FOUND"
+    },
+    {
+      "value": "COMPARISON_FAILED",
+      "writeAs": "COMPARISON_FAILED"
+    }
+  ]
+}

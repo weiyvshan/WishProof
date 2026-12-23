@@ -1,0 +1,19 @@
+{
+  "name": "TPCB_LayersOfPad",
+  "comment": "焊盘所属层",
+  "visibility": "public",
+  "values": [
+    {
+      "value": 1,
+      "writeAs": 1
+    },
+    {
+      "value": 2,
+      "writeAs": 2
+    },
+    {
+      "value": 12,
+      "writeAs": 12
+    }
+  ]
+}

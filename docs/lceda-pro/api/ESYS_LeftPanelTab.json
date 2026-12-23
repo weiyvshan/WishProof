@@ -1,0 +1,37 @@
+{
+  "name": "ESYS_LeftPanelTab",
+  "comment": "左侧面板标签页",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "PROJECT_LIST",
+      "value": "project_list",
+      "writeAs": "ESYS_LeftPanelTab.PROJECT_LIST",
+      "description": "工程"
+    },
+    {
+      "name": "PROJECT_DESIGN",
+      "value": "projectDesign",
+      "writeAs": "ESYS_LeftPanelTab.PROJECT_DESIGN",
+      "description": "工程设计"
+    },
+    {
+      "name": "LIB_DESIGN",
+      "value": "libDesign",
+      "writeAs": "ESYS_LeftPanelTab.LIB_DESIGN",
+      "description": "库设计"
+    },
+    {
+      "name": "BASIC_LIBRARY",
+      "value": "basicLibrary",
+      "writeAs": "ESYS_LeftPanelTab.BASIC_LIBRARY",
+      "description": "常用库"
+    },
+    {
+      "name": "DEVICE_STANDARDIZATION",
+      "value": "device-standardization",
+      "writeAs": "ESYS_LeftPanelTab.DEVICE_STANDARDIZATION",
+      "description": "器件标准化"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "ELayerBrightness",
+  "comment": "图层亮度类型",
+  "values": [
+    {
+      "name": "Normal",
+      "value": "NORMAL",
+      "writeAs": "ELayerBrightness.Normal",
+      "description": "正常亮度"
+    },
+    {
+      "name": "InactiveGray",
+      "value": "INACTIVE_GRAY",
+      "writeAs": "ELayerBrightness.InactiveGray",
+      "description": "非激活层置灰"
+    },
+    {
+      "name": "InactiveHidden",
+      "value": "INACTIVE_HIDDEN",
+      "writeAs": "ELayerBrightness.InactiveHidden",
+      "description": "非激活层隐藏"
+    }
+  ]
+}

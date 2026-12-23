@@ -1,0 +1,192 @@
+{
+  "name": "TRuleContext",
+  "comment": "设计规则内容\n\n【结构】这是一个**扁平对象**：键直接是各规则的字段名（`unit`、`isForAll`、`safeSpacing`…），\n而不是按规则类型再分一层的嵌套结构。\n\n【长度单位】⚠️ **本类型里的长度类数值是「内部单位」，不是 mil**——\n**1 单位 = 10 mil = 0.01 inch = 0.254 mm**。依据：写盘腿对它们**不做 ×10**\n（同目录其它坐标类字段一律 `toFix(num * 10, 4)` 换算成 mil，这里没有），\n消费端展示时才 `* 10` 当 mil 用。**别按本文件其它字段的 mil 口径读它们。**\n\n`unit` 字段与这些数值的**单位无关**：它只决定**显示与精度**（小数位），\n不参与任何换算；要让用户看到 mm，由消费端把上面的内部单位自己换过去。\n\n【例外】可携带**时间量纲**的只有这三处：\n- `NET_LENGTH` / `NET_LENGTH_TOLERANCE`：由自身的 `unit` 承载，当 `unit` 是时间单位\n  （如 `'ps'`）时，数值表示的是**传输延迟**而非几何长度；\n- `DIFFER_ENTAIL`：由独立的 `toleranceUnit` 承载（**该字段可缺省**，缺省时量纲随 `unit`），\n  `unit` 仍表示长度单位。",
+  "fields": [
+    {
+      "name": "[ERuleType.SAFE]",
+      "type": "{ unit: string; isForAll: EShowStatus; safeSpacing: Array<{ layerId: number; isOpen: boolean; content: Array<Array<number>>; columnNames: Array<string> }> }",
+      "comment": "间距 - 安全间距",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.OTHER]",
+      "type": "{ unit: string; deviceClearance: number; thru2SmdClearance: number; holeClearance: number }",
+      "comment": "间距 - 其他间距",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.CREEPAGE]",
+      "type": "{ unit: string; creepageDistance: number; ignoreLayer: boolean }",
+      "comment": "间距 - 爬电间距",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.TRACK]",
+      "type": "{ unit: string; track: { isOpen: boolean; content: Array<{ layerId: number; stroMin: number; stroDef: number; stroMax: number }> } }",
+      "comment": "物理 - 导线",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.BLIND]",
+      "type": "{ blinds: { content: Array<{ name: string; staLayerId: number; endLayerId: number; viaSizeRule: string }> } }",
+      "comment": "物理 - 盲埋孔",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.RADIUS]",
+      "type": "{ unit: string; minRadius: number; defRadius: number; maxRadius: number; minInner: number; defInner: number; maxInner: number }",
+      "comment": "物理 - 孔径",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.PLANE]",
+      "type": "{ unit: string; mulPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> } }",
+      "comment": "平面 - 内电层",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.COPPER]",
+      "type": "{ unit: string; sglPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> }; mulPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> }; track: { isOpen: boolean; content: Array<{ layerId: number; connType: ETrackConnect }> } }",
+      "comment": "平面 - 铺铜",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.PASTE]",
+      "type": "{ unit: string; padTopExpan: number; padBotExpan: number; testPointTopExpan: number; testPointBotExpan: number }",
+      "comment": "扩展 - 助焊",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.SOLDER]",
+      "type": "{ unit: string; padTopExpan: number; padBotExpan: number; viaTopExpan: number; viaBotExpan: number; testPointTopExpan: number; testPointBotExpan: number }",
+      "comment": "扩展 - 阻焊",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DIFFER_ENTAIL]",
+      "type": "{ unit: string; stroWidth: { isOpen: boolean; content: Array<{ layerId: number; stroMin: number; stroDef: number; stroMax: number }> }; spacing: { isOpen: boolean; content: Array<{ layerId: number; spacMin: number; spacDef: number }> }; differPairLenTolerMax: number; toleranceUnit?: string }",
+      "comment": "物理 - 差分对",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.NET_LENGTH]",
+      "type": "{ unit: string; netLenMin: number; netLenMax: number }",
+      "comment": "物理 - 网络长度范围",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.AUTO_ROUTER]",
+      "type": "{ routingCorner: EAutoRoutingCorner; isKeep: boolean; viaQuantity: EAutoRoutingViaQuantity; routingEffectPriority: EAutoRoutingPriority; layers: Array<number>; ignoreNets: Array<string> }",
+      "comment": "布线 - 自动布线",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.NET_LENGTH_TOLERANCE]",
+      "type": "{ unit: string; netLengthTolerance: number }",
+      "comment": "物理 - 网络长度公差",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.HEIGHT]",
+      "type": "{ unit: string; maxHeight: number }",
+      "comment": "物理 - 最大高度",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_ACUTE_ANGLE]",
+      "type": "{ minAngle: number }",
+      "comment": "制造-线路分析 - 锐角拐线",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_HOLE_FALLS_ON_PAD]",
+      "type": "{  }",
+      "comment": "制造-线路分析 - 孔落在焊盘上",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_BARE_TRACK_ENDS]",
+      "type": "{  }",
+      "comment": "制造-线路分析 - 裸线头",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_PAD_RING_DEFECT]",
+      "type": "{ unit: string; minRingWidth: number }",
+      "comment": "制造-线路分析 - 焊盘孔环",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_TRACK_NECKDOWN]",
+      "type": "{ unit: string; minNeckWidth: number }",
+      "comment": "制造-线路分析 - 导线颈部收缩",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SHORT_CIRCUIT_DETECT]",
+      "type": "{  }",
+      "comment": "制造-线路分析 - 短路提示",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_MIN_COPPER_WIDTH]",
+      "type": "{ unit: string; minCopperWidth: number }",
+      "comment": "制造-线路分析 - 最小铜箔宽度",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_DISCONNECTED_VIAS]",
+      "type": "{  }",
+      "comment": "制造-钻孔分析 - 无连接过孔",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_MIN_HOLE_SIZE]",
+      "type": "{ unit: string; minHoleSize: number }",
+      "comment": "制造-钻孔分析 - 孔尺寸",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_NPTH_2_COPPER]",
+      "type": "{ unit: string; minClearance: number }",
+      "comment": "制造-钻孔分析 - NPTH孔到铜箔",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SOLDER_MASK_BRIDGE]",
+      "type": "{ unit: string; minClearance: number }",
+      "comment": "制造-阻焊分析 - 阻焊桥",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SMASK_OPENING_COPPER]",
+      "type": "{ unit: string; minClearance: number }",
+      "comment": "制造-阻焊分析 - 开窗露线",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_PAD_NEGATIVE_OPENING]",
+      "type": "{  }",
+      "comment": "制造-阻焊分析 - 焊盘负开窗",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SILKSCREEN_2_HOLE]",
+      "type": "{ unit: string; minClearance: number }",
+      "comment": "制造-丝印分析 - 丝印距孔",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SILKSCREEN_2_PAD]",
+      "type": "{ unit: string; minClearance: number }",
+      "comment": "制造-丝印分析 - 丝印距焊盘",
+      "required": true
+    },
+    {
+      "name": "[ERuleType.DFM_SILKSCREEN_LINE_WIDTH]",
+      "type": "{ unit: string; minLineWidth: number }",
+      "comment": "制造-丝印分析 - 丝印线条宽度",
+      "required": true
+    }
+  ]
+}

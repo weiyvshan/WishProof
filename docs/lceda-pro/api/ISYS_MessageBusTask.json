@@ -1,0 +1,25 @@
+{
+  "name": "ISYS_MessageBusTask",
+  "comment": "消息总线任务",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "cancel",
+      "type": "() => void",
+      "comment": "调用以取消任务",
+      "required": true
+    },
+    {
+      "name": "running",
+      "type": "() => boolean",
+      "comment": "检查运行状态",
+      "required": true
+    },
+    {
+      "name": "execute",
+      "type": "(message: any) => Promise<void>",
+      "comment": "任务处理",
+      "required": true
+    }
+  ]
+}

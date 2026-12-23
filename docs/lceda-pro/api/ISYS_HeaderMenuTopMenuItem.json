@@ -1,0 +1,25 @@
+{
+  "name": "ISYS_HeaderMenuTopMenuItem",
+  "comment": "顶部一级菜单项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "菜单项 ID，不可重复",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "菜单项标题",
+      "required": true
+    },
+    {
+      "name": "menuItems",
+      "type": "Array<null | ISYS_HeaderMenuSub1MenuItem>",
+      "comment": "子菜单项",
+      "required": false
+    }
+  ]
+}

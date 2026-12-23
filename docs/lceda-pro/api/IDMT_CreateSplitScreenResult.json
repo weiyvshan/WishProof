@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_CreateSplitScreenResult",
+  "comment": "创建分屏结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "sourceSplitScreenId",
+      "type": "string",
+      "comment": "源分屏 ID",
+      "required": true
+    },
+    {
+      "name": "newSplitScreenId",
+      "type": "string",
+      "comment": "新分屏 ID",
+      "required": true
+    }
+  ]
+}

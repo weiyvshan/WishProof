@@ -1,0 +1,19 @@
+{
+  "name": "ESCH_MouseEventType",
+  "comment": "鼠标事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SELECTED",
+      "value": "selected",
+      "writeAs": "ESCH_MouseEventType.SELECTED",
+      "description": "选中"
+    },
+    {
+      "name": "CLEAR_SELECTED",
+      "value": "clearSelected",
+      "writeAs": "ESCH_MouseEventType.CLEAR_SELECTED",
+      "description": "取消选中"
+    }
+  ]
+}

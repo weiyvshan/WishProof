@@ -1,0 +1,25 @@
+{
+  "name": "ISCH_SourceNetlistNet",
+  "comment": "网表网络",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "pins",
+      "type": "Array<ISCH_SourceNetlistNetPin>",
+      "comment": "网络内的连接引脚",
+      "required": true
+    },
+    {
+      "name": "netFlags",
+      "type": "Array<ISCH_SourceNetlistNetFlag>",
+      "comment": "网络内的网络符号",
+      "required": true
+    }
+  ]
+}

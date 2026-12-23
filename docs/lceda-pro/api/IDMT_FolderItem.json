@@ -1,0 +1,49 @@
+{
+  "name": "IDMT_FolderItem",
+  "comment": "文件夹属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Folder\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "文件夹 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "文件夹名称",
+      "required": true
+    },
+    {
+      "name": "teamUuid",
+      "type": "string",
+      "comment": "所属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "文件夹描述",
+      "required": false
+    },
+    {
+      "name": "parentFolderUuid",
+      "type": "string",
+      "comment": "父文件夹 UUID",
+      "required": true
+    },
+    {
+      "name": "childrenFoldersUuid",
+      "type": "Array<string>",
+      "comment": "子文件夹 UUID 列表",
+      "required": false
+    }
+  ]
+}

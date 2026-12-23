@@ -1,0 +1,84 @@
+{
+  "name": "IDMT_BoardItem",
+  "comment": "板子属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Board\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "板子名称",
+      "required": true
+    },
+    {
+      "name": "schematic",
+      "type": "IDMT_SchematicItem",
+      "comment": "下属原理图。删除所属原理图的最后一张图页后，板子失去该关联，此字段可能为 `null`；读取前请判空",
+      "required": true
+    },
+    {
+      "name": "pcb",
+      "type": "IDMT_PcbItem",
+      "comment": "下属 PCB",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "itemType": {
+            "enum": [
+              "PCB",
+              "CBB PCB"
+            ],
+            "x-tsType": "EDMT_ItemType.PCB | EDMT_ItemType.CBB_PCB",
+            "x-itemType": "property",
+            "$comment": "项目类型"
+          },
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "PCB UUID"
+          },
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "PCB 名称"
+          },
+          "parentProjectUuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "所属工程 UUID"
+          },
+          "parentBoardName": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "所属板子名称"
+          }
+        },
+        "required": [
+          "itemType",
+          "uuid",
+          "name",
+          "parentProjectUuid"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "PCB 属性"
+      }
+    },
+    {
+      "name": "parentProjectUuid",
+      "type": "string",
+      "comment": "所属工程 UUID",
+      "required": true
+    }
+  ]
+}

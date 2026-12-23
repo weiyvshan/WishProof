@@ -1,0 +1,26 @@
+{
+  "name": "IPCB_PrimitiveComponentLibraryItemInfo",
+  "comment": "器件关联的库项信息",
+  "remarks": "用于描述器件关联的库器件、库封装与库 3D 模型",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "关联库的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库项的 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "名称",
+      "required": false
+    }
+  ]
+}

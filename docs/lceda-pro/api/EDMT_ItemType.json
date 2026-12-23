@@ -1,0 +1,79 @@
+{
+  "name": "EDMT_ItemType",
+  "comment": "文档树项目类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "WORKSPACE",
+      "value": "Workspace",
+      "writeAs": "EDMT_ItemType.WORKSPACE",
+      "description": "工作区"
+    },
+    {
+      "name": "TEAM",
+      "value": "Team",
+      "writeAs": "EDMT_ItemType.TEAM",
+      "description": "团队"
+    },
+    {
+      "name": "FOLDER",
+      "value": "Folder",
+      "writeAs": "EDMT_ItemType.FOLDER",
+      "description": "文件夹"
+    },
+    {
+      "name": "PROJECT",
+      "value": "Project",
+      "writeAs": "EDMT_ItemType.PROJECT",
+      "description": "工程"
+    },
+    {
+      "name": "CBB_PROJECT",
+      "value": "CBB Project",
+      "writeAs": "EDMT_ItemType.CBB_PROJECT",
+      "description": "复用模块工程"
+    },
+    {
+      "name": "BOARD",
+      "value": "Board",
+      "writeAs": "EDMT_ItemType.BOARD",
+      "description": "板子"
+    },
+    {
+      "name": "SCHEMATIC",
+      "value": "Schematic",
+      "writeAs": "EDMT_ItemType.SCHEMATIC",
+      "description": "原理图"
+    },
+    {
+      "name": "CBB_SCHEMATIC",
+      "value": "CBB Schematic",
+      "writeAs": "EDMT_ItemType.CBB_SCHEMATIC",
+      "description": "复用模块原理图"
+    },
+    {
+      "name": "SCHEMATIC_PAGE",
+      "value": "Schematic Page",
+      "writeAs": "EDMT_ItemType.SCHEMATIC_PAGE",
+      "description": "原理图图页"
+    },
+    {
+      "name": "PCB",
+      "value": "PCB",
+      "writeAs": "EDMT_ItemType.PCB",
+      "description": "PCB"
+    },
+    {
+      "name": "CBB_PCB",
+      "value": "CBB PCB",
+      "writeAs": "EDMT_ItemType.CBB_PCB",
+      "description": "复用模块 PCB"
+    },
+    {
+      "name": "PANEL",
+      "value": "Panel",
+      "writeAs": "EDMT_ItemType.PANEL",
+      "description": "面板"
+    }
+  ]
+}

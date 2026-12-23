@@ -1,0 +1,44 @@
+{
+  "name": "ILIB_SymbolGeometry",
+  "comment": "符号几何",
+  "remarks": "供外部布局器在写入原理图前完成定位、避让与压线检查，避免「先画再截图检查」的往返",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "符号 UUID",
+      "required": true
+    },
+    {
+      "name": "subPartName",
+      "type": "string",
+      "comment": "子部件名称（多子部件符号为对应部件，单子部件符号省略）",
+      "required": false
+    },
+    {
+      "name": "bodyBBox",
+      "type": "ISCH_DocumentBBox",
+      "comment": "本体包围盒",
+      "required": true
+    },
+    {
+      "name": "fullBBox",
+      "type": "ISCH_DocumentBBox",
+      "comment": "整体包围盒",
+      "required": true
+    },
+    {
+      "name": "pins",
+      "type": "Array<ILIB_SymbolPinGeometry>",
+      "comment": "引脚几何列表",
+      "required": true
+    },
+    {
+      "name": "textAnchors",
+      "type": "Array<ILIB_SymbolTextAnchor>",
+      "comment": "文本锚点列表",
+      "required": true
+    }
+  ]
+}

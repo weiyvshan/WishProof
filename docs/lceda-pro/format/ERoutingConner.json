@@ -1,0 +1,42 @@
+{
+  "name": "ERoutingConner",
+  "comment": "布线拐角模式",
+  "values": [
+    {
+      "name": "L45",
+      "value": "L45",
+      "writeAs": "ERoutingConner.L45",
+      "description": "线条 45 度"
+    },
+    {
+      "name": "L90",
+      "value": "L90",
+      "writeAs": "ERoutingConner.L90",
+      "description": "线条 90 度"
+    },
+    {
+      "name": "L",
+      "value": "L",
+      "writeAs": "ERoutingConner.L",
+      "description": "线条自由角度"
+    },
+    {
+      "name": "R45",
+      "value": "R45",
+      "writeAs": "ERoutingConner.R45",
+      "description": "圆弧 45 度"
+    },
+    {
+      "name": "R90",
+      "value": "R90",
+      "writeAs": "ERoutingConner.R90",
+      "description": "圆弧 90 度"
+    },
+    {
+      "name": "R",
+      "value": "R",
+      "writeAs": "ERoutingConner.R",
+      "description": "圆弧自由角度"
+    }
+  ]
+}

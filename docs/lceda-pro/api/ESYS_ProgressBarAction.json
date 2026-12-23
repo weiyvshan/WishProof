@@ -1,0 +1,37 @@
+{
+  "name": "ESYS_ProgressBarAction",
+  "comment": "进度条事件操作类型",
+  "remarks": "覆盖进度条整个生命周期的各个阶段；后续如增加其它交互方式，会在此追加取值",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "START",
+      "value": "start",
+      "writeAs": "ESYS_ProgressBarAction.START",
+      "description": "进度条创建并开始显示"
+    },
+    {
+      "name": "UPDATE",
+      "value": "update",
+      "writeAs": "ESYS_ProgressBarAction.UPDATE",
+      "description": "进度值更新（递增），可能高频触发"
+    },
+    {
+      "name": "COMPLETE",
+      "value": "complete",
+      "writeAs": "ESYS_ProgressBarAction.COMPLETE",
+      "description": "进度到达 100%，任务完成自动关闭"
+    },
+    {
+      "name": "CLOSE",
+      "value": "close",
+      "writeAs": "ESYS_ProgressBarAction.CLOSE",
+      "description": "用户点击进度条上的关闭按钮"
+    },
+    {
+      "name": "DESTROY",
+      "value": "destroy",
+      "writeAs": "ESYS_ProgressBarAction.DESTROY"
+    }
+  ]
+}

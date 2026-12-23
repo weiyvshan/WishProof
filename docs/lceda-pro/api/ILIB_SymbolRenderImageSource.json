@@ -1,0 +1,31 @@
+{
+  "name": "ILIB_SymbolRenderImageSource",
+  "comment": "符号渲染图来源",
+  "remarks": "用于指定要导出渲染图的符号",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "symbolUuid",
+      "type": "string",
+      "comment": "符号 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "imageType",
+      "type": "\"png\" | \"svg\"",
+      "comment": "输出图片类型，缺省为 `png`",
+      "required": false
+    },
+    {
+      "name": "subPartName",
+      "type": "string",
+      "comment": "子部件名称，多子部件符号用于指定部件，省略时取第一个部件",
+      "required": false
+    }
+  ]
+}

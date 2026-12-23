@@ -1,0 +1,80 @@
+{
+  "oneOf": [
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 6,
+      "maxItems": 6,
+      "x-tsType": "[number, number, number, number, number, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 8,
+      "maxItems": 8,
+      "x-tsType": "[number, number, number, number, number, number, number, number]"
+    }
+  ],
+  "x-tsType": "[number, number, number, number, number, number] | [number, number, number, number, number, number, number, number]",
+  "x-visibility": "public",
+  "x-remarks": "尺寸标注坐标集存在以下三种 {@link EPCB_PrimitiveDimensionType | 尺寸标注类型}：\n\n① 半径标注\n\n`[x1, y1, x2, y2, x3, y3]`\n\n- `{number}` `x1` - 圆、圆弧上的端点 X\n\n- `{number}` `y1` - 圆、圆弧上的端点 Y\n\n- `{number}` `x2` - 标注线尾部的端点 X\n\n- `{number}` `y2` - 标注线尾部的端点 Y\n\n- `{number}` `x3` - 标注文字的左下端点 X\n\n- `{number}` `y3` - 标注文字的左下端点 Y\n\n② 长度标注\n\n`[x1, y1, x2, y2, x3, y3, x4, y4]`\n\n- `{number}` `x1` - 第一测量端点 X\n\n- `{number}` `y1` - 第一测量端点 Y\n\n- `{number}` `x2` - 第一标注箭头端点 X\n\n- `{number}` `y2` - 第一标注箭头端点 Y\n\n- `{number}` `x3` - 第二标注箭头端点 X\n\n- `{number}` `y3` - 第二标注箭头端点 Y\n\n- `{number}` `x4` - 第二测量端点 X\n\n- `{number}` `y4` - 第二测量端点 Y\n\n③ 角度标注\n\n`[x1, y1, x2, y2, x3, y3]`\n\n- `{number}` `x1` - 第一边端点 X\n\n- `{number}` `y1` - 第一边端点 Y\n\n- `{number}` `x2` - 角度中心 X\n\n- `{number}` `y2` - 角度中心 Y\n\n- `{number}` `x3` - 第二边端点 X\n\n- `{number}` `y3` - 第二边端点 Y",
+  "$comment": "尺寸标注坐标集"
+}

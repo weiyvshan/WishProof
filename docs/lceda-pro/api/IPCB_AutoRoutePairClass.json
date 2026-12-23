@@ -1,0 +1,50 @@
+{
+  "name": "IPCB_AutoRoutePairClass",
+  "comment": "极速引擎差分对类",
+  "remarks": "按差分名或 P 网络名首匹配，命中即停",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "类名标签",
+      "required": false
+    },
+    {
+      "name": "pairs",
+      "type": "Array<string>",
+      "comment": "差分名 / P 网络名模式数组",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "单根线宽",
+      "required": false
+    },
+    {
+      "name": "gap",
+      "type": "number",
+      "comment": "差分边缘距",
+      "required": false
+    },
+    {
+      "name": "guard",
+      "type": "number",
+      "comment": "对外保护带宽度",
+      "required": false
+    },
+    {
+      "name": "viaCost",
+      "type": "number",
+      "comment": "换层代价",
+      "required": false
+    },
+    {
+      "name": "layers",
+      "type": "Array<number>",
+      "comment": "允许参与布线的层 ID 数组",
+      "required": false
+    }
+  ]
+}

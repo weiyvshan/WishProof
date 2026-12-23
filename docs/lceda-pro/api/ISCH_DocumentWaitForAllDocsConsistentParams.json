@@ -1,0 +1,13 @@
+{
+  "name": "ISCH_DocumentWaitForAllDocsConsistentParams",
+  "comment": "文档一致性等待参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "timeoutMs",
+      "type": "number",
+      "comment": "总超时（毫秒），默认 `60000`",
+      "required": false
+    }
+  ]
+}

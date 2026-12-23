@@ -1,0 +1,54 @@
+{
+  "name": "ListProps",
+  "comment": "列表组件：支持多级嵌套、图标、展开的列表",
+  "fields": [
+    {
+      "name": "list",
+      "type": "Array<ListChildren>",
+      "comment": "列表数据（必填）",
+      "required": true
+    },
+    {
+      "name": "itemHeight",
+      "type": "number",
+      "comment": "列表项高度（像素）",
+      "required": false
+    },
+    {
+      "name": "border",
+      "type": "boolean",
+      "comment": "是否显示边框",
+      "required": false
+    },
+    {
+      "name": "expandEnable",
+      "type": "boolean",
+      "comment": "是否允许展开嵌套子项",
+      "required": false
+    },
+    {
+      "name": "maxHeight",
+      "type": "number",
+      "comment": "列表最大高度（像素）。提供时列表视口高度取 min(内容高度, 该值)，用于如下拉菜单等父容器无定值高度的场景，使虚拟列表可正常滚动",
+      "required": false
+    },
+    {
+      "name": "onItemClick",
+      "type": "(id: string, item: ListChildren) => void",
+      "comment": "点击列表项时触发，参数为 id 与列表项",
+      "required": false
+    },
+    {
+      "name": "onItemDblclick",
+      "type": "(id: string) => void",
+      "comment": "双击列表项时触发，参数为 id",
+      "required": false
+    },
+    {
+      "name": "onItemContextmenu",
+      "type": "(id: string) => void",
+      "comment": "右键点击列表项时触发，参数为 id",
+      "required": false
+    }
+  ]
+}

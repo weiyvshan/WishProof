@@ -1,0 +1,116 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TPCB_LayersOfInner",
+      "x-tsType": "TPCB_LayersOfInner"
+    },
+    {
+      "$ref": "#/$defs/TPCB_LayersOfCustom",
+      "x-tsType": "TPCB_LayersOfCustom"
+    },
+    {
+      "const": 1,
+      "x-tsType": "EPCB_LayerId.TOP"
+    },
+    {
+      "const": 3,
+      "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+    },
+    {
+      "const": 5,
+      "x-tsType": "EPCB_LayerId.TOP_SOLDER_MASK"
+    },
+    {
+      "const": 7,
+      "x-tsType": "EPCB_LayerId.TOP_PASTE_MASK"
+    },
+    {
+      "const": 9,
+      "x-tsType": "EPCB_LayerId.TOP_ASSEMBLY"
+    },
+    {
+      "const": 58,
+      "x-tsType": "EPCB_LayerId.TOP_STIFFENER"
+    },
+    {
+      "const": 2,
+      "x-tsType": "EPCB_LayerId.BOTTOM"
+    },
+    {
+      "const": 4,
+      "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+    },
+    {
+      "const": 6,
+      "x-tsType": "EPCB_LayerId.BOTTOM_SOLDER_MASK"
+    },
+    {
+      "const": 8,
+      "x-tsType": "EPCB_LayerId.BOTTOM_PASTE_MASK"
+    },
+    {
+      "const": 10,
+      "x-tsType": "EPCB_LayerId.BOTTOM_ASSEMBLY"
+    },
+    {
+      "const": 59,
+      "x-tsType": "EPCB_LayerId.BOTTOM_STIFFENER"
+    },
+    {
+      "const": 11,
+      "x-tsType": "EPCB_LayerId.BOARD_OUTLINE"
+    },
+    {
+      "const": 12,
+      "x-tsType": "EPCB_LayerId.MULTI"
+    },
+    {
+      "const": 13,
+      "x-tsType": "EPCB_LayerId.DOCUMENT"
+    },
+    {
+      "const": 14,
+      "x-tsType": "EPCB_LayerId.MECHANICAL"
+    },
+    {
+      "const": 56,
+      "x-tsType": "EPCB_LayerId.DRILL_DRAWING"
+    },
+    {
+      "const": 57,
+      "x-tsType": "EPCB_LayerId.RATLINE"
+    },
+    {
+      "const": 48,
+      "x-tsType": "EPCB_LayerId.COMPONENT_SHAPE"
+    },
+    {
+      "const": 49,
+      "x-tsType": "EPCB_LayerId.COMPONENT_MARKING"
+    },
+    {
+      "const": 50,
+      "x-tsType": "EPCB_LayerId.PIN_SOLDERING"
+    },
+    {
+      "const": 51,
+      "x-tsType": "EPCB_LayerId.PIN_FLOATING"
+    },
+    {
+      "const": 53,
+      "x-tsType": "EPCB_LayerId.SHELL_3D_OUTLINE"
+    },
+    {
+      "const": 54,
+      "x-tsType": "EPCB_LayerId.SHELL_3D_TOP"
+    },
+    {
+      "const": 55,
+      "x-tsType": "EPCB_LayerId.SHELL_3D_BOTTOM"
+    }
+  ],
+  "x-tsType": "TPCB_LayersOfInner | TPCB_LayersOfCustom | EPCB_LayerId.TOP | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.TOP_SOLDER_MASK | EPCB_LayerId.TOP_PASTE_MASK | EPCB_LayerId.TOP_ASSEMBLY | EPCB_LayerId.TOP_STIFFENER | EPCB_LayerId.BOTTOM | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.BOTTOM_SOLDER_MASK | EPCB_LayerId.BOTTOM_PASTE_MASK | EPCB_LayerId.BOTTOM_ASSEMBLY | EPCB_LayerId.BOTTOM_STIFFENER | EPCB_LayerId.BOARD_OUTLINE | EPCB_LayerId.MULTI | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL | EPCB_LayerId.DRILL_DRAWING | EPCB_LayerId.RATLINE | EPCB_LayerId.COMPONENT_SHAPE | EPCB_LayerId.COMPONENT_MARKING | EPCB_LayerId.PIN_SOLDERING | EPCB_LayerId.PIN_FLOATING | EPCB_LayerId.SHELL_3D_OUTLINE | EPCB_LayerId.SHELL_3D_TOP | EPCB_LayerId.SHELL_3D_BOTTOM",
+  "x-visibility": "public",
+  "x-remarks": "此处为所有在编辑器图层菜单中可以选中并设置可见性的图层",
+  "$comment": "可选中图层"
+}

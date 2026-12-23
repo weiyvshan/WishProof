@@ -1,0 +1,24 @@
+{
+  "name": "ERelevanceBelongSchPage",
+  "comment": "关联所在图页",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "ERelevanceBelongSchPage.NONE",
+      "description": "不显示"
+    },
+    {
+      "name": "NAME",
+      "value": "NAME",
+      "writeAs": "ERelevanceBelongSchPage.NAME",
+      "description": "名称"
+    },
+    {
+      "name": "NUMBER",
+      "value": "NUMBER",
+      "writeAs": "ERelevanceBelongSchPage.NUMBER",
+      "description": "序号"
+    }
+  ]
+}

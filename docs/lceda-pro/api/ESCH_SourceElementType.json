@@ -1,0 +1,62 @@
+{
+  "name": "ESCH_SourceElementType",
+  "comment": "源数据元素类型",
+  "remarks": "用于区域查询的 `types` 过滤，取值与源数据层元素种类一一对应",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "COMPONENT",
+      "value": "Component",
+      "writeAs": "ESCH_SourceElementType.COMPONENT",
+      "description": "器件"
+    },
+    {
+      "name": "WIRE",
+      "value": "Wire",
+      "writeAs": "ESCH_SourceElementType.WIRE",
+      "description": "导线"
+    },
+    {
+      "name": "TEXT",
+      "value": "Text",
+      "writeAs": "ESCH_SourceElementType.TEXT",
+      "description": "文本"
+    },
+    {
+      "name": "RECTANGLE",
+      "value": "Rectangle",
+      "writeAs": "ESCH_SourceElementType.RECTANGLE",
+      "description": "矩形"
+    },
+    {
+      "name": "CIRCLE",
+      "value": "Circle",
+      "writeAs": "ESCH_SourceElementType.CIRCLE",
+      "description": "圆形"
+    },
+    {
+      "name": "ARC",
+      "value": "Arc",
+      "writeAs": "ESCH_SourceElementType.ARC",
+      "description": "圆弧"
+    },
+    {
+      "name": "POLYGON",
+      "value": "Polygon",
+      "writeAs": "ESCH_SourceElementType.POLYGON",
+      "description": "多边形"
+    },
+    {
+      "name": "NET_LABEL",
+      "value": "NetLabel",
+      "writeAs": "ESCH_SourceElementType.NET_LABEL",
+      "description": "网络标签"
+    },
+    {
+      "name": "NET_FLAG",
+      "value": "NetFlag",
+      "writeAs": "ESCH_SourceElementType.NET_FLAG",
+      "description": "网络符号"
+    }
+  ]
+}

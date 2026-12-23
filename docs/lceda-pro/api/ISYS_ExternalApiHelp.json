@@ -1,0 +1,38 @@
+{
+  "name": "ISYS_ExternalApiHelp",
+  "comment": "扩展注入的上层接口 Help 元数据",
+  "remarks": "注册 external 接口时可附带本元数据，供 Help 框架渐进式披露；\nAI 可通过 `eda.sys_Help.help('external', namespace, apiName)` 查询",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "接口标题",
+      "required": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "详细说明",
+      "required": false
+    },
+    {
+      "name": "params",
+      "type": "Array<{ name: string; type?: string; description?: string; required?: false | true }>",
+      "comment": "入参说明",
+      "required": false
+    },
+    {
+      "name": "returns",
+      "type": "{ type?: string; description?: string }",
+      "comment": "返回值说明",
+      "required": false
+    },
+    {
+      "name": "example",
+      "type": "string",
+      "comment": "使用示例",
+      "required": false
+    }
+  ]
+}

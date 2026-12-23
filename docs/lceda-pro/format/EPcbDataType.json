@@ -1,0 +1,288 @@
+{
+  "name": "EPcbDataType",
+  "comment": "PCB 数据类型枚举",
+  "values": [
+    {
+      "name": "META",
+      "value": "META",
+      "writeAs": "EPcbDataType.META",
+      "description": "基本信息"
+    },
+    {
+      "name": "CANVAS",
+      "value": "CANVAS",
+      "writeAs": "EPcbDataType.CANVAS",
+      "description": "画布配置"
+    },
+    {
+      "name": "D3_ATTRIBUTE",
+      "value": "D3_ATTRIBUTE",
+      "writeAs": "EPcbDataType.D3_ATTRIBUTE",
+      "description": "3D 面板属性"
+    },
+    {
+      "name": "LAYER",
+      "value": "LAYER",
+      "writeAs": "EPcbDataType.LAYER",
+      "description": "层"
+    },
+    {
+      "name": "LAYER_3D",
+      "value": "LAYER_3D",
+      "writeAs": "EPcbDataType.LAYER_3D",
+      "description": "3D 层"
+    },
+    {
+      "name": "LAYER_PHYS",
+      "value": "LAYER_PHYS",
+      "writeAs": "EPcbDataType.LAYER_PHYS",
+      "description": "层物理特性"
+    },
+    {
+      "name": "ACTIVE_LAYER",
+      "value": "ACTIVE_LAYER",
+      "writeAs": "EPcbDataType.ACTIVE_LAYER",
+      "description": "激活层"
+    },
+    {
+      "name": "PARTITION",
+      "value": "PARTITION",
+      "writeAs": "EPcbDataType.PARTITION",
+      "description": "分区"
+    },
+    {
+      "name": "NET",
+      "value": "NET",
+      "writeAs": "EPcbDataType.NET",
+      "description": "网络"
+    },
+    {
+      "name": "PRIMITIVE",
+      "value": "PRIMITIVE",
+      "writeAs": "EPcbDataType.PRIMITIVE",
+      "description": "图元配置"
+    },
+    {
+      "name": "GROUP",
+      "value": "GROUP",
+      "writeAs": "EPcbDataType.GROUP",
+      "description": "分组控制"
+    },
+    {
+      "name": "SILK_OPTS",
+      "value": "SILK_OPTS",
+      "writeAs": "EPcbDataType.SILK_OPTS",
+      "description": "丝印配置"
+    },
+    {
+      "name": "PREFERENCE",
+      "value": "PREFERENCE",
+      "writeAs": "EPcbDataType.PREFERENCE",
+      "description": "偏好"
+    },
+    {
+      "name": "VIA",
+      "value": "VIA",
+      "writeAs": "EPcbDataType.VIA",
+      "description": "过孔"
+    },
+    {
+      "name": "PAD",
+      "value": "PAD",
+      "writeAs": "EPcbDataType.PAD",
+      "description": "焊盘"
+    },
+    {
+      "name": "LINE",
+      "value": "LINE",
+      "writeAs": "EPcbDataType.LINE",
+      "description": "直线"
+    },
+    {
+      "name": "ARC",
+      "value": "ARC",
+      "writeAs": "EPcbDataType.ARC",
+      "description": "圆弧线"
+    },
+    {
+      "name": "OBJ",
+      "value": "OBJ",
+      "writeAs": "EPcbDataType.OBJ",
+      "description": "二进制内嵌对象"
+    },
+    {
+      "name": "EQLEN_GRP",
+      "value": "EQLEN_GRP",
+      "writeAs": "EPcbDataType.EQLEN_GRP",
+      "description": "等长组"
+    },
+    {
+      "name": "POLY",
+      "value": "POLY",
+      "writeAs": "EPcbDataType.POLY",
+      "description": "折线"
+    },
+    {
+      "name": "FILL",
+      "value": "FILL",
+      "writeAs": "EPcbDataType.FILL",
+      "description": "填充"
+    },
+    {
+      "name": "LAYER_FILL",
+      "value": "LAYER_FILL",
+      "writeAs": "EPcbDataType.LAYER_FILL",
+      "description": "层填充"
+    },
+    {
+      "name": "REGION",
+      "value": "REGION",
+      "writeAs": "EPcbDataType.REGION",
+      "description": "区域"
+    },
+    {
+      "name": "POUR",
+      "value": "POUR",
+      "writeAs": "EPcbDataType.POUR",
+      "description": "覆铜边框"
+    },
+    {
+      "name": "POURED",
+      "value": "POURED",
+      "writeAs": "EPcbDataType.POURED",
+      "description": "覆铜结果"
+    },
+    {
+      "name": "IMAGE",
+      "value": "IMAGE",
+      "writeAs": "EPcbDataType.IMAGE",
+      "description": "图片"
+    },
+    {
+      "name": "TEARDROP",
+      "value": "TEARDROP",
+      "writeAs": "EPcbDataType.TEARDROP",
+      "description": "泪滴"
+    },
+    {
+      "name": "FPC_FILL",
+      "value": "FPC_FILL",
+      "writeAs": "EPcbDataType.FPC_FILL",
+      "description": "柔性工艺补强板"
+    },
+    {
+      "name": "SHELL",
+      "value": "SHELL",
+      "writeAs": "EPcbDataType.SHELL",
+      "description": "外壳"
+    },
+    {
+      "name": "CREASE",
+      "value": "CREASE",
+      "writeAs": "EPcbDataType.CREASE",
+      "description": "侧面基准线（折痕）"
+    },
+    {
+      "name": "SHELLCUT",
+      "value": "SHELLCUT",
+      "writeAs": "EPcbDataType.SHELLCUT",
+      "description": "外壳挖槽区域（**已废弃**：当前版本写盘已停用，被 SHELL_ENTITY 取代，仅保留解析兼容）"
+    },
+    {
+      "name": "SHELL_ENTITY",
+      "value": "SHELL_ENTITY",
+      "writeAs": "EPcbDataType.SHELL_ENTITY",
+      "description": "外壳实体区域"
+    },
+    {
+      "name": "BOSS",
+      "value": "BOSS",
+      "writeAs": "EPcbDataType.BOSS",
+      "description": "螺丝柱"
+    },
+    {
+      "name": "STRING",
+      "value": "STRING",
+      "writeAs": "EPcbDataType.STRING",
+      "description": "文字"
+    },
+    {
+      "name": "ATTR",
+      "value": "ATTR",
+      "writeAs": "EPcbDataType.ATTR",
+      "description": "属性"
+    },
+    {
+      "name": "DIMENSION",
+      "value": "DIMENSION",
+      "writeAs": "EPcbDataType.DIMENSION",
+      "description": "尺寸工具集"
+    },
+    {
+      "name": "COMPONENT",
+      "value": "COMPONENT",
+      "writeAs": "EPcbDataType.COMPONENT",
+      "description": "元件"
+    },
+    {
+      "name": "PAD_NET",
+      "value": "PAD_NET",
+      "writeAs": "EPcbDataType.PAD_NET",
+      "description": "焊盘网络映射"
+    },
+    {
+      "name": "FOOTPRINT_NET",
+      "value": "FOOTPRINT_NET",
+      "writeAs": "EPcbDataType.FOOTPRINT_NET",
+      "description": "封装内图元网络映射"
+    },
+    {
+      "name": "RULE_TEMPLATE",
+      "value": "RULE_TEMPLATE",
+      "writeAs": "EPcbDataType.RULE_TEMPLATE",
+      "description": "设计规则模板"
+    },
+    {
+      "name": "RULE",
+      "value": "RULE",
+      "writeAs": "EPcbDataType.RULE",
+      "description": "设计规则"
+    },
+    {
+      "name": "RULE_SELECTOR",
+      "value": "RULE_SELECTOR",
+      "writeAs": "EPcbDataType.RULE_SELECTOR",
+      "description": "设计规则选择器"
+    },
+    {
+      "name": "PANELIZE",
+      "value": "PANELIZE",
+      "writeAs": "EPcbDataType.PANELIZE",
+      "description": "拼板"
+    },
+    {
+      "name": "BOARD",
+      "value": "BOARD",
+      "writeAs": "EPcbDataType.BOARD",
+      "description": "板子，一个 PCB 只有一个该类型图元\n#39359 【layout】支持板框内外不同颜色"
+    },
+    {
+      "name": "X_NET_GROUP",
+      "value": "X_NET_GROUP",
+      "writeAs": "EPcbDataType.X_NET_GROUP",
+      "description": "xNet 组\n#135141 【拓斯达】【致远电子】支持信号逻辑等长xSignals（已更名为 xNet）"
+    },
+    {
+      "name": "X_NET",
+      "value": "X_NET",
+      "writeAs": "EPcbDataType.X_NET",
+      "description": "X_NET\n#135141 【拓斯达】【致远电子】支持信号逻辑等长xSignals（已更名为 xNet）"
+    },
+    {
+      "name": "ELE_PLACEHOLDER",
+      "value": "ELE_PLACEHOLDER",
+      "writeAs": "EPcbDataType.ELE_PLACEHOLDER",
+      "description": "占位符：**3.0 侧没有正式写入点、也没有读取语义**，纯粹占位——\n它只在 **2.0 → 3.0 转换**时被写出来凑数（转换腿写 `{ dataType, max }`，id 形如\n`placeholder1`），读取端一律**显式跳过**（对应分支是空的 `break;`）。\n格式文档生成器也会跳过它。"
+    }
+  ]
+}

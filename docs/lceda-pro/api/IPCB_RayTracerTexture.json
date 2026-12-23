@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_RayTracerTexture",
+  "comment": "光追贴图（名称 + 缩放）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "贴图名",
+      "required": false
+    },
+    {
+      "name": "scale",
+      "type": "number",
+      "comment": "缩放",
+      "required": false
+    }
+  ]
+}

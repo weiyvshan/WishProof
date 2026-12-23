@@ -1,0 +1,26 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/InputEditConfig",
+      "x-tsType": "InputEditConfig"
+    },
+    {
+      "$ref": "#/$defs/NumberEditConfig",
+      "x-tsType": "NumberEditConfig"
+    },
+    {
+      "$ref": "#/$defs/SelectEditConfig",
+      "x-tsType": "SelectEditConfig"
+    },
+    {
+      "$ref": "#/$defs/TextareaEditConfig",
+      "x-tsType": "TextareaEditConfig"
+    },
+    {
+      "$ref": "#/$defs/CheckboxEditConfig",
+      "x-tsType": "CheckboxEditConfig"
+    }
+  ],
+  "x-tsType": "InputEditConfig | NumberEditConfig | SelectEditConfig | TextareaEditConfig | CheckboxEditConfig",
+  "$comment": "五种编辑器类型配置"
+}

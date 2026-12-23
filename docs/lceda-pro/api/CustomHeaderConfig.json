@@ -1,0 +1,36 @@
+{
+  "name": "CustomHeaderConfig",
+  "comment": "自定义表头配置（列可见性管理）",
+  "fields": [
+    {
+      "name": "availableColumns",
+      "type": "Array<{ key: string; title: string; type?: \"number\" | \"boolean\" | \"text\" | \"select\" | \"checkbox\" | \"date\"; width?: string | number; minWidth?: number; align?: \"left\" | \"center\" | \"right\"; fixed?: \"left\" | \"right\"; hidden?: false | true; sortable?: false | true; sortKey?: string | Array<string>; sortType?: \"string\" | \"number\" | \"date\"; filterable?: false | true; filterMatchMode?: \"contains\" | \"startsWith\" | \"endsWith\" | \"exact\" | \"regex\"; resizable?: false | true; editable?: false | true | ColumnEditTrigger; selectList?: Array<SelectOption>; mergeByField?: string; rules?: Array<ValidationRule>; slot?: string; slotProps?: null | string | number | false | true | Array<Serializable> | { [key: string]: SerializablePrimitive | Serializable[] | { [key: string]: Serializable } }; ellipsis?: false | true }>",
+      "comment": "全部可选列（含隐藏列）",
+      "required": true
+    },
+    {
+      "name": "visibleKeys",
+      "type": "Array<string>",
+      "comment": "当前可见列 key 列表",
+      "required": true
+    },
+    {
+      "name": "onChange",
+      "type": "(visibleKeys: string[]) => void",
+      "comment": "可见列变更通知",
+      "required": true
+    },
+    {
+      "name": "persist",
+      "type": "boolean",
+      "comment": "是否持久化，默认 true",
+      "required": false
+    },
+    {
+      "name": "storageKey",
+      "type": "string",
+      "comment": "持久化存储 key",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "IDMT_WorkspaceTreeItem",
+  "comment": "工作区树节点属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Workspace\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "工作区名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "工作区 UUID",
+      "required": true
+    },
+    {
+      "name": "teams",
+      "type": "Array<IDMT_TeamTreeItem>",
+      "comment": "工作区下的团队列表",
+      "required": true
+    }
+  ]
+}

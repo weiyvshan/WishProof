@@ -1,0 +1,24 @@
+{
+  "name": "DragSortConfig",
+  "comment": "拖拽排序配置",
+  "fields": [
+    {
+      "name": "handle",
+      "type": "\"drag-column\" | \"row\"",
+      "comment": "拖拽手柄形式：独立拖拽列 / 整行拖拽，默认 'drag-column'",
+      "required": false
+    },
+    {
+      "name": "showDragIcon",
+      "type": "boolean",
+      "comment": "是否显示拖拽图标，默认 true",
+      "required": false
+    },
+    {
+      "name": "onDragEnd",
+      "type": "(info: { fromIndices: number | number[]; toIndex: number; currentIndices: number | number[] }) => void",
+      "comment": "拖拽排序结束通知",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+doc.format
+
+Query the format namespace (design format reference) progressively (surface / type), or find types by keyword with --search
+
+Lists the types on its own; --class-name narrows it to a single type. --search finds types by keyword instead (do not combine it with --class-name).
+
+Usage:
+  lceda-pro doc format [--class-name <value>] [--search <value>]
+
+Options:
+  --class-name  Type name under the format namespace
+  --search  Keyword to find types by name or doc text (mutually exclusive with --class-name)
+
+Examples:
+  # list every type
+  lceda-pro doc format
+  # find types by keyword
+  lceda-pro doc format --search stroke
+  # show one type in detail
+  lceda-pro doc format --class-name EStrokeStyle
+
+Global flags: see "lceda-pro --help"

@@ -1,0 +1,14 @@
+{
+  "name": "TToleranceDistribution",
+  "comment": "容差分布（仅蒙特卡洛）",
+  "values": [
+    {
+      "value": "gaussian",
+      "writeAs": "gaussian"
+    },
+    {
+      "value": "uniform",
+      "writeAs": "uniform"
+    }
+  ]
+}

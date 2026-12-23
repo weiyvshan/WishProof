@@ -1,0 +1,25 @@
+{
+  "name": "ISCH_SourcePinNoConnectResult",
+  "comment": "引脚 No-Connect 属性结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "器件图元 ID",
+      "required": true
+    },
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    },
+    {
+      "name": "noConnect",
+      "type": "boolean",
+      "comment": "当前 No-Connect 状态",
+      "required": true
+    }
+  ]
+}

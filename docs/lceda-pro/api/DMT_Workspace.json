@@ -1,0 +1,157 @@
+{
+  "title": "文档树 / 工作区类",
+  "remarks": "本类接口仅在 **在线模式** 下可用，客户端半离线 / 全离线环境下调用将失败",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getAllWorkspacesInfo",
+      "comment": "获取所有工作区的详细属性",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleToWorkspace",
+      "comment": "切换到工作区",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCurrentWorkspaceInfo",
+      "comment": "获取当前工作区的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getWorkspaceTree",
+      "comment": "获取工作区的完整工程树",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "dmt_Workspace",
+  "methodDetails": {
+    "getAllWorkspacesInfo": {
+      "title": "获取所有工作区的详细属性",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<IDMT_WorkspaceItem>",
+        "description": "所有工作区的详细属性"
+      },
+      "example": "```javascript\n// 1. 获取所有工作区\nconst workspaces = await eda.dmt_Workspace.getAllWorkspacesInfo();\n\n// 2. 输出工作区数量与每个工作区的属性（name/uuid/itemType）\nconsole.log('工作区数量：', workspaces.length);\nworkspaces.forEach((ws, i) => {\n  console.log(`工作区${i + 1}：`, ws.name, 'uuid:', ws.uuid);\n});\n```",
+      "isAsync": true
+    },
+    "toggleToWorkspace": {
+      "title": "切换到工作区",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "workspaceUuid",
+          "type": "string",
+          "description": "工作区 UUID，如若不指定，则将切换到个人工作区",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "切换操作是否成功"
+      },
+      "example": "```javascript\n// 1. 记录切换前的工作区（演示结束后切回，恢复现场）\nconst before = await eda.dmt_Workspace.getCurrentWorkspaceInfo();\n\n// 2. 获取所有工作区，选一个非当前的作为切换目标；只有当前一个时切换自身\nconst workspaces = await eda.dmt_Workspace.getAllWorkspacesInfo();\nconst target = workspaces.find((ws) => ws.uuid !== before.uuid) || before;\n\n// 3. 切换到目标工作区\nconst toggled = await eda.dmt_Workspace.toggleToWorkspace(target.uuid);\nconsole.log('切换是否成功：', toggled);\n\n// 4. 回读当前工作区，确认已切换到目标\nconst now = await eda.dmt_Workspace.getCurrentWorkspaceInfo();\nconsole.log('切换后工作区：', now.name, 'uuid:', now.uuid);\n\n// 5. 切回原工作区，恢复现场\nconst restored = await eda.dmt_Workspace.toggleToWorkspace(before.uuid);\nconsole.log('切回是否成功：', restored);\n```",
+      "isAsync": true
+    },
+    "getCurrentWorkspaceInfo": {
+      "title": "获取当前工作区的详细属性",
+      "remarks": "将会获取当前工作区的详细属性",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IDMT_WorkspaceItem",
+        "description": "工作区的详细属性，如若为 `undefined` 则获取失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "itemType": {
+              "const": "Workspace",
+              "x-tsType": "EDMT_ItemType.WORKSPACE",
+              "x-itemType": "property",
+              "$comment": "项目类型"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "工作区名称"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "工作区 UUID"
+            }
+          },
+          "required": [
+            "itemType",
+            "name",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "工作区属性"
+        }
+      },
+      "example": "```javascript\n// 1. 获取当前工作区属性\nconst workspace = await eda.dmt_Workspace.getCurrentWorkspaceInfo();\n\n// 2. 输出当前工作区属性（uuid 可直接用作 toggleToWorkspace 的切换参数）\nconsole.log('当前工作区名称：', workspace?.name);\nconsole.log('当前工作区 uuid：', workspace?.uuid);\n```",
+      "isAsync": true
+    },
+    "getWorkspaceTree": {
+      "title": "获取工作区的完整工程树",
+      "remarks": "返回指定工作区下的完整层级结构：工作区包含团队，团队与文件夹均包含直接归属的工程，文件夹按层级嵌套\n\n**工程最后修改时间**：工程节点的 `lastModifiedAt` 字段在不同运行环境下语义有区别，详见\n{@link IDMT_ProjectItem.lastModifiedAt | lastModifiedAt}\n\n**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用\n{@link DMT_Project.waitForReady | waitForReady} 等待后重试\n\n未指定 `workspaceUuid` 时以当前工作区为准\n\n- 工程节点类型由 {@link IDMT_ProjectItem} 收窄为 {@link IDMT_WorkspaceTreeProjectItem}：\n不再包含 `data` / `description` / `collaborationMode`，读取 `team.projects[i].data` 等字段的代码升级后将编译失败，\n需改用 {@link DMT_Project.getCurrentProjectInfo | getCurrentProjectInfo} 按工程获取文档数据\n- 本接口在此版本之前为设计阶段占位实现（始终返回 `undefined`），不存在依赖旧形状的已发布调用路径\n\nADD since EDA v4.1.117",
+      "visibility": "beta",
+      "recommendedFor": [
+        {
+          "role": "cli",
+          "note": "一次调用拿到工作区 → 团队 → 文件夹 → 工程的完整层级，无需逐层拼装"
+        }
+      ],
+      "params": [
+        {
+          "name": "workspaceUuid",
+          "type": "string",
+          "description": "工作区 UUID，如若不指定，则默认为当前工作区",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IDMT_WorkspaceTreeItem",
+        "description": "工作区树的根节点，获取失败时返回 `undefined`",
+        "inlineType": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/IDMT_WorkspaceItem"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "teams": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/IDMT_TeamTreeItem",
+                    "x-tsType": "IDMT_TeamTreeItem"
+                  },
+                  "x-tsType": "IDMT_TeamTreeItem[]",
+                  "x-itemType": "property",
+                  "$comment": "工作区下的团队列表"
+                }
+              },
+              "required": [
+                "teams"
+              ]
+            }
+          ],
+          "x-visibility": "public",
+          "$comment": "工作区树节点属性"
+        }
+      },
+      "isAsync": true
+    }
+  }
+}

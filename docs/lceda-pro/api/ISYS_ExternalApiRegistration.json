@@ -1,0 +1,32 @@
+{
+  "name": "ISYS_ExternalApiRegistration",
+  "comment": "扩展注入的上层接口注册条目",
+  "remarks": "存储在 gVars.extensionRegisteredExternalApis 与 gVars.extensionExternalApiIndex 中",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "extensionUuid",
+      "type": "string",
+      "comment": "注册该接口的扩展 UUID",
+      "required": true
+    },
+    {
+      "name": "priority",
+      "type": "number",
+      "comment": "注册顺序，越小越优先（最早注册优先）",
+      "required": true
+    },
+    {
+      "name": "callFn",
+      "type": "(...args: any[]) => any | Promise<any>",
+      "comment": "实际调用函数",
+      "required": true
+    },
+    {
+      "name": "help",
+      "type": "ISYS_ExternalApiHelp",
+      "comment": "Help 元数据（可选）",
+      "required": false
+    }
+  ]
+}

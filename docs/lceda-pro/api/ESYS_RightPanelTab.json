@@ -1,0 +1,103 @@
+{
+  "name": "ESYS_RightPanelTab",
+  "comment": "右侧面板标签页",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SCH_ATTR",
+      "value": "sch-attr",
+      "writeAs": "ESYS_RightPanelTab.SCH_ATTR",
+      "description": "原理图：属性"
+    },
+    {
+      "name": "SCH_FILTER",
+      "value": "sch-filter",
+      "writeAs": "ESYS_RightPanelTab.SCH_FILTER",
+      "description": "原理图：过滤"
+    },
+    {
+      "name": "PROJECT_ATTR",
+      "value": "project-attr",
+      "writeAs": "ESYS_RightPanelTab.PROJECT_ATTR",
+      "description": "工程：属性"
+    },
+    {
+      "name": "PANEL_LAYER",
+      "value": "panel-layer",
+      "writeAs": "ESYS_RightPanelTab.PANEL_LAYER",
+      "description": "面板：图层"
+    },
+    {
+      "name": "PANEL_ATTR",
+      "value": "panel-attr",
+      "writeAs": "ESYS_RightPanelTab.PANEL_ATTR",
+      "description": "面板：属性"
+    },
+    {
+      "name": "PANEL_FILTER",
+      "value": "panel-filter",
+      "writeAs": "ESYS_RightPanelTab.PANEL_FILTER",
+      "description": "面板：过滤"
+    },
+    {
+      "name": "PCB_LAYER",
+      "value": "pcb-layer",
+      "writeAs": "ESYS_RightPanelTab.PCB_LAYER",
+      "description": "PCB：图层"
+    },
+    {
+      "name": "PCB_ATTR",
+      "value": "pcb-attr",
+      "writeAs": "ESYS_RightPanelTab.PCB_ATTR",
+      "description": "PCB：属性"
+    },
+    {
+      "name": "PCB_SKETCHER_ATTR",
+      "value": "pcb-sketcher-attr",
+      "writeAs": "ESYS_RightPanelTab.PCB_SKETCHER_ATTR",
+      "description": "PCB：测量对象属性"
+    },
+    {
+      "name": "PCB_FILTER",
+      "value": "pcb-filter",
+      "writeAs": "ESYS_RightPanelTab.PCB_FILTER",
+      "description": "PCB：过滤"
+    },
+    {
+      "name": "PCB_2D_PREVIEW_ATTR",
+      "value": "pcb2d-attr",
+      "writeAs": "ESYS_RightPanelTab.PCB_2D_PREVIEW_ATTR",
+      "description": "PCB 2D 预览：属性"
+    },
+    {
+      "name": "PCB_3D_PREVIEW_LAYER",
+      "value": "pcb3d-layer",
+      "writeAs": "ESYS_RightPanelTab.PCB_3D_PREVIEW_LAYER",
+      "description": "PCB 3D 预览：图层"
+    },
+    {
+      "name": "PCB_3D_PREVIEW_ATTR",
+      "value": "pcb3d-attr",
+      "writeAs": "ESYS_RightPanelTab.PCB_3D_PREVIEW_ATTR",
+      "description": "PCB 3D 预览：属性"
+    },
+    {
+      "name": "PANEL_3D_PREVIEW_LAYER",
+      "value": "panel3d-layer",
+      "writeAs": "ESYS_RightPanelTab.PANEL_3D_PREVIEW_LAYER",
+      "description": "面板 3D 预览：图层"
+    },
+    {
+      "name": "PANEL_3D_PREVIEW_ATTR",
+      "value": "panel3d-attr",
+      "writeAs": "ESYS_RightPanelTab.PANEL_3D_PREVIEW_ATTR",
+      "description": "面板 3D 预览：属性"
+    },
+    {
+      "name": "ANNOTATION",
+      "value": "annotation",
+      "writeAs": "ESYS_RightPanelTab.ANNOTATION",
+      "description": "批注"
+    }
+  ]
+}

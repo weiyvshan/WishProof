@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_NetInfo",
+  "comment": "网络属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "color",
+      "type": "{ r: number; g: number; b: number; alpha: number } | null",
+      "comment": "颜色",
+      "required": true
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "comment": "长度",
+      "required": true
+    }
+  ]
+}

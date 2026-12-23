@@ -1,0 +1,26 @@
+{
+  "name": "IDMT_SourcePcbAddOptions",
+  "comment": "创建 PCB 选项",
+  "remarks": "不指定 `pcbName` 时由内部按现有规则命名",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "pcbName",
+      "type": "string",
+      "comment": "PCB 名称，省略则由内部按现有规则命名",
+      "required": false
+    },
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "PCB 所属板子名称，省略则为游离 PCB",
+      "required": false
+    }
+  ]
+}

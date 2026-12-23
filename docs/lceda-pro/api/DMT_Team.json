@@ -1,0 +1,101 @@
+{
+  "title": "文档树 / 团队类",
+  "remarks": "本类接口仅在 **在线模式** 下可用，客户端半离线 / 全离线环境下调用将失败",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getAllTeamsInfo",
+      "comment": "获取所有直接团队的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAllInvolvedTeamInfo",
+      "comment": "获取所有参与的团队的详细属性",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCurrentTeamInfo",
+      "comment": "获取当前团队的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "dmt_Team",
+  "methodDetails": {
+    "getAllTeamsInfo": {
+      "title": "获取所有直接团队的详细属性",
+      "remarks": "个人本质上也是一个名为 **个人** 的团队",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<IDMT_TeamItem>",
+        "description": "所有团队的详细属性"
+      },
+      "example": "```javascript\n// 1. 获取所有直接团队\nconst teams = await eda.dmt_Team.getAllTeamsInfo();\n\n// 2. 输出团队数量与每个团队的属性（name/uuid/identity/itemType）\nconsole.log('团队数量：', teams.length);\nteams.forEach((team, i) => {\n  console.log(`团队${i + 1}：`, team.name, 'uuid:', team.uuid, '身份 ID：', team.identity);\n});\n```",
+      "isAsync": true
+    },
+    "getAllInvolvedTeamInfo": {
+      "title": "获取所有参与的团队的详细属性",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<IDMT_TeamItem>",
+        "description": "所有参与的团队的详细属性"
+      },
+      "example": "```javascript\n// 1. 尝试获取所有参与的团队（当前版本会触发内部缺陷）\nlet teams;\ntry {\n  teams = await eda.dmt_Team.getAllInvolvedTeamInfo();\n} catch (e) {\n  console.log('说明：当前版本触发内部缺陷，改用 getAllTeamsInfo 替代：', e.message);\n\n  // 2. 替代方案：获取所有直接团队\n  teams = await eda.dmt_Team.getAllTeamsInfo();\n}\n\n// 3. 输出团队数量与每个团队的属性\nconsole.log('团队数量：', teams.length);\nteams.forEach((team, i) => {\n  console.log(`团队${i + 1}：`, team.name, 'uuid:', team.uuid);\n});\n```",
+      "isAsync": true
+    },
+    "getCurrentTeamInfo": {
+      "title": "获取当前团队的详细属性",
+      "remarks": "将会获取当前打开且拥有最后输入焦点的原理图、PCB、面板所关联的工程的所属团队的详细属性",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IDMT_TeamItem",
+        "description": "团队的详细属性，如若为 `undefined` 则获取失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "itemType": {
+              "const": "Team",
+              "x-tsType": "EDMT_ItemType.TEAM",
+              "x-itemType": "property",
+              "$comment": "项目类型"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "团队名称"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "团队 UUID"
+            },
+            "identity": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "当前用户在团队内的身份（权限组）ID"
+            }
+          },
+          "required": [
+            "itemType",
+            "name",
+            "uuid",
+            "identity"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "团队属性"
+        }
+      },
+      "example": "```javascript\n// 1. 获取当前团队属性\nconst team = await eda.dmt_Team.getCurrentTeamInfo();\n\n// 2. 输出当前团队属性（uuid 常用作后续 DMT_Folder/Project API 的 teamUuid 参数）\nconsole.log('当前团队名称：', team?.name);\nconsole.log('当前团队 uuid：', team?.uuid);\nconsole.log('当前团队身份 ID：', team?.identity);\n```",
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "ESCH_SpiceSimulationEnginePushEventType",
+  "comment": "Spice 仿真引擎推送事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SIMULATION_RESULT",
+      "value": "SIMULATION_RESULT",
+      "writeAs": "ESCH_SpiceSimulationEnginePushEventType.SIMULATION_RESULT",
+      "description": "仿真结果"
+    },
+    {
+      "name": "VALIDATION_RESULT",
+      "value": "VALIDATION_RESULT",
+      "writeAs": "ESCH_SpiceSimulationEnginePushEventType.VALIDATION_RESULT",
+      "description": "验证结果"
+    },
+    {
+      "name": "LOG_RESULT",
+      "value": "LOG_RESULT",
+      "writeAs": "ESCH_SpiceSimulationEnginePushEventType.LOG_RESULT",
+      "description": "日志"
+    },
+    {
+      "name": "ERROR_RESULT",
+      "value": "ERROR_RESULT",
+      "writeAs": "ESCH_SpiceSimulationEnginePushEventType.ERROR_RESULT",
+      "description": "错误"
+    }
+  ]
+}

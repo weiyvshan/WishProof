@@ -1,0 +1,20 @@
+{
+  "name": "ILIB_ExtendLibraryUserIndex",
+  "comment": "外部库用户索引",
+  "remarks": "支持外部库使用名称或关联的嘉立创 EDA 系统内用户 UUID 作为用户的唯一 ID 索引\n\n如若希望关联嘉立创 EDA 的用户，请传入该用户的 UUID，将会自动读取用户的名称（如若用户存在）\n\n如若仅希望显示用户名称，可以传入 `name` 字段",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "用户名称",
+      "required": false
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "嘉立创 EDA 系统内的用户 UUID",
+      "required": false
+    }
+  ]
+}

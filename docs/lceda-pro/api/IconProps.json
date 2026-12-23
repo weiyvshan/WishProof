@@ -1,0 +1,18 @@
+{
+  "name": "IconProps",
+  "comment": "图标配置：通过 URL 或 CSS class 指定图标",
+  "fields": [
+    {
+      "name": "iconUrl",
+      "type": "string",
+      "comment": "图标图片地址",
+      "required": false
+    },
+    {
+      "name": "iconClass",
+      "type": "string",
+      "comment": "图标 CSS class 名",
+      "required": false
+    }
+  ]
+}

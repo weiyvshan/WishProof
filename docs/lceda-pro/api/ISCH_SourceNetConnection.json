@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_SourceNetConnection",
+  "comment": "网络连接点",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号（仅器件连接点携带）",
+      "required": false
+    },
+    {
+      "name": "pinNumber",
+      "type": "string",
+      "comment": "引脚号（仅器件引脚连接点携带）",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "comment": "连接点类型，如 `NetFlag`（仅网络符号连接点携带）",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,551 @@
+{
+  "title": "综合库 / 封装类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建封装",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除封装",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改封装",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "updateDocumentSource",
+      "comment": "更新封装的文档源码",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getDocumentSource",
+      "comment": "获取封装的文档源码",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getGeometry",
+      "comment": "获取封装的几何信息",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取封装的所有属性",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "copy",
+      "comment": "复制封装",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "search",
+      "comment": "搜索封装",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "searchByProperties",
+      "comment": "使用属性精确搜索封装",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "openInEditor",
+      "comment": "在编辑器打开文档",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getRenderImage",
+      "comment": "获取封装渲染图",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "generateFootprintByWizard",
+      "comment": "通过向导生成封装",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "lib_Footprint",
+  "methodDetails": {
+    "create": {
+      "title": "创建封装",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "footprintName",
+          "type": "string",
+          "description": "封装名称",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "描述",
+          "required": false
+        },
+        {
+          "name": "otherProperty",
+          "type": "Record<K, T>",
+          "description": "其它属性",
+          "required": false
+        },
+        {
+          "name": "model3D",
+          "type": "ILIB_FootprintModel3D",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "3D 模型名称"
+              },
+              "uuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "3D 模型 UUID"
+              },
+              "libraryUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "3D 模型所属库 UUID"
+              }
+            },
+            "required": [
+              "name",
+              "uuid",
+              "libraryUuid"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "封装关联 3D 模型"
+          }
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "封装 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建封装（分类传 [] = 不分类）\nconst footprintName = '嘉立创示例_新封装_' + Date.now();\nconst footprintUuid = await eda.lib_Footprint.create(libraryUuid, footprintName, [], '示例封装描述');\n\n// 创建类保留现场（新封装留在个人库中供观察）\n\nconsole.log('footprintUuid:', footprintUuid);\nconsole.log('footprintName:', footprintName);\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除封装",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建删除对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst footprintUuid = await eda.lib_Footprint.create(\n  libraryUuid,\n  '嘉立创示例_待删除封装_' + Date.now(),\n  []\n);\n\n// 2. 删除该封装\nconst deleted = await eda.lib_Footprint.delete(footprintUuid, libraryUuid);\n\nconsole.log('footprintUuid:', footprintUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改封装",
+      "remarks": "如希望清除某些属性，则将其的值设置为 `null`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "footprintName",
+          "type": "string",
+          "description": "封装名称",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string> | null",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "description": "描述",
+          "required": false
+        },
+        {
+          "name": "otherProperty",
+          "type": "Record<K, T>",
+          "description": "其它属性，如希望清除某些属性，则将其的值设置为 `null`",
+          "required": false
+        },
+        {
+          "name": "model3D",
+          "type": "ILIB_FootprintModel3D | null",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建修改对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst footprintUuid = await eda.lib_Footprint.create(\n  libraryUuid,\n  '嘉立创示例_封装修改前_' + Date.now(),\n  [],\n  '修改前的描述'\n);\n\n// 2. 修改名称和描述（分类保持不变传 []）\nconst newName = '嘉立创示例_封装修改后_' + Date.now();\nconst modified = await eda.lib_Footprint.modify(footprintUuid, libraryUuid, newName, [], '修改后的描述');\n\n// 修改类保留现场\n\nconsole.log('footprintUuid:', footprintUuid);\nconsole.log('modified:', modified);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "updateDocumentSource": {
+      "title": "更新封装的文档源码",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "documentSource",
+          "type": "string",
+          "description": "文档源码",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean | undefined",
+        "description": "是否更新成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建封装\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst footprintUuid = await eda.lib_Footprint.create(\n  libraryUuid,\n  '嘉立创示例_源码封装_' + Date.now(),\n  []\n);\n\n// 2. 在编辑器中打开封装，等待文档加载完成\nconst tabId = await eda.lib_Footprint.openInEditor(footprintUuid, libraryUuid);\nif (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId))) throw new Error('文档未就绪');\n\n// 3. 读取当前打开封装的文档源码\nconst documentSource = await eda.sys_FileManager.getDocumentSource();\n\n// 4. 把源码写回库中的封装（此处原样写回；实际使用时可先改写 documentSource）\nconst updated = await eda.lib_Footprint.updateDocumentSource(footprintUuid, libraryUuid, documentSource);\n\n// 5. 关闭编辑器标签页（封装本体保留在库中）\nawait eda.dmt_EditorControl.closeDocument(tabId);\n\n// 修改类保留现场\n\nconsole.log('footprintUuid:', footprintUuid);\nconsole.log('sourceLength:', documentSource.length);\nconsole.log('updated:', updated);\n```",
+      "isAsync": true
+    },
+    "getDocumentSource": {
+      "title": "获取封装的文档源码",
+      "remarks": "与 {@link LIB_Footprint.updateDocumentSource} 对称的读取接口；返回 **3.0 格式**（efoo）的封装源数据，\n可直接用于组装 PCB 源数据（如 AI 生成 eprj3 工程）。\n\n支持工程库 / 非工程库（系统库 / 个人库 / 扩展库），返回当前内容（含未保存修改）的 3.0 源码\n\n获取失败（如库条目不存在）将返回 `undefined`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "封装的 3.0 文档源码（efoo JSON 字符串），获取失败返回 `undefined`"
+      },
+      "isAsync": true
+    },
+    "getGeometry": {
+      "title": "获取封装的几何信息",
+      "remarks": "返回封装的本体 / 整体包围盒，以及全部焊盘的位置、尺寸、层与各自包围盒，\n供外部布局器与自动布线器在写入 PCB 前完成摆放、间距校验与路径规划\n\n与 {@link LIB_Footprint.getDocumentSource} 的区别：本接口直接给出结构化几何，调用方无需解析封装源码\n\n`libraryUuid` 必传，传 `'project'` 表示当前打开工程的工程库\n\n收藏库与扩展库暂不支持；查询失败（库条目不存在、工程未打开、库不可用）时返回 `undefined`，不抛异常\n\n参数校验失败属于调用方错误，抛 `SYS_ApiError`（`code === ESYS_ApiErrorCode.INVALID_PARAM`），与本接口「查无结果返回 `undefined`」的语义区分开\n\nADD since EDA v4.1.91",
+      "visibility": "beta",
+      "recommendedFor": [
+        {
+          "role": "cli",
+          "note": "一次调用拿到全部焊盘的位置、尺寸、层与包围盒，可在写入 PCB 前完成摆放与间距校验"
+        }
+      ],
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID，必传，非空字符串",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ILIB_FootprintGeometry",
+        "description": "封装几何信息；库条目不存在或查询失败返回 `undefined`，参数缺失抛 `SYS_ApiError`"
+      },
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取封装的所有属性",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_FootprintItem",
+        "description": "封装属性"
+      },
+      "isAsync": true
+    },
+    "copy": {
+      "title": "复制封装",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetLibraryUuid",
+          "type": "string",
+          "description": "目标库 UUID",
+          "required": true
+        },
+        {
+          "name": "targetClassification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "目标库内的分类",
+          "required": false
+        },
+        {
+          "name": "newFootprintName",
+          "type": "string",
+          "description": "新封装名称，如若目标库内存在重名封装将导致复制失败",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "目标库内新封装的 UUID"
+      },
+      "example": "```javascript\n// 1. 搜索系统库，取一个封装作为复制来源\nconst [source] = await eda.lib_Footprint.search('0402', undefined, undefined, 1, 1);\n\n// 2. 获取个人库 UUID\nconst targetLibraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 3. 从系统库复制到个人库，指定新名称避免同名冲突（分类传 [] = 不分类）\nconst newName = '嘉立创示例_封装副本_' + Date.now();\nconst copiedUuid = await eda.lib_Footprint.copy(\n  source.uuid,\n  source.libraryUuid,\n  targetLibraryUuid,\n  [],\n  newName\n);\n\n// 创建类保留现场（副本留在个人库中供观察）\n\nconsole.log('sourceUuid:', source.uuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "search": {
+      "title": "搜索封装",
+      "remarks": "客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`；请稍后重试",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "搜索关键字",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类，默认为全部",
+          "required": false
+        },
+        {
+          "name": "itemsOfPage",
+          "type": "number",
+          "description": "一页搜索结果的数量",
+          "required": false
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "页数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_FootprintSearchItem>",
+        "description": "搜索到的封装属性列表"
+      },
+      "example": "```javascript\n// 1. 按关键字搜索系统库中的封装，每页 5 条\nconst results = await eda.lib_Footprint.search('0402', undefined, undefined, 5, 1);\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    },
+    "searchByProperties": {
+      "title": "使用属性精确搜索封装",
+      "remarks": "该接口暂时不支持工程库的精确搜索",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "properties",
+          "type": "ILIB_FootprintPropertiesForSearch",
+          "description": "属性",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "封装名称"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "可用于精确搜索的封装参数"
+          }
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_FootprintSearchItem>",
+        "description": "搜索到的封装属性的列表"
+      },
+      "example": "```javascript\n// 1. 按名称精确搜索（官方属性集合目前仅支持 name）\n//    当前版本该接口不稳定：可能抛错，也可能正常返回 undefined，两种都要兼容\nlet results;\ntry {\n  results = await eda.lib_Footprint.searchByProperties({ name: '0402' });\n} catch (e) {\n  console.log('当前版本按 name 搜索抛错：', e.message);\n}\nif (!Array.isArray(results)) results = [];\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    },
+    "openInEditor": {
+      "title": "在编辑器打开文档",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string",
+          "description": "封装 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "splitScreenId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建封装\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst footprintUuid = await eda.lib_Footprint.create(\n  libraryUuid,\n  '嘉立创示例_编辑封装_' + Date.now(),\n  []\n);\n\n// 2. 在编辑器中打开该封装，返回标签页 ID（uuid@libraryUuid 格式）\nconst tabId = await eda.lib_Footprint.openInEditor(footprintUuid, libraryUuid);\n\n// 打开后保留现场（编辑器停留在新封装页供观察；不需要时可传 tabId 给\n// dmt_EditorControl.closeDocument 关闭）\n\nconsole.log('footprintUuid:', footprintUuid);\nconsole.log('tabId:', tabId);\n```",
+      "isAsync": true
+    },
+    "getRenderImage": {
+      "title": "获取封装渲染图",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "source",
+          "type": "ILIB_FootprintRenderImageSource",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "footprintUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "封装 UUID"
+              },
+              "libraryUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property"
+              }
+            },
+            "required": [
+              "footprintUuid",
+              "libraryUuid"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "用于指定要导出渲染图的封装",
+            "$comment": "封装渲染图来源"
+          }
+        }
+      ],
+      "returns": {
+        "type": "Blob | undefined",
+        "description": "封装渲染图"
+      },
+      "example": "```javascript\n// 1. 搜索系统库，取一个封装作为渲染来源\nconst [source] = await eda.lib_Footprint.search('0402', undefined, undefined, 1, 1);\n\n// 2. 获取渲染图（PNG Blob）\nconst blob = await eda.lib_Footprint.getRenderImage({\n  footprintUuid: source.uuid,\n  libraryUuid: source.libraryUuid,\n});\n\n// 3. Blob 可转成 URL 直接展示：URL.createObjectURL(blob)\nconsole.log('sourceName:', source.name);\nconsole.log('imageSize:', blob.size);\nconsole.log('imageType:', blob.type);\n```",
+      "isAsync": true
+    },
+    "generateFootprintByWizard": {
+      "title": "通过向导生成封装",
+      "remarks": "需要当前激活的编辑页是封装编辑页；所有尺寸的单位为毫米\n\n调用会先清空画布上的图元（保留带关键字的属性文本），再按参数创建，存在数据丢失风险；清空与创建记为一次历史，可一次撤回\n\n未传入的字段使用该封装向导类型的默认值；不在封装编辑页或参数不合法时返回 `false`\n\n画布存在锁定图元（且未保存过「不再询问」）或元件删除确认时，生成会推迟到用户在确认框点确认之后：此时仍返回 `false`，用户确认后仍会执行生成。即 `false` 表示「本次同步未完成」，不保证画布未被改动；需要确定结果时请在返回后检查画布内容再决定是否重试\n\n入参边界，超出即返回 `false`：\n\n- `pins` 为 `1`~`2000` 的整数\n- `rowsPins` / `columnsPins` 各为 `1`~`200` 的整数，且乘积不超过 `10000`\n- 所有长度字段为 `0`~`10000`（毫米）\n- 尺寸数组长度不超过 `8`\n- `footprintName` 为 `0`~`255` 字符，不含控制字符（空串视同未传）\n\nADD since EDA v4.1.109",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "params",
+          "type": "TLIB_FootprintWizardParams",
+          "description": "封装向导参数，按 `type` 传入对应封装向导类型的字段",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否成功生成封装"
+      },
+      "isAsync": true
+    }
+  }
+}

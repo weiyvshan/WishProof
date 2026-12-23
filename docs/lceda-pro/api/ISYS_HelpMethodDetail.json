@@ -1,0 +1,67 @@
+{
+  "name": "ISYS_HelpMethodDetail",
+  "comment": "Help 查询返回的方法详情",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "方法标题",
+      "required": false
+    },
+    {
+      "name": "remarks",
+      "type": "string",
+      "comment": "方法说明",
+      "required": false
+    },
+    {
+      "name": "visibility",
+      "type": "string",
+      "comment": "方法可见性（`public` / `beta` / `alpha`）",
+      "required": false
+    },
+    {
+      "name": "recommendedFor",
+      "type": "Array<ISYS_HelpAudienceEntry>",
+      "comment": "推荐的受众 / 场景（来自 `@recommendedFor`，可多个）",
+      "required": false
+    },
+    {
+      "name": "notRecommendedFor",
+      "type": "Array<ISYS_HelpAudienceEntry>",
+      "comment": "不推荐的受众 / 场景（来自 `@notRecommendedFor`，可多个）",
+      "required": false
+    },
+    {
+      "name": "params",
+      "type": "Array<{ name: string; type?: string; description?: string; required?: false | true; deprecated?: string; enumValues?: Record<K, T>; writeAs?: string; inlineType?: any; typeFields?: Array<string> }>",
+      "comment": "入参列表",
+      "required": false
+    },
+    {
+      "name": "returns",
+      "type": "{ type?: string; description?: string; enumValues?: Record<K, T>; writeAs?: string; inlineType?: any; typeFields?: Array<string> }",
+      "comment": "返回值",
+      "required": false
+    },
+    {
+      "name": "deprecated",
+      "type": "string",
+      "comment": "方法废弃说明",
+      "required": false
+    },
+    {
+      "name": "isAsync",
+      "type": "boolean",
+      "comment": "方法是否异步（返回 Promise，调用时需 `await`）",
+      "required": false
+    },
+    {
+      "name": "example",
+      "type": "string",
+      "comment": "使用示例",
+      "required": false
+    }
+  ]
+}

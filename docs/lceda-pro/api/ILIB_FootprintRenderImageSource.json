@@ -1,0 +1,19 @@
+{
+  "name": "ILIB_FootprintRenderImageSource",
+  "comment": "封装渲染图来源",
+  "remarks": "用于指定要导出渲染图的封装",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "footprintUuid",
+      "type": "string",
+      "comment": "封装 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "required": true
+    }
+  ]
+}

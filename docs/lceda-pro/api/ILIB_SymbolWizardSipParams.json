@@ -1,0 +1,42 @@
+{
+  "name": "ILIB_SymbolWizardSipParams",
+  "comment": "单列直插符号的向导参数",
+  "remarks": "引脚只生成在符号的左侧",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinDistance",
+      "type": "number",
+      "comment": "引脚间距，缺省为 `10`（0.1inch）",
+      "required": false
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度，缺省为 `20`（0.2inch）",
+      "required": false
+    },
+    {
+      "name": "originType",
+      "type": "ELIB_SymbolWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "CENTER": "center",
+        "FIRST_PIN": "firstPin"
+      },
+      "writeAs": "ELIB_SymbolWizardOrigin.CENTER"
+    },
+    {
+      "name": "type",
+      "type": "\"SIP\"",
+      "comment": "符号向导类型",
+      "required": true
+    },
+    {
+      "name": "pinsOnLeft",
+      "type": "number",
+      "comment": "左侧引脚数量",
+      "required": true
+    }
+  ]
+}

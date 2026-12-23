@@ -1,0 +1,27 @@
+{
+  "name": "ILIB_ClassificationTreeNode",
+  "comment": "分类树节点（带 UUID）",
+  "remarks": "与 {@link ILIB_ClassificationNode} 的区别：本类型节点带分类 UUID，且 `children` 的元素不再嵌套 `children`",
+  "visibility": "public",
+  "deprecated": "since EDA v3.2; dropped EDA v3.3",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "分类名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "分类 UUID",
+      "required": true
+    },
+    {
+      "name": "children",
+      "type": "Array<ILIB_ClassificationRef>",
+      "comment": "子分类节点数组，元素不再嵌套 `children`",
+      "required": false
+    }
+  ]
+}

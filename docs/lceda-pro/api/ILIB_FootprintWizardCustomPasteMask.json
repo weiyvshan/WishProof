@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_FootprintWizardCustomPasteMask",
+  "comment": "自定义锡膏层参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "expansionSize",
+      "type": "number",
+      "comment": "扩展尺寸，单位为毫米",
+      "required": true
+    },
+    {
+      "name": "corner",
+      "type": "ELIB_FootprintWizardCorner",
+      "comment": "拐角类型",
+      "required": true,
+      "enumValues": {
+        "RIGHT_ANGLE": 0,
+        "FILLET": 1,
+        "CHAMFER": 2
+      },
+      "writeAs": "ELIB_FootprintWizardCorner.RIGHT_ANGLE"
+    }
+  ]
+}

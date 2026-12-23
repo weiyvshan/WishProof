@@ -1,0 +1,31 @@
+{
+  "name": "EPCB_PrimitivePadHoleType",
+  "comment": "焊盘钻孔类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ROUND",
+      "value": "ROUND",
+      "writeAs": "EPCB_PrimitivePadHoleType.ROUND",
+      "description": "圆孔"
+    },
+    {
+      "name": "SQUARE",
+      "value": "RECT",
+      "writeAs": "EPCB_PrimitivePadHoleType.SQUARE",
+      "description": "方孔"
+    },
+    {
+      "name": "SLOT",
+      "value": "SLOT",
+      "writeAs": "EPCB_PrimitivePadHoleType.SLOT",
+      "description": "插槽"
+    },
+    {
+      "name": "ROUND_RECT",
+      "value": "ROUND_RECT",
+      "writeAs": "EPCB_PrimitivePadHoleType.ROUND_RECT",
+      "description": "圆角矩形孔"
+    }
+  ]
+}

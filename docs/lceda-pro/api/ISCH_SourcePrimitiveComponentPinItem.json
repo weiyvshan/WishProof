@@ -1,0 +1,38 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentPinItem",
+  "comment": "器件引脚属性",
+  "remarks": "{@link ISCH_SourcePrimitiveComponentPinItem.pinId | pinId} 形如 `<器件图元 ID>-<模板引脚 ID>`\n（多 Part 器件的模板引脚 ID 中还带有 partId 段），可直接作为\n{@link SCH_SourcePrimitiveWire.removePinWires} 的入参 `pinId` 使用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    },
+    {
+      "name": "pinNumber",
+      "type": "string",
+      "comment": "引脚号",
+      "required": true
+    },
+    {
+      "name": "pinName",
+      "type": "string",
+      "comment": "引脚名",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "引脚 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "引脚 Y 坐标",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "InputEditConfig",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"input\"",
+      "required": true
+    },
+    {
+      "name": "inputType",
+      "type": "\"text\" | \"number\"",
+      "comment": "原生 input 类型，默认 'text'",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "maxLength",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: string) => void",
+      "required": false
+    },
+    {
+      "name": "onConfirm",
+      "type": "(value: string) => void",
+      "required": false
+    }
+  ]
+}

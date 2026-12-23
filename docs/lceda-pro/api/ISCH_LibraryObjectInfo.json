@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_LibraryObjectInfo",
+  "comment": "关联库对象信息",
+  "remarks": "关联库器件 / 符号 / 封装三者结构相同，共用本类型；`name` 为库中的显示名称，\n以最小 UUID 对（`libraryUuid` + `uuid`）创建图元时可能为 `undefined`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库对象 UUID（器件 / 符号 / 封装的 UUID）",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "库对象名称（显示名称）",
+      "required": false
+    }
+  ]
+}

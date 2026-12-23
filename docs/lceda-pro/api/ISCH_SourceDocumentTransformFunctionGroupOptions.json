@@ -1,0 +1,49 @@
+{
+  "name": "ISCH_SourceDocumentTransformFunctionGroupOptions",
+  "comment": "功能分组转换选项",
+  "remarks": "`dx` / `dy` / `rotation` 均可选，至少给出其一；旋转以分组包围盒中心为基准",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "功能分组编号",
+      "required": true
+    },
+    {
+      "name": "dx",
+      "type": "number",
+      "comment": "X 方向平移量",
+      "required": false
+    },
+    {
+      "name": "dy",
+      "type": "number",
+      "comment": "Y 方向平移量",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "required": false
+    }
+  ]
+}

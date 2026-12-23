@@ -1,0 +1,37 @@
+{
+  "name": "ESCH_DynamicSimulationEnginePushEventType",
+  "comment": "动态仿真引擎推送事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SESSION_STATE",
+      "value": "SESSION_STATE",
+      "writeAs": "ESCH_DynamicSimulationEnginePushEventType.SESSION_STATE",
+      "description": "状态变化（RUNNING/PAUSED/STOPPED...）"
+    },
+    {
+      "name": "STREAM_DATA",
+      "value": "STREAM_DATA",
+      "writeAs": "ESCH_DynamicSimulationEnginePushEventType.STREAM_DATA",
+      "description": "实时数据帧（波形点/节点电压/内部量）"
+    },
+    {
+      "name": "STREAM_SNAPSHOT",
+      "value": "STREAM_SNAPSHOT",
+      "writeAs": "ESCH_DynamicSimulationEnginePushEventType.STREAM_SNAPSHOT",
+      "description": "一次快照（可选，用于 UI 刷新）"
+    },
+    {
+      "name": "ENGINE_LOG",
+      "value": "ENGINE_LOG",
+      "writeAs": "ESCH_DynamicSimulationEnginePushEventType.ENGINE_LOG",
+      "description": "实时日志"
+    },
+    {
+      "name": "ENGINE_ERROR",
+      "value": "ENGINE_ERROR",
+      "writeAs": "ESCH_DynamicSimulationEnginePushEventType.ENGINE_ERROR",
+      "description": "错误"
+    }
+  ]
+}

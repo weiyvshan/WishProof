@@ -1,0 +1,856 @@
+{
+  "title": "图像图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：BBox 左上点坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：BBox 左上点坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_ComplexPolygon",
+      "comment": "获取属性状态：图像源数据（复杂多边形）",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Width",
+      "comment": "获取属性状态：宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Height",
+      "comment": "获取属性状态：高",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_HorizonMirror",
+      "comment": "获取属性状态：是否水平镜像",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：BBox 左上点坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：BBox 左上点坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Width",
+      "comment": "设置属性状态：宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Height",
+      "comment": "设置属性状态：高",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_HorizonMirror",
+      "comment": "设置属性状态：是否水平镜像",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取图元类型\nconst primitiveType = image.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取图元 ID\nconst primitiveId = image.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：BBox 左上点坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "BBox 左上点坐标 X"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在 (x, y) 处创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取 BBox 左上点坐标 X\nconst imageX = image.getState_X();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('x:', imageX);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：BBox 左上点坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "BBox 左上点坐标 Y"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在 (x, y) 处创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取 BBox 左上点坐标 Y\nconst imageY = image.getState_Y();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('y:', imageY);\n```",
+      "isAsync": false
+    },
+    "getState_ComplexPolygon": {
+      "title": "获取属性状态：图像源数据（复杂多边形）",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>",
+        "description": "图像源数据（复杂多边形）"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个源轮廓为折线多边形的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取源多边形数据（返回轮廓源数组）\nconst source = image.getState_ComplexPolygon();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('polygonSource:', JSON.stringify(source));\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfImage",
+        "description": "层"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层铜层（1）的图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取图像所在层\nconst layer = image.getState_Layer();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_Width": {
+      "title": "获取属性状态：宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "宽"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取图像宽度\nconst width = image.getState_Width();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('width:', width);\n```",
+      "isAsync": false
+    },
+    "getState_Height": {
+      "title": "获取属性状态：高",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "高"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取图像高度\nconst height = image.getState_Height();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('height:', height);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未旋转的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取旋转角度\nconst rotation = image.getState_Rotation();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_HorizonMirror": {
+      "title": "获取属性状态：是否水平镜像",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否水平镜像"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未镜像的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取镜像状态\nconst horizonMirror = image.getState_HorizonMirror();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('horizonMirror:', horizonMirror);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未锁定的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 读取锁定状态\nconst primitiveLock = image.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', primitiveLock);\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：BBox 左上点坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "BBox 左上点坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_X();\n\n// 2. 异步模式把图像右移 500 mil\nconst asyncImage = image.toAsync();\nasyncImage.setState_X(before + 500);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认位置已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('x:', before, '→', refetched.getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：BBox 左上点坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "BBox 左上点坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Y();\n\n// 2. 异步模式把图像下移 500 mil\nconst asyncImage = image.toAsync();\nasyncImage.setState_Y(before + 500);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认位置已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('y:', before, '→', refetched.getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfImage",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层铜层（1）的图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Layer();\n\n// 2. 异步模式把图像挪到顶层丝印层（3）\nconst asyncImage = image.toAsync();\nasyncImage.setState_Layer(3);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认层已切换（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_Width": {
+      "title": "设置属性状态：宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "width",
+          "type": "number",
+          "description": "宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Width();\n\n// 2. 异步模式把宽度从 400 调到 600\nconst asyncImage = image.toAsync();\nasyncImage.setState_Width(600);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认宽度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('width:', before, '→', refetched.getState_Width());\n```",
+      "isAsync": false
+    },
+    "setState_Height": {
+      "title": "设置属性状态：高",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "height",
+          "type": "number",
+          "description": "高",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Height();\n\n// 2. 异步模式把高度从 300 调到 450\nconst asyncImage = image.toAsync();\nasyncImage.setState_Height(450);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认高度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('height:', before, '→', refetched.getState_Height());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未旋转的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Rotation();\n\n// 2. 异步模式旋转 90 度\nconst asyncImage = image.toAsync();\nasyncImage.setState_Rotation(90);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认角度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_HorizonMirror": {
+      "title": "设置属性状态：是否水平镜像",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "horizonMirror",
+          "type": "boolean",
+          "description": "是否水平镜像",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未镜像的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_HorizonMirror();\n\n// 2. 异步模式开启水平镜像\nconst asyncImage = image.toAsync();\nasyncImage.setState_HorizonMirror(true);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认镜像已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('horizonMirror:', before, '→', refetched.getState_HorizonMirror());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未锁定的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_PrimitiveLock();\n\n// 2. 异步模式锁定图像\nconst asyncImage = image.toAsync();\nasyncImage.setState_PrimitiveLock(true);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认锁定已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', refetched.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 切换异步模式后批量修改：放大到 600 x 450\nconst asyncImage = image.toAsync();\nasyncImage.setState_Width(600);\nasyncImage.setState_Height(450);\nawait asyncImage.done();\n\n// 3. 从画布重新读取，确认批量修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('width:', refetched.getState_Width());\nconsole.log('height:', refetched.getState_Height());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个 400 x 300 的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.isAsync();\n\n// 2. 转换为同步图元（保留现场供观察）\nconst syncImage = image.toSync();\nconst after = syncImage.isAsync();\n\n// 3. 同步图元直接读取属性，无需提交\nconsole.log('isAsync:', before, '→', after);\nconsole.log('primitiveType:', syncImage.getState_PrimitiveType());\nconsole.log('layer:', syncImage.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\n\n// 2. 查询异步模式\nconst isAsync = image.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveImage.delete([image.getState_PrimitiveId()]);\n\nconsole.log('isAsync:', isAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，创建一个未旋转的顶层图像\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Rotation();\n\n// 2. 异步模式下把图像旋转 90 度，随后反悔\nconst asyncImage = image.toAsync();\nasyncImage.setState_Rotation(90);\n\n// 3. reset 丢弃未提交的修改（保留现场供观察）\nawait asyncImage.reset();\n\n// 4. 从画布重新读取，确认旋转没有变\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveImage",
+        "description": "图像图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_ComplexPolygon",
+          "getState_Layer",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_HorizonMirror",
+          "getState_PrimitiveLock",
+          "setState_X",
+          "setState_Y",
+          "setState_Layer",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_HorizonMirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 400 x 300 的顶层图像\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([0, 0, 'L', 200, 0, 200, 150, 0, 150]);\nconst image = await eda.pcb_PrimitiveImage.create(x, y, complexPolygon, 1, 400, 300, 0, false, false);\nconst before = image.getState_Rotation();\n\n// 3. 异步模式下旋转 90 度（此时画布还没变）\nconst asyncImage = image.toAsync();\nasyncImage.setState_Rotation(90);\nawait asyncImage.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveImage.get(image.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    }
+  }
+}

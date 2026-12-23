@@ -1,0 +1,25 @@
+{
+  "name": "ISCH_SourceDocumentRemoveFunctionGroupResult",
+  "comment": "功能分组删除结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "功能分组编号",
+      "required": true
+    },
+    {
+      "name": "removedCount",
+      "type": "number",
+      "comment": "删除的成员数量",
+      "required": true
+    },
+    {
+      "name": "removedWires",
+      "type": "number",
+      "comment": "连带删除的走线数量",
+      "required": true
+    }
+  ]
+}

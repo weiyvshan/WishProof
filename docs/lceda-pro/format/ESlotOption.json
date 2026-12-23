@@ -1,0 +1,24 @@
+{
+  "name": "ESlotOption",
+  "comment": "挖槽选项",
+  "values": [
+    {
+      "name": "OUTLINE",
+      "value": "OUTLINE",
+      "writeAs": "ESlotOption.OUTLINE",
+      "description": "外壳边框"
+    },
+    {
+      "name": "SCREW_PILLAR",
+      "value": "SCREW_PILLAR",
+      "writeAs": "ESlotOption.SCREW_PILLAR",
+      "description": "螺丝柱"
+    },
+    {
+      "name": "ENTITY",
+      "value": "ENTITY",
+      "writeAs": "ESlotOption.ENTITY",
+      "description": "实体"
+    }
+  ]
+}

@@ -1,0 +1,588 @@
+{
+  "title": "综合库 / 符号类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建符号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除符号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改符号",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "updateDocumentSource",
+      "comment": "更新符号的文档源码",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getDocumentSource",
+      "comment": "获取符号的文档源码",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getGeometry",
+      "comment": "获取符号的几何信息",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取符号的所有属性",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "copy",
+      "comment": "复制符号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "search",
+      "comment": "搜索符号",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "searchByProperties",
+      "comment": "使用属性精确搜索符号",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "openInEditor",
+      "comment": "在编辑器打开文档",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getRenderImage",
+      "comment": "获取符号渲染图",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "generateSymbolByWizard",
+      "comment": "通过向导生成符号",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "lib_Symbol",
+  "methodDetails": {
+    "create": {
+      "title": "创建符号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "symbolName",
+          "type": "string",
+          "description": "符号名称",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "symbolType",
+          "type": "ELIB_SymbolType",
+          "description": "符号类型",
+          "required": false,
+          "enumValues": {
+            "COMPONENT": 2,
+            "NET_FLAG": 18,
+            "NET_PORT": 19,
+            "DRAWING": 20,
+            "NON_ELECTRICAL": 21,
+            "SHORT_CIRCUIT_FLAG": 22,
+            "OFF_PAGE_CONNECTOR": 25,
+            "DIFFERENTIAL_PAIRS_FLAG": 31,
+            "CBB_SYMBOL": 17
+          },
+          "writeAs": "ELIB_SymbolType.COMPONENT"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "描述",
+          "required": false
+        },
+        {
+          "name": "otherProperty",
+          "type": "Record<K, T>",
+          "description": "其它属性",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "符号 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建符号（分类传 [] = 不分类；符号类型 '1' = 原理图符号，见 ELIB_SymbolType）\nconst symbolName = '嘉立创示例_新符号_' + Date.now();\nconst symbolUuid = await eda.lib_Symbol.create(libraryUuid, symbolName, [], '1', '示例符号描述');\n\n// 创建类保留现场（新符号留在个人库中供观察）\n\nconsole.log('symbolUuid:', symbolUuid);\nconsole.log('symbolName:', symbolName);\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除符号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建删除对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst symbolUuid = await eda.lib_Symbol.create(libraryUuid, '嘉立创示例_待删除符号_' + Date.now(), []);\n\n// 2. 删除该符号\nconst deleted = await eda.lib_Symbol.delete(symbolUuid, libraryUuid);\n\nconsole.log('symbolUuid:', symbolUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改符号",
+      "remarks": "如希望清除某些属性，则将其的值设置为 `null`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "symbolName",
+          "type": "string",
+          "description": "符号名称",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string> | null",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "description": "描述",
+          "required": false
+        },
+        {
+          "name": "otherProperty",
+          "type": "Record<K, T>",
+          "description": "其它属性，如希望清除某些属性，则将其的值设置为 `null`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建修改对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst symbolUuid = await eda.lib_Symbol.create(\n  libraryUuid,\n  '嘉立创示例_符号修改前_' + Date.now(),\n  [],\n  '1',\n  '修改前的描述'\n);\n\n// 2. 修改名称和描述（分类保持不变传 []）\nconst newName = '嘉立创示例_符号修改后_' + Date.now();\nconst modified = await eda.lib_Symbol.modify(symbolUuid, libraryUuid, newName, [], '修改后的描述');\n\n// 修改类保留现场\n\nconsole.log('symbolUuid:', symbolUuid);\nconsole.log('modified:', modified);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "updateDocumentSource": {
+      "title": "更新符号的文档源码",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "documentSource",
+          "type": "string",
+          "description": "文档源码",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean | undefined",
+        "description": "是否更新成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID，从系统库复制一个符号（有内容，源码链路才完整）\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst [source] = await eda.lib_Symbol.search('', undefined, [], undefined, 1, 1);\nconst symbolUuid = await eda.lib_Symbol.copy(\n  source.uuid,\n  source.libraryUuid,\n  libraryUuid,\n  [],\n  '嘉立创示例_源码符号_' + Date.now()\n);\n\n// 2. 在编辑器中打开符号，等待文档加载完成\nconst tabId = await eda.lib_Symbol.openInEditor(symbolUuid, libraryUuid);\nif (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId))) throw new Error('文档未就绪');\n\n// 3. 读取当前打开符号的文档源码\nconst documentSource = await eda.sys_FileManager.getDocumentSource();\n\n// 4. 把源码写回库中的符号（此处原样写回；实际使用时可先改写 documentSource）\nconst updated = await eda.lib_Symbol.updateDocumentSource(symbolUuid, libraryUuid, documentSource);\n\n// 5. 关闭编辑器标签页（符号本体保留在库中）\nawait eda.dmt_EditorControl.closeDocument(tabId);\n\n// 修改类保留现场\n\nconsole.log('symbolUuid:', symbolUuid);\nconsole.log('sourceLength:', documentSource.length);\nconsole.log('updated:', updated);\n```",
+      "isAsync": true
+    },
+    "getDocumentSource": {
+      "title": "获取符号的文档源码",
+      "remarks": "与 {@link LIB_Symbol.updateDocumentSource} 对称的读取接口；返回 **3.0 格式**（esym）的符号源数据，\n可直接用于组装原理图源数据（如 AI 生成 eprj3 工程）。\n\n支持工程库 / 非工程库（系统库 / 个人库 / 扩展库），返回当前内容（含未保存修改）的 3.0 源码\n\n获取失败（如库条目不存在）将返回 `undefined`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "符号的 3.0 文档源码（esym JSON 字符串），获取失败返回 `undefined`"
+      },
+      "isAsync": true
+    },
+    "getGeometry": {
+      "title": "获取符号的几何信息",
+      "remarks": "返回符号的包围盒、全部引脚的连接点坐标与所在边，以及位号 / 值等文本的默认锚点，\n供外部布局器在写入原理图前完成定位、避让与压线检查\n\n与 {@link LIB_Symbol.getDocumentSource} 的区别：本接口直接给出结构化几何，调用方无需解析符号源码\n\n`libraryUuid` 必传，传 `'project'` 表示当前打开工程的工程库\n\n多子部件符号需通过 `subPartName` 指定部件，省略时取第一个部件\n\n收藏库与扩展库暂不支持；查询失败（库条目不存在、工程未打开、库不可用）时返回 `undefined`，不抛异常\n\n参数校验失败属于调用方错误，抛 `SYS_ApiError`（`code === ESYS_ApiErrorCode.INVALID_PARAM`），与本接口「查无结果返回 `undefined`」的语义区分开\n\nADD since EDA v4.1.91",
+      "visibility": "beta",
+      "recommendedFor": [
+        {
+          "role": "cli",
+          "note": "一次调用拿到符号的包围盒、引脚坐标与文本锚点，可在写入原理图前完成布局与压线校验"
+        }
+      ],
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID，必传，非空字符串",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "subPartName",
+          "type": "string",
+          "description": "子部件名称，省略时取第一个部件",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_SymbolGeometry",
+        "description": "符号几何信息；库条目不存在或查询失败返回 `undefined`，参数缺失抛 `SYS_ApiError`"
+      },
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取符号的所有属性",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_SymbolItem",
+        "description": "符号属性"
+      },
+      "isAsync": true
+    },
+    "copy": {
+      "title": "复制符号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetLibraryUuid",
+          "type": "string",
+          "description": "目标库 UUID",
+          "required": true
+        },
+        {
+          "name": "targetClassification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "目标库内的分类",
+          "required": false
+        },
+        {
+          "name": "newSymbolName",
+          "type": "string",
+          "description": "新符号名称，如若目标库内存在重名符号将导致复制失败",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "目标库内新符号的 UUID"
+      },
+      "example": "```javascript\n// 1. 列出系统库符号（关键字传空 = 列出全部），取一个作为复制来源\nconst [source] = await eda.lib_Symbol.search('', undefined, [], undefined, 1, 1);\n\n// 2. 获取个人库 UUID\nconst targetLibraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 3. 从系统库复制到个人库，指定新名称避免同名冲突（分类传 [] = 不分类）\nconst newName = '嘉立创示例_符号副本_' + Date.now();\nconst copiedUuid = await eda.lib_Symbol.copy(\n  source.uuid,\n  source.libraryUuid,\n  targetLibraryUuid,\n  [],\n  newName\n);\n\n// 创建类保留现场（副本留在个人库中供观察）\n\nconsole.log('sourceUuid:', source.uuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "search": {
+      "title": "搜索符号",
+      "remarks": "客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`；请稍后重试",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "搜索关键字",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类，默认为全部",
+          "required": false
+        },
+        {
+          "name": "symbolType",
+          "type": "ELIB_SymbolType",
+          "description": "符号类型，默认为全部",
+          "required": false,
+          "enumValues": {
+            "COMPONENT": 2,
+            "NET_FLAG": 18,
+            "NET_PORT": 19,
+            "DRAWING": 20,
+            "NON_ELECTRICAL": 21,
+            "SHORT_CIRCUIT_FLAG": 22,
+            "OFF_PAGE_CONNECTOR": 25,
+            "DIFFERENTIAL_PAIRS_FLAG": 31,
+            "CBB_SYMBOL": 17
+          },
+          "writeAs": "ELIB_SymbolType.COMPONENT"
+        },
+        {
+          "name": "itemsOfPage",
+          "type": "number",
+          "description": "一页搜索结果的数量",
+          "required": false
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "页数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_SymbolSearchItem>",
+        "description": "搜索到的符号属性列表"
+      },
+      "example": "```javascript\n// 1. 尝试按关键字搜索（当前版本非空关键字会抛错，如实展示）\ntry {\n  const keywordResults = await eda.lib_Symbol.search('0402');\n  console.log('关键字搜索返回', keywordResults.length, '条');\n} catch (e) {\n  // 剥掉错误类型前缀；注意：正则写法尾部会产生星号+斜杠序列，会闭掉 tsdoc 注释，故用 split\n  console.log('关键字搜索当前版本抛错：', String(e.message).split('Error: ').pop());\n}\n\n// 2. 改用空关键字列出系统库符号，每页 5 条\nconst results = await eda.lib_Symbol.search('', undefined, [], undefined, 5, 1);\n\n// 3. 输出搜索结果（需要过滤时可按 item.name 自行筛选）\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    },
+    "searchByProperties": {
+      "title": "使用属性精确搜索符号",
+      "remarks": "该接口暂时不支持工程库的精确搜索",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "properties",
+          "type": "ILIB_SymbolPropertiesForSearch",
+          "description": "属性",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "符号名称"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "可用于精确搜索的符号参数"
+          }
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_SymbolSearchItem>",
+        "description": "搜索到的符号属性的列表"
+      },
+      "example": "```javascript\n// 1. 按名称精确搜索（官方属性集合目前仅支持 name）\n//    当前版本该接口不稳定：可能抛错，也可能正常返回 undefined，两种都要兼容\nlet results;\ntry {\n  results = await eda.lib_Symbol.searchByProperties({ name: '0402' });\n} catch (e) {\n  console.log('当前版本按 name 搜索抛错：', e.message);\n}\nif (!Array.isArray(results)) results = [];\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    },
+    "openInEditor": {
+      "title": "在编辑器打开文档",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string",
+          "description": "符号 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "splitScreenId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID，从系统库复制一个符号作为编辑对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst [source] = await eda.lib_Symbol.search('', undefined, [], undefined, 1, 1);\nconst symbolUuid = await eda.lib_Symbol.copy(\n  source.uuid,\n  source.libraryUuid,\n  libraryUuid,\n  [],\n  '嘉立创示例_编辑符号_' + Date.now()\n);\n\n// 2. 在编辑器中打开该符号，返回标签页 ID（uuid@libraryUuid 格式）\nconst tabId = await eda.lib_Symbol.openInEditor(symbolUuid, libraryUuid);\n\n// 打开后保留现场（编辑器停留在新符号页供观察；不需要时可传 tabId 给\n// dmt_EditorControl.closeDocument 关闭）\n\nconsole.log('symbolUuid:', symbolUuid);\nconsole.log('tabId:', tabId);\n```",
+      "isAsync": true
+    },
+    "getRenderImage": {
+      "title": "获取符号渲染图",
+      "remarks": "返回 Blob：`imageType` 缺省（或传 `'png'`）时为 PNG 位图；传 `'svg'`（大小写不敏感）时为矢量 SVG，\n内容与底部库符号预览同源（含 viewBox、宽高与画布底色）\n\n`imageType` 传其它取值时返回 `undefined`，不抛异常",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "source",
+          "type": "ILIB_SymbolRenderImageSource",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "symbolUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "符号 UUID"
+              },
+              "libraryUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property"
+              },
+              "imageType": {
+                "enum": [
+                  "png",
+                  "svg"
+                ],
+                "x-tsType": "\"png\" | \"svg\"",
+                "x-itemType": "property",
+                "$comment": "输出图片类型，缺省为 `png`"
+              },
+              "subPartName": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "子部件名称，多子部件符号用于指定部件，省略时取第一个部件"
+              }
+            },
+            "required": [
+              "symbolUuid",
+              "libraryUuid"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "用于指定要导出渲染图的符号",
+            "$comment": "符号渲染图来源"
+          }
+        }
+      ],
+      "returns": {
+        "type": "Blob | undefined",
+        "description": "符号渲染图"
+      },
+      "example": "```javascript\n// 1. 列出系统库符号，取一个作为渲染来源\nconst [source] = await eda.lib_Symbol.search('', undefined, [], undefined, 1, 1);\n\n// 2. 获取渲染图（缺省 PNG Blob）\nconst blob = await eda.lib_Symbol.getRenderImage({\n  symbolUuid: source.uuid,\n  libraryUuid: source.libraryUuid,\n});\n\n// 2.1 需要矢量图时传 imageType: 'svg'，得到 image/svg+xml 的 Blob\nconst svgBlob = await eda.lib_Symbol.getRenderImage({\n  symbolUuid: source.uuid,\n  libraryUuid: source.libraryUuid,\n  imageType: 'svg',\n});\n\n// 3. Blob 可转成 URL 直接展示：URL.createObjectURL(blob)\nconsole.log('sourceName:', source.name);\nconsole.log('imageSize:', blob.size);\nconsole.log('imageType:', blob.type);\n```",
+      "isAsync": true
+    },
+    "generateSymbolByWizard": {
+      "title": "通过向导生成符号",
+      "remarks": "需要当前激活的编辑页是符号编辑页，生成范围为当前子部件\n\n调用会先清空当前子部件画布上的图元，再按参数创建，存在数据丢失风险；清空与创建记为一次历史，可一次撤回\n\n不在符号编辑页或参数不合法时返回 `false`\n\nADD since EDA v4.1.109",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "params",
+          "type": "TLIB_SymbolWizardParams",
+          "description": "符号向导参数，按 `type` 传入对应符号向导类型的字段",
+          "required": true,
+          "inlineType": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ILIB_SymbolWizardDipParams",
+                "x-tsType": "ILIB_SymbolWizardDipParams"
+              },
+              {
+                "$ref": "#/$defs/ILIB_SymbolWizardQfpParams",
+                "x-tsType": "ILIB_SymbolWizardQfpParams"
+              },
+              {
+                "$ref": "#/$defs/ILIB_SymbolWizardSipParams",
+                "x-tsType": "ILIB_SymbolWizardSipParams"
+              }
+            ],
+            "x-tsType": "ILIB_SymbolWizardDipParams | ILIB_SymbolWizardQfpParams | ILIB_SymbolWizardSipParams",
+            "x-visibility": "public",
+            "x-remarks": "按 `type` 传入对应符号向导类型的字段",
+            "$comment": "符号向导参数"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否成功生成符号"
+      },
+      "isAsync": true
+    }
+  }
+}

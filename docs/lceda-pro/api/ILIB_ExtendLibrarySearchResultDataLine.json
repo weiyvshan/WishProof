@@ -1,0 +1,113 @@
+{
+  "name": "ILIB_ExtendLibrarySearchResultDataLine",
+  "comment": "外部库搜索结果数据行",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "classification",
+      "type": "ILIB_ExtendLibraryClassificationIndex | Array<string>",
+      "required": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "updateTime",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "createTime",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "creator",
+      "type": "ILIB_ExtendLibraryUserIndex",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "用户名称"
+          },
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "嘉立创 EDA 系统内的用户 UUID"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "支持外部库使用名称或关联的嘉立创 EDA 系统内用户 UUID 作为用户的唯一 ID 索引\n\n如若希望关联嘉立创 EDA 的用户，请传入该用户的 UUID，将会自动读取用户的名称（如若用户存在）\n\n如若仅希望显示用户名称，可以传入 `name` 字段",
+        "$comment": "外部库用户索引"
+      }
+    },
+    {
+      "name": "modifier",
+      "type": "ILIB_ExtendLibraryUserIndex",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "用户名称"
+          },
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "嘉立创 EDA 系统内的用户 UUID"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "支持外部库使用名称或关联的嘉立创 EDA 系统内用户 UUID 作为用户的唯一 ID 索引\n\n如若希望关联嘉立创 EDA 的用户，请传入该用户的 UUID，将会自动读取用户的名称（如若用户存在）\n\n如若仅希望显示用户名称，可以传入 `name` 字段",
+        "$comment": "外部库用户索引"
+      }
+    },
+    {
+      "name": "owner",
+      "type": "ILIB_ExtendLibraryUserIndex",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "用户名称"
+          },
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "嘉立创 EDA 系统内的用户 UUID"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "支持外部库使用名称或关联的嘉立创 EDA 系统内用户 UUID 作为用户的唯一 ID 索引\n\n如若希望关联嘉立创 EDA 的用户，请传入该用户的 UUID，将会自动读取用户的名称（如若用户存在）\n\n如若仅希望显示用户名称，可以传入 `name` 字段",
+        "$comment": "外部库用户索引"
+      }
+    }
+  ]
+}

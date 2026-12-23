@@ -1,0 +1,79 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentCbbSymbolFromFileOptions",
+  "comment": "从复用模块文件放置模块符号的选项",
+  "remarks": "`source` 是复用模块工程归档（`.epro` / `.epro2`）\n\n判重按模块工程 UUID（`cbbUuid`，省略时取归档内的值）加内容哈希进行；`libraryUuid` 不参与判重，只记录来源与来源绑定；\n未传 `nameConflict` 时按 `REJECT` 处理（同名且内容不同会返回 `CBB_NAME_CONFLICT`，不是跳过冲突检查）\n\n显式传入的 `cbbUuid` 与归档内的模块工程 UUID 不一致时，按 {@link ESCH_SourceErrorCode.PARAM_CONFLICT | PARAM_CONFLICT} 拒绝；\n`libraryUuid` 指向不存在的库时按 {@link ESCH_SourceErrorCode.PARAM_INVALID | PARAM_INVALID} 返回——该字段只记录来源，\n不会触发工程库导入失败，{@link ESCH_SourceErrorCode.CBB_IMPORT_FAILED | CBB_IMPORT_FAILED} 仅表示模块导入当前工程库失败",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "source",
+      "type": "File",
+      "comment": "复用模块归档文件（`.epro` / `.epro2`）",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "放置锚点 X 坐标（单位 10mil）：模块符号为符号锚点；电路为铺入内容包围盒左上角（`minX`）",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "放置锚点 Y 坐标（单位 10mil）：模块符号为符号锚点；电路为铺入内容包围盒左上角（`maxY`，Y 轴向上）",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "来源库 UUID：仅记录来源与来源绑定（用于后续回链），不参与判重，也不改变落库位置（模块始终导入当前工程库）",
+      "required": false
+    },
+    {
+      "name": "cbbUuid",
+      "type": "string",
+      "comment": "来源模块工程 UUID：参与判重与来源绑定，省略时取归档内的模块工程 UUID",
+      "required": false
+    },
+    {
+      "name": "nameConflict",
+      "type": "ESCH_SourcePrimitiveComponentCbbNameConflict",
+      "comment": "同名模块处理策略，缺省 `REJECT`",
+      "required": false,
+      "enumValues": {
+        "REJECT": "reject",
+        "RENAME": "rename"
+      },
+      "writeAs": "ESCH_SourcePrimitiveComponentCbbNameConflict.REJECT"
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度（度，逆时针为正），缺省为 `0`",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像，缺省为 `false`",
+      "required": false
+    }
+  ]
+}

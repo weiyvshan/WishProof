@@ -1,0 +1,55 @@
+{
+  "name": "ELIB_LibraryType",
+  "comment": "综合库库类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DEVICE",
+      "value": "3",
+      "writeAs": "ELIB_LibraryType.DEVICE",
+      "description": "器件"
+    },
+    {
+      "name": "SYMBOL",
+      "value": "2",
+      "writeAs": "ELIB_LibraryType.SYMBOL",
+      "description": "符号"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": "4",
+      "writeAs": "ELIB_LibraryType.FOOTPRINT",
+      "description": "封装"
+    },
+    {
+      "name": "CBB",
+      "value": "1",
+      "writeAs": "ELIB_LibraryType.CBB",
+      "description": "复用模块"
+    },
+    {
+      "name": "MODEL",
+      "value": "5",
+      "writeAs": "ELIB_LibraryType.MODEL",
+      "description": "3D 模型"
+    },
+    {
+      "name": "PANEL_LIBRARY",
+      "value": "29",
+      "writeAs": "ELIB_LibraryType.PANEL_LIBRARY",
+      "description": "面板库"
+    },
+    {
+      "name": "SIMULATION_MODEL_NGSPICE",
+      "value": "32",
+      "writeAs": "ELIB_LibraryType.SIMULATION_MODEL_NGSPICE",
+      "description": "仿真模型：Ngspice"
+    },
+    {
+      "name": "SIMULATION_MODEL_SIMULIDE",
+      "value": "33",
+      "writeAs": "ELIB_LibraryType.SIMULATION_MODEL_SIMULIDE",
+      "description": "仿真模型：SimulIDE"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "IDMT_WorkspaceItem",
+  "comment": "工作区属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Workspace\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "工作区名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "工作区 UUID",
+      "required": true
+    }
+  ]
+}

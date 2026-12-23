@@ -1,0 +1,42 @@
+{
+  "name": "EditingConfig",
+  "comment": "编辑配置",
+  "fields": [
+    {
+      "name": "trigger",
+      "type": "\"click\" | \"doubleClick\"",
+      "comment": "进入编辑态的触发方式，默认 'doubleClick'",
+      "required": false
+    },
+    {
+      "name": "editingRowIndices",
+      "type": "Array<number>",
+      "comment": "受控：正在编辑的行索引",
+      "required": false
+    },
+    {
+      "name": "setEditingRowIndex",
+      "type": "(index: number) => void",
+      "comment": "受控：设置编辑行索引",
+      "required": false
+    },
+    {
+      "name": "columns",
+      "type": "Record<K, T>",
+      "comment": "列级编辑器配置（key 为 colKey，未配置的列按 ColumnType 推断默认编辑器）",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(info: { rowKey: string; colKey: string; value: any }) => void",
+      "comment": "编辑值变更通知",
+      "required": false
+    },
+    {
+      "name": "onConfirm",
+      "type": "(info: { rowKey: string; colKey: string; value: any }) => void",
+      "comment": "编辑确认通知",
+      "required": false
+    }
+  ]
+}

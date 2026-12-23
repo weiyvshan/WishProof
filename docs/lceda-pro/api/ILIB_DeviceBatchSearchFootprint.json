@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_DeviceBatchSearchFootprint",
+  "comment": "批量搜索命中的关联封装",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "封装 UUID",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "封装原始标题，可能为空",
+      "required": true
+    },
+    {
+      "name": "displayTitle",
+      "type": "string",
+      "comment": "封装展示标题，用于界面显示；后端未提供时回退为 `title`",
+      "required": true
+    }
+  ]
+}

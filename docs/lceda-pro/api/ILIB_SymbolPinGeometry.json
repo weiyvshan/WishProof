@@ -1,0 +1,84 @@
+{
+  "name": "ILIB_SymbolPinGeometry",
+  "comment": "符号引脚几何",
+  "remarks": "坐标为符号自身坐标系，单位为 10 mil，原点位于符号锚点",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID（符号内唯一）",
+      "required": true
+    },
+    {
+      "name": "pinNumber",
+      "type": "string",
+      "comment": "引脚号",
+      "required": true
+    },
+    {
+      "name": "pinName",
+      "type": "string",
+      "comment": "引脚名",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "连接点 X 坐标（导线接入位置）",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "连接点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "引脚朝向角度",
+      "required": true
+    },
+    {
+      "name": "side",
+      "type": "ELIB_SymbolPinSide",
+      "comment": "引脚所在边",
+      "required": true,
+      "enumValues": {
+        "LEFT": "left",
+        "RIGHT": "right",
+        "TOP": "top",
+        "BOTTOM": "bottom",
+        "UNKNOWN": "unknown"
+      },
+      "writeAs": "ELIB_SymbolPinSide.LEFT"
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "comment": "引脚长度（从本体边缘到连接点）",
+      "required": true
+    },
+    {
+      "name": "direction",
+      "type": "ESCH_PrimitivePinType",
+      "comment": "引脚电气方向",
+      "required": true,
+      "enumValues": {
+        "IN": "IN",
+        "OUT": "OUT",
+        "BI": "BI",
+        "PASSIVE": "Passive",
+        "OPEN_COLLECTOR": "Open Collector",
+        "OPEN_EMITTER": "Open Emitter",
+        "POWER": "Power",
+        "GROUND": "Ground",
+        "HIZ": "HIZ",
+        "TERMINATOR": "Terminator",
+        "UNDEFINED": "Undefined"
+      },
+      "writeAs": "ESCH_PrimitivePinType.IN"
+    }
+  ]
+}

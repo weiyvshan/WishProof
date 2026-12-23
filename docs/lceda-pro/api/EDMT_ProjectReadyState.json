@@ -1,0 +1,32 @@
+{
+  "name": "EDMT_ProjectReadyState",
+  "comment": "工程就绪状态",
+  "remarks": "工程数据加载 / 初始化的阶段，读写工程前可据此确认工程已就绪，避免误判「工程为空」或触发永久挂起",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NOT_LOADED",
+      "value": "notLoaded",
+      "writeAs": "EDMT_ProjectReadyState.NOT_LOADED",
+      "description": "未加载"
+    },
+    {
+      "name": "LOADING",
+      "value": "loading",
+      "writeAs": "EDMT_ProjectReadyState.LOADING",
+      "description": "加载中"
+    },
+    {
+      "name": "READY",
+      "value": "ready",
+      "writeAs": "EDMT_ProjectReadyState.READY",
+      "description": "就绪"
+    },
+    {
+      "name": "FAILED",
+      "value": "failed",
+      "writeAs": "EDMT_ProjectReadyState.FAILED",
+      "description": "加载失败"
+    }
+  ]
+}

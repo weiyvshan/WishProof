@@ -1,0 +1,61 @@
+{
+  "name": "ESCH_PrimitiveComponentType",
+  "comment": "器件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "COMPONENT",
+      "value": "part",
+      "writeAs": "ESCH_PrimitiveComponentType.COMPONENT",
+      "description": "元件符号"
+    },
+    {
+      "name": "DRAWING",
+      "value": "sheet",
+      "writeAs": "ESCH_PrimitiveComponentType.DRAWING",
+      "description": "图纸"
+    },
+    {
+      "name": "NET_FLAG",
+      "value": "netflag",
+      "writeAs": "ESCH_PrimitiveComponentType.NET_FLAG",
+      "description": "网络标识"
+    },
+    {
+      "name": "NET_PORT",
+      "value": "netport",
+      "writeAs": "ESCH_PrimitiveComponentType.NET_PORT",
+      "description": "网络端口"
+    },
+    {
+      "name": "NON_ELECTRICAL_FLAG",
+      "value": "nonElectrical_symbol",
+      "writeAs": "ESCH_PrimitiveComponentType.NON_ELECTRICAL_FLAG",
+      "description": "无电气标识"
+    },
+    {
+      "name": "SHORT_CIRCUIT_FLAG",
+      "value": "short_symbol",
+      "writeAs": "ESCH_PrimitiveComponentType.SHORT_CIRCUIT_FLAG",
+      "description": "短接标识"
+    },
+    {
+      "name": "OFF_PAGE_CONNECTOR",
+      "value": "offPageConnector",
+      "writeAs": "ESCH_PrimitiveComponentType.OFF_PAGE_CONNECTOR",
+      "description": "跨页连接标识"
+    },
+    {
+      "name": "DIFFERENTIAL_PAIRS_FLAG",
+      "value": "diffPairsFlag",
+      "writeAs": "ESCH_PrimitiveComponentType.DIFFERENTIAL_PAIRS_FLAG",
+      "description": "差分对标识"
+    },
+    {
+      "name": "CBB_SYMBOL",
+      "value": "block_symbol",
+      "writeAs": "ESCH_PrimitiveComponentType.CBB_SYMBOL",
+      "description": "复用模块符号"
+    }
+  ]
+}

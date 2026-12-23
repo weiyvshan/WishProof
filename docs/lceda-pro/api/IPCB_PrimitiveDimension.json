@@ -1,0 +1,830 @@
+{
+  "title": "尺寸标注图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_DimensionType",
+      "comment": "获取属性状态：尺寸标注类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_CoordinateSet",
+      "comment": "获取属性状态：坐标集",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Unit",
+      "comment": "获取属性状态：单位",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Precision",
+      "comment": "获取属性状态：精度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TextFollow",
+      "comment": "获取属性状态：文字跟随",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_DimensionType",
+      "comment": "设置属性状态：尺寸标注类型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_CoordinateSet",
+      "comment": "设置属性状态：坐标集",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Unit",
+      "comment": "设置属性状态：单位",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Precision",
+      "comment": "设置属性状态：精度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取图元类型\nconst primitiveType = dim.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取图元 ID\nconst primitiveId = dim.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_DimensionType": {
+      "title": "获取属性状态：尺寸标注类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveDimensionType",
+        "description": "尺寸标注类型",
+        "enumValues": {
+          "RADIUS": "Radius Dimension",
+          "LENGTH": "Length Dimension",
+          "ANGLE": "Protractor Dimension"
+        },
+        "writeAs": "EPCB_PrimitiveDimensionType.RADIUS"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注（\"Length Dimension\"）\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取标注类型\nconst dimensionType = dim.getState_DimensionType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('dimensionType:', dimensionType);\n```",
+      "isAsync": false
+    },
+    "getState_CoordinateSet": {
+      "title": "获取属性状态：坐标集",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_PrimitiveDimensionCoordinateSet",
+        "description": "坐标集"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注（8 元素坐标集：测量端点、箭头端点各两组）\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取坐标集\nconst coordinateSet = dim.getState_CoordinateSet();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('coordinateSet:', JSON.stringify(coordinateSet));\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfDimension",
+        "description": "层",
+        "inlineType": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TPCB_LayersOfCustom",
+              "x-tsType": "TPCB_LayersOfCustom"
+            },
+            {
+              "const": 3,
+              "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+            },
+            {
+              "const": 4,
+              "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+            },
+            {
+              "const": 13,
+              "x-tsType": "EPCB_LayerId.DOCUMENT"
+            },
+            {
+              "const": 14,
+              "x-tsType": "EPCB_LayerId.MECHANICAL"
+            }
+          ],
+          "x-tsType": "TPCB_LayersOfCustom | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL",
+          "x-visibility": "public",
+          "$comment": "尺寸标注所属层"
+        }
+      },
+      "example": "```javascript\n// 1. 创建一个顶层丝印层（3）的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取所在层\nconst layer = dim.getState_Layer();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_Unit": {
+      "title": "获取属性状态：单位",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "\"mm\" | \"cm\" | \"inch\" | \"mil\"",
+        "description": "单位"
+      },
+      "example": "```javascript\n// 1. 创建一个默认单位（毫米）的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取显示单位（'mm' / 'cm' / 'inch' / 'mil'）\nconst unit = dim.getState_Unit();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('unit:', unit);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 创建一个 10mil 线宽的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3,\n  undefined,\n  10\n);\n\n// 2. 读取线宽\nconst lineWidth = dim.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_Precision": {
+      "title": "获取属性状态：精度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "精度"
+      },
+      "example": "```javascript\n// 1. 创建一个精度为 2 位的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3,\n  undefined,\n  undefined,\n  2\n);\n\n// 2. 读取精度\nconst precision = dim.getState_Precision();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('precision:', precision);\n```",
+      "isAsync": false
+    },
+    "getState_TextFollow": {
+      "title": "获取属性状态：文字跟随",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "0 | 1",
+        "description": "文字跟随"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取文字跟随状态（0 或 1）\nconst textFollow = dim.getState_TextFollow();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('textFollow:', textFollow);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 创建一个未锁定的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\n\n// 2. 读取锁定状态\nconst primitiveLock = dim.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', primitiveLock);\n```",
+      "isAsync": false
+    },
+    "setState_DimensionType": {
+      "title": "设置属性状态：尺寸标注类型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "dimensionType",
+          "type": "EPCB_PrimitiveDimensionType",
+          "description": "尺寸标注类型",
+          "required": true,
+          "enumValues": {
+            "RADIUS": "Radius Dimension",
+            "LENGTH": "Length Dimension",
+            "ANGLE": "Protractor Dimension"
+          },
+          "writeAs": "EPCB_PrimitiveDimensionType.RADIUS"
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个长度标注（8 元素坐标集）\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3\n);\nconst before = dim.getState_DimensionType();\n\n// 3. 切换异步模式：换成半径标注，坐标集同步换成 6 元素格式（圆上端点、标注线尾、文字位置）\nconst asyncDim = dim.toAsync();\nasyncDim.setState_DimensionType('Radius Dimension');\nasyncDim.setState_CoordinateSet([x + 1500, 3500, x + 3500, 3500, x + 2500, 4200]);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('dimensionType:', before, '→', refetched.getState_DimensionType());\n```",
+      "isAsync": false
+    },
+    "setState_CoordinateSet": {
+      "title": "设置属性状态：坐标集",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "coordinateSet",
+          "type": "TPCB_PrimitiveDimensionCoordinateSet",
+          "description": "坐标集",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个长度标注（测量 x 到 x+2000 的水平距离）\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3\n);\nconst before = dim.getState_CoordinateSet();\n\n// 3. 切换异步模式并替换坐标集：测量度改为 3000\nconst asyncDim = dim.toAsync();\nasyncDim.setState_CoordinateSet([x, 2000, x, 1800, x + 3000, 1800, x + 3000, 2000]);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('coordinateSet:', JSON.stringify(before), '→', JSON.stringify(refetched.getState_CoordinateSet()));\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfDimension",
+          "description": "层",
+          "required": true,
+          "inlineType": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TPCB_LayersOfCustom",
+                "x-tsType": "TPCB_LayersOfCustom"
+              },
+              {
+                "const": 3,
+                "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+              },
+              {
+                "const": 4,
+                "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+              },
+              {
+                "const": 13,
+                "x-tsType": "EPCB_LayerId.DOCUMENT"
+              },
+              {
+                "const": 14,
+                "x-tsType": "EPCB_LayerId.MECHANICAL"
+              }
+            ],
+            "x-tsType": "TPCB_LayersOfCustom | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL",
+            "x-visibility": "public",
+            "$comment": "尺寸标注所属层"
+          }
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层丝印层（3）的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3\n);\nconst before = dim.getState_Layer();\n\n// 3. 切换异步模式并换到底层丝印层（4）\nconst asyncDim = dim.toAsync();\nasyncDim.setState_Layer(4);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_Unit": {
+      "title": "设置属性状态：单位",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "unit",
+          "type": "\"mm\" | \"cm\" | \"inch\" | \"mil\"",
+          "description": "单位",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个默认毫米单位的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3\n);\nconst before = dim.getState_Unit();\n\n// 3. 切换异步模式，单位换成密尔\nconst asyncDim = dim.toAsync();\nasyncDim.setState_Unit('mil');\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('unit:', before, '→', refetched.getState_Unit());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 10mil 线宽的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  10\n);\nconst before = dim.getState_LineWidth();\n\n// 3. 切换异步模式，线宽加粗到 20mil\nconst asyncDim = dim.toAsync();\nasyncDim.setState_LineWidth(20);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('lineWidth:', before, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "setState_Precision": {
+      "title": "设置属性状态：精度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "precision",
+          "type": "number",
+          "description": "精度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个精度为 2 位的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  undefined,\n  2\n);\nconst before = dim.getState_Precision();\n\n// 3. 切换异步模式，精度提高到 3 位\nconst asyncDim = dim.toAsync();\nasyncDim.setState_Precision(3);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('precision:', before, '→', refetched.getState_Precision());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个未锁定的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3\n);\nconst before = dim.getState_PrimitiveLock();\n\n// 3. 切换异步模式并锁定标注\nconst asyncDim = dim.toAsync();\nasyncDim.setState_PrimitiveLock(true);\nawait asyncDim.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', refetched.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个长度标注（创建后处于同步模式）\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  10\n);\n\n// 3. 转换为异步图元\nconst asyncDim = dim.toAsync();\n\n// 4. 异步模式下累计修改并提交\nasyncDim.setState_LineWidth(20);\nawait asyncDim.done();\n\n// 5. 从画布重新读取，确认提交生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', dim.isAsync());\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 10mil 线宽的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  10\n);\n\n// 3. 转换为同步图元\nconst syncDim = dim.toSync();\n\n// 4. 同步模式下修改线宽，立即生效（无需 done()）\nsyncDim.setState_LineWidth(20);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('isSync after toSync:', !syncDim.isAsync());\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一个长度标注，创建后默认处于异步模式\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [1000, 1000, 1000, 800, 3000, 800, 3000, 1000],\n  3\n);\nconst asyncOnCreate = dim.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\ndim.toSync();\nconst asyncAfterToSync = dim.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveDimension.delete([dim.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 10mil 线宽的长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  10\n);\n\n// 3. 切换异步模式，累计一处未提交的线宽修改（10 → 99）\nconst asyncDim = dim.toAsync();\nasyncDim.setState_LineWidth(99);\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncDim.reset();\n\n// 5. 从画布重新读取，线宽仍是 10（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('lineWidth after reset:', refetched.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveDimension",
+        "description": "尺寸标注图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_DimensionType",
+          "getState_CoordinateSet",
+          "getState_Layer",
+          "getState_Unit",
+          "getState_LineWidth",
+          "getState_Precision",
+          "getState_TextFollow",
+          "getState_PrimitiveLock",
+          "setState_DimensionType",
+          "setState_CoordinateSet",
+          "setState_Layer",
+          "setState_Unit",
+          "setState_LineWidth",
+          "setState_Precision",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试标注重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个长度标注\nconst dim = await eda.pcb_PrimitiveDimension.create(\n  'Length Dimension',\n  [x, 2000, x, 1800, x + 2000, 1800, x + 2000, 2000],\n  3,\n  undefined,\n  10\n);\n\n// 3. 切换异步模式，连续累计两处修改（线宽 + 换层）\nconst asyncDim = dim.toAsync();\nasyncDim.setState_LineWidth(20);\nasyncDim.setState_Layer(4);\n\n// 4. 一次性提交到画布\nawait asyncDim.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveDimension.get(dim.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\nconsole.log('layer:', 3, '→', refetched.getState_Layer());\n```",
+      "isAsync": true
+    }
+  }
+}

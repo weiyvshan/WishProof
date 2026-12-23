@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_RayTracerSceneElement",
+  "comment": "光追场景元素",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "元素 ID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "元素名称",
+      "required": true
+    },
+    {
+      "name": "transform",
+      "type": "IPCB_RayTracerSceneElementTransform",
+      "comment": "变换参数",
+      "required": true
+    }
+  ]
+}

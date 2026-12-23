@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_PrimitiveComponentDeviceRef",
+  "comment": "关联库器件标识",
+  "remarks": "用于 {@link SCH_PrimitiveComponent.create | create}，`libraryType` 省略时按器件处理",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"3\"",
+      "comment": "库类型，固定为 `ELIB_LibraryType.DEVICE`，省略时按器件处理",
+      "required": false
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "器件 UUID",
+      "required": true
+    }
+  ]
+}

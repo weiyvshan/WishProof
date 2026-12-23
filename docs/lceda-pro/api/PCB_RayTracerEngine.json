@@ -1,0 +1,268 @@
+{
+  "title": "PCB & 封装 / 光线追踪引擎类",
+  "remarks": "控制光线追踪引擎的对接和交互",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "init",
+      "comment": "初始化光线追踪引擎",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "dispose",
+      "comment": "停止光线追踪引擎",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setRenderConfigurations",
+      "comment": "设置光线追踪渲染配置",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getRenderConfigurations",
+      "comment": "获取光线追踪渲染配置",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "pauseRender",
+      "comment": "暂停光线追踪渲染",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "exportImage",
+      "comment": "导出当前画布光追渲染效果图片（PNG）",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "exportPackage",
+      "comment": "导出光追场景资源包",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "importPackage",
+      "comment": "加载光追资源包",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getSceneElements",
+      "comment": "获取当前所有场景元素",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "addSceneElement",
+      "comment": "添加场景元素",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeSceneElement",
+      "comment": "移除场景元素",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setSceneElementTransform",
+      "comment": "修改场景元素变换参数",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_RayTracerEngine",
+  "methodDetails": {
+    "init": {
+      "title": "初始化光线追踪引擎",
+      "remarks": "headless / 无头环境下 `init()` 可能返回 `undefined`（不可用）；\n可用性判定用 `init() === undefined`，3D 光追相关流程不要假定一定可用\n\nADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "isAsync": true
+    },
+    "dispose": {
+      "title": "停止光线追踪引擎",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "isAsync": true
+    },
+    "setRenderConfigurations": {
+      "title": "设置光线追踪渲染配置",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "configurations",
+          "type": "IPCB_RayTracerRenderConfigurations",
+          "description": "渲染配置，按字段部分更新",
+          "required": true
+        }
+      ],
+      "isAsync": true
+    },
+    "getRenderConfigurations": {
+      "title": "获取光线追踪渲染配置",
+      "remarks": "headless / 无头环境下本接口可能 **挂起直到超时**，无头流程应避免调用 3D 光追\n\nADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_RayTracerRenderConfigurations",
+        "description": "渲染配置"
+      },
+      "isAsync": true
+    },
+    "pauseRender": {
+      "title": "暂停光线追踪渲染",
+      "remarks": "暂停后光线追踪引擎将停止继续渲染\n\nADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "isAsync": true
+    },
+    "exportImage": {
+      "title": "导出当前画布光追渲染效果图片（PNG）",
+      "remarks": "光追未初始化或当前没有可导出的光追帧时返回 `null`\n\nADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Blob | null",
+        "description": "图片数据；无可导出光追帧时返回 `null`"
+      },
+      "example": "```javascript\n// 1. 初始化光追引擎并等待首帧渲染完成\nawait eda.pcb_RayTracerEngine.init();\n\n// 2. 导出当前画布的光追渲染效果图，无可用帧时返回 null\nconst blob = await eda.pcb_RayTracerEngine.exportImage();\nif (!blob) {\n  console.log('说明：当前没有可导出的光追帧，请等待首帧渲染完成后再试');\n  return;\n}\n\n// 3. 保存到本地磁盘\nawait eda.sys_FileSystem.saveFile(blob, 'raytracer.png');\nconsole.log('已导出光追效果图，大小：', blob.size);\n```",
+      "isAsync": true
+    },
+    "exportPackage": {
+      "title": "导出光追场景资源包",
+      "remarks": "将当前光追场景按指定档位打包为 ZIP 数据，包含几何、材质与附属资源文件\n\n支持的导出档位：\n\n- `geometry`：几何包，包含主几何与材质索引\n- `asset`：资源包，包含材质表、纹理与渲染参数\n- `scene`：场景包，包含几何、材质、渲染参数与相机\n\n返回的 ZIP 数据由调用方处理，例如通过 {@link SYS_FileSystem.saveFile | saveFile} 保存到本地\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "preset",
+          "type": "\"geometry\" | \"asset\" | \"scene\"",
+          "description": "导出档位，取值 `geometry` / `asset` / `scene`",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Blob",
+        "description": "场景资源包 ZIP 数据"
+      },
+      "example": "```javascript\n// 1. 导出完整场景包（几何 + 材质 + 渲染参数 + 相机）\nconst blob = await eda.pcb_RayTracerEngine.exportPackage('scene');\n\n// 2. 保存到本地磁盘，文件名由调用方指定\nawait eda.sys_FileSystem.saveFile(blob, 'raytracer-scene.zip');\nconsole.log('场景资源包已导出，大小：', blob.size);\n```",
+      "isAsync": true
+    },
+    "importPackage": {
+      "title": "加载光追资源包",
+      "remarks": "在光追渲染运行期间加载资源包，包内的材质表、纹理、背景与场景模型立即生效，无需重新初始化光追渲染\n\n资源包需由 {@link PCB_RayTracerEngine.exportPackage | exportPackage} 导出，或符合其目录结构与材质表格式\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "Blob",
+          "description": "资源包 ZIP 数据",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 从远端获取资源包（本接口需启用扩展的外部交互权限）\nconst response = await eda.sys_ClientUrl.request('https://example.com/raytracer-scene.zip', 'GET');\nconst blob = await response.blob();\n\n// 2. 加载资源包，材质表、纹理、背景与场景模型立即生效\nawait eda.pcb_RayTracerEngine.importPackage(blob);\nconsole.log('资源包已加载：', blob.size);\n```",
+      "isAsync": true
+    },
+    "getSceneElements": {
+      "title": "获取当前所有场景元素",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_RayTracerSceneElement>",
+        "description": "场景元素列表"
+      },
+      "isAsync": true
+    },
+    "addSceneElement": {
+      "title": "添加场景元素",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "Blob",
+          "description": "obj 文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_RayTracerSceneElement",
+        "description": "新增的场景元素",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "元素 ID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "元素名称"
+            },
+            "transform": {
+              "$ref": "#/$defs/IPCB_RayTracerSceneElementTransform",
+              "x-tsType": "IPCB_RayTracerSceneElementTransform",
+              "x-itemType": "property",
+              "$comment": "变换参数"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "transform"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "光追场景元素"
+        }
+      },
+      "isAsync": true
+    },
+    "removeSceneElement": {
+      "title": "移除场景元素",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "场景元素 ID",
+          "required": true
+        }
+      ],
+      "isAsync": true
+    },
+    "setSceneElementTransform": {
+      "title": "修改场景元素变换参数",
+      "remarks": "ADD since EDA v4.1.79",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "场景元素 ID",
+          "required": true
+        },
+        {
+          "name": "transform",
+          "type": "IPCB_RayTracerSceneElementTransform",
+          "description": "变换参数",
+          "required": true
+        }
+      ],
+      "isAsync": true
+    }
+  }
+}

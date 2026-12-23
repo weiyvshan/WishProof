@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_ManufactureDataBomFilterOption",
+  "comment": "BOM 过滤规则",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "property",
+      "type": "string",
+      "comment": "规则名称，如 `Add into BOM`、`Convert to PCB`，其余取值须为 BOM 默认过滤规则之一",
+      "required": true
+    },
+    {
+      "name": "includeValue",
+      "type": "boolean | string",
+      "comment": "匹配的值，`property` 为 `Add into BOM`、`Convert to PCB` 时取 `'yes'`、`'no'` 或布尔值（`true` 等价于 `'yes'`），其余规则取字符串",
+      "required": true
+    }
+  ]
+}

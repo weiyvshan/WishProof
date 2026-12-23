@@ -1,0 +1,38 @@
+{
+  "name": "IPCB_AutoJobProgress",
+  "comment": "自动布线 / 自动布局作业进度统计",
+  "remarks": "顶层 `progress` 两类作业必有；其余字段按引擎可选携带：\n布线携带 `routabitity`（布通率），布局携带 `fitness`（GA 适应度）/ `generation`（当前代数）/ `generationsNum`（总代数）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "progress",
+      "type": "number",
+      "comment": "当前进度 [0, 1]（引擎最新一次迭代上报值）",
+      "required": true
+    },
+    {
+      "name": "routabitity",
+      "type": "number",
+      "comment": "布通率 [0, 1]（仅自动布线作业携带，引擎最新一次迭代上报值）",
+      "required": false
+    },
+    {
+      "name": "fitness",
+      "type": "number",
+      "comment": "GA 适应度（仅自动布局作业携带）",
+      "required": false
+    },
+    {
+      "name": "generation",
+      "type": "number",
+      "comment": "当前代数（仅自动布局作业携带）",
+      "required": false
+    },
+    {
+      "name": "generationsNum",
+      "type": "number",
+      "comment": "总代数（仅自动布局作业携带）",
+      "required": false
+    }
+  ]
+}

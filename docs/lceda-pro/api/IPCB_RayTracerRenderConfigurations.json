@@ -1,0 +1,155 @@
+{
+  "name": "IPCB_RayTracerRenderConfigurations",
+  "comment": "光追渲染配置",
+  "remarks": "各字段可选，按字段部分更新生效",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "file",
+      "type": "File",
+      "comment": "附加资源文件（背景 HDR / 渲染器 LUT）",
+      "required": false
+    },
+    {
+      "name": "background",
+      "type": "IPCB_RayTracerBackgroundConfig",
+      "comment": "背景配置",
+      "required": false
+    },
+    {
+      "name": "renderer",
+      "type": "IPCB_RayTracerRendererConfig",
+      "comment": "渲染器配置",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "maxRayBounces": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "最大光线反弹次数"
+          },
+          "rendererMaxSample": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "最大采样数"
+          },
+          "rendererEnableDenoise": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否启用降噪"
+          },
+          "displayDevice": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "显示设备"
+          },
+          "viewTransform": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "视图变换"
+          },
+          "lutName": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "LUT 文件名"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追渲染器配置"
+      }
+    },
+    {
+      "name": "light",
+      "type": "Record<K, T>",
+      "comment": "光源配置，按光源名索引",
+      "required": false
+    },
+    {
+      "name": "materialConfig",
+      "type": "IPCB_RayTracerMaterialConfig",
+      "comment": "选中材质配置",
+      "required": false,
+      "typeFields": [
+        "materialId",
+        "color",
+        "colorTexture",
+        "metallic",
+        "metallicTexture",
+        "roughness",
+        "roughnessTexture",
+        "normalIntensity",
+        "normalTexture",
+        "ior",
+        "iorLevel",
+        "clearcoatIntensity",
+        "clearcoatTintColor",
+        "clearcoatIor",
+        "clearcoatRoughness",
+        "colorTextureFile",
+        "metallicTextureFile",
+        "roughnessTextureFile",
+        "normalTextureFile"
+      ]
+    },
+    {
+      "name": "pcbMaterialConfig",
+      "type": "IPCB_RayTracerPcbMaterialConfig",
+      "comment": "PCB 材质配置",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "substrate": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "基板材质"
+          },
+          "solder": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "阻焊材质"
+          },
+          "spray": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "喷镀材质"
+          },
+          "lastSubstrate": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "上一次基板材质（用于替换）"
+          },
+          "lastSolder": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "上一次阻焊材质"
+          },
+          "lastSpray": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "上一次喷镀材质"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "光追 PCB 材质配置"
+      }
+    }
+  ]
+}

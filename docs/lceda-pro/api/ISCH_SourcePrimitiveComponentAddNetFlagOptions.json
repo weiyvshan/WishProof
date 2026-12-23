@@ -1,0 +1,69 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentAddNetFlagOptions",
+  "comment": "网络符号放置选项",
+  "remarks": "`rotation = 0` 时，电源符号朝上（引脚在下方），地符号朝下（引脚在上方）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "ESCH_SourcePrimitiveComponentNetFlagType",
+      "comment": "网络符号类型",
+      "required": true,
+      "enumValues": {
+        "POWER": "Power",
+        "GROUND": "Ground",
+        "ANALOG_GROUND": "AnalogGround",
+        "PROTECT_GROUND": "ProtectGround"
+      },
+      "writeAs": "ESCH_SourcePrimitiveComponentNetFlagType.POWER"
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "符号锚点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "符号锚点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，缺省为 `0`（电源符号朝上、引脚在下；地符号朝下、引脚在上）",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像，缺省为 `false`",
+      "required": false
+    }
+  ]
+}

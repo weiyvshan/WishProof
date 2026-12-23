@@ -1,0 +1,44 @@
+{
+  "name": "ILIB_SymbolTextAnchor",
+  "comment": "符号文本锚点",
+  "remarks": "位号、值等文本在符号内的默认摆放位置，可直接用于判断文本是否与导线重叠",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "key",
+      "type": "string",
+      "comment": "文本对应的属性键，如 `Designator` / `Value` / `Name`",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "锚点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "锚点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": true
+    },
+    {
+      "name": "alignHorizontal",
+      "type": "\"left\" | \"center\" | \"right\"",
+      "comment": "水平对齐方式",
+      "required": false
+    },
+    {
+      "name": "alignVertical",
+      "type": "\"top\" | \"middle\" | \"bottom\"",
+      "comment": "垂直对齐方式",
+      "required": false
+    }
+  ]
+}

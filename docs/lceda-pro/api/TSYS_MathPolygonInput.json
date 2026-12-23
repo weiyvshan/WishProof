@@ -1,0 +1,32 @@
+{
+  "oneOf": [
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ISYS_MathPoint",
+        "x-tsType": "ISYS_MathPoint"
+      },
+      "x-tsType": "ISYS_MathPoint[]"
+    },
+    {
+      "$ref": "#/$defs/TPCB_PolygonSourceArray",
+      "x-tsType": "TPCB_PolygonSourceArray"
+    },
+    {
+      "$ref": "#/$defs/IPCB_Polygon",
+      "x-tsType": "IPCB_Polygon"
+    },
+    {
+      "$ref": "#/$defs/IPCB_ComplexPolygon",
+      "x-tsType": "IPCB_ComplexPolygon"
+    },
+    {
+      "$ref": "#/$defs/TSYS_MathPolygonGroup",
+      "x-tsType": "TSYS_MathPolygonGroup"
+    }
+  ],
+  "x-tsType": "Array<ISYS_MathPoint> | TPCB_PolygonSourceArray | IPCB_Polygon | IPCB_ComplexPolygon | TSYS_MathPolygonGroup",
+  "x-visibility": "public",
+  "x-remarks": "支持以下输入格式：\n- 离散点数组：`[{x, y}, {x, y}, ...]`\n- 单多边形源数组：{@link TPCB_PolygonSourceArray}\n- 单多边形对象：{@link IPCB_Polygon}\n- 复杂多边形对象：{@link IPCB_ComplexPolygon}\n- 多边形组：{@link TSYS_MathPolygonGroup}",
+  "$comment": "多边形输入类型"
+}

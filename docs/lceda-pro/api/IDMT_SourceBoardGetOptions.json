@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_SourceBoardGetOptions",
+  "comment": "板子查询选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "板子名称",
+      "required": true
+    }
+  ]
+}

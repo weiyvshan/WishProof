@@ -1,0 +1,20 @@
+{
+  "name": "ESYS_ImportProjectViaSolderMaskExpansion",
+  "comment": "导入工程过孔阻焊扩展",
+  "remarks": "仅 `fileType` 为 `Altium Designer` 或 `Protel` 时才可以指定该属性，否则将被忽略",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ALL_COVER_OIL",
+      "value": "cover",
+      "writeAs": "ESYS_ImportProjectViaSolderMaskExpansion.ALL_COVER_OIL",
+      "description": "全部盖油"
+    },
+    {
+      "name": "FOLLOW_ORIGINAL_SETTING",
+      "value": "custom",
+      "writeAs": "ESYS_ImportProjectViaSolderMaskExpansion.FOLLOW_ORIGINAL_SETTING",
+      "description": "跟随源设置"
+    }
+  ]
+}

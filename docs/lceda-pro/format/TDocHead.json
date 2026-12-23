@@ -1,0 +1,83 @@
+{
+  "name": "TDocHead",
+  "comment": "文档头 类型\n\n⚠️ 它是**每个文档的第一行**：外壳形如 `{\"type\":\"DOCHEAD\"}||{...}` 或\n`{\"type\":\"DOCHEAD\",\"ticket\":N}||{...}`——**没有 `id`**，`ticket` 由写入方决定，\n保存路径**会写**（`ProConsistencyManager` 里的\n`JSON.stringify({ type: EHeaderType.DOCHEAD, ticket })`），解析侧也会读。\n\n【最终一致性 / 删除语义】这两套规则是**框架级**的、适用全部文档域，不写在本类型上——\n见 format-skill 产物的 `SKILL.md`「最终一致性」「删除怎么表达」两节。",
+  "fields": [
+    {
+      "name": "docType",
+      "type": "EHeaderType",
+      "comment": "文档类型：标识本块数据属于哪种文档（原理图页 / PCB / 符号 / 封装等）",
+      "required": true,
+      "enumValues": {
+        "DOCHEAD": "DOCHEAD",
+        "EDIT_HEAD": "EDIT_HEAD",
+        "SCH": "SCH",
+        "SCH_PAGE": "SCH_PAGE",
+        "PCB": "PCB",
+        "PANEL": "PANEL",
+        "PANEL_LIB": "PANEL_LIB",
+        "SYMBOL": "SYMBOL",
+        "FOOTPRINT": "FOOTPRINT",
+        "DEVICE": "DEVICE",
+        "BLOB": "BLOB",
+        "INSTANCE": "INSTANCE",
+        "CONFIG": "CONFIG",
+        "BOARD": "BOARD",
+        "FONT": "FONT",
+        "VARIANT": "VARIANT",
+        "COMPONENT_GROUP": "COMPONENT_GROUP",
+        "COMPONENT_GROUP_DATA": "COMPONENT_GROUP_DATA",
+        "SIMULATION": "SIMULATION",
+        "SIM_SCH": "SIMULATION_SCH"
+      },
+      "writeAs": "EHeaderType.DOCHEAD"
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "文档唯一标识，按形态分成几类（**不要按「恒为 16 位十六进制」解析**）：\n- **普通文档**：16 位小写十六进制，如 `\"ae038fff0b42ee51\"`\n- **常量文档**：直接用类型名，如 `FONT` / `CONFIG` / `BLOB`\n- **宿主内嵌文档**：`<宿主 uuid>_<宿主内壳 id>`，真机如 `\"52caa9452ee66dee_ie6750\"`\n- **实例文档**：含 `_$` 与 `~` 两级分隔符，真机如\n `\"3c810a1544706db5_$30968987fbc1647d~ie0_$bbbca101b360e299\"`\n- **分组数据**：`<instancePath>@<groupUuid>`\n\n⚠️ 以上只是**形态模板**，不是字段白名单——见到 `_` / `~` / `@` 或非 hex 字符都属正常。",
+      "required": true
+    },
+    {
+      "name": "client",
+      "type": "string",
+      "comment": "客户端标识，16 位小写十六进制",
+      "required": true
+    },
+    {
+      "name": "updateTime",
+      "type": "number",
+      "comment": "文档最后更新时间：保存时写入的时间戳（毫秒）\n\n同时充作文档版本的取值来源——写盘时若未显式传 version，则用本字段的字符串形式填充。",
+      "required": false
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "comment": "文档版本字符串：写盘时若未显式传入，则回落为 updateTime 的字符串形式，\n因此通常与 updateTime 一致；显式传入时可用于表示该文档来源于哪个版本",
+      "required": false
+    },
+    {
+      "name": "user",
+      "type": "TUser",
+      "comment": "文档归属用户信息",
+      "required": false
+    },
+    {
+      "name": "ticket",
+      "type": "number",
+      "comment": "该文档头对应的逻辑时钟：与文档头所在行的外层 ticket 同源，用于最终一致性框架排序",
+      "required": false
+    },
+    {
+      "name": "editVersion",
+      "type": "string",
+      "comment": "写入该文档时的编辑器版本号（如 `4.1.54.b0965573`），保存时自动注入",
+      "required": false
+    },
+    {
+      "name": "firstTicket",
+      "type": "number",
+      "comment": "文档首次创建时的逻辑时钟，用于排序保证一致性（Git diff 友好）",
+      "required": false
+    }
+  ]
+}

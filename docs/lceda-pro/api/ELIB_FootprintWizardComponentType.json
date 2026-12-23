@@ -1,0 +1,62 @@
+{
+  "name": "ELIB_FootprintWizardComponentType",
+  "comment": "封装向导的器件类型",
+  "remarks": "用于区分丝印样式，支持的取值随封装向导类型而定",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "RESISTANCE",
+      "value": "Resistance",
+      "writeAs": "ELIB_FootprintWizardComponentType.RESISTANCE",
+      "description": "电阻"
+    },
+    {
+      "name": "CAPACITANCE",
+      "value": "Capacitance",
+      "writeAs": "ELIB_FootprintWizardComponentType.CAPACITANCE",
+      "description": "电容"
+    },
+    {
+      "name": "POLAR_CAPACITANCE",
+      "value": "Polar Capacitance",
+      "writeAs": "ELIB_FootprintWizardComponentType.POLAR_CAPACITANCE",
+      "description": "极性电容"
+    },
+    {
+      "name": "INDUCTANCE",
+      "value": "Inductance",
+      "writeAs": "ELIB_FootprintWizardComponentType.INDUCTANCE",
+      "description": "电感"
+    },
+    {
+      "name": "DIODE",
+      "value": "Diode",
+      "writeAs": "ELIB_FootprintWizardComponentType.DIODE",
+      "description": "二极管"
+    },
+    {
+      "name": "BIDIRECTIONAL_DIODE",
+      "value": "Bidirectional Diode",
+      "writeAs": "ELIB_FootprintWizardComponentType.BIDIRECTIONAL_DIODE",
+      "description": "双向二极管"
+    },
+    {
+      "name": "LED",
+      "value": "LED",
+      "writeAs": "ELIB_FootprintWizardComponentType.LED",
+      "description": "发光二极管"
+    },
+    {
+      "name": "CRYSTAL_OSCILLATOR",
+      "value": "Crystal Oscillator",
+      "writeAs": "ELIB_FootprintWizardComponentType.CRYSTAL_OSCILLATOR",
+      "description": "晶振"
+    },
+    {
+      "name": "FUSE",
+      "value": "Fuse",
+      "writeAs": "ELIB_FootprintWizardComponentType.FUSE",
+      "description": "保险丝"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "ISYS_LogFindAttr",
+  "comment": "日志查找附加属性",
+  "remarks": "本结构的字段语义暂无代码侧取证，描述仅按字段名给出",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "ID",
+      "required": false
+    },
+    {
+      "name": "path",
+      "type": "string",
+      "comment": "路径",
+      "required": false
+    },
+    {
+      "name": "sheet",
+      "type": "string",
+      "comment": "图页",
+      "required": false
+    },
+    {
+      "name": "pcbid",
+      "type": "string",
+      "comment": "PCB ID",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "comment": "类型",
+      "required": false
+    }
+  ]
+}

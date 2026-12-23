@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_SourceNetConnectionsResult",
+  "comment": "网络连接关系",
+  "remarks": "元素未接入任何网络时返回 `net` 为 `null` 与空 `connections`，不是错误",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string | null",
+      "comment": "网络名称，未接入网络时为 `null`",
+      "required": true
+    },
+    {
+      "name": "connections",
+      "type": "Array<ISCH_SourceNetConnection>",
+      "comment": "连接点列表",
+      "required": true
+    }
+  ]
+}

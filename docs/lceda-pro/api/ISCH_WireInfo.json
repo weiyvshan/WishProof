@@ -1,0 +1,37 @@
+{
+  "name": "ISCH_WireInfo",
+  "comment": "导线属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "导线名称",
+      "required": true
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "ID",
+      "required": true
+    },
+    {
+      "name": "globalNetName",
+      "type": "string",
+      "comment": "全局网络名",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "原理图图页名称",
+      "required": true
+    },
+    {
+      "name": "pageUuid",
+      "type": "string",
+      "comment": "原理图图页 UUID",
+      "required": true
+    }
+  ]
+}

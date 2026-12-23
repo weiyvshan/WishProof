@@ -1,0 +1,19 @@
+{
+  "name": "TPCB_LayersOfObject",
+  "comment": "二进制内嵌对象所属层",
+  "visibility": "public",
+  "values": [
+    {
+      "value": 3,
+      "writeAs": 3
+    },
+    {
+      "value": 4,
+      "writeAs": 4
+    },
+    {
+      "value": 13,
+      "writeAs": 13
+    }
+  ]
+}

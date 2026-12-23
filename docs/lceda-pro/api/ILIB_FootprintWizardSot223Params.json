@@ -1,0 +1,186 @@
+{
+  "name": "ILIB_FootprintWizardSot223Params",
+  "comment": "小外形功率晶体管封装的向导参数",
+  "remarks": "所有尺寸的单位为毫米",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "footprintOrigin",
+      "type": "ELIB_FootprintWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "PADS_CENTER": 0,
+        "FIRST_PIN": 1
+      },
+      "writeAs": "ELIB_FootprintWizardOrigin.PADS_CENTER"
+    },
+    {
+      "name": "footprintName",
+      "type": "string",
+      "comment": "封装名称，传入后写入封装的 `Footprint` 属性，缺省不修改该属性",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "器件高度",
+      "required": false
+    },
+    {
+      "name": "generate3D",
+      "type": "boolean",
+      "comment": "是否在生成封装后生成 3D 模型并关联到封装属性，缺省为 `false`",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "\"SOT223\"",
+      "comment": "封装向导类型",
+      "required": true
+    },
+    {
+      "name": "pins",
+      "type": "number",
+      "comment": "引脚总数",
+      "required": false
+    },
+    {
+      "name": "leadSpan",
+      "type": "TLIB_FootprintWizardDimension",
+      "comment": "引脚跨距",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "type": "number",
+            "x-tsType": "number"
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "x-tsType": "number"
+              },
+              {
+                "type": "number",
+                "x-tsType": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "x-tsType": "[number, number]"
+          }
+        ],
+        "x-tsType": "number | [number, number]",
+        "x-visibility": "public",
+        "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+        "$comment": "允许按最小值与最大值给出的尺寸"
+      }
+    },
+    {
+      "name": "bodyLength",
+      "type": "TLIB_FootprintWizardDimension",
+      "comment": "本体长度",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "type": "number",
+            "x-tsType": "number"
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "x-tsType": "number"
+              },
+              {
+                "type": "number",
+                "x-tsType": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "x-tsType": "[number, number]"
+          }
+        ],
+        "x-tsType": "number | [number, number]",
+        "x-visibility": "public",
+        "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+        "$comment": "允许按最小值与最大值给出的尺寸"
+      }
+    },
+    {
+      "name": "bodyWidth",
+      "type": "TLIB_FootprintWizardDimension",
+      "comment": "本体宽度",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "type": "number",
+            "x-tsType": "number"
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "x-tsType": "number"
+              },
+              {
+                "type": "number",
+                "x-tsType": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "x-tsType": "[number, number]"
+          }
+        ],
+        "x-tsType": "number | [number, number]",
+        "x-visibility": "public",
+        "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+        "$comment": "允许按最小值与最大值给出的尺寸"
+      }
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度",
+      "required": false
+    },
+    {
+      "name": "pinWidth",
+      "type": "number",
+      "comment": "引脚宽度",
+      "required": false
+    },
+    {
+      "name": "pinPitch",
+      "type": "number",
+      "comment": "引脚间距",
+      "required": false
+    },
+    {
+      "name": "pinWidth1",
+      "type": "number",
+      "comment": "宽引脚（右侧单脚，SOT223 的散热宽脚）的引脚宽度",
+      "required": false
+    },
+    {
+      "name": "customPasteMask",
+      "type": "false | ILIB_FootprintWizardCustomPasteMask",
+      "comment": "自定义锡膏层，`false` 表示不自定义",
+      "required": false
+    },
+    {
+      "name": "height1",
+      "type": "number",
+      "comment": "引脚悬空高度（3D 模型参数），当前版本不生效",
+      "required": false
+    }
+  ]
+}

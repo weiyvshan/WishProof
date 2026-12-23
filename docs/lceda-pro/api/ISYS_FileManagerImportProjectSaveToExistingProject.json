@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_FileManagerImportProjectSaveToExistingProject",
+  "comment": "导入工程保存位置：已有工程",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "operation",
+      "type": "\"Existing Project\"",
+      "comment": "保存方式：已有工程",
+      "required": true
+    },
+    {
+      "name": "existingProjectUuid",
+      "type": "string",
+      "comment": "已有工程 UUID",
+      "required": true
+    }
+  ]
+}

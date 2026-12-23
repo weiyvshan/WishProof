@@ -1,0 +1,456 @@
+{
+  "title": "PCB & 封装 / 图层操作类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "selectLayer",
+      "comment": "选中图层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setLayerVisible",
+      "comment": "将层设置为可见",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setLayerInvisible",
+      "comment": "将层设置为不可见",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "lockLayer",
+      "comment": "锁定层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "unlockLayer",
+      "comment": "取消锁定层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setTheNumberOfCopperLayers",
+      "comment": "设置铜箔层数",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setLayerColorConfiguration",
+      "comment": "设置层颜色配置",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setInactiveLayerTransparency",
+      "comment": "设置非激活层透明度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setPcbType",
+      "comment": "设置 PCB 类型",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "addCustomLayer",
+      "comment": "新增自定义层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "removeLayer",
+      "comment": "移除层",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "modifyLayer",
+      "comment": "修改图层属性",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAllLayers",
+      "comment": "获取所有图层的详细属性",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setInactiveLayerDisplayMode",
+      "comment": "设置非激活层展示模式",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getStackup",
+      "comment": "读取当前 PCB 的物理叠层与铜厚",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_Layer",
+  "methodDetails": {
+    "selectLayer": {
+      "title": "选中图层",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功，不存在指定层将返回 `false`"
+      },
+      "example": "```javascript\n// 1. 切换当前工作层到底层（BOTTOM=2）\nconst selectResult = await eda.pcb_Layer.selectLayer(2);\n\n// 2. 再切回顶层（TOP=1），恢复常用工作层\nconst restoreResult = await eda.pcb_Layer.selectLayer(1);\n\nconsole.log('selectResult:', selectResult);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "setLayerVisible": {
+      "title": "将层设置为可见",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable | Array<TPCB_LayersInTheSelectable>",
+          "description": "层，如若不指定任何层则默认为所有层",
+          "required": false
+        },
+        {
+          "name": "setOtherLayerInvisible",
+          "type": "boolean",
+          "description": "是否将其它层设置为不可见",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 先隐藏底层丝印层（BOTTOM_SILKSCREEN=4）制造初始状态\nawait eda.pcb_Layer.setLayerInvisible(4);\n\n// 2. 恢复底层丝印层可见\nconst showResult = await eda.pcb_Layer.setLayerVisible(4);\n\n// 3. 从图层列表确认显隐状态（SHOW=1）\nconst layers = await eda.pcb_Layer.getAllLayers();\nconst silk = layers.find(l => l.id === 4);\n\nconsole.log('showResult:', showResult);\nconsole.log('silkLayerStatus:', silk?.layerStatus);\n```",
+      "isAsync": true
+    },
+    "setLayerInvisible": {
+      "title": "将层设置为不可见",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable | Array<TPCB_LayersInTheSelectable>",
+          "description": "层，如若不指定任何层则默认为所有层",
+          "required": false
+        },
+        {
+          "name": "setOtherLayerVisible",
+          "type": "boolean",
+          "description": "是否将其它层设置为可见",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 隐藏底层丝印层（BOTTOM_SILKSCREEN=4）\nconst hideResult = await eda.pcb_Layer.setLayerInvisible(4);\n\n// 2. 从图层列表确认显隐状态（HIDDEN=2）\nconst layers = await eda.pcb_Layer.getAllLayers();\nconst silk = layers.find(l => l.id === 4);\n\n// 3. 恢复可见，避免影响后续查看\nconst restoreResult = await eda.pcb_Layer.setLayerVisible(4);\n\nconsole.log('hideResult:', hideResult);\nconsole.log('silkLayerStatus:', silk?.layerStatus);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "lockLayer": {
+      "title": "锁定层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable | Array<TPCB_LayersInTheSelectable>",
+          "description": "层，如若不指定任何层则默认为所有层",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 锁定顶层（TOP=1）与底层（BOTTOM=2），传入层数组\nconst lockResult = await eda.pcb_Layer.lockLayer([1, 2]);\n\n// 2. 从图层列表确认锁定状态\nconst layers = await eda.pcb_Layer.getAllLayers();\nconst top = layers.find(l => l.id === 1);\n\n// 3. 恢复现场：解锁这两层，避免影响后续编辑\nconst restoreResult = await eda.pcb_Layer.unlockLayer([1, 2]);\n\nconsole.log('lockResult:', lockResult);\nconsole.log('topLockedNow:', top?.locked);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "unlockLayer": {
+      "title": "取消锁定层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable | Array<TPCB_LayersInTheSelectable>",
+          "description": "层，如若不指定任何层则默认为所有层",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 先锁定顶层（TOP=1）制造初始状态\nawait eda.pcb_Layer.lockLayer(1);\n\n// 2. 解锁顶层，返回操作是否成功\nconst unlockResult = await eda.pcb_Layer.unlockLayer(1);\n\n// 3. 从图层列表确认锁定已解除\nconst layers = await eda.pcb_Layer.getAllLayers();\nconst top = layers.find(l => l.id === 1);\n\nconsole.log('unlockResult:', unlockResult);\nconsole.log('topStillLocked:', top?.locked);\n```",
+      "isAsync": true
+    },
+    "setTheNumberOfCopperLayers": {
+      "title": "设置铜箔层数",
+      "remarks": "新建的 PCB 文档默认拥有两层铜箔层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "numberOfLayers",
+          "type": "2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | 30 | 32",
+          "description": "层数",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 记录调整前的信号层（铜箔层）数量\nconst before = (await eda.pcb_Layer.getAllLayers()).filter(l => l.type === 'SIGNAL').length;\n\n// 2. 将铜箔层数调整为 4 层，新增 INNER_1（15）、INNER_2（16）两个内层\nconst setResult = await eda.pcb_Layer.setTheNumberOfCopperLayers(4);\n\n// 3. 确认内层已加入图层列表\nconst afterLayers = await eda.pcb_Layer.getAllLayers();\nconst after = afterLayers.filter(l => l.type === 'SIGNAL').length;\nconst inner1 = afterLayers.find(l => l.id === 15);\n\n// 4. 恢复为 2 层板，移除空的内层（内层上有图元时无法减少层数）\nconst restoreResult = await eda.pcb_Layer.setTheNumberOfCopperLayers(2);\n\nconsole.log('setResult:', setResult);\nconsole.log('copperCountBefore:', before, '→ copperCountAfter:', after);\nconsole.log('inner1Name:', inner1?.name);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "setLayerColorConfiguration": {
+      "title": "设置层颜色配置",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "colorConfiguration",
+          "type": "EPCB_LayerColorConfiguration",
+          "description": "颜色配置",
+          "required": true,
+          "enumValues": {
+            "JLCEDA": 1,
+            "ALTIUM_DESIGNER": 2,
+            "PADS": 3,
+            "KICAD": 4
+          },
+          "writeAs": "EPCB_LayerColorConfiguration.JLCEDA"
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 记录切换前顶层的颜色\nconst before = (await eda.pcb_Layer.getAllLayers()).find(l => l.id === 1);\n\n// 2. 切换为 Altium Designer 配色（ALTIUM_DESIGNER=2）\nconst setResult = await eda.pcb_Layer.setLayerColorConfiguration(2);\n\n// 3. 查看切换后顶层的颜色\nconst after = (await eda.pcb_Layer.getAllLayers()).find(l => l.id === 1);\n\n// 4. 恢复嘉立创 EDA 默认配色（EASYEDA=1）\nconst restoreResult = await eda.pcb_Layer.setLayerColorConfiguration(1);\n\nconsole.log('setResult:', setResult);\nconsole.log('topColorBefore:', before?.color, '→ topColorAfter:', after?.color);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "setInactiveLayerTransparency": {
+      "title": "设置非激活层透明度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "transparency",
+          "type": "number",
+          "description": "透明度，范围 `0-100`",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 将非激活层透明度设为 60，让当前编辑层更突出\nconst setResult = await eda.pcb_Layer.setInactiveLayerTransparency(60);\n\n// 2. 恢复为 0（不透明），避免影响日常查看\nconst restoreResult = await eda.pcb_Layer.setInactiveLayerTransparency(0);\n\nconsole.log('setResult:', setResult);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "setPcbType": {
+      "title": "设置 PCB 类型",
+      "remarks": "此处主要是为了适配 FPC 软板的设计，如若将 PCB 类型设置为 FPC 软板，将会新增 FPC 补强层图层\n\n请注意：\n\n1. 嘉立创暂不支持超过 2 层铜箔层的 FPC 软板生产\n\n2. 将 PCB 类型从 FPC 软板切换为普通板材时需要预先删除 FPC 补强层上的任何图元，否则将无法切换并返回 `false`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pcbType",
+          "type": "EPCB_PcbPlateType",
+          "description": "PCB 类型",
+          "required": true,
+          "enumValues": {
+            "NORMAL": 1,
+            "FPC": 2
+          },
+          "writeAs": "EPCB_PcbPlateType.NORMAL"
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 记录切换前的图层总数\nconst before = await eda.pcb_Layer.getAllLayers();\n\n// 2. 切换为 FPC 软板（FPC=2），自动新增补强层\nconst fpcResult = await eda.pcb_Layer.setPcbType(2);\n\n// 3. 查看切换后的图层总数变化\nconst fpcLayers = await eda.pcb_Layer.getAllLayers();\n\n// 4. 切回普通板材（NORMAL=1），恢复原板材类型\nconst restoreResult = await eda.pcb_Layer.setPcbType(1);\n\nconsole.log('fpcResult:', fpcResult);\nconsole.log('layerCountBefore:', before.length, '→ layerCountAfter:', fpcLayers.length);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "addCustomLayer": {
+      "title": "新增自定义层",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfCustom",
+        "description": "新增的自定义层的图层 ID，如若为 `undefined` 则为新增失败，可能是自定义层数量已达到上限"
+      },
+      "example": "```javascript\n// 1. 先移除历史运行遗留的自定义层，保证案例可以反复执行\nconst layers = await eda.pcb_Layer.getAllLayers();\nfor (const item of layers.filter(l => l.type === 'CUSTOM')) {\n  await eda.pcb_Layer.removeLayer(item.id);\n}\n\n// 2. 新增自定义层，返回新层的图层 ID（CUSTOM_1=71 起顺延分配）\nconst customLayerId = await eda.pcb_Layer.addCustomLayer();\n\n// 3. 从图层列表确认新层已存在（保留现场，可在图层面板观察）\nconst after = await eda.pcb_Layer.getAllLayers();\nconst newLayer = after.find(l => l.id === customLayerId);\n\nconsole.log('customLayerId:', customLayerId);\nconsole.log('newLayerName:', newLayer?.name);\nconsole.log('customLayerCount:', after.filter(l => l.type === 'CUSTOM').length);\n```",
+      "isAsync": true
+    },
+    "removeLayer": {
+      "title": "移除层",
+      "remarks": "当前仅支持移除自定义层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfCustom",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 新增一个自定义层作为移除对象\nconst customLayerId = await eda.pcb_Layer.addCustomLayer();\n\n// 2. 移除该自定义层，返回操作是否成功\nconst removeResult = await eda.pcb_Layer.removeLayer(customLayerId);\n\n// 3. 确认该层已从图层列表消失\nconst rest = (await eda.pcb_Layer.getAllLayers()).filter(l => l.type === 'CUSTOM');\n\nconsole.log('removeResult:', removeResult);\nconsole.log('removedLayerId:', customLayerId);\nconsole.log('customLayerLeft:', rest.length);\n```",
+      "isAsync": true
+    },
+    "modifyLayer": {
+      "title": "修改图层属性",
+      "remarks": "仅内层和自定义层允许修改名称；仅内层允许修改类型, 透明度仅支持0-100之间的数",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersInTheSelectable",
+          "description": "层",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "IPCB_LayerModifyOptions",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "名称"
+              },
+              "type": {
+                "$ref": "#/$defs/TPCB_LayerTypesOfInnerLayer",
+                "x-tsType": "TPCB_LayerTypesOfInnerLayer",
+                "x-itemType": "property",
+                "$comment": "类型"
+              },
+              "color": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "颜色（RGB HEX 格式）"
+              },
+              "transparency": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "透明度（%），仅支持 `0` - `100` 之间的数"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "图层属性修改参数"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "修改后的图层属性，如若为 `undefined` 则代表修改失败或图层不存在"
+      },
+      "example": "```javascript\n// 1. 新增一个自定义层作为修改对象\nconst customLayerId = await eda.pcb_Layer.addCustomLayer();\n\n// 2. 读取修改前的名称与颜色\nconst before = (await eda.pcb_Layer.getAllLayers()).find(l => l.id === customLayerId);\n\n// 3. 修改名称、颜色与透明度（保留现场供观察）\nconst modifyResult = await eda.pcb_Layer.modifyLayer(customLayerId, {\n  name: '嘉立创示例_工艺说明',\n  color: '#FF6600',\n  transparency: 30,\n});\n\n// 4. 重新读取图层列表确认修改生效\nconst after = (await eda.pcb_Layer.getAllLayers()).find(l => l.id === customLayerId);\n\nconsole.log('modifyResult:', modifyResult);\nconsole.log('nameBefore:', before?.name, '→ nameAfter:', after?.name);\nconsole.log('colorBefore:', before?.color, '→ colorAfter:', after?.color);\n```",
+      "isAsync": true
+    },
+    "getAllLayers": {
+      "title": "获取所有图层的详细属性",
+      "remarks": "返回结果 **包含停用的内层**（如 16 铜层下可能返回 34 个 `SIGNAL`，其中多个 `layerStatus=0`）；\n\n筛选可用层的条件为 `type === 'SIGNAL' && layerStatus === 1`（或 `layerStatus !== EPCB_LayerStatus.NOT_USED`）",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_LayerItem>",
+        "description": "所有图层的详细属性"
+      },
+      "example": "```javascript\n// 1. 一次性取回当前 PCB 的全部图层\nconst layers = await eda.pcb_Layer.getAllLayers();\n\n// 2. 查看顶层（TOP=1）的典型属性\nconst top = layers.find(l => l.id === 1);\n\n// 3. 统计信号层（铜箔层）数量\nconst copperCount = layers.filter(l => l.type === 'SIGNAL').length;\n\nconsole.log('totalCount:', layers.length);\nconsole.log('topLayerName:', top?.name);\nconsole.log('topLayerColor:', top?.color);\nconsole.log('topLayerLocked:', top?.locked);\nconsole.log('copperLayerCount:', copperCount);\n```",
+      "isAsync": true
+    },
+    "setInactiveLayerDisplayMode": {
+      "title": "设置非激活层展示模式",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "displayMode",
+          "type": "EPCB_InactiveLayerDisplayMode",
+          "description": "展示模式",
+          "required": false,
+          "enumValues": {
+            "NORMAL_BRIGHTNESS": 0,
+            "TURN_GRAY": 1,
+            "HIDE": 2
+          },
+          "writeAs": "EPCB_InactiveLayerDisplayMode.NORMAL_BRIGHTNESS"
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否设置成功"
+      },
+      "example": "```javascript\n// 1. 将非激活层设为置灰模式（TURN_GRAY=1）\nconst setResult = await eda.pcb_Layer.setInactiveLayerDisplayMode(1);\n\n// 2. 恢复为正常亮度（NORMAL_BRIGHTNESS=0），避免影响日常查看\nconst restoreResult = await eda.pcb_Layer.setInactiveLayerDisplayMode(0);\n\nconsole.log('setResult:', setResult);\nconsole.log('restoreResult:', restoreResult);\n```",
+      "isAsync": true
+    },
+    "getStackup": {
+      "title": "读取当前 PCB 的物理叠层与铜厚",
+      "remarks": "返回层序、铜厚、介质厚度、材料与介电常数等物理参数\n\nADD since EDA v4.1.93",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_Stackup",
+        "description": "物理叠层数据",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "layers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IPCB_StackupLayer",
+                "x-tsType": "IPCB_StackupLayer"
+              },
+              "x-tsType": "IPCB_StackupLayer[]",
+              "x-itemType": "property",
+              "$comment": "叠层列表，按 `zIndex` 从顶层到底层排列"
+            },
+            "totalThickness": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "板厚合计"
+            },
+            "unit": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "长度单位"
+            }
+          },
+          "required": [
+            "layers",
+            "totalThickness",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "物理叠层数据"
+        }
+      },
+      "isAsync": true
+    }
+  }
+}

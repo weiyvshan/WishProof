@@ -1,0 +1,31 @@
+{
+  "name": "IPCB_LayerModifyOptions",
+  "comment": "图层属性修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "名称",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "TPCB_LayerTypesOfInnerLayer",
+      "comment": "类型",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "颜色（RGB HEX 格式）",
+      "required": false
+    },
+    {
+      "name": "transparency",
+      "type": "number",
+      "comment": "透明度（%），仅支持 `0` - `100` 之间的数",
+      "required": false
+    }
+  ]
+}

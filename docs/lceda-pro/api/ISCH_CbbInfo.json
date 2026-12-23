@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_CbbInfo",
+  "comment": "关联复用模块信息",
+  "remarks": "`uuid` 存放的是 CBB 工程的 UUID（构造时由 `cbbUuid` 转入），不是符号 UUID",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "CBB 工程所在库的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "CBB 工程的 UUID",
+      "required": true
+    }
+  ]
+}

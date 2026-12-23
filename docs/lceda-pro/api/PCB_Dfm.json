@@ -1,0 +1,161 @@
+{
+  "title": "PCB & 封装 / 可制造性设计（DFM）类",
+  "remarks": "DFM 仅在**私有化构建**可用，其它构建下无法执行 DFM 检查\n\n可先调用 {@link PCB_Dfm.getDfmAvailability} 探测当前环境是否支持 DFM，再决定是否调用其余接口",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getDfmRules",
+      "comment": "读取 DFM 规则集",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getDfmAvailability",
+      "comment": "判断当前环境是否可执行 DFM 检查",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "checkDfm",
+      "comment": "执行 DFM 检查",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_Dfm",
+  "methodDetails": {
+    "getDfmRules": {
+      "title": "读取 DFM 规则集",
+      "remarks": "仅私有化构建可用\n\nADD since EDA v4.1.93",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_DfmRule>",
+        "description": "DFM 规则列表"
+      },
+      "isAsync": true
+    },
+    "getDfmAvailability": {
+      "title": "判断当前环境是否可执行 DFM 检查",
+      "remarks": "所有构建均可调用，用于在调用其它 DFM 接口前探测可用性\n\n当前环境不支持 DFM 时，返回结果的 `available` 为 `false`，并通过 `reason` 说明原因，不抛错\n\nADD since EDA v4.1.93",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_DfmAvailability",
+        "description": "DFM 可用性",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean",
+              "x-tsType": "boolean",
+              "x-itemType": "property",
+              "$comment": "当前环境是否可执行 DFM 检查"
+            },
+            "reason": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "不可用原因"
+            },
+            "buildType": {
+              "enum": [
+                "private",
+                "online",
+                "offline",
+                "unknown"
+              ],
+              "x-tsType": "\"private\" | \"online\" | \"offline\" | \"unknown\"",
+              "x-itemType": "property",
+              "$comment": "当前构建类型"
+            }
+          },
+          "required": [
+            "available",
+            "buildType"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "DFM 可用性"
+        }
+      },
+      "isAsync": true
+    },
+    "checkDfm": {
+      "title": "执行 DFM 检查",
+      "remarks": "仅私有化构建可用\n\n结果可能不完整：未配置检查规则或存在检查失败项时，将以 `INCOMPLETE_RESULT` 错误抛出，不得视为检查通过\n\nADD since EDA v4.1.93",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "options",
+          "type": "IPCB_DfmCheckOptions",
+          "description": "DFM 检查参数",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "x-tsType": "string"
+                },
+                "x-tsType": "string[]",
+                "x-itemType": "property",
+                "$comment": "参与检查的规则名称数组，不传入则检查全部可用规则"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "DFM 检查入参"
+          }
+        }
+      ],
+      "returns": {
+        "type": "IPCB_DfmCheckResult",
+        "description": "DFM 检查结果",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "issues": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IPCB_DfmIssue",
+                "x-tsType": "IPCB_DfmIssue"
+              },
+              "x-tsType": "IPCB_DfmIssue[]",
+              "x-itemType": "property",
+              "$comment": "问题列表"
+            },
+            "failedItems": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "检查失败的规则数量，大于 `0` 表示结果不完整"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "x-tsType": "string"
+              },
+              "x-tsType": "string[]",
+              "x-itemType": "property",
+              "$comment": "检查过程警告，如 `DFM_NOT_CONFIGURED` 表示未配置任何规则"
+            }
+          },
+          "required": [
+            "issues",
+            "failedItems",
+            "warnings"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "DFM 检查结果"
+        }
+      },
+      "isAsync": true
+    }
+  }
+}

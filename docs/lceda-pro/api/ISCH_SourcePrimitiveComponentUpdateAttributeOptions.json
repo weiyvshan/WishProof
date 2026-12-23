@@ -1,0 +1,68 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentUpdateAttributeOptions",
+  "comment": "器件属性显示与位置修改选项",
+  "remarks": "以「父器件 ID + key」定位属性条目，不使用属性图元自身的图元 ID",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "comment": "属性键，如 `Designator` / `Value` / `Name`",
+      "required": true
+    },
+    {
+      "name": "valueVisible",
+      "type": "boolean",
+      "comment": "属性值是否显示",
+      "required": false
+    },
+    {
+      "name": "keyVisible",
+      "type": "boolean",
+      "comment": "属性键名是否显示",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "属性自身 X 坐标",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "属性自身 Y 坐标",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "属性自身旋转角度",
+      "required": false
+    }
+  ]
+}

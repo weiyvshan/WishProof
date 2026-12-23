@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_ProjectNetInfo",
+  "comment": "工程网络属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称",
+      "required": true
+    },
+    {
+      "name": "schematicUuid",
+      "type": "string",
+      "comment": "原理图 UUID",
+      "required": true
+    },
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "板子名称",
+      "required": true
+    },
+    {
+      "name": "nets",
+      "type": "Array<ISCH_NetInfo>",
+      "comment": "网络",
+      "required": true
+    }
+  ]
+}

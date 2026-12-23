@@ -1,0 +1,31 @@
+{
+  "name": "ELIB_FootprintPadShape",
+  "comment": "封装焊盘形状",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ELLIPSE",
+      "value": "ELLIPSE",
+      "writeAs": "ELIB_FootprintPadShape.ELLIPSE",
+      "description": "椭圆（宽高相等时为正圆）"
+    },
+    {
+      "name": "RECT",
+      "value": "RECT",
+      "writeAs": "ELIB_FootprintPadShape.RECT",
+      "description": "矩形"
+    },
+    {
+      "name": "OVAL",
+      "value": "OVAL",
+      "writeAs": "ELIB_FootprintPadShape.OVAL",
+      "description": "长圆（胶囊形）"
+    },
+    {
+      "name": "POLYGON",
+      "value": "POLYGON",
+      "writeAs": "ELIB_FootprintPadShape.POLYGON",
+      "description": "多边形"
+    }
+  ]
+}

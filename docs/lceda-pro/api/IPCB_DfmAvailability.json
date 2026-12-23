@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_DfmAvailability",
+  "comment": "DFM 可用性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "available",
+      "type": "boolean",
+      "comment": "当前环境是否可执行 DFM 检查",
+      "required": true
+    },
+    {
+      "name": "reason",
+      "type": "string",
+      "comment": "不可用原因",
+      "required": false
+    },
+    {
+      "name": "buildType",
+      "type": "\"private\" | \"online\" | \"offline\" | \"unknown\"",
+      "comment": "当前构建类型",
+      "required": true
+    }
+  ]
+}

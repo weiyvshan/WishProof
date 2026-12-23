@@ -1,0 +1,54 @@
+{
+  "name": "ESchFillStyle",
+  "comment": "填充样式",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "ESchFillStyle.NONE",
+      "description": "无填充"
+    },
+    {
+      "name": "SOLID",
+      "value": "SOLID",
+      "writeAs": "ESchFillStyle.SOLID",
+      "description": "实心填充"
+    },
+    {
+      "name": "GRID",
+      "value": "GRID",
+      "writeAs": "ESchFillStyle.GRID",
+      "description": "网格"
+    },
+    {
+      "name": "HORIZONTAL_LINE",
+      "value": "HORIZONTAL_LINE",
+      "writeAs": "ESchFillStyle.HORIZONTAL_LINE",
+      "description": "横线"
+    },
+    {
+      "name": "VERTICAL_LINE",
+      "value": "VERTICAL_LINE",
+      "writeAs": "ESchFillStyle.VERTICAL_LINE",
+      "description": "竖线"
+    },
+    {
+      "name": "RHOMBIC",
+      "value": "RHOMBIC",
+      "writeAs": "ESchFillStyle.RHOMBIC",
+      "description": "菱形网格"
+    },
+    {
+      "name": "LEFT_SLASH_LINE",
+      "value": "LEFT_SLASH_LINE",
+      "writeAs": "ESchFillStyle.LEFT_SLASH_LINE",
+      "description": "左斜线"
+    },
+    {
+      "name": "RIGHT_SLASH_LINE",
+      "value": "RIGHT_SLASH_LINE",
+      "writeAs": "ESchFillStyle.RIGHT_SLASH_LINE",
+      "description": "右斜线"
+    }
+  ]
+}

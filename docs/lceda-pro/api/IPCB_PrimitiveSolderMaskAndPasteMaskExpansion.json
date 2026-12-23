@@ -1,0 +1,32 @@
+{
+  "name": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion",
+  "comment": "阻焊/助焊扩展",
+  "remarks": "本参数设置包含以下三类情况：\n\n1. 当图元为顶层/底层贴片焊盘时，允许设置对应层的阻焊/助焊扩展，其余设置不生效\n\n2. 当图元为通孔焊盘时，允许设置顶层/底层的阻焊扩展，助焊扩展的设置不生效\n\n3. 当图元为过孔时，允许设置顶层/底层的阻焊扩展，助焊扩展的设置不生效，如若为盲孔，则视其暴露层生效其阻焊扩展设置\n\n助焊扩展在一般情况下仅用于钢网生产等特定用途，不了解其作用请安心地忽略其参数设置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "topSolderMask",
+      "type": "number",
+      "comment": "顶层阻焊扩展",
+      "required": false
+    },
+    {
+      "name": "bottomSolderMask",
+      "type": "number",
+      "comment": "底层阻焊扩展",
+      "required": false
+    },
+    {
+      "name": "topPasteMask",
+      "type": "number",
+      "comment": "顶层助焊扩展",
+      "required": false
+    },
+    {
+      "name": "bottomPasteMask",
+      "type": "number",
+      "comment": "底层助焊扩展",
+      "required": false
+    }
+  ]
+}

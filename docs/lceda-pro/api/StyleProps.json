@@ -1,0 +1,96 @@
+{
+  "name": "StyleProps",
+  "comment": "通用样式属性：可被布局容器等组件继承的样式集合",
+  "fields": [
+    {
+      "name": "backgroundColor",
+      "type": "string",
+      "comment": "背景颜色，接受任意 CSS 颜色值",
+      "required": false
+    },
+    {
+      "name": "backgroundImage",
+      "type": "string",
+      "comment": "CSS background-image（如 url(data:...)棋盘格背景）",
+      "required": false
+    },
+    {
+      "name": "borderWidth",
+      "type": "number",
+      "comment": "边框宽度（像素），>0 时生效",
+      "required": false
+    },
+    {
+      "name": "borderColor",
+      "type": "string",
+      "comment": "边框颜色，仅在 borderWidth > 0 时生效",
+      "required": false
+    },
+    {
+      "name": "borderStyle",
+      "type": "\"solid\" | \"dashed\" | \"dotted\"",
+      "comment": "边框线型，默认 solid（borderWidth>0 时生效）",
+      "required": false
+    },
+    {
+      "name": "hide",
+      "type": "boolean",
+      "comment": "是否隐藏（display: none），优先于 invisible",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "文本颜色，接受任意 CSS 颜色值",
+      "required": false
+    },
+    {
+      "name": "padding",
+      "type": "Array<number>",
+      "comment": "内边距（CSS 简写），如 [上,右,下,左] 或 [上下,左右] 或 [全部]",
+      "required": false
+    },
+    {
+      "name": "margin",
+      "type": "Array<number>",
+      "comment": "外边距（CSS 简写），如 [上,右,下,左] 或 [上下,左右] 或 [全部]",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number | \"100%\"",
+      "comment": "宽度（像素）或 '100%'",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number | \"100%\"",
+      "comment": "高度（像素）或 '100%'",
+      "required": false
+    },
+    {
+      "name": "rotate",
+      "type": "number",
+      "comment": "旋转角度（度）",
+      "required": false
+    },
+    {
+      "name": "cursor",
+      "type": "\"pointer\" | \"default\" | \"none\" | \"move\" | \"text\"",
+      "comment": "鼠标悬停时的光标样式",
+      "required": false
+    },
+    {
+      "name": "invisible",
+      "type": "boolean",
+      "comment": "是否仅隐藏视觉（visibility: hidden），仍占位",
+      "required": false
+    },
+    {
+      "name": "display",
+      "type": "string",
+      "comment": "覆盖 display 样式",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "title": "系统 / 单位类",
+  "remarks": "控制系统数据单位与单位转换基础函数，当前原理图数据单位跨度等效为 `10mil` 或 `0.01inch`，PCB 数据单位跨度等效为 `mil`",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getFrontendDataUnit",
+      "comment": "获取 EDA 前端数据单位跨度",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "milToMm",
+      "comment": "单位转换：密尔到毫米",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "milToInch",
+      "comment": "单位转换：密尔到英寸",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "mmToMil",
+      "comment": "单位转换：毫米到密尔",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "mmToInch",
+      "comment": "单位转换：毫米到英寸",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "inchToMil",
+      "comment": "单位转换：英寸到密尔",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "inchToMm",
+      "comment": "单位转换：英寸到毫米",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_Unit",
+  "methodDetails": {
+    "getFrontendDataUnit": {
+      "title": "获取 EDA 前端数据单位跨度",
+      "remarks": "此处指的是前端用户可以切换的单位，需要同时兼容原理图和 PCB 画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ESYS_Unit",
+        "description": "单位",
+        "enumValues": {
+          "MILLIMETER": "mm",
+          "CENTIMETER": "cm",
+          "DECIMETER": "dm",
+          "METER": "m",
+          "INCH": "inch",
+          "IN": "in",
+          "MIL": "mil"
+        },
+        "writeAs": "ESYS_Unit.MILLIMETER"
+      },
+      "example": "```javascript\n// 1. 读取当前前端单位（返回 Promise，需要 await；结果为 ESYS_Unit 值，如 'mm'、'mil'、'in'）\nconst unit = await eda.sys_Unit.getFrontendDataUnit();\n\n// 2. 输出当前单位\nconsole.log('前端当前单位：', unit);\n```",
+      "isAsync": true
+    },
+    "milToMm": {
+      "title": "单位转换：密尔到毫米",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "mil",
+          "type": "number",
+          "description": "输入密尔数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出毫米数"
+      },
+      "example": "```javascript\n// 1. 基本换算：100 mil = 2.54 mm（同步返回数值，无需 await）\nconsole.log('100 mil =', eda.sys_Unit.milToMm(100), 'mm');\n\n// 2. 常用工艺值换算：6 mil 线宽与 1181 mil（约 30 mm 板宽）\nconsole.log('6 mil =', eda.sys_Unit.milToMm(6), 'mm');\nconsole.log('1181 mil =', eda.sys_Unit.milToMm(1181), 'mm');\n\n// 3. 指定保留 2 位小数（默认 4 位）\nconsole.log('3937 mil 保留 2 位小数 =', eda.sys_Unit.milToMm(3937, 2), 'mm');\n```",
+      "isAsync": false
+    },
+    "milToInch": {
+      "title": "单位转换：密尔到英寸",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "mil",
+          "type": "number",
+          "description": "输入密尔数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出英寸数"
+      },
+      "example": "```javascript\n// 1. 基本换算：1000 mil = 1 英寸（同步返回数值，无需 await）\nconsole.log('1000 mil =', eda.sys_Unit.milToInch(1000), '英寸');\n\n// 2. 常用线宽换算：6 mil 与 10 mil\nconsole.log('6 mil =', eda.sys_Unit.milToInch(6), '英寸');\nconsole.log('10 mil =', eda.sys_Unit.milToInch(10), '英寸');\n\n// 3. 指定保留 6 位小数（默认 4 位，小尺寸需要更多位才不损失精度）\nconsole.log('6 mil 保留 6 位小数 =', eda.sys_Unit.milToInch(6, 6), '英寸');\n```",
+      "isAsync": false
+    },
+    "mmToMil": {
+      "title": "单位转换：毫米到密尔",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "mm",
+          "type": "number",
+          "description": "输入毫米数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出密尔数"
+      },
+      "example": "```javascript\n// 1. 基本换算：1 mm ≈ 39.37 mil（同步返回数值，无需 await）\nconsole.log('1 mm =', eda.sys_Unit.mmToMil(1), 'mil');\n\n// 2. 常用尺寸换算：5 mm 安装孔与 100 mm 板宽\nconsole.log('5 mm =', eda.sys_Unit.mmToMil(5), 'mil');\nconsole.log('100 mm =', eda.sys_Unit.mmToMil(100), 'mil');\n\n// 3. 指定保留 0 位小数取整（默认 4 位）\nconsole.log('19.685 mm 取整 =', eda.sys_Unit.mmToMil(19.685, 0), 'mil');\n```",
+      "isAsync": false
+    },
+    "mmToInch": {
+      "title": "单位转换：毫米到英寸",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "mm",
+          "type": "number",
+          "description": "输入毫米数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出英寸数"
+      },
+      "example": "```javascript\n// 1. 基本换算：25.4 mm = 1 英寸（同步返回数值，无需 await）\nconsole.log('25.4 mm =', eda.sys_Unit.mmToInch(25.4), '英寸');\n\n// 2. 常用板宽换算：100 mm 与 160 mm\nconsole.log('100 mm =', eda.sys_Unit.mmToInch(100), '英寸');\nconsole.log('160 mm =', eda.sys_Unit.mmToInch(160), '英寸');\n\n// 3. 指定保留 6 位小数（默认 4 位，小尺寸需要更多位才不损失精度）\nconsole.log('2.54 mm 保留 6 位小数 =', eda.sys_Unit.mmToInch(2.54, 6), '英寸');\n```",
+      "isAsync": false
+    },
+    "inchToMil": {
+      "title": "单位转换：英寸到密尔",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "inch",
+          "type": "number",
+          "description": "输入英寸数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出密尔数"
+      },
+      "example": "```javascript\n// 1. 基本换算：1 英寸 = 1000 mil（同步返回数值，无需 await）\nconsole.log('1 英寸 =', eda.sys_Unit.inchToMil(1), 'mil');\n\n// 2. 常用节距换算：0.1 英寸（2.54mm 栅格）与 0.02 英寸（50mil 节距）\nconsole.log('0.1 英寸 =', eda.sys_Unit.inchToMil(0.1), 'mil');\nconsole.log('0.02 英寸 =', eda.sys_Unit.inchToMil(0.02), 'mil');\n\n// 3. 指定保留 2 位小数（默认 4 位）\nconsole.log('0.0254 英寸保留 2 位小数 =', eda.sys_Unit.inchToMil(0.0254, 2), 'mil');\n```",
+      "isAsync": false
+    },
+    "inchToMm": {
+      "title": "单位转换：英寸到毫米",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "inch",
+          "type": "number",
+          "description": "输入英寸数",
+          "required": true
+        },
+        {
+          "name": "numberOfDecimals",
+          "type": "number",
+          "description": "保留小数位数，默认为 `4`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "输出毫米数"
+      },
+      "example": "```javascript\n// 1. 基本换算：1 英寸 = 25.4 mm（同步返回数值，无需 await）\nconsole.log('1 英寸 =', eda.sys_Unit.inchToMm(1), 'mm');\n\n// 2. 常用节距换算：0.1 英寸栅格即 2.54 mm\nconsole.log('0.1 英寸 =', eda.sys_Unit.inchToMm(0.1), 'mm');\n\n// 3. 指定保留 3 位小数（默认 4 位）\nconsole.log('1.25 英寸保留 3 位小数 =', eda.sys_Unit.inchToMm(1.25, 3), 'mm');\n```",
+      "isAsync": false
+    }
+  }
+}

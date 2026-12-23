@@ -1,0 +1,11 @@
+session.abort
+
+Force-kill a session (last resort; unsaved edits in its window are lost): closes the window even when visible and removes the session from the list; works on windows the user opened too (the only way to drop a stuck one); prefer `session close`
+
+Usage:
+  lceda-pro session abort --session <value>
+
+Options:
+  --session  Session id (string, or positive integer)
+
+Global flags: see "lceda-pro --help"

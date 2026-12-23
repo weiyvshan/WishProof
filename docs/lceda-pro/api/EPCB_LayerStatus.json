@@ -1,0 +1,24 @@
+{
+  "name": "EPCB_LayerStatus",
+  "comment": "层状态",
+  "values": [
+    {
+      "name": "NOT_USED",
+      "value": 0,
+      "writeAs": "EPCB_LayerStatus.NOT_USED",
+      "description": "不使用"
+    },
+    {
+      "name": "SHOW",
+      "value": 1,
+      "writeAs": "EPCB_LayerStatus.SHOW",
+      "description": "使用并展示"
+    },
+    {
+      "name": "HIDDEN",
+      "value": 2,
+      "writeAs": "EPCB_LayerStatus.HIDDEN",
+      "description": "使用但不展示"
+    }
+  ]
+}

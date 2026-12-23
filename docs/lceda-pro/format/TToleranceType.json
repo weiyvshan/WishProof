@@ -1,0 +1,14 @@
+{
+  "name": "TToleranceType",
+  "comment": "容差参数类别",
+  "values": [
+    {
+      "value": "percent",
+      "writeAs": "percent"
+    },
+    {
+      "value": "absolute",
+      "writeAs": "absolute"
+    }
+  ]
+}

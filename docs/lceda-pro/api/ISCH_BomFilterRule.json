@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_BomFilterRule",
+  "comment": "BOM 筛选规则",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "property",
+      "type": "string",
+      "comment": "规则名称",
+      "required": true
+    },
+    {
+      "name": "includeValue",
+      "type": "boolean | string",
+      "comment": "匹配的值",
+      "required": true
+    }
+  ]
+}

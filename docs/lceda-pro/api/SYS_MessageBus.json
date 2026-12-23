@@ -1,0 +1,671 @@
+{
+  "title": "系统 / 消息总线类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "createPrivateMessageBus",
+      "comment": "创建私有消息总线",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "removePrivateMessageBus",
+      "comment": "移除私有消息总线",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "push",
+      "comment": "私有消息总线：推消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "pushPublic",
+      "comment": "公共消息总线：推消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "pull",
+      "comment": "私有消息总线：拉消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "pullPublic",
+      "comment": "公共消息总线：拉消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "pullAsync",
+      "comment": "私有消息总线：拉消息 Promise 版本",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "pullAsyncPublic",
+      "comment": "公共消息总线：拉消息 Promise 版本",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "publish",
+      "comment": "私有消息总线：发布消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "publishPublic",
+      "comment": "公共消息总线：发布消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "subscribe",
+      "comment": "私有消息总线：订阅消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "subscribePublic",
+      "comment": "公共消息总线：订阅消息",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "subscribeOnce",
+      "comment": "私有消息总线：订阅单次消息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "subscribeOncePublic",
+      "comment": "公共消息总线：订阅单次消息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "rpcCall",
+      "comment": "私有消息总线：调用 RPC 服务",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "rpcCallPublic",
+      "comment": "公共消息总线：调用 RPC 服务",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "rpcService",
+      "comment": "私有消息总线：注册 RPC 服务",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "rpcServicePublic",
+      "comment": "公共消息总线：注册 RPC 服务",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_MessageBus",
+  "methodDetails": {
+    "createPrivateMessageBus": {
+      "title": "创建私有消息总线",
+      "remarks": "一般无需调用该方法，在进行监听或发送消息时会自动创建私有消息总线",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 手动创建私有消息总线（重复调用无副作用）\neda.sys_MessageBus.createPrivateMessageBus();\n\n// 2. 订阅一个主题，验证总线已就绪\nconst task = eda.sys_MessageBus.subscribe('嘉立创示例_创建总线', (message) => {\n  console.log('订阅者收到：', message);\n});\n\n// 3. 发布消息，回调立即触发\neda.sys_MessageBus.publish('嘉立创示例_创建总线', '总线已创建并可用');\n\n// 4. 取消订阅，恢复原状\ntask.cancel();\nconsole.log('已取消订阅');\n```",
+      "isAsync": false
+    },
+    "removePrivateMessageBus": {
+      "title": "移除私有消息总线",
+      "remarks": "一般无需调用该方法，除非你知道自己在做什么",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 订阅一个主题并验证能收到消息\nlet received = null;\neda.sys_MessageBus.subscribe('嘉立创示例_移除总线', (message) => {\n  received = message;\n});\neda.sys_MessageBus.publish('嘉立创示例_移除总线', '移除前的消息');\nconsole.log('移除前收到：', received);\n\n// 2. 移除私有消息总线，原有订阅全部失效\neda.sys_MessageBus.removePrivateMessageBus();\neda.sys_MessageBus.publish('嘉立创示例_移除总线', '移除后的消息');\nconsole.log('移除后订阅者是否还收到：', received);\n\n// 3. 再次订阅，总线自动重建恢复正常\neda.sys_MessageBus.subscribe('嘉立创示例_移除总线', (message) => {\n  received = message;\n});\neda.sys_MessageBus.publish('嘉立创示例_移除总线', '重建后的消息');\nconsole.log('重建后收到：', received);\n```",
+      "isAsync": false
+    },
+    "push": {
+      "title": "私有消息总线：推消息",
+      "remarks": "每个消息只有一个 Puller 可以收到",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 先推送消息（此时还没有 Puller，消息排队保留）\neda.sys_MessageBus.push('嘉立创示例_推送', '先推后拉的消息');\n\n// 2. 再注册拉取回调，排队的消息立即交付\nconst task = eda.sys_MessageBus.pull('嘉立创示例_推送', (message) => {\n  console.log('拉到排队消息：', message);\n});\n\n// 3. 常规顺序演示：先注册再推送\nconst task2 = eda.sys_MessageBus.pull('嘉立创示例_推送', (message) => {\n  console.log('拉到实时消息：', message);\n});\neda.sys_MessageBus.push('嘉立创示例_推送', '先拉后推的消息');\n\n// 4. 取消任务，恢复原状\ntask.cancel();\ntask2.cancel();\nconsole.log('已取消拉取任务');\n```",
+      "isAsync": false
+    },
+    "pushPublic": {
+      "title": "公共消息总线：推消息",
+      "remarks": "每个消息只有一个 Puller 可以收到",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 在公共总线注册两个取件方（竞争关系）\nlet receivedByA = false;\nconst taskA = eda.sys_MessageBus.pullPublic('嘉立创示例_公共推送', () => {\n  receivedByA = true;\n});\nconst taskB = eda.sys_MessageBus.pullPublic('嘉立创示例_公共推送', (message) => {\n  console.log('取件方 B 拉到：', message);\n});\n\n// 2. 推送一条消息：先注册的取件方 A 拿走，B 收不到\neda.sys_MessageBus.pushPublic('嘉立创示例_公共推送', '跨扩展任务');\n\nconsole.log('取件方 A 是否收到：', receivedByA);\n\n// 3. 取消任务，恢复原状\ntaskA.cancel();\ntaskB.cancel();\nconsole.log('已取消公共拉取任务');\n```",
+      "isAsync": false
+    },
+    "pull": {
+      "title": "私有消息总线：拉消息",
+      "remarks": "每次只能拉一个消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "拉到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 注册拉取回调（每次只能拉一个消息）\nlet count = 0;\nconst task = eda.sys_MessageBus.pull('嘉立创示例_拉取', (message) => {\n  count++;\n  console.log('第', count, '次拉到：', message);\n});\n\n// 2. 推送两条消息：只有第一条会被这个 Puller 收到\neda.sys_MessageBus.push('嘉立创示例_拉取', '任务甲');\neda.sys_MessageBus.push('嘉立创示例_拉取', '任务乙');\n\nconsole.log('拉取次数：', count);\n\n// 3. 取消任务（未消费完的排队消息一并放弃）\ntask.cancel();\nconsole.log('已取消拉取任务');\n```",
+      "isAsync": false
+    },
+    "pullPublic": {
+      "title": "公共消息总线：拉消息",
+      "remarks": "每次只能拉一个消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "拉到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 在公共总线注册拉取回调（一次性）\nconst task = eda.sys_MessageBus.pullPublic('嘉立创示例_公共拉取', (message) => {\n  console.log('公共总线拉到：', message);\n});\n\n// 2. 用 pushPublic 投递消息，回调立即触发\neda.sys_MessageBus.pushPublic('嘉立创示例_公共拉取', '公共任务甲');\n\n// 3. 取消任务，恢复原状\ntask.cancel();\nconsole.log('已取消公共拉取任务');\n```",
+      "isAsync": false
+    },
+    "pullAsync": {
+      "title": "私有消息总线：拉消息 Promise 版本",
+      "remarks": "每次只能拉一个消息，可以使用 `await` 等待消息拉取",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "拉取到的消息"
+      },
+      "example": "```javascript\n// 1. 先发起拉取（Promise 挂起等待消息）\nconst pending = eda.sys_MessageBus.pullAsync('嘉立创示例_异步拉取');\n\n// 2. 推送消息，挂起的 Promise 随即满足\neda.sys_MessageBus.push('嘉立创示例_异步拉取', { task: '导出 BOM', done: true });\n\n// 3. await 直接拿到拉到的消息\nconst message = await pending;\nconsole.log('拉到的消息：', message);\n```",
+      "isAsync": true
+    },
+    "pullAsyncPublic": {
+      "title": "公共消息总线：拉消息 Promise 版本",
+      "remarks": "每次只能拉一个消息，可以使用 `await` 等待消息拉取",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "拉取到的消息"
+      },
+      "example": "```javascript\n// 1. 在公共总线发起拉取（Promise 挂起等待消息）\nconst pending = eda.sys_MessageBus.pullAsyncPublic('嘉立创示例_公共异步拉取');\n\n// 2. 用 pushPublic 投递消息（私有总线的 push 到不了这里）\neda.sys_MessageBus.pushPublic('嘉立创示例_公共异步拉取', '跨扩展结果已就绪');\n\n// 3. await 直接拿到拉到的消息\nconst message = await pending;\nconsole.log('拉到的公共消息：', message);\n```",
+      "isAsync": true
+    },
+    "publish": {
+      "title": "私有消息总线：发布消息",
+      "remarks": "将消息广播给每一个 Subscriber",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 两个不同模块订阅同一主题\nconst panelTask = eda.sys_MessageBus.subscribe('嘉立创示例_发布', (message) => {\n  console.log('面板模块收到：', message);\n});\nconst cacheTask = eda.sys_MessageBus.subscribe('嘉立创示例_发布', (message) => {\n  console.log('缓存模块收到：', message);\n});\n\n// 2. 发布一条广播消息，两个订阅者都会收到\neda.sys_MessageBus.publish('嘉立创示例_发布', { source: '工程检查', result: '通过' });\n\n// 3. 取消订阅，恢复原状\npanelTask.cancel();\ncacheTask.cancel();\nconsole.log('已取消全部订阅');\n```",
+      "isAsync": false
+    },
+    "publishPublic": {
+      "title": "公共消息总线：发布消息",
+      "remarks": "将消息广播给每一个 Subscriber",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 两个公共订阅者 + 一个私有订阅者（用于对照隔离性）\nconst publicTaskA = eda.sys_MessageBus.subscribePublic('嘉立创示例_公共发布', (message) => {\n  console.log('公共订阅者 A 收到：', message);\n});\nconst publicTaskB = eda.sys_MessageBus.subscribePublic('嘉立创示例_公共发布', (message) => {\n  console.log('公共订阅者 B 收到：', message);\n});\nconst privateTask = eda.sys_MessageBus.subscribe('嘉立创示例_公共发布', (message) => {\n  console.log('私有订阅者收到：', message);\n});\n\n// 2. 在公共总线发布广播，只有公共订阅者会收到\neda.sys_MessageBus.publishPublic('嘉立创示例_公共发布', '工程已保存');\n\n// 3. 取消订阅，恢复原状\npublicTaskA.cancel();\npublicTaskB.cancel();\nprivateTask.cancel();\nconsole.log('已取消全部订阅');\n```",
+      "isAsync": false
+    },
+    "subscribe": {
+      "title": "私有消息总线：订阅消息",
+      "remarks": "持久性订阅消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 持久订阅主题\nconst received = [];\nconst task = eda.sys_MessageBus.subscribe('嘉立创示例_订阅', (message) => {\n  received.push(message);\n});\n\n// 2. 连续发布多条消息，每条都能收到\neda.sys_MessageBus.publish('嘉立创示例_订阅', '第一条');\neda.sys_MessageBus.publish('嘉立创示例_订阅', '第二条');\nconsole.log('已收到：', received.join('、'));\n\n// 3. cancel 之后不再接收\ntask.cancel();\neda.sys_MessageBus.publish('嘉立创示例_订阅', '取消后的消息');\nconsole.log('cancel 后仍停留在：', received.join('、'));\n```",
+      "isAsync": false
+    },
+    "subscribePublic": {
+      "title": "公共消息总线：订阅消息",
+      "remarks": "持久性订阅消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 在公共总线持久订阅主题\nconst received = [];\nconst task = eda.sys_MessageBus.subscribePublic('嘉立创示例_公共订阅', (message) => {\n  received.push(message);\n});\n\n// 2. 公共广播两条都能收到；私有 publish 不会到达\neda.sys_MessageBus.publishPublic('嘉立创示例_公共订阅', '公共甲');\neda.sys_MessageBus.publishPublic('嘉立创示例_公共订阅', '公共乙');\neda.sys_MessageBus.publish('嘉立创示例_公共订阅', '私有丙');\nconsole.log('已收到：', received.join('、'));\n\n// 3. cancel 之后不再接收\ntask.cancel();\neda.sys_MessageBus.publishPublic('嘉立创示例_公共订阅', '取消后广播');\nconsole.log('cancel 后仍停留在：', received.join('、'));\n```",
+      "isAsync": false
+    },
+    "subscribeOnce": {
+      "title": "私有消息总线：订阅单次消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 注册单次订阅\nlet received = null;\nconst task = eda.sys_MessageBus.subscribeOnce('嘉立创示例_单次订阅', (message) => {\n  received = message;\n});\n\n// 2. 发布两条消息：只有第一条触发回调\neda.sys_MessageBus.publish('嘉立创示例_单次订阅', '首次触发');\neda.sys_MessageBus.publish('嘉立创示例_单次订阅', '第二次发布');\nconsole.log('实际收到：', received);\n\n// 3. 消息未到时也可以主动 cancel 放弃等待\ntask.cancel();\nconsole.log('已清理单次订阅任务');\n```",
+      "isAsync": false
+    },
+    "subscribeOncePublic": {
+      "title": "公共消息总线：订阅单次消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(message: any) => void",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_MessageBusTask",
+        "description": "消息总线任务",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "cancel": {
+              "x-tsType": "() => void",
+              "x-itemType": "property",
+              "$comment": "调用以取消任务"
+            },
+            "running": {
+              "x-tsType": "() => boolean",
+              "x-itemType": "property",
+              "$comment": "检查运行状态"
+            },
+            "execute": {
+              "x-tsType": "(message: any) => Promise<void>",
+              "x-itemType": "property",
+              "$comment": "任务处理"
+            }
+          },
+          "required": [
+            "cancel",
+            "running",
+            "execute"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "消息总线任务"
+        }
+      },
+      "example": "```javascript\n// 1. 在公共总线注册单次订阅\nlet received = null;\neda.sys_MessageBus.subscribeOncePublic('嘉立创示例_公共单次订阅', (message) => {\n  received = message;\n});\n\n// 2. 连续两条公共广播：只有第一条触发\neda.sys_MessageBus.publishPublic('嘉立创示例_公共单次订阅', '首次广播');\neda.sys_MessageBus.publishPublic('嘉立创示例_公共单次订阅', '第二次广播');\nconsole.log('实际收到：', received);\n\n// 3. 私有总线的 publish 与公共订阅互不相通（隔离验证）\neda.sys_MessageBus.publish('嘉立创示例_公共单次订阅', '私有消息');\nconsole.log('私有消息到达后仍停留在：', received);\n```",
+      "isAsync": false
+    },
+    "rpcCall": {
+      "title": "私有消息总线：调用 RPC 服务",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": false
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "description": "超时",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "RPC 服务返回"
+      },
+      "example": "```javascript\n// 1. 注册一个 DRC 检查服务（message 是单个参数，用对象打包请求字段）\neda.sys_MessageBus.rpcService('嘉立创示例_RPC调用', (message) => {\n  return '检查完成：' + message.rule + '，发现 ' + message.count + ' 处问题';\n});\n\n// 2. 发起 RPC 调用，await 直接拿到服务返回值\nconst reply = await eda.sys_MessageBus.rpcCall('嘉立创示例_RPC调用', {\n  rule: '间距约束',\n  count: 2,\n});\nconsole.log('服务返回：', reply);\n```",
+      "isAsync": true
+    },
+    "rpcCallPublic": {
+      "title": "公共消息总线：调用 RPC 服务",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": "消息",
+          "required": false
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "description": "超时",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "RPC 服务返回"
+      },
+      "example": "```javascript\n// 1. 在公共总线注册一个库查询服务\neda.sys_MessageBus.rpcServicePublic('嘉立创示例_公共RPC调用', (message) => {\n  return { name: message, stock: 1200 };\n});\n\n// 2. 调用公共 RPC 服务，await 拿到返回值\nconst reply = await eda.sys_MessageBus.rpcCallPublic('嘉立创示例_公共RPC调用', '0402 电阻');\nconsole.log('查询结果：', reply.name, '库存', reply.stock);\n```",
+      "isAsync": true
+    },
+    "rpcService": {
+      "title": "私有消息总线：注册 RPC 服务",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(...args: any[]) => any | Promise<any>",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 注册同步服务：直接返回计算结果\neda.sys_MessageBus.rpcService('嘉立创示例_RPC服务_同步', (message) => {\n  return '同步响应：' + message;\n});\n\n// 2. 注册异步服务：返回 Promise，处理完才响应\neda.sys_MessageBus.rpcService('嘉立创示例_RPC服务_异步', async (message) => {\n  await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 200, resolve));\n  return '异步响应：' + message;\n});\n\n// 3. 分别调用两种服务验证\nconsole.log(await eda.sys_MessageBus.rpcCall('嘉立创示例_RPC服务_同步', '参数甲'));\nconsole.log(await eda.sys_MessageBus.rpcCall('嘉立创示例_RPC服务_异步', '参数乙'));\n```",
+      "isAsync": false
+    },
+    "rpcServicePublic": {
+      "title": "公共消息总线：注册 RPC 服务",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "主题",
+          "required": true
+        },
+        {
+          "name": "callbackFn",
+          "type": "(...args: any[]) => any | Promise<any>",
+          "description": "接收到消息后的回调",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 在公共总线注册一个工程信息服务\neda.sys_MessageBus.rpcServicePublic('嘉立创示例_公共RPC服务', (message) => {\n  return '当前工程《示例工程》的' + message + '已就绪';\n});\n\n// 2. 用 rpcCallPublic 调用自己注册的公共服务（跨扩展调用同理）\nconst reply = await eda.sys_MessageBus.rpcCallPublic('嘉立创示例_公共RPC服务', '原理图数据');\nconsole.log('公共服务返回：', reply);\n```",
+      "isAsync": false
+    }
+  }
+}

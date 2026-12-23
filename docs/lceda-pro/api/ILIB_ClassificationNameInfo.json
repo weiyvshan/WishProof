@@ -1,0 +1,21 @@
+{
+  "name": "ILIB_ClassificationNameInfo",
+  "comment": "分类名称信息",
+  "remarks": "仅含名称、不含 UUID；`secondaryClassificationName` 仅在同时查询二级分类时返回",
+  "visibility": "public",
+  "deprecated": "since EDA v3.2; dropped EDA v3.3",
+  "fields": [
+    {
+      "name": "primaryClassificationName",
+      "type": "string",
+      "comment": "一级分类名称",
+      "required": true
+    },
+    {
+      "name": "secondaryClassificationName",
+      "type": "string | undefined",
+      "comment": "二级分类名称，仅查询二级分类时返回",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "title": "PCB & 封装 / 选择控制类",
+  "remarks": "获取或操作选择的元素",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getAllSelectedPrimitives_PrimitiveId",
+      "comment": "查询所有已选中图元的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllSelectedPrimitives",
+      "comment": "查询所有已选中图元的图元对象",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getSelectedPrimitives",
+      "comment": "查询选中图元的所有参数",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "doSelectPrimitives",
+      "comment": "使用图元 ID 选中图元",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "doCrossProbeSelect",
+      "comment": "进行交叉选择",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "doCrossProbeSelectByObject",
+      "comment": "进行交叉选择",
+      "hasRemarks": false
+    },
+    {
+      "name": "clearSelected",
+      "comment": "清除选中",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCurrentMousePosition",
+      "comment": "获取当前鼠标在画布上的位置",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_SelectControl",
+  "methodDetails": {
+    "getAllSelectedPrimitives_PrimitiveId": {
+      "title": "查询所有已选中图元的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "所有已选中图元的图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建 2 个测试焊盘并选中\nconst pad1 = await eda.pcb_PrimitivePad.create(1, '1', 2000, 2000, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst pad2 = await eda.pcb_PrimitivePad.create(1, '2', 3000, 2000, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padIds = [pad1.getState_PrimitiveId(), pad2.getState_PrimitiveId()];\nawait eda.pcb_SelectControl.doSelectPrimitives(padIds);\n\n// 2. 查询所有已选中图元的图元 ID\nconst selectedIds = await eda.pcb_SelectControl.getAllSelectedPrimitives_PrimitiveId();\nconsole.log('选中图元数量：', selectedIds.length);\nconsole.log('包含全部测试焊盘：', padIds.every(id => selectedIds.includes(id)));\n\n// 3. 清理：清除选中并删除测试图元\nawait eda.pcb_SelectControl.clearSelected();\nawait eda.pcb_PrimitivePad.delete(padIds);\n```",
+      "isAsync": true
+    },
+    "getAllSelectedPrimitives": {
+      "title": "查询所有已选中图元的图元对象",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_Primitive>",
+        "description": "所有已选中图元的图元对象"
+      },
+      "example": "```javascript\n// 1. 创建测试焊盘并选中\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', 2000, 2000, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\nawait eda.pcb_SelectControl.doSelectPrimitives([padId]);\n\n// 2. 获取所有已选中图元的图元对象\nconst primitives = await eda.pcb_SelectControl.getAllSelectedPrimitives();\nconsole.log('选中图元数量：', primitives.length);\n\n// 3. 图元对象可直接调用图元方法读取属性\nconst first = primitives[0];\nconsole.log('primitiveId:', first.getState_PrimitiveId());\nconsole.log('layer:', first.getState_Layer());\n\n// 4. 清理：清除选中并删除测试图元\nawait eda.pcb_SelectControl.clearSelected();\nawait eda.pcb_PrimitivePad.delete([padId]);\n```",
+      "isAsync": true
+    },
+    "getSelectedPrimitives": {
+      "title": "查询选中图元的所有参数",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<Object>",
+        "description": "选中图元的所有参数"
+      },
+      "deprecated": "请使用 {@link PCB_SelectControl.getAllSelectedPrimitives | getAllSelectedPrimitives} 替代",
+      "isAsync": true
+    },
+    "doSelectPrimitives": {
+      "title": "使用图元 ID 选中图元",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | Array<string>",
+          "description": "图元 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建测试焊盘\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', 2000, 2000, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\n\n// 2. 用图元 ID 选中焊盘\nconst selected = await eda.pcb_SelectControl.doSelectPrimitives([padId]);\nconsole.log('selected:', selected);\n\n// 3. 确认焊盘已在选中集里\nconst selectedIds = await eda.pcb_SelectControl.getAllSelectedPrimitives_PrimitiveId();\nconsole.log('选中数量：', selectedIds.length);\nconsole.log('包含测试焊盘：', selectedIds.includes(padId));\n\n// 4. 清理：清除选中并删除测试图元\nawait eda.pcb_SelectControl.clearSelected();\nawait eda.pcb_PrimitivePad.delete([padId]);\n```",
+      "isAsync": true
+    },
+    "doCrossProbeSelect": {
+      "title": "进行交叉选择",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "components",
+          "type": "Array<string>",
+          "description": "器件位号",
+          "required": false
+        },
+        {
+          "name": "pins",
+          "type": "Array<string>",
+          "description": "器件位号_引脚编号，格式为 ['U1_1', 'U1_2']",
+          "required": false
+        },
+        {
+          "name": "nets",
+          "type": "Array<string>",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "highlight",
+          "type": "boolean",
+          "description": "是否高亮",
+          "required": false
+        },
+        {
+          "name": "select",
+          "type": "boolean",
+          "description": "操作是否成功",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean"
+      },
+      "example": "```javascript\n// 1. 创建 2 个挂同一网络的测试焊盘，作为交叉选择的目标\nconst netName = '嘉立创示例_NET';\nconst pad1 = await eda.pcb_PrimitivePad.create(1, '1', 2000, 2000, 0, ['ELLIPSE', 60, 60], netName, null, 0, 0, 0, false, 0);\nconst pad2 = await eda.pcb_PrimitivePad.create(1, '2', 3000, 2000, 0, ['ELLIPSE', 60, 60], netName, null, 0, 0, 0, false, 0);\nconst padIds = [pad1.getState_PrimitiveId(), pad2.getState_PrimitiveId()];\n\n// 2. 按网络名交叉选择（highlight=true 高亮，select=true 选中）\nconst crossProbed = await eda.pcb_SelectControl.doCrossProbeSelect(undefined, undefined, [netName], true, true);\nconsole.log('crossProbed:', crossProbed);\n\n// 3. 确认该网络上的焊盘已进入选中集\nconst selectedIds = await eda.pcb_SelectControl.getAllSelectedPrimitives_PrimitiveId();\nconsole.log('选中图元数量：', selectedIds.length);\n\n// 4. 清理选中状态和测试图元\nawait eda.pcb_SelectControl.clearSelected();\nawait eda.pcb_PrimitivePad.delete(padIds);\n```",
+      "isAsync": true
+    },
+    "doCrossProbeSelectByObject": {
+      "title": "进行交叉选择",
+      "params": [
+        {
+          "name": "components",
+          "type": "Array<string>",
+          "description": "器件位号",
+          "required": false
+        },
+        {
+          "name": "pins",
+          "type": "Array<string>",
+          "description": "引脚",
+          "required": false
+        },
+        {
+          "name": "nets",
+          "type": "Array<string>",
+          "description": "网络",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean"
+      },
+      "isAsync": true
+    },
+    "clearSelected": {
+      "title": "清除选中",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建测试焊盘并选中它\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', 2000, 2000, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\nawait eda.pcb_SelectControl.doSelectPrimitives([padId]);\n\n// 2. 确认清除前有选中图元\nconst beforeIds = await eda.pcb_SelectControl.getAllSelectedPrimitives_PrimitiveId();\nconsole.log('清除前选中数量：', beforeIds.length);\n\n// 3. 清除选中\nconst cleared = await eda.pcb_SelectControl.clearSelected();\nconsole.log('cleared:', cleared);\n\n// 4. 确认选中集已清空\nconst afterIds = await eda.pcb_SelectControl.getAllSelectedPrimitives_PrimitiveId();\nconsole.log('清除后选中数量：', afterIds.length);\n\n// 5. 清理测试图元\nawait eda.pcb_PrimitivePad.delete([padId]);\n```",
+      "isAsync": true
+    },
+    "getCurrentMousePosition": {
+      "title": "获取当前鼠标在画布上的位置",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_Point",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "坐标 X"
+            },
+            "y": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "坐标 Y"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "坐标点"
+        }
+      },
+      "example": "```javascript\n// 1. 查询鼠标当前位置\nconst position = await eda.pcb_SelectControl.getCurrentMousePosition();\n\n// 2. 鼠标在画布上时输出坐标，不在画布上时返回 undefined\nif (position) {\n  console.log('x:', position.x);\n  console.log('y:', position.y);\n} else {\n  console.log('鼠标当前不在画布上');\n}\n```",
+      "isAsync": true
+    }
+  }
+}

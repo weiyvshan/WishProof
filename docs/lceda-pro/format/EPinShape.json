@@ -1,0 +1,30 @@
+{
+  "name": "EPinShape",
+  "comment": "引脚形状",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "EPinShape.NONE",
+      "description": "无"
+    },
+    {
+      "name": "CLOCK",
+      "value": "CLOCK",
+      "writeAs": "EPinShape.CLOCK",
+      "description": "时钟"
+    },
+    {
+      "name": "INVERTED",
+      "value": "INVERTED",
+      "writeAs": "EPinShape.INVERTED",
+      "description": "反相"
+    },
+    {
+      "name": "INVERTED_CLOCK",
+      "value": "INVERTED_CLOCK",
+      "writeAs": "EPinShape.INVERTED_CLOCK",
+      "description": "反相时钟"
+    }
+  ]
+}

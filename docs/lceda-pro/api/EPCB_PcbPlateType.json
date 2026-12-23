@@ -1,0 +1,19 @@
+{
+  "name": "EPCB_PcbPlateType",
+  "comment": "PCB 板材类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NORMAL",
+      "value": 1,
+      "writeAs": "EPCB_PcbPlateType.NORMAL",
+      "description": "普通板材"
+    },
+    {
+      "name": "FPC",
+      "value": 2,
+      "writeAs": "EPCB_PcbPlateType.FPC",
+      "description": "FPC 软板"
+    }
+  ]
+}

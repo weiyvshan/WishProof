@@ -1,0 +1,31 @@
+{
+  "name": "IDMT_IndicatorMarkerColor",
+  "comment": "指示标记颜色",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "r",
+      "type": "number",
+      "comment": "红色分量",
+      "required": true
+    },
+    {
+      "name": "g",
+      "type": "number",
+      "comment": "绿色分量",
+      "required": true
+    },
+    {
+      "name": "b",
+      "type": "number",
+      "comment": "蓝色分量",
+      "required": true
+    },
+    {
+      "name": "alpha",
+      "type": "number",
+      "comment": "透明度分量",
+      "required": true
+    }
+  ]
+}

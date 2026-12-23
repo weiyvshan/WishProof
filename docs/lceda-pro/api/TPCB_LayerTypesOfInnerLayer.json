@@ -1,0 +1,15 @@
+{
+  "name": "TPCB_LayerTypesOfInnerLayer",
+  "comment": "内层允许设置的图层类型",
+  "visibility": "public",
+  "values": [
+    {
+      "value": "SIGNAL",
+      "writeAs": "SIGNAL"
+    },
+    {
+      "value": "PLANE",
+      "writeAs": "PLANE"
+    }
+  ]
+}

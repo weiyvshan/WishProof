@@ -1,0 +1,10 @@
+doctor
+
+Probe the endpoint and report its identity
+
+Usage:
+  lceda-pro doctor 
+
+Options:
+
+Global flags: see "lceda-pro --help"

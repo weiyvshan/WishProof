@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_RayTracerSceneElementTransform",
+  "comment": "光追场景元素变换参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "position",
+      "type": "{ x: number; y: number; z: number }",
+      "comment": "位置",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "{ x: number; y: number; z: number }",
+      "comment": "旋转（角度）",
+      "required": true
+    },
+    {
+      "name": "scale",
+      "type": "number",
+      "comment": "缩放",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "name": "ILIB_DeviceSearchItem",
+  "comment": "搜索到的器件属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "器件 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "ILIB_ClassificationIndex | Array<string>",
+      "comment": "器件分类",
+      "required": false
+    },
+    {
+      "name": "ordinal",
+      "type": "number",
+      "comment": "排序",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "器件名称",
+      "required": true
+    },
+    {
+      "name": "symbolName",
+      "type": "string",
+      "comment": "关联符号名称",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.symbol | symbol} 替代"
+    },
+    {
+      "name": "symbolUuid",
+      "type": "string",
+      "comment": "关联符号 UUID",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.symbol | symbol} 替代"
+    },
+    {
+      "name": "symbol",
+      "type": "{ name: string; uuid: string; libraryUuid: string }",
+      "comment": "关联符号",
+      "required": true
+    },
+    {
+      "name": "footprintName",
+      "type": "string",
+      "comment": "关联封装名称",
+      "required": false,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.footprint | footprint} 替代"
+    },
+    {
+      "name": "footprintUuid",
+      "type": "string",
+      "comment": "关联封装 UUID",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.footprint | footprint} 替代"
+    },
+    {
+      "name": "footprint",
+      "type": "{ name: string; uuid: string; libraryUuid: string }",
+      "comment": "关联封装",
+      "required": false
+    },
+    {
+      "name": "model3DName",
+      "type": "string",
+      "comment": "关联 3D 模型名称",
+      "required": false,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.model3D | model3D} 替代"
+    },
+    {
+      "name": "model3DUuid",
+      "type": "string",
+      "comment": "关联 3D 模型 UUID",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.model3D | model3D} 替代"
+    },
+    {
+      "name": "model3D",
+      "type": "{ name: string; uuid: string; libraryUuid: string }",
+      "comment": "关联 3D 模型",
+      "required": false
+    },
+    {
+      "name": "imageUuid",
+      "type": "string | Array<string>",
+      "comment": "关联图片 UUID",
+      "required": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    },
+    {
+      "name": "otherProperty",
+      "type": "{ [key: string]: boolean | number | string | undefined }",
+      "comment": "其它属性",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "SelectListItem",
+  "comment": "下拉选项：支持多级嵌套分组",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "选项标题（必填）",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "选项关联值",
+      "required": false
+    },
+    {
+      "name": "selected",
+      "type": "boolean",
+      "comment": "是否选中",
+      "required": false
+    },
+    {
+      "name": "children",
+      "type": "Array<SelectListItem>",
+      "comment": "子选项，用于多级嵌套",
+      "required": false
+    }
+  ]
+}

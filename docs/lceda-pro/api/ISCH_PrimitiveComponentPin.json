@@ -1,0 +1,328 @@
+{
+  "title": "器件引脚图元",
+  "remarks": "器件引脚图元是一个特殊的图元，它指的是在原理图画布上关联到符号的引脚\n\n器件引脚图元仅可更改 `pinNumber`、`noConnected` 属性，其它所有属性均为只读，\n并且你只能通过 {@link SCH_PrimitiveComponent.getAllPinsByPrimitiveId | 器件类的 getAllPinsByPrimitiveId 方法} 或 {@link ISCH_PrimitiveComponent.getAllPins | 器件图元的 getAllPins 方法} 获取到器件引脚图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinName",
+      "comment": "设置属性状态：引脚名称",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinLength",
+      "comment": "设置属性状态：引脚长度",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinColor",
+      "comment": "设置属性状态：引脚颜色",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinShape",
+      "comment": "设置属性状态：引脚形状",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinType",
+      "comment": "设置属性状态：引脚类型",
+      "hasRemarks": true
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "hasRemarks": true
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_X();\n\n// 3. 切换异步模式，尝试平移引脚 X 后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_X(before + 100);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，X 保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinX:', before, '→', pinsAfter[0].getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_Y();\n\n// 3. 切换异步模式，尝试平移引脚 Y 后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_Y(before + 100);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，Y 保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinY:', before, '→', pinsAfter[0].getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_PinName": {
+      "title": "设置属性状态：引脚名称",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinName();\n\n// 3. 切换异步模式，尝试改名称后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinName('PWR_IN');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，名称保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinName:', before, '→', pinsAfter[0].getState_PinName());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_Rotation();\n\n// 3. 切换异步模式，尝试改旋转角度后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_Rotation(90);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，角度保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('rotation:', before, '→', pinsAfter[0].getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_PinLength": {
+      "title": "设置属性状态：引脚长度",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinLength();\n\n// 3. 切换异步模式，尝试改引脚长度后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinLength(20);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，长度保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinLength:', before, '→', pinsAfter[0].getState_PinLength());\n```",
+      "isAsync": false
+    },
+    "setState_PinColor": {
+      "title": "设置属性状态：引脚颜色",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinColor();\n\n// 3. 切换异步模式，尝试改颜色后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinColor('#FF0000');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，颜色保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinColor:', before, '→', pinsAfter[0].getState_PinColor());\n```",
+      "isAsync": false
+    },
+    "setState_PinShape": {
+      "title": "设置属性状态：引脚形状",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinShape();\n\n// 3. 切换异步模式，尝试改形状后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinShape('Clock');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，形状保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinShape:', before, '→', pinsAfter[0].getState_PinShape());\n```",
+      "isAsync": false
+    },
+    "setState_PinType": {
+      "title": "设置属性状态：引脚类型",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_pinType();\n\n// 3. 切换异步模式，尝试改电气类型后提交画布\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinType('OUT');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，电气类型保持原值（只读属性不生效，保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinType:', before, '→', pinsAfter[0].getState_pinType());\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "remarks": "本器件引脚图元属性不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinNumber();\n\n// 3. 异步模式改引脚编号，但改错了值\nconst asyncPin = pins[0].toAsync();\nasyncPin.setState_PinNumber('WRONG');\n\n// 4. 重置丢弃这次修改（不提交 done，画布从未变化）\nawait asyncPin.reset();\n\n// 5. 从画布重新取引脚，编号仍是原值（保留现场供观察）\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pinNumber:', before, '→', pinsAfter[0].getState_PinNumber());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveComponentPin",
+        "description": "器件引脚图元对象",
+        "typeFields": [
+          "create",
+          "setState_X",
+          "setState_Y",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 放置一个测试器件并取其引脚\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst pins = await comp.getAllPins();\nconst before = pins[0].getState_PinNumber();\n\n// 3. 异步模式改两个引脚的编号（此时画布尚未变化）\nconst pin1 = pins[0].toAsync();\npin1.setState_PinNumber('A1');\nconst pin2 = pins[1].toAsync();\npin2.setState_PinNumber('A2');\n\n// 4. 逐个提交，修改写入画布（保留现场供观察）\nawait pin1.done();\nawait pin2.done();\n\n// 5. 从画布重新取引脚，确认两脚编号都已更新\nconst pinsAfter = await comp.getAllPins();\n\nconsole.log('pin1:', before, '→', pinsAfter[0].getState_PinNumber());\nconsole.log('pin2:', pinsAfter[1].getState_PinNumber());\n```",
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "ISCH_SourcePinGeometryItem",
+  "comment": "引脚几何信息",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    },
+    {
+      "name": "pinNumber",
+      "type": "string",
+      "comment": "引脚号",
+      "required": true
+    },
+    {
+      "name": "pinName",
+      "type": "string",
+      "comment": "引脚名",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "连接点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "连接点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "side",
+      "type": "ESCH_SourcePinSide",
+      "comment": "引脚所在边",
+      "required": true,
+      "enumValues": {
+        "LEFT": "left",
+        "RIGHT": "right",
+        "TOP": "top",
+        "BOTTOM": "bottom",
+        "UNKNOWN": "unknown"
+      },
+      "writeAs": "ESCH_SourcePinSide.LEFT"
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "comment": "引脚长度（从本体边缘到连接点）",
+      "required": true
+    },
+    {
+      "name": "direction",
+      "type": "ESCH_PrimitivePinType",
+      "comment": "引脚电气方向",
+      "required": true,
+      "enumValues": {
+        "IN": "IN",
+        "OUT": "OUT",
+        "BI": "BI",
+        "PASSIVE": "Passive",
+        "OPEN_COLLECTOR": "Open Collector",
+        "OPEN_EMITTER": "Open Emitter",
+        "POWER": "Power",
+        "GROUND": "Ground",
+        "HIZ": "HIZ",
+        "TERMINATOR": "Terminator",
+        "UNDEFINED": "Undefined"
+      },
+      "writeAs": "ESCH_PrimitivePinType.IN"
+    },
+    {
+      "name": "bodyBBox",
+      "type": "{ minX: number; minY: number; maxX: number; maxY: number }",
+      "comment": "引脚所属部件的本体包围盒（源数据坐标，已含该器件的旋转与镜像）",
+      "required": true
+    }
+  ]
+}

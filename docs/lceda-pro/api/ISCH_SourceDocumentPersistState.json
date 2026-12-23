@@ -1,0 +1,38 @@
+{
+  "name": "ISCH_SourceDocumentPersistState",
+  "comment": "落盘状态快照",
+  "remarks": "纯读内存，不触发落盘，毫秒级返回；仅在 folder（eprj3）工程下有实际内容",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "isFolder",
+      "type": "boolean",
+      "comment": "是否 folder（eprj3）工程；为 `false`（云端工程）时其余字段恒为空",
+      "required": true
+    },
+    {
+      "name": "pendingDocs",
+      "type": "Array<string>",
+      "comment": "有待落盘内容的文档 UUID 列表",
+      "required": true
+    },
+    {
+      "name": "pendingManifest",
+      "type": "boolean",
+      "comment": "工程清单是否仍有未完成的写入",
+      "required": true
+    },
+    {
+      "name": "lastPersistAt",
+      "type": "number",
+      "comment": "最近一次成功落盘的时间戳（毫秒）",
+      "required": false
+    },
+    {
+      "name": "lastError",
+      "type": "string",
+      "comment": "最近一次落盘的失败文案；成功后清除",
+      "required": false
+    }
+  ]
+}

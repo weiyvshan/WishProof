@@ -1,0 +1,36 @@
+{
+  "name": "BoardProps",
+  "comment": "分组面板：带标题的可折叠/分组容器",
+  "fields": [
+    {
+      "name": "children",
+      "type": "any",
+      "comment": "面板内容子节点",
+      "required": false
+    },
+    {
+      "name": "padding",
+      "type": "Array<number>",
+      "comment": "内边距（CSS 简写数组）",
+      "required": false
+    },
+    {
+      "name": "bgColor",
+      "type": "string",
+      "comment": "背景颜色，接受任意 CSS 颜色值",
+      "required": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "标题文本（必填）",
+      "required": true
+    },
+    {
+      "name": "onClick",
+      "type": "() => void",
+      "comment": "点击面板时触发",
+      "required": false
+    }
+  ]
+}

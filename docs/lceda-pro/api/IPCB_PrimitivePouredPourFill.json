@@ -1,0 +1,38 @@
+{
+  "name": "IPCB_PrimitivePouredPourFill",
+  "comment": "覆铜填充区域",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "path",
+      "type": "IPCB_ComplexPolygon",
+      "comment": "复杂多边形",
+      "required": true,
+      "typeFields": [
+        "addSource",
+        "getSource",
+        "getSourceStrictComplex",
+        "getCenter",
+        "toPolygon"
+      ]
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": true
+    },
+    {
+      "name": "fill",
+      "type": "boolean",
+      "comment": "是否填充",
+      "required": true
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "ID",
+      "required": true
+    }
+  ]
+}

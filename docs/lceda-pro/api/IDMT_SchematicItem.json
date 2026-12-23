@@ -1,0 +1,49 @@
+{
+  "name": "IDMT_SchematicItem",
+  "comment": "原理图属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Schematic\" | \"CBB Schematic\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "原理图 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "原理图名称",
+      "required": true
+    },
+    {
+      "name": "page",
+      "type": "Array<IDMT_SchematicPageItem>",
+      "comment": "下属原理图图页",
+      "required": true
+    },
+    {
+      "name": "parentProjectUuid",
+      "type": "string",
+      "comment": "所属工程 UUID",
+      "required": true
+    },
+    {
+      "name": "parentBoardName",
+      "type": "string",
+      "comment": "所属板子名称",
+      "required": false
+    },
+    {
+      "name": "cbbSymbol",
+      "type": "ILIB_SymbolItem",
+      "comment": "复用模块原理图关联的模块符号",
+      "required": false
+    }
+  ]
+}

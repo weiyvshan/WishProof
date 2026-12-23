@@ -1,0 +1,43 @@
+{
+  "name": "SelectEditConfig",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"select\"",
+      "required": true
+    },
+    {
+      "name": "options",
+      "type": "Array<SelectOption>",
+      "comment": "下拉选项",
+      "required": true
+    },
+    {
+      "name": "searchable",
+      "type": "boolean",
+      "comment": "是否可搜索过滤",
+      "required": false
+    },
+    {
+      "name": "multiple",
+      "type": "boolean",
+      "comment": "是否多选",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: string | number | (string | number)[]) => void",
+      "required": false
+    }
+  ]
+}

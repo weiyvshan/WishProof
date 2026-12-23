@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_FootprintWizardThermalPad",
+  "comment": "散热焊盘参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "thermalPadWidth",
+      "type": "number",
+      "comment": "散热焊盘宽度，单位为毫米",
+      "required": true
+    },
+    {
+      "name": "thermalPadHeight",
+      "type": "number",
+      "comment": "散热焊盘高度，单位为毫米",
+      "required": true
+    },
+    {
+      "name": "hasThermalVias",
+      "type": "boolean",
+      "comment": "是否生成散热过孔",
+      "required": true
+    }
+  ]
+}

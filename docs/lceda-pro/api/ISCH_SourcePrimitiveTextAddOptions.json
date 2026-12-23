@@ -1,0 +1,50 @@
+{
+  "name": "ISCH_SourcePrimitiveTextAddOptions",
+  "comment": "文本创建选项",
+  "remarks": "字体、字号、对齐方式与颜色等样式参数**故意不提供**：\n\n- Source 接口面向 AI / CLI，保持极简参数集以降低调用与纠错成本\n- 文本样式由内部按现有规则决定\n- 需要精确控制样式时，使用旧图元 API {@link SCH_PrimitiveText} 或编辑器界面",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "文本内容",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "文本锚点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "文本锚点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，缺省为 `0`",
+      "required": false
+    }
+  ]
+}

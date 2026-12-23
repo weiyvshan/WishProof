@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_ManufactureDataPdfWatermarkOptions",
+  "comment": "PDF 水印配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "show",
+      "type": "boolean",
+      "comment": "是否显示水印",
+      "required": false
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "comment": "水印内容，支持 `{Project Name}`、`{Document Name}` 占位符",
+      "required": false
+    },
+    {
+      "name": "styleConfig",
+      "type": "IPCB_ManufactureDataPdfWatermarkStyleConfig",
+      "comment": "水印样式（`IPCB_ManufactureDataPdfWatermarkStyleConfig`）",
+      "required": false
+    }
+  ]
+}

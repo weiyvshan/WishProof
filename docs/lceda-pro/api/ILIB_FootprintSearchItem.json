@@ -1,0 +1,67 @@
+{
+  "name": "ILIB_FootprintSearchItem",
+  "comment": "搜索到的封装属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "封装 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "ILIB_ClassificationIndex | Array<string>",
+      "comment": "分类",
+      "required": false
+    },
+    {
+      "name": "ordinal",
+      "type": "number",
+      "comment": "排序",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "封装名称",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    },
+    {
+      "name": "updateTimestamp",
+      "type": "number",
+      "comment": "更新时间戳",
+      "required": true
+    },
+    {
+      "name": "ascription",
+      "type": "string",
+      "comment": "归属",
+      "required": true
+    },
+    {
+      "name": "lastModifiedBy",
+      "type": "string",
+      "comment": "前次修改者",
+      "required": true
+    },
+    {
+      "name": "otherProperty",
+      "type": "Record<K, T>",
+      "comment": "其它属性",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "ILIB_3DModelItem",
+  "comment": "3D 模型属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"5\"",
+      "comment": "库类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "3D 模型 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "3D 模型名称",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "ILIB_ClassificationIndex | Array<string>",
+      "comment": "分类",
+      "required": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    }
+  ]
+}

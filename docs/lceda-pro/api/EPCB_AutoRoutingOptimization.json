@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_AutoRoutingOptimization",
+  "comment": "自动布线效果优先级",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "COMPLETION",
+      "value": 1,
+      "writeAs": "EPCB_AutoRoutingOptimization.COMPLETION",
+      "description": "优先布通率（尽可能完成所有网络）"
+    },
+    {
+      "name": "FASTER",
+      "value": 0,
+      "writeAs": "EPCB_AutoRoutingOptimization.FASTER",
+      "description": "优先布线速度"
+    },
+    {
+      "name": "ULTRA_FAST",
+      "value": 2,
+      "writeAs": "EPCB_AutoRoutingOptimization.ULTRA_FAST",
+      "description": "极速模式"
+    }
+  ]
+}

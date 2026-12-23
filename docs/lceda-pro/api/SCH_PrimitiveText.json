@@ -1,0 +1,319 @@
+{
+  "title": "原理图 & 符号 / 文本图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建文本",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "delete",
+      "comment": "删除文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有文本的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_PrimitiveText",
+  "methodDetails": {
+    "create": {
+      "title": "创建文本",
+      "remarks": "此画布接口使用位置参数，例如 `create(100, 200, '说明')`。坐标必须是有限数值，文字内容必须是字符串；不支持传入 `{ x, y, content }` 对象\n\n如需使用对象参数写入工程源数据，请调用 {@link SCH_SourcePrimitiveText.add | add}",
+      "visibility": "beta",
+      "notRecommendedFor": [
+        {
+          "role": "cli",
+          "note": "画布图元创建需前端已打开对应图页；写盘场景请改用 {@link SCH_SourcePrimitiveText.add | add}"
+        }
+      ],
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "description": "文本内容",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度，可选 `0` `90` `180` `270`",
+          "required": false
+        },
+        {
+          "name": "textColor",
+          "type": "string | null",
+          "description": "文本颜色，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "fontName",
+          "type": "string | null",
+          "description": "字体名称，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "fontSize",
+          "type": "number | null",
+          "description": "字体大小，单位与画布单位相同（0.01inch，100 = 1inch），`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "bold",
+          "type": "boolean",
+          "description": "是否加粗",
+          "required": false
+        },
+        {
+          "name": "italic",
+          "type": "boolean",
+          "description": "是否斜体",
+          "required": false
+        },
+        {
+          "name": "underLine",
+          "type": "boolean",
+          "description": "是否加下划线",
+          "required": false
+        },
+        {
+          "name": "alignMode",
+          "type": "ESCH_PrimitiveTextAlignMode",
+          "description": "对齐模式",
+          "required": false,
+          "enumValues": {
+            "LEFT_TOP": 1,
+            "LEFT_MIDDLE": 2,
+            "LEFT_BOTTOM": 3,
+            "CENTER_TOP": 4,
+            "CENTER": 5,
+            "CENTER_BOTTOM": 6,
+            "RIGHT_TOP": 7,
+            "RIGHT_MIDDLE": 8,
+            "RIGHT_BOTTOM": 9
+          },
+          "writeAs": "ESCH_PrimitiveTextAlignMode.LEFT_TOP"
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机坐标，避免与画布上已有的文本重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一段完整样式的文本：旋转 90 度、红色、Arial 字体、字号 20、加粗、带下划线、居中对齐（CENTER = 5）\nconst text = await eda.sch_PrimitiveText.create(\n  x,\n  y,\n  '嘉立创示例_设计说明',\n  90,\n  '#FF0000',\n  'Arial',\n  20,\n  true,\n  false,\n  true,\n  5\n);\n\n// 3. 创建类保留现场，不删除图元；读回各属性确认样式已生效\nconsole.log('primitiveId:', text.getState_PrimitiveId());\nconsole.log('primitiveType:', text.getState_PrimitiveType());\nconsole.log('position:', text.getState_X(), text.getState_Y());\nconsole.log('content:', text.getState_Content());\nconsole.log('rotation:', text.getState_Rotation());\nconsole.log('textColor:', text.getState_TextColor());\nconsole.log('fontName:', text.getState_FontName());\nconsole.log('fontSize:', text.getState_FontSize());\nconsole.log('bold:', text.getState_Bold());\nconsole.log('italic:', text.getState_Italic());\nconsole.log('underLine:', text.getState_UnderLine());\nconsole.log('alignMode:', text.getState_AlignMode());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | ISCH_PrimitiveText | Array<string> | Array<ISCH_PrimitiveText>",
+          "description": "文本的图元 ID 或文本图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试文本（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst text1 = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_待删除A');\nconst text2 = await eda.sch_PrimitiveText.create(x, y + 300, '嘉立创示例_待删除B');\n\n// 2. 记录删除前的文本数量\nconst beforeCount = (await eda.sch_PrimitiveText.getAll()).length;\n\n// 3. 分别以 ID 字符串和图元对象两种形式删除两个文本\nconst deleted1 = await eda.sch_PrimitiveText.delete(text1.getState_PrimitiveId());\nconst deleted2 = await eda.sch_PrimitiveText.delete(text2);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.sch_PrimitiveText.getAll()).length;\n\nconsole.log('deleted by id:', deleted1);\nconsole.log('deleted by object:', deleted2);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | ISCH_PrimitiveText",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "ISCH_PrimitiveTextModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试文本：默认样式（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_原始文本');\nconst textId = text.getState_PrimitiveId();\n\n// 2. 记录修改前的内容、颜色与字号\nconst beforeContent = text.getState_Content();\nconst beforeColor = text.getState_TextColor();\nconst beforeFontSize = text.getState_FontSize();\n\n// 3. 批量修改：平移位置、内容更新、颜色改蓝、字号 20（单位 0.01inch，即 0.2inch）、加粗\nawait eda.sch_PrimitiveText.modify(textId, {\n  x: x + 200,\n  y: y + 100,\n  content: '嘉立创示例_修改后的文本',\n  textColor: '#0000FF',\n  fontSize: 20,\n  bold: true,\n});\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.sch_PrimitiveText.get(textId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', textId);\nconsole.log('content:', beforeContent, '→', refreshed.getState_Content());\nconsole.log('textColor:', beforeColor, '→', refreshed.getState_TextColor());\nconsole.log('fontSize:', beforeFontSize, '→', refreshed.getState_FontSize());\nconsole.log('bold:', refreshed.getState_Bold());\nconsole.log('position:', x, y, '→', refreshed.getState_X(), refreshed.getState_Y());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "文本的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 在画布空白处创建两个测试文本（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst text1 = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_文本A', 0, '#FF0000');\nconst text2 = await eda.sch_PrimitiveText.create(x, y + 300, '嘉立创示例_文本B', 0, '#0000FF');\nconst id1 = text1.getState_PrimitiveId();\nconst id2 = text2.getState_PrimitiveId();\n\n// 2. 传单个 ID 字符串，返回单个文本对象\nconst single = await eda.sch_PrimitiveText.get(id1);\n\n// 3. 传 ID 数组，返回文本对象数组（任一 ID 未匹配不影响其它图元的返回）\nconst arr = await eda.sch_PrimitiveText.get([id1, id2]);\n\n// 4. 清理测试文本（查询类需要清理）\nawait eda.sch_PrimitiveText.delete([id1, id2]);\n\nconsole.log('single content:', single.getState_Content());\nconsole.log('single color:', single.getState_TextColor());\nconsole.log('array length:', arr.length);\nconsole.log('textB content:', arr[1].getState_Content());\nconsole.log('textB color:', arr[1].getState_TextColor());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有文本的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "文本的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_ID查找目标');\nconst textId = text.getState_PrimitiveId();\n\n// 2. 获取全部文本的图元 ID\nconst allIds = await eda.sch_PrimitiveText.getAllPrimitiveId();\n\n// 3. 清理测试文本（查询类需要清理）\nawait eda.sch_PrimitiveText.delete([textId]);\n\nconsole.log('total text ids:', allIds.length);\nconsole.log('marker id in list:', allIds.includes(textId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有文本",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveText>",
+        "description": "文本图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_查找目标', 0, '#FF0000');\nconst textId = text.getState_PrimitiveId();\n\n// 2. 获取当前原理图页的全部文本\nconst all = await eda.sch_PrimitiveText.getAll();\n\n// 3. 清理测试文本（查询类需要清理）\nawait eda.sch_PrimitiveText.delete([textId]);\n\nconsole.log('total texts:', all.length);\nconsole.log('marker text found:', all.some(t => t.getState_PrimitiveId() === textId));\nconsole.log('marker content:', all.find(t => t.getState_PrimitiveId() === textId).getState_Content());\nconsole.log('marker color:', all.find(t => t.getState_PrimitiveId() === textId).getState_TextColor());\n```",
+      "isAsync": true
+    }
+  }
+}

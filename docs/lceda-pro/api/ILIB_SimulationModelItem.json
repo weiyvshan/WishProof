@@ -1,0 +1,72 @@
+{
+  "name": "ILIB_SimulationModelItem",
+  "comment": "仿真模型属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"32\" | \"33\"",
+      "comment": "库类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "仿真模型 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "仿真模型名称",
+      "required": true
+    },
+    {
+      "name": "modelData",
+      "type": "string",
+      "comment": "仿真模型数据",
+      "required": true
+    },
+    {
+      "name": "modelCategory",
+      "type": "string",
+      "comment": "仿真模型分类",
+      "required": true
+    },
+    {
+      "name": "modelPin",
+      "type": "string",
+      "comment": "仿真模型引脚",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "Array<string>",
+      "comment": "分类",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "ELIB_SimulationModelType",
+      "comment": "仿真模型类型",
+      "required": true,
+      "enumValues": {
+        "'NGSPICE'": "Ngspice",
+        "'SIMULIDE'": "SimulIDE"
+      },
+      "writeAs": "ELIB_SimulationModelType.'NGSPICE'"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    }
+  ]
+}

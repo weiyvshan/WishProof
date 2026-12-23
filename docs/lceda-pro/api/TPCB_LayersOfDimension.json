@@ -1,0 +1,27 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TPCB_LayersOfCustom",
+      "x-tsType": "TPCB_LayersOfCustom"
+    },
+    {
+      "const": 3,
+      "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+    },
+    {
+      "const": 4,
+      "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+    },
+    {
+      "const": 13,
+      "x-tsType": "EPCB_LayerId.DOCUMENT"
+    },
+    {
+      "const": 14,
+      "x-tsType": "EPCB_LayerId.MECHANICAL"
+    }
+  ],
+  "x-tsType": "TPCB_LayersOfCustom | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL",
+  "x-visibility": "public",
+  "$comment": "尺寸标注所属层"
+}

@@ -1,0 +1,76 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardAxialParams",
+      "x-tsType": "ILIB_FootprintWizardAxialParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardBgaParams",
+      "x-tsType": "ILIB_FootprintWizardBgaParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardChipParams",
+      "x-tsType": "ILIB_FootprintWizardChipParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardChipArrayParams",
+      "x-tsType": "ILIB_FootprintWizardChipArrayParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardRadialParams",
+      "x-tsType": "ILIB_FootprintWizardRadialParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardDfn4Params",
+      "x-tsType": "ILIB_FootprintWizardDfn4Params"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardDipParams",
+      "x-tsType": "ILIB_FootprintWizardDipParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardECapParams",
+      "x-tsType": "ILIB_FootprintWizardECapParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardHeaderHParams",
+      "x-tsType": "ILIB_FootprintWizardHeaderHParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardHeaderVParams",
+      "x-tsType": "ILIB_FootprintWizardHeaderVParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardQfnParams",
+      "x-tsType": "ILIB_FootprintWizardQfnParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardQfpParams",
+      "x-tsType": "ILIB_FootprintWizardQfpParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardSodParams",
+      "x-tsType": "ILIB_FootprintWizardSodParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardSoicSopParams",
+      "x-tsType": "ILIB_FootprintWizardSoicSopParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardSot23Params",
+      "x-tsType": "ILIB_FootprintWizardSot23Params"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardSot223Params",
+      "x-tsType": "ILIB_FootprintWizardSot223Params"
+    },
+    {
+      "$ref": "#/$defs/ILIB_FootprintWizardToDpakParams",
+      "x-tsType": "ILIB_FootprintWizardToDpakParams"
+    }
+  ],
+  "x-tsType": "ILIB_FootprintWizardAxialParams | ILIB_FootprintWizardBgaParams | ILIB_FootprintWizardChipParams | ILIB_FootprintWizardChipArrayParams | ILIB_FootprintWizardRadialParams | ILIB_FootprintWizardDfn4Params | ILIB_FootprintWizardDipParams | ILIB_FootprintWizardECapParams | ILIB_FootprintWizardHeaderHParams | ILIB_FootprintWizardHeaderVParams | ILIB_FootprintWizardQfnParams | ILIB_FootprintWizardQfpParams | ILIB_FootprintWizardSodParams | ILIB_FootprintWizardSoicSopParams | ILIB_FootprintWizardSot23Params | ILIB_FootprintWizardSot223Params | ILIB_FootprintWizardToDpakParams",
+  "x-visibility": "public",
+  "x-remarks": "按 `type` 传入对应封装向导类型的字段，不同封装向导类型支持的字段不同；所有尺寸的单位为毫米，未传入的字段使用该封装向导类型的默认值",
+  "$comment": "封装向导参数"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_Point",
+  "comment": "坐标点",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y",
+      "required": true
+    }
+  ]
+}

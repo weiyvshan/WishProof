@@ -1,0 +1,24 @@
+{
+  "name": "EPadFuncType",
+  "comment": "焊盘功能类型",
+  "values": [
+    {
+      "name": "NORMAL",
+      "value": "NORMAL",
+      "writeAs": "EPadFuncType.NORMAL",
+      "description": "普通焊盘"
+    },
+    {
+      "name": "TEST",
+      "value": "TEST",
+      "writeAs": "EPadFuncType.TEST",
+      "description": "测试点"
+    },
+    {
+      "name": "MARKER",
+      "value": "MARKER",
+      "writeAs": "EPadFuncType.MARKER",
+      "description": "标识点"
+    }
+  ]
+}

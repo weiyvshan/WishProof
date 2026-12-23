@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_JobLogEntry",
+  "comment": "作业日志条目",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "at",
+      "type": "number",
+      "comment": "日志产生时间（毫秒时间戳）",
+      "required": true
+    },
+    {
+      "name": "level",
+      "type": "string",
+      "comment": "日志级别（`info` / `warn` / `error`）",
+      "required": true
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "comment": "错误码（仅 `level` 为 `error` 时可能携带）",
+      "required": false
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "comment": "日志内容",
+      "required": true
+    }
+  ]
+}

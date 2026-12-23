@@ -1,0 +1,37 @@
+{
+  "name": "ILIB_SimulationModelFileProps",
+  "comment": "仿真模型创建参数（模型文件）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "modelType",
+      "type": "\"Ngspice\"",
+      "comment": "仿真模型类型，当前仅支持 `'Ngspice'`",
+      "required": true
+    },
+    {
+      "name": "modelFile",
+      "type": "Blob",
+      "comment": "仿真模型文件数据",
+      "required": true
+    },
+    {
+      "name": "modelName",
+      "type": "string",
+      "comment": "仿真模型名称",
+      "required": false
+    },
+    {
+      "name": "modelCategory",
+      "type": "string",
+      "comment": "仿真模型分类",
+      "required": false
+    },
+    {
+      "name": "modelPin",
+      "type": "string",
+      "comment": "仿真模型引脚，如 `'1,2'`",
+      "required": false
+    }
+  ]
+}

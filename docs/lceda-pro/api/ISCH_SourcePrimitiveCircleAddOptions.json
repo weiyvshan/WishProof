@@ -1,0 +1,44 @@
+{
+  "name": "ISCH_SourcePrimitiveCircleAddOptions",
+  "comment": "圆形创建选项",
+  "remarks": "描边与填充样式不出现在参数中，由内部按现有规则决定",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "圆心 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "圆心 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "radius",
+      "type": "number",
+      "comment": "半径",
+      "required": true
+    }
+  ]
+}

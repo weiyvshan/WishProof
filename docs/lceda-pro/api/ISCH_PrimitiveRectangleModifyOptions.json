@@ -1,0 +1,79 @@
+{
+  "name": "ISCH_PrimitiveRectangleModifyOptions",
+  "comment": "矩形图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "topLeftX",
+      "type": "number",
+      "comment": "左上点 X 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "topLeftY",
+      "type": "number",
+      "comment": "左上点 Y 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "cornerRadius",
+      "type": "number",
+      "comment": "圆角半径（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，绕左上点旋转，可选 `0` `90` `180` `270`",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "边框颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色，`none` 表示无填充，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number | null",
+      "comment": "线宽，范围 `1-10`，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineType",
+      "type": "ESCH_PrimitiveLineType | null",
+      "comment": "线型，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "bindSchematicPageUuid",
+      "type": "string | null",
+      "comment": "绑定的原理图图页 UUID，`null` 表示解除绑定",
+      "required": false
+    },
+    {
+      "name": "fillStyle",
+      "type": "ESCH_PrimitiveFillStyle | null",
+      "comment": "填充样式，`null` 表示默认",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "IDMT_TeamItem",
+  "comment": "团队属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Team\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "团队名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "团队 UUID",
+      "required": true
+    },
+    {
+      "name": "identity",
+      "type": "number",
+      "comment": "当前用户在团队内的身份（权限组）ID",
+      "required": true
+    }
+  ]
+}

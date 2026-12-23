@@ -1,0 +1,47 @@
+{
+  "name": "ISCH_Primitive",
+  "comment": "原理图图元",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "getState_PrimitiveType",
+      "type": "() => ESCH_PrimitiveType",
+      "required": true
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "type": "() => string",
+      "required": true
+    },
+    {
+      "name": "create",
+      "type": "() => ISCH_Primitive | Promise<ISCH_Primitive>",
+      "required": true
+    },
+    {
+      "name": "toAsync",
+      "type": "() => ISCH_Primitive",
+      "required": true
+    },
+    {
+      "name": "toSync",
+      "type": "() => ISCH_Primitive",
+      "required": true
+    },
+    {
+      "name": "isAsync",
+      "type": "() => boolean",
+      "required": true
+    },
+    {
+      "name": "reset",
+      "type": "() => ISCH_Primitive | Promise<ISCH_Primitive>",
+      "required": true
+    },
+    {
+      "name": "done",
+      "type": "() => ISCH_Primitive | Promise<ISCH_Primitive>",
+      "required": true
+    }
+  ]
+}

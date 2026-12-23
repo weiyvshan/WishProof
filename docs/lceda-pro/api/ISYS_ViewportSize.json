@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_ViewportSize",
+  "comment": "视口大小",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "视口宽度（单位：像素）",
+      "required": true
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "视口高度（单位：像素）",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "title": "单多边形",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getSource",
+      "comment": "获取单多边形数据",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCenter",
+      "comment": "获取单多边形中心点",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "discretize",
+      "comment": "将单多边形离散化为点数据",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "methodDetails": {
+    "getSource": {
+      "title": "获取单多边形数据",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_PolygonSourceArray",
+        "description": "单多边形数据"
+      },
+      "example": "```javascript\n// 1. 用矩形模式（R x y width height rot round）创建一块单多边形\nconst rectPolygon = eda.pcb_MathPolygon.createPolygon(['R', 1000, 1000, 500, 300, 0, 0]);\n\n// 2. 再用圆形模式（CIRCLE x y radius）创建一块，展示不同模式的源数据形态\nconst circlePolygon = eda.pcb_MathPolygon.createPolygon(['CIRCLE', 2000, 1150, 100]);\n\n// 3. 读取源数组：矩形是 \"R\" 打头的参数序列，圆形是 \"CIRCLE\" 打头\nconsole.log('rectSource:', JSON.stringify(rectPolygon.getSource()));\nconsole.log('circleSource:', JSON.stringify(circlePolygon.getSource()));\n\n// 4. 源数组可以直接喂回 createPolygon 复制出一块等价的多边形（数据回环）\nconst copied = eda.pcb_MathPolygon.createPolygon(rectPolygon.getSource());\nconsole.log('roundTripMatch:', JSON.stringify(copied.getSource()) === JSON.stringify(rectPolygon.getSource()));\n```",
+      "isAsync": false
+    },
+    "getCenter": {
+      "title": "获取单多边形中心点",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISYS_MathPoint",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "X 坐标"
+            },
+            "y": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "Y 坐标"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "离散点"
+        }
+      },
+      "isAsync": true
+    },
+    "discretize": {
+      "title": "将单多边形离散化为点数据",
+      "remarks": "将单多边形的边界离散化为一系列点",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "options",
+          "type": "IPCB_DiscretizeOptions",
+          "description": "离散化选项",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "x-remarks": "步长越小，离散点越密集，精度越高；步长单位与多边形坐标单位一致",
+                "$comment": "离散步长，即相邻离散点之间的最大距离"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "离散化选项"
+          }
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_DiscretizedPoint>",
+        "description": "离散化点数据"
+      },
+      "isAsync": false
+    }
+  }
+}

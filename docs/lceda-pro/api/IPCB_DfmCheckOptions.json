@@ -1,0 +1,13 @@
+{
+  "name": "IPCB_DfmCheckOptions",
+  "comment": "DFM 检查入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "rules",
+      "type": "Array<string>",
+      "comment": "参与检查的规则名称数组，不传入则检查全部可用规则",
+      "required": false
+    }
+  ]
+}

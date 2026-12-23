@@ -1,0 +1,38 @@
+{
+  "name": "ISYS_ProgressBarEventProps",
+  "comment": "进度条事件参数",
+  "remarks": "由 {@link SYS_Event.addProgressBarEventListener} 的回调接收",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "progressBarId",
+      "type": "string",
+      "comment": "进度条 ID",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "progress",
+      "type": "number",
+      "comment": "当前进度，取值 `0-100`；`start` / `update` / `complete` 为聚合后的当前整数进度，`close` / `destroy` 为关闭瞬间的进度",
+      "required": true
+    },
+    {
+      "name": "action",
+      "type": "ESYS_ProgressBarAction",
+      "required": true,
+      "enumValues": {
+        "START": "start",
+        "UPDATE": "update",
+        "COMPLETE": "complete",
+        "CLOSE": "close",
+        "DESTROY": "destroy"
+      },
+      "writeAs": "ESYS_ProgressBarAction.START"
+    }
+  ]
+}

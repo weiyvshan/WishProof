@@ -1,0 +1,61 @@
+{
+  "name": "ILIB_DeviceItem",
+  "comment": "器件属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"3\"",
+      "comment": "库类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "器件 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "器件名称",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "ILIB_ClassificationIndex | Array<string>",
+      "comment": "器件分类",
+      "required": false
+    },
+    {
+      "name": "association",
+      "type": "ILIB_DeviceAssociationItem",
+      "comment": "关联",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    },
+    {
+      "name": "property",
+      "type": "ILIB_DeviceExtendPropertyItem",
+      "comment": "扩展属性",
+      "required": true
+    },
+    {
+      "name": "subPartNames",
+      "type": "Array<string>",
+      "comment": "子部件名称数组（多子部件器件会真实填充，如 `['A', 'B']`；单子部件器件为空数组）",
+      "required": true
+    }
+  ]
+}

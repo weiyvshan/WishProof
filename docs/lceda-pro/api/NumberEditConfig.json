@@ -1,0 +1,47 @@
+{
+  "name": "NumberEditConfig",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"number\"",
+      "required": true
+    },
+    {
+      "name": "min",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "step",
+      "type": "number",
+      "comment": "步长，默认 1",
+      "required": false
+    },
+    {
+      "name": "precision",
+      "type": "number",
+      "comment": "小数精度位数",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: number) => void",
+      "required": false
+    },
+    {
+      "name": "onConfirm",
+      "type": "(value: number) => void",
+      "required": false
+    }
+  ]
+}

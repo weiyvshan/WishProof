@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_DocumentAutoLayoutOptions",
+  "comment": "自动布局参数",
+  "remarks": "不传入时对所有器件进行自动布局",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuids",
+      "type": "Array<string>",
+      "comment": "参与自动布局的对象 UUID 列表",
+      "required": false
+    },
+    {
+      "name": "netlist",
+      "type": "{ component: { [uniqueId: string]: { pinInfoMap: { [key: string]: { name: string; number: string; net: string; props: { \"Pin Number\": string } } } } } }",
+      "comment": "网表源\n\n结构为 `component` → 器件唯一 ID → 引脚信息 `pinInfoMap`：引脚名称、编号、所连网络与 `Pin Number` 属性",
+      "required": false
+    },
+    {
+      "name": "designatorDeviceTypeMap",
+      "type": "{ [designator: string]: \"resistor\" | \"capacitor\" | \"inductive\" | \"diode\" | \"triode\" | \"oscillator\" | \"chip\" | \"otherDevice\" }",
+      "comment": "位号到器件类型的映射",
+      "required": false
+    }
+  ]
+}

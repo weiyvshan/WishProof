@@ -1,0 +1,19 @@
+{
+  "name": "ILIB_DeviceAssociationItemIndex",
+  "comment": "器件关联元素索引",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "元素 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "元素所属库 UUID",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "CheckBoxProps",
+  "comment": "复选框组件：可勾选的状态控件",
+  "fields": [
+    {
+      "name": "checked",
+      "type": "boolean",
+      "comment": "是否选中",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用",
+      "required": false
+    },
+    {
+      "name": "indeterminate",
+      "type": "boolean",
+      "comment": "半选状态（全选/半选三态）",
+      "required": false
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "复选框旁显示文本",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "复选框名称（表单 name 属性）",
+      "required": false
+    },
+    {
+      "name": "onlyChangeByBox",
+      "type": "boolean",
+      "comment": "是否仅通过点击勾选框本身来改变状态",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(checked: boolean) => void",
+      "comment": "选中状态变化时触发，参数为最新选中值",
+      "required": false
+    }
+  ]
+}

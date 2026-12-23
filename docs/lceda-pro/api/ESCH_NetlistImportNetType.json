@@ -1,0 +1,26 @@
+{
+  "name": "ESCH_NetlistImportNetType",
+  "comment": "网表导入时的网络处理方式",
+  "remarks": "决定导入网表后网络在画布上的呈现形态",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "WIRE",
+      "value": "Wire",
+      "writeAs": "ESCH_NetlistImportNetType.WIRE",
+      "description": "为网络生成导线，以实际走线连通"
+    },
+    {
+      "name": "RATLINE",
+      "value": "Ratline",
+      "writeAs": "ESCH_NetlistImportNetType.RATLINE",
+      "description": "不生成导线，以飞线指示网络的连接关系"
+    },
+    {
+      "name": "NONE",
+      "value": "None",
+      "writeAs": "ESCH_NetlistImportNetType.NONE",
+      "description": "不对网络执行任何操作，仅导入器件"
+    }
+  ]
+}

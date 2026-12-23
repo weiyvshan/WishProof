@@ -1,0 +1,397 @@
+{
+  "title": "PCB & 封装 / 网络类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getAllNets",
+      "comment": "获取所有网络的详细信息",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getNet",
+      "comment": "获取指定网络的详细信息",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllNetsName",
+      "comment": "获取所有网络的网络名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllNetName",
+      "comment": "获取所有网络的网络名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getNetLength",
+      "comment": "获取指定网络的长度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getNetColor",
+      "comment": "获取指定网络的颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetColor",
+      "comment": "设置指定网络的颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitivesByNet",
+      "comment": "获取关联指定网络的所有图元",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "selectNet",
+      "comment": "选中网络",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "unselectNet",
+      "comment": "取消选中网络",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "unselectAllNets",
+      "comment": "取消选中所有网络",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "highlightNet",
+      "comment": "高亮网络",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "unhighlightNet",
+      "comment": "取消高亮网络",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "unhighlightAllNets",
+      "comment": "取消高亮所有网络",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getNetlist",
+      "comment": "获取网表",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetlist",
+      "comment": "更新网表",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_Net",
+  "methodDetails": {
+    "getAllNets": {
+      "title": "获取所有网络的详细信息",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_NetInfo>",
+        "description": "所有网络的详细信息"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可查询的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 一次性取回当前 PCB 的全部网络详情\nconst nets = await eda.pcb_Net.getAllNets();\n\n// 3. 查看示例网络的典型属性\nconst target = nets.find(n => n.net === '嘉立创示例_NET1');\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('totalNetCount:', nets.length);\nconsole.log('targetNetName:', target?.net);\nconsole.log('targetNetColor:', target?.color);\nconsole.log('targetNetLength:', target?.length);\n```",
+      "isAsync": true
+    },
+    "getNet": {
+      "title": "获取指定网络的详细信息",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_NetInfo",
+        "description": "网络的详细信息, `undefined` 为不存在该网络"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可查询的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 查询指定网络的详细信息\nconst netInfo = await eda.pcb_Net.getNet('嘉立创示例_NET1');\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('netName:', netInfo?.net);\nconsole.log('netColor:', netInfo?.color);\nconsole.log('netLength:', netInfo?.length);\n```",
+      "isAsync": true
+    },
+    "getAllNetsName": {
+      "title": "获取所有网络的网络名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "网络名称数组"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可查询的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 获取所有网络的名称数组\nconst names = await eda.pcb_Net.getAllNetsName();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('totalNetCount:', names.length);\nconsole.log('netNames:', names.slice(0, 5));\nconsole.log('hasExampleNet:', names.includes('嘉立创示例_NET1'));\n```",
+      "isAsync": true
+    },
+    "getAllNetName": {
+      "title": "获取所有网络的网络名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "网络名称数组"
+      },
+      "deprecated": "请使用 {@link PCB_Net.getAllNetsName | getAllNetsName} 替代",
+      "isAsync": true
+    },
+    "getNetLength": {
+      "title": "获取指定网络的长度",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number | undefined",
+        "description": "网络长度，`undefined` 为不存在该网络，`0` 为网络无长度"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔和导线（导线长 1000mil，让网络有实际长度）\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\nconst line = await eda.pcb_PrimitiveLine.create('嘉立创示例_NET1', 1, 2000, 2000, 3000, 2000, 10);\n\n// 2. 获取该网络的布线总长\nconst netLength = await eda.pcb_Net.getNetLength('嘉立创示例_NET1');\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('netLength:', netLength);\n```",
+      "isAsync": true
+    },
+    "getNetColor": {
+      "title": "获取指定网络的颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "null | { r: number; g: number; b: number; alpha: number }",
+        "description": "网络颜色，`undefined` 为不存在该网络"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可查询的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 读取该网络当前的颜色\nconst color = await eda.pcb_Net.getNetColor('嘉立创示例_NET1');\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('netColor:', color);\n```",
+      "isAsync": true
+    },
+    "setNetColor": {
+      "title": "设置指定网络的颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "null | { r: number; g: number; b: number; alpha: number }",
+          "description": "网络颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否设置成功, `false` 为不存在该网络"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可操作的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 记录修改前的颜色\nconst before = await eda.pcb_Net.getNetColor('嘉立创示例_NET1');\n\n// 3. 将网络设置为红色（修改类保留现场，便于在画布上观察效果）\nconst colorSet = await eda.pcb_Net.setNetColor('嘉立创示例_NET1', { r: 255, g: 0, b: 0, alpha: 1 });\n\n// 4. 重新读取颜色，验证修改已生效\nconst after = await eda.pcb_Net.getNetColor('嘉立创示例_NET1');\n\nconsole.log('colorSet:', colorSet);\nconsole.log('before:', before);\nconsole.log('after:', after);\n```",
+      "isAsync": true
+    },
+    "getAllPrimitivesByNet": {
+      "title": "获取关联指定网络的所有图元",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        },
+        {
+          "name": "primitiveTypes",
+          "type": "Array<EPCB_PrimitiveType>",
+          "description": "图元类型数组，如若指定图元类型不存在网络属性，返回的数据将恒为空",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_Primitive>",
+        "description": "图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可查询的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 获取该网络关联的全部图元\nconst primitives = await eda.pcb_Net.getAllPrimitivesByNet('嘉立创示例_NET1');\n\n// 3. 查看图元数据对象的典型字段（pcbItemPrimitiveType 为图元类型名称）\nconst first = primitives[0];\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('primitiveCount:', primitives.length);\nconsole.log('firstItemPrimitiveType:', first?.pcbItemPrimitiveType);\nconsole.log('firstNet:', first?.net);\nconsole.log('firstCenter:', first?.center);\n```",
+      "isAsync": true
+    },
+    "selectNet": {
+      "title": "选中网络",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可操作的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 选中该网络（该网络上的全部图元进入选中状态）\nconst selected = await eda.pcb_Net.selectNet('嘉立创示例_NET1');\n\n// 3. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('selected:', selected);\n```",
+      "isAsync": true
+    },
+    "unselectNet": {
+      "title": "取消选中网络",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可操作的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 先选中该网络\nawait eda.pcb_Net.selectNet('嘉立创示例_NET1');\n\n// 3. 取消该网络的选中\nconst unselected = await eda.pcb_Net.unselectNet('嘉立创示例_NET1');\n\n// 4. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('unselected:', unselected);\n```",
+      "isAsync": true
+    },
+    "unselectAllNets": {
+      "title": "取消选中所有网络",
+      "remarks": "如果希望取消选中所有图元，请使用 {@link PCB_SelectControl.clearSelected} 接口",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔并选中，让画布存在选中的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\nawait eda.pcb_Net.selectNet('嘉立创示例_NET1');\n\n// 2. 取消所有网络的选中\nconst cleared = await eda.pcb_Net.unselectAllNets();\n\n// 3. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('allSelectionsCleared:', cleared);\n```",
+      "isAsync": true
+    },
+    "highlightNet": {
+      "title": "高亮网络",
+      "remarks": "本接口的返回值为结果导向，如果该网络原先已高亮，也将返回 `true`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可操作的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 高亮该网络（画布上此网络的图元高亮显示）\nconst highlighted = await eda.pcb_Net.highlightNet('嘉立创示例_NET1');\n\n// 3. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('highlighted:', highlighted);\n```",
+      "isAsync": true
+    },
+    "unhighlightNet": {
+      "title": "取消高亮网络",
+      "remarks": "本接口的返回值为结果导向，如果该网络原先未高亮，也将返回 `true`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔，让 PCB 中出现可操作的网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\n\n// 2. 先高亮该网络\nawait eda.pcb_Net.highlightNet('嘉立创示例_NET1');\n\n// 3. 取消该网络的高亮\nconst unhighlighted = await eda.pcb_Net.unhighlightNet('嘉立创示例_NET1');\n\n// 4. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('unhighlighted:', unhighlighted);\n```",
+      "isAsync": true
+    },
+    "unhighlightAllNets": {
+      "title": "取消高亮所有网络",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建带网络名的过孔并高亮，让画布存在高亮网络\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', 2000, 2000, 20, 40);\nawait eda.pcb_Net.highlightNet('嘉立创示例_NET1');\n\n// 2. 取消所有网络的高亮\nconst cleared = await eda.pcb_Net.unhighlightAllNets();\n\n// 3. 清理测试图元（操作类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('allHighlightsCleared:', cleared);\n```",
+      "isAsync": true
+    },
+    "getNetlist": {
+      "title": "获取网表",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "type",
+          "type": "ESYS_NetlistType",
+          "description": "网表格式",
+          "required": false,
+          "enumValues": {
+            "ALLEGRO": "Allegro",
+            "PADS": "PADS",
+            "PROTEL2": "Protel2",
+            "JLCEDA_PRO": "JLCEDA",
+            "EASYEDA_PRO": "EasyEDA",
+            "DISA": "DISA",
+            "DISA_SIMULATION": "DSNET"
+          },
+          "writeAs": "ESYS_NetlistType.ALLEGRO"
+        }
+      ],
+      "returns": {
+        "type": "string",
+        "description": "网表数据"
+      },
+      "isAsync": true
+    },
+    "setNetlist": {
+      "title": "更新网表",
+      "remarks": "返回 `true` 不表示差异已应用到 PCB。请回读目标图元或网表确认应用结果",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "type",
+          "type": "ESYS_NetlistType",
+          "required": false,
+          "enumValues": {
+            "ALLEGRO": "Allegro",
+            "PADS": "PADS",
+            "PROTEL2": "Protel2",
+            "JLCEDA_PRO": "JLCEDA",
+            "EASYEDA_PRO": "EasyEDA",
+            "DISA": "DISA",
+            "DISA_SIMULATION": "DSNET"
+          },
+          "writeAs": "ESYS_NetlistType.ALLEGRO"
+        },
+        {
+          "name": "netlist",
+          "type": "string",
+          "description": "与所选格式匹配的非空网表文本",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "导入请求结果；格式无效、网表不是字符串或仅包含空白字符时，不发起导入并返回 `false`"
+      },
+      "isAsync": true
+    }
+  }
+}

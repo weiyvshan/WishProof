@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_SourceSchematicRemoveSchematicOptions",
+  "comment": "删除原理图选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "目标原理图名称",
+      "required": true
+    }
+  ]
+}

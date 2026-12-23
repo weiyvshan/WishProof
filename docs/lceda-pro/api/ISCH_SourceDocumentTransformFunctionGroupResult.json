@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_SourceDocumentTransformFunctionGroupResult",
+  "comment": "功能分组转换结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "功能分组编号",
+      "required": true
+    },
+    {
+      "name": "movedCount",
+      "type": "number",
+      "comment": "移动的成员数量",
+      "required": true
+    }
+  ]
+}

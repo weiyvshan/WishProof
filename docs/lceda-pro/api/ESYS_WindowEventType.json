@@ -1,0 +1,19 @@
+{
+  "name": "ESYS_WindowEventType",
+  "comment": "窗口事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "BLUR",
+      "value": "blur",
+      "writeAs": "ESYS_WindowEventType.BLUR",
+      "description": "失去焦点"
+    },
+    {
+      "name": "FOCUS",
+      "value": "focus",
+      "writeAs": "ESYS_WindowEventType.FOCUS",
+      "description": "获取焦点"
+    }
+  ]
+}

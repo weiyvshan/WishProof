@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_PrimitiveComponentRef",
+  "comment": "关联库器件或符号的标识",
+  "remarks": "仅含定位库对象所需的最小字段；也可直接传入完整的库对象（如 {@link ILIB_DeviceItem | 器件}、{@link ILIB_SymbolItem | 符号}）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "器件或符号 UUID",
+      "required": true
+    }
+  ]
+}

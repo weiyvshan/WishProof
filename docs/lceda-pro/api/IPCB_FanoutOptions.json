@@ -1,0 +1,79 @@
+{
+  "name": "IPCB_FanoutOptions",
+  "comment": "扇出入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "componentIds",
+      "type": "Array<string>",
+      "comment": "参与扇出的器件 ID 数组",
+      "required": true
+    },
+    {
+      "name": "fanoutType",
+      "type": "TPCB_FanoutType",
+      "comment": "扇出方式",
+      "required": true
+    },
+    {
+      "name": "operationType",
+      "type": "\"Add\" | \"Remove\"",
+      "comment": "扇出操作类型，默认 `Add`",
+      "required": false
+    },
+    {
+      "name": "bgaFanoutDirect",
+      "type": "\"45\" | \"90\"",
+      "comment": "BGA 扇出角度，默认 `45`",
+      "required": false
+    },
+    {
+      "name": "viaPadSpacingType",
+      "type": "\"PadCenter\" | \"Custom\"",
+      "comment": "过孔与焊盘间距类型",
+      "required": false
+    },
+    {
+      "name": "viaPadSpacing",
+      "type": "number",
+      "comment": "过孔与焊盘间距",
+      "required": false
+    },
+    {
+      "name": "minChannelSpace",
+      "type": "number",
+      "comment": "最小通道间距",
+      "required": false
+    },
+    {
+      "name": "includeNoNet",
+      "type": "boolean",
+      "comment": "是否包含无网络焊盘，默认 `false`",
+      "required": false
+    },
+    {
+      "name": "fanoutOuter2Rows",
+      "type": "boolean",
+      "comment": "是否仅扇出外侧两排，默认 `false`",
+      "required": false
+    },
+    {
+      "name": "ignoreDRC",
+      "type": "boolean",
+      "comment": "是否忽略 DRC，默认 `false`",
+      "required": false
+    },
+    {
+      "name": "track",
+      "type": "{ widthRuleType: \"FollowRule\" | \"Custom\"; width: number }",
+      "comment": "导线参数",
+      "required": false
+    },
+    {
+      "name": "via",
+      "type": "{ type: \"Through\" | \"Blind\"; blindName?: string; sizeType: \"FollowRule\" | \"Custom\"; outsideDiameter?: number; insideDiameter?: number }",
+      "comment": "过孔参数",
+      "required": false
+    }
+  ]
+}

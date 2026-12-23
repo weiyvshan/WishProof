@@ -1,0 +1,23 @@
+doc.external
+
+Query the external namespace (extension-injected API; requires a session) progressively (group / interface)
+
+Lists the groups on its own; --class-name narrows it to one group, --method-name to a single interface.
+
+Usage:
+  lceda-pro doc external --session <value> [--class-name <value>] [--method-name <value>]
+
+Options:
+  --session  Session id (string, or positive integer)
+  --class-name  Group name under the external namespace
+  --method-name  Interface name
+
+Examples:
+  # list every group
+  lceda-pro doc external --session 1
+  # list one group's interfaces
+  lceda-pro doc external --session 1 --class-name <group>
+  # show one interface in detail
+  lceda-pro doc external --session 1 --class-name <group> --method-name <interface>
+
+Global flags: see "lceda-pro --help"

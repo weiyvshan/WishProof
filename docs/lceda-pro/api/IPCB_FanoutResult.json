@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_FanoutResult",
+  "comment": "扇出结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "accepted",
+      "type": "boolean",
+      "comment": "是否已接受扇出任务",
+      "required": true
+    },
+    {
+      "name": "jobId",
+      "type": "string",
+      "comment": "扇出作业 ID",
+      "required": false
+    }
+  ]
+}

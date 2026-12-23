@@ -1,0 +1,61 @@
+{
+  "name": "NetportDeviceName",
+  "comment": "网络端口符号对应的器件名称",
+  "values": [
+    {
+      "name": "IN",
+      "value": "Netport-IN",
+      "writeAs": "NetportDeviceName.IN"
+    },
+    {
+      "name": "OUT",
+      "value": "Netport-OUT",
+      "writeAs": "NetportDeviceName.OUT"
+    },
+    {
+      "name": "BI",
+      "value": "Netport-BI",
+      "writeAs": "NetportDeviceName.BI"
+    },
+    {
+      "name": "Power",
+      "value": "Netport-Power",
+      "writeAs": "NetportDeviceName.Power"
+    },
+    {
+      "name": "OpenEmitter",
+      "value": "Netport-Open-Emitter",
+      "writeAs": "NetportDeviceName.OpenEmitter"
+    },
+    {
+      "name": "OpenCollector",
+      "value": "Netport-Open-Collector",
+      "writeAs": "NetportDeviceName.OpenCollector"
+    },
+    {
+      "name": "Passive",
+      "value": "Netport-Passive",
+      "writeAs": "NetportDeviceName.Passive"
+    },
+    {
+      "name": "HIZ",
+      "value": "Netport-HIZ",
+      "writeAs": "NetportDeviceName.HIZ"
+    },
+    {
+      "name": "Terminator",
+      "value": "Netport-Terminator",
+      "writeAs": "NetportDeviceName.Terminator"
+    },
+    {
+      "name": "Ground",
+      "value": "Netport-Ground",
+      "writeAs": "NetportDeviceName.Ground"
+    },
+    {
+      "name": "Undefined",
+      "value": "Netport-Undefined",
+      "writeAs": "NetportDeviceName.Undefined"
+    }
+  ]
+}

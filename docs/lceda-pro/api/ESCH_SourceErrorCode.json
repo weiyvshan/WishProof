@@ -1,0 +1,194 @@
+{
+  "name": "ESCH_SourceErrorCode",
+  "comment": "源数据接口错误码",
+  "remarks": "源数据接口统一失败反馈，任何失败均通过 {@link ISCH_SourceError} 携带错误码与业务明文返回，不抛异常",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "PROJECT_NOT_FOUND",
+      "value": "PROJECT_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.PROJECT_NOT_FOUND",
+      "description": "工程不存在或未载入"
+    },
+    {
+      "name": "SCHEMATIC_NOT_FOUND",
+      "value": "SCHEMATIC_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.SCHEMATIC_NOT_FOUND",
+      "description": "工程内不存在该名称的原理图"
+    },
+    {
+      "name": "BOARD_NOT_FOUND",
+      "value": "BOARD_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.BOARD_NOT_FOUND",
+      "description": "工程内不存在该名称的板子"
+    },
+    {
+      "name": "PCB_NOT_FOUND",
+      "value": "PCB_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.PCB_NOT_FOUND",
+      "description": "工程内不存在该名称的 PCB"
+    },
+    {
+      "name": "PAGE_NOT_FOUND",
+      "value": "PAGE_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.PAGE_NOT_FOUND",
+      "description": "该原理图内不存在该名称的图页"
+    },
+    {
+      "name": "PRIMITIVE_NOT_FOUND",
+      "value": "PRIMITIVE_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.PRIMITIVE_NOT_FOUND",
+      "description": "图元 ID 不存在"
+    },
+    {
+      "name": "PRIMITIVE_TYPE_MISMATCH",
+      "value": "PRIMITIVE_TYPE_MISMATCH",
+      "writeAs": "ESCH_SourceErrorCode.PRIMITIVE_TYPE_MISMATCH",
+      "description": "图元 ID 存在但类型不符"
+    },
+    {
+      "name": "DEVICE_NOT_FOUND",
+      "value": "DEVICE_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.DEVICE_NOT_FOUND",
+      "description": "该库内不存在此名称的器件"
+    },
+    {
+      "name": "DEVICE_AMBIGUOUS",
+      "value": "DEVICE_AMBIGUOUS",
+      "writeAs": "ESCH_SourceErrorCode.DEVICE_AMBIGUOUS",
+      "description": "该库内此名称命中多条，无法唯一确定"
+    },
+    {
+      "name": "LIB_FILE_MULTI_OBJECTS",
+      "value": "LIB_FILE_MULTI_OBJECTS",
+      "writeAs": "ESCH_SourceErrorCode.LIB_FILE_MULTI_OBJECTS",
+      "description": "库文件内含多个可放置对象，无法唯一确定放置目标"
+    },
+    {
+      "name": "LIB_FILE_NO_PLACEABLE_OBJECT",
+      "value": "LIB_FILE_NO_PLACEABLE_OBJECT",
+      "writeAs": "ESCH_SourceErrorCode.LIB_FILE_NO_PLACEABLE_OBJECT",
+      "description": "库文件内无可放置对象（与目标画布不匹配或文件为空）"
+    },
+    {
+      "name": "CBB_FILE_INVALID",
+      "value": "CBB_FILE_INVALID",
+      "writeAs": "ESCH_SourceErrorCode.CBB_FILE_INVALID",
+      "description": "文件不是可识别的复用模块归档（损坏、非复用模块工程或模块内容为空）"
+    },
+    {
+      "name": "CBB_IMPORT_FAILED",
+      "value": "CBB_IMPORT_FAILED",
+      "writeAs": "ESCH_SourceErrorCode.CBB_IMPORT_FAILED",
+      "description": "复用模块引入当前工程库失败"
+    },
+    {
+      "name": "CBB_NAME_CONFLICT",
+      "value": "CBB_NAME_CONFLICT",
+      "writeAs": "ESCH_SourceErrorCode.CBB_NAME_CONFLICT",
+      "description": "工程内已有同名模块且内容不同；`message` 中回带冲突的模块名"
+    },
+    {
+      "name": "CBB_PLACE_REJECTED",
+      "value": "CBB_PLACE_REJECTED",
+      "writeAs": "ESCH_SourceErrorCode.CBB_PLACE_REJECTED",
+      "description": "目标画布不可放置（只读、模块嵌套自身或目标类型不匹配）"
+    },
+    {
+      "name": "DUPLICATE_DESIGNATOR",
+      "value": "DUPLICATE_DESIGNATOR",
+      "writeAs": "ESCH_SourceErrorCode.DUPLICATE_DESIGNATOR",
+      "description": "位号在本页内重复"
+    },
+    {
+      "name": "DESIGNATOR_INVALID",
+      "value": "DESIGNATOR_INVALID",
+      "writeAs": "ESCH_SourceErrorCode.DESIGNATOR_INVALID",
+      "description": "位号格式非法"
+    },
+    {
+      "name": "ATTRIBUTE_KEY_NOT_FOUND",
+      "value": "ATTRIBUTE_KEY_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.ATTRIBUTE_KEY_NOT_FOUND",
+      "description": "属性 key 在该器件上不存在"
+    },
+    {
+      "name": "PIN_NOT_FOUND",
+      "value": "PIN_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.PIN_NOT_FOUND",
+      "description": "引脚 ID 不存在或不属于该器件"
+    },
+    {
+      "name": "WIRE_GEOMETRY_INVALID",
+      "value": "WIRE_GEOMETRY_INVALID",
+      "writeAs": "ESCH_SourceErrorCode.WIRE_GEOMETRY_INVALID",
+      "description": "走线几何非法（非正交、首尾不相接）"
+    },
+    {
+      "name": "NET_NOT_FOUND",
+      "value": "NET_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.NET_NOT_FOUND",
+      "description": "网络名不存在"
+    },
+    {
+      "name": "REGION_INVALID",
+      "value": "REGION_INVALID",
+      "writeAs": "ESCH_SourceErrorCode.REGION_INVALID",
+      "description": "区域非法（`minX >= maxX` 或 `minY >= maxY`，即空区域）"
+    },
+    {
+      "name": "PARAM_REQUIRED",
+      "value": "PARAM_REQUIRED",
+      "writeAs": "ESCH_SourceErrorCode.PARAM_REQUIRED",
+      "description": "必填参数缺失"
+    },
+    {
+      "name": "PARAM_CONFLICT",
+      "value": "PARAM_CONFLICT",
+      "writeAs": "ESCH_SourceErrorCode.PARAM_CONFLICT",
+      "description": "互斥参数同时给出"
+    },
+    {
+      "name": "PARAM_INVALID",
+      "value": "PARAM_INVALID",
+      "writeAs": "ESCH_SourceErrorCode.PARAM_INVALID",
+      "description": "参数取值非法（格式正确但取值不在允许范围内，如旋转角度非 90° 的整倍数）"
+    },
+    {
+      "name": "REPLACE_REJECTED",
+      "value": "REPLACE_REJECTED",
+      "writeAs": "ESCH_SourceErrorCode.REPLACE_REJECTED",
+      "description": "替换被内部容差判定否决"
+    },
+    {
+      "name": "GROUP_NOT_FOUND",
+      "value": "GROUP_NOT_FOUND",
+      "writeAs": "ESCH_SourceErrorCode.GROUP_NOT_FOUND",
+      "description": "功能分组编号不存在或已失效"
+    },
+    {
+      "name": "NET_CONFLICT",
+      "value": "NET_CONFLICT",
+      "writeAs": "ESCH_SourceErrorCode.NET_CONFLICT",
+      "description": "单网络模式（`wireMultipleNet = false`）下，一次连接会合并多个已命名网络"
+    },
+    {
+      "name": "NO_CONNECT_BLOCKED",
+      "value": "NO_CONNECT_BLOCKED",
+      "writeAs": "ESCH_SourceErrorCode.NO_CONNECT_BLOCKED",
+      "description": "分量内含 NO_CONNECT 标记，整次网络聚合放弃"
+    },
+    {
+      "name": "INTERNAL_ERROR",
+      "value": "INTERNAL_ERROR",
+      "writeAs": "ESCH_SourceErrorCode.INTERNAL_ERROR",
+      "description": "内部错误"
+    },
+    {
+      "name": "NOT_IMPLEMENTED",
+      "value": "NOT_IMPLEMENTED",
+      "writeAs": "ESCH_SourceErrorCode.NOT_IMPLEMENTED",
+      "description": "接口尚未实现"
+    }
+  ]
+}

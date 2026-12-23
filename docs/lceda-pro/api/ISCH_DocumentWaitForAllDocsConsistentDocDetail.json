@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_DocumentWaitForAllDocsConsistentDocDetail",
+  "comment": "文档一致性超时诊断条目",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "doc",
+      "type": "string",
+      "comment": "文档 UUID；无 UUID 的文档以标签页 ID 代替",
+      "required": true
+    },
+    {
+      "name": "state",
+      "type": "\"uninitialized\" | \"initializing\" | \"willInitialized\" | \"initialized\"",
+      "comment": "文档一致性状态，取值 `uninitialized`、`initializing`、`willInitialized`、`initialized`，非 `initialized` 表示尚未完成初始化",
+      "required": true
+    },
+    {
+      "name": "lastStatus",
+      "type": "\"success\" | \"failure\" | null",
+      "comment": "最近一次实时同步批次的结果，尚未执行过时为 `null`",
+      "required": true
+    },
+    {
+      "name": "pendingTasks",
+      "type": "number",
+      "comment": "待应用的一致性任务数",
+      "required": true
+    }
+  ]
+}

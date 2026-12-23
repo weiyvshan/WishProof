@@ -1,0 +1,30 @@
+{
+  "name": "TTrnCtrl",
+  "comment": "透明度控制配置",
+  "fields": [
+    {
+      "name": "transScope",
+      "type": "EPanelTransScope",
+      "comment": "透明度控制范围",
+      "required": false,
+      "enumValues": {
+        "PRINT": "PRINT",
+        "COVER": "COVER",
+        "PRINT_AND_COVER": "PRINT&COVER"
+      },
+      "writeAs": "EPanelTransScope.PRINT"
+    },
+    {
+      "name": "transPrint",
+      "type": "number | null",
+      "comment": "自定义打印层不透明度（可选）：被控制范围选中，默认 0.3，未选中，默认 0，范围 0~1",
+      "required": false
+    },
+    {
+      "name": "transWhite",
+      "type": "number | null",
+      "comment": "自定义遮盖层不透明度（可选）：被控制范围选中，默认 0.3，未选中，默认 0，范围 0~1",
+      "required": false
+    }
+  ]
+}

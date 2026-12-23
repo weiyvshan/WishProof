@@ -1,0 +1,824 @@
+{
+  "title": "圆图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_CenterX",
+      "comment": "获取属性状态：圆心 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_CenterY",
+      "comment": "获取属性状态：圆心 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Radius",
+      "comment": "获取属性状态：半径",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Color",
+      "comment": "获取属性状态：颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FillColor",
+      "comment": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineType",
+      "comment": "获取属性状态：线型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FillStyle",
+      "comment": "获取属性状态：填充样式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_CenterX",
+      "comment": "设置属性状态：圆心 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_CenterY",
+      "comment": "设置属性状态：圆心 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Radius",
+      "comment": "设置属性状态：半径",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Color",
+      "comment": "设置属性状态：颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FillColor",
+      "comment": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineType",
+      "comment": "设置属性状态：线型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FillStyle",
+      "comment": "设置属性状态：填充样式",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试圆，圆心 (x, y)、半径 150（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 切换异步模式，累计两处修改（半径扩大 + 改颜色）\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_Radius(250);\nasyncCircle.setState_Color('#00AA00');\n\n// 4. 一次性提交到画布\nawait asyncCircle.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('radius:', 150, '→', refetched.getState_Radius());\nconsole.log('color:', '#00AA00', '→', refetched.getState_Color());\n```",
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\n\n// 2. 读取图元类型\nconst primitiveType = circle.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\n\n// 2. 读取图元 ID\nconst primitiveId = circle.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_CenterX": {
+      "title": "获取属性状态：圆心 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "圆心 X"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆，圆心 (400, 300)、半径 150（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\n\n// 2. 读取圆心 X\nconst centerX = circle.getState_CenterX();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('centerX:', centerX);\n```",
+      "isAsync": false
+    },
+    "getState_CenterY": {
+      "title": "获取属性状态：圆心 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "圆心 Y"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆，圆心 (400, 300)、半径 150（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\n\n// 2. 读取圆心 Y\nconst centerY = circle.getState_CenterY();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('centerY:', centerY);\n```",
+      "isAsync": false
+    },
+    "getState_Radius": {
+      "title": "获取属性状态：半径",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "半径"
+      },
+      "example": "```javascript\n// 1. 创建一个半径 150 的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\n\n// 2. 读取半径\nconst radius = circle.getState_Radius();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('radius:', radius);\n```",
+      "isAsync": false
+    },
+    "getState_Color": {
+      "title": "获取属性状态：颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个红色轮廓的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150, '#FF0000');\n\n// 2. 读取轮廓颜色\nconst color = circle.getState_Color();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('color:', color);\n```",
+      "isAsync": false
+    },
+    "getState_FillColor": {
+      "title": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "填充颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个带填充色的测试圆：轮廓红、填充黄（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150, '#FF0000', '#FFEC8B');\n\n// 2. 读取填充颜色\nconst fillColor = circle.getState_FillColor();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('fillColor:', fillColor);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | null",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 创建一个线宽 6 的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150, '#FF0000', null, 6, 0);\n\n// 2. 读取线宽\nconst lineWidth = circle.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_LineType": {
+      "title": "获取属性状态：线型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveLineType | null",
+        "description": "线型"
+      },
+      "example": "```javascript\n// 1. 创建一个虚线轮廓的测试圆（lineType 传数字枚举，1 = DASHED）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150, '#FF0000', null, 6, 1);\n\n// 2. 读取线型\nconst lineType = circle.getState_LineType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('lineType:', lineType);\n```",
+      "isAsync": false
+    },
+    "getState_FillStyle": {
+      "title": "获取属性状态：填充样式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveFillStyle | null",
+        "description": "填充样式"
+      },
+      "example": "```javascript\n// 1. 创建一个实心填充的测试圆（fillStyle 传字符串枚举，如 'Solid'）\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150, '#FF0000', '#FFEC8B', 6, 0, 'Solid');\n\n// 2. 读取填充样式\nconst fillStyle = circle.getState_FillStyle();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('fillStyle:', fillStyle);\n```",
+      "isAsync": false
+    },
+    "setState_CenterX": {
+      "title": "设置属性状态：圆心 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "centerX",
+          "type": "number",
+          "description": "圆心 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试圆，圆心 (x, y)、半径 150（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 切换异步模式并把圆心右移 200\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_CenterX(x + 200);\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('centerX:', x, '→', refetched.getState_CenterX());\n```",
+      "isAsync": false
+    },
+    "setState_CenterY": {
+      "title": "设置属性状态：圆心 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "centerY",
+          "type": "number",
+          "description": "圆心 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试圆，圆心 (x, y)、半径 150（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 切换异步模式并把圆心上移 200\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_CenterY(y + 200);\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('centerY:', y, '→', refetched.getState_CenterY());\n```",
+      "isAsync": false
+    },
+    "setState_Radius": {
+      "title": "设置属性状态：半径",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "radius",
+          "type": "number",
+          "description": "半径",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个半径 150 的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 切换异步模式并把半径扩大到 250\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_Radius(250);\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('radius:', 150, '→', refetched.getState_Radius());\n```",
+      "isAsync": false
+    },
+    "setState_Color": {
+      "title": "设置属性状态：颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个红色轮廓的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000');\n\n// 3. 切换异步模式并改为绿色\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_Color('#00AA00');\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('color:', '#FF0000', '→', refetched.getState_Color());\n```",
+      "isAsync": false
+    },
+    "setState_FillColor": {
+      "title": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fillColor",
+          "type": "string | null",
+          "description": "填充颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个黄色填充的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000', '#FFEC8B');\n\n// 3. 切换异步模式并改为浅蓝填充\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_FillColor('#A0D8EF');\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('fillColor:', '#FFEC8B', '→', refetched.getState_FillColor());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个线宽 6 的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式并把线宽加粗到 10\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_LineWidth(10);\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 6, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "setState_LineType": {
+      "title": "设置属性状态：线型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个实线轮廓的测试圆（lineType 0 = SOLID）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式并改为虚线\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_LineType(1);\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('lineType:', 0, '→', refetched.getState_LineType());\n```",
+      "isAsync": false
+    },
+    "setState_FillStyle": {
+      "title": "设置属性状态：填充样式",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fillStyle",
+          "type": "ESCH_PrimitiveFillStyle | null",
+          "description": "填充样式",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个实心填充的测试圆（fillStyle 传字符串枚举 'Solid'）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000', '#FFEC8B', 6, 0, 'Solid');\n\n// 3. 切换异步模式并改为网格填充\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_FillStyle('Grid');\nawait asyncCircle.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('fillStyle:', 'Solid', '→', refetched.getState_FillStyle());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 先切换到同步模式，再切回异步模式\ncircle.toSync();\nconst asyncCircle = circle.toAsync();\n\n// 4. 异步模式下修改半径，调用 done() 提交到画布\nasyncCircle.setState_Radius(250);\nawait asyncCircle.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', circle.isAsync());\nconsole.log('radius:', 150, '→', refetched.getState_Radius());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试圆（创建后默认处于异步模式）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150);\n\n// 3. 转换为同步图元\nconst syncCircle = circle.toSync();\n\n// 4. 同步模式下扩大半径，立即生效，无需 done()\nsyncCircle.setState_Radius(250);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('isAsync after toSync:', circle.isAsync());\nconsole.log('radius:', 150, '→', refetched.getState_Radius());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆，创建后默认处于异步模式\nconst circle = await eda.sch_PrimitiveCircle.create(400, 300, 150);\nconst asyncOnCreate = circle.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\ncircle.toSync();\nconst asyncAfterToSync = circle.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveCircle.delete([circle.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试圆重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个线宽 6 的测试圆（SCH 坐标单位 10mil）\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 150, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式，累计一处未提交的线宽修改（6 → 99）\nconst asyncCircle = circle.toAsync();\nasyncCircle.setState_LineWidth(99);\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncCircle.reset();\n\n// 5. 从画布重新读取，线宽仍是 6（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveCircle.get(circle.getState_PrimitiveId());\n\nconsole.log('lineWidth after reset:', refetched.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    }
+  }
+}

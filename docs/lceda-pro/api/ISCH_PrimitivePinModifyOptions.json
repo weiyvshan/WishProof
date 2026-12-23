@@ -1,0 +1,94 @@
+{
+  "name": "ISCH_PrimitivePinModifyOptions",
+  "comment": "引脚图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "pinNumber",
+      "type": "string",
+      "comment": "引脚编号",
+      "required": false
+    },
+    {
+      "name": "pinName",
+      "type": "string",
+      "comment": "引脚名称",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，可选 `0` `90` `180` `270`",
+      "required": false
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "pinColor",
+      "type": "string | null",
+      "comment": "引脚颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "pinShape",
+      "type": "ESCH_PrimitivePinShape",
+      "comment": "引脚形状",
+      "required": false,
+      "enumValues": {
+        "NONE": "None",
+        "INVERTED": "Inverted",
+        "CLOCK": "Clock",
+        "INVERTED_CLOCK": "Inverted Clock"
+      },
+      "writeAs": "ESCH_PrimitivePinShape.NONE"
+    },
+    {
+      "name": "pinType",
+      "type": "ESCH_PrimitivePinType",
+      "comment": "引脚类型",
+      "required": false,
+      "enumValues": {
+        "IN": "IN",
+        "OUT": "OUT",
+        "BI": "BI",
+        "PASSIVE": "Passive",
+        "OPEN_COLLECTOR": "Open Collector",
+        "OPEN_EMITTER": "Open Emitter",
+        "POWER": "Power",
+        "GROUND": "Ground",
+        "HIZ": "HIZ",
+        "TERMINATOR": "Terminator",
+        "UNDEFINED": "Undefined"
+      },
+      "writeAs": "ESCH_PrimitivePinType.IN"
+    },
+    {
+      "name": "noConnected",
+      "type": "boolean",
+      "comment": "是否存在非连接标识",
+      "required": false
+    },
+    {
+      "name": "otherProperty",
+      "type": "Record<K, T>",
+      "comment": "其它参数，键为属性名、值为属性值",
+      "required": false
+    }
+  ]
+}

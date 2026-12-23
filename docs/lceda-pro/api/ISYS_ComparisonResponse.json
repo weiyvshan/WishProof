@@ -1,0 +1,25 @@
+{
+  "name": "ISYS_ComparisonResponse",
+  "comment": "对比响应返回结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "success",
+      "type": "boolean",
+      "comment": "是否成功",
+      "required": true
+    },
+    {
+      "name": "data",
+      "type": "any",
+      "comment": "对比结果（`success = true` 时存在）",
+      "required": false
+    },
+    {
+      "name": "error",
+      "type": "{ code: TSYS_ComparisonErrorCode; message: string }",
+      "comment": "错误（`success = false` 时存在）",
+      "required": false
+    }
+  ]
+}

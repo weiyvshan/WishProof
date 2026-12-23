@@ -1,0 +1,92 @@
+{
+  "name": "IPCB_PrimitiveComponentModifyOptions",
+  "comment": "器件修改参数",
+  "remarks": "未传入的字段保持原值不变；`designator`、`name`、`uniqueId`、`manufacturer`、`manufacturerId`、`supplier`、`supplierId` 传入 `null` 表示清空对应属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfComponent",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X（mil）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y（mil）",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "绝对旋转角度（度），顶层绕器件原点逆时针为正",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    },
+    {
+      "name": "addIntoBom",
+      "type": "boolean",
+      "comment": "是否加入 BOM",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string | null",
+      "comment": "位号",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string | null",
+      "comment": "名称，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "uniqueId",
+      "type": "string | null",
+      "comment": "唯一 ID，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "manufacturer",
+      "type": "string | null",
+      "comment": "制造商，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "manufacturerId",
+      "type": "string | null",
+      "comment": "制造商编号，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "supplier",
+      "type": "string | null",
+      "comment": "供应商，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "supplierId",
+      "type": "string | null",
+      "comment": "供应商编号，`null` 表示留空",
+      "required": false
+    },
+    {
+      "name": "otherProperty",
+      "type": "{ [key: string]: any }",
+      "comment": "其它参数，键为属性名，值为属性值",
+      "required": false
+    }
+  ]
+}

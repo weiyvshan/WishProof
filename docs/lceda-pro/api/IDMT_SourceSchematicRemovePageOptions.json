@@ -1,0 +1,25 @@
+{
+  "name": "IDMT_SourceSchematicRemovePageOptions",
+  "comment": "删除原理图图页选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "目标原理图名称",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "目标图页名称",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "title": "原理图 & 符号 / 总线图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建总线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除总线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改总线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取总线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有总线的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有总线",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_PrimitiveBus",
+  "methodDetails": {
+    "create": {
+      "title": "创建总线",
+      "visibility": "beta",
+      "notRecommendedFor": [
+        {
+          "role": "cli",
+          "note": "画布图元创建需前端已打开对应图页；写盘场景请改用 {@link SCH_SourcePrimitiveWire.add | add}"
+        }
+      ],
+      "params": [
+        {
+          "name": "busName",
+          "type": "string",
+          "description": "总线名称",
+          "required": true
+        },
+        {
+          "name": "line",
+          "type": "Array<number> | Array<Array<number>>",
+          "description": "多段线坐标组，每段都是连续的一组 `[x1, y1, x2, y2, x3, y3]` 所描述的线，如若多段线彼此无任何连接则创建将会失败\n1.类型为number[][]的案例说明：\n1.1 设置[[],[0,0,0,1]]，段1没有路径，非法\n1.2 设置[[1], [0,0,0,1]]，段1只有x，缺少y，非法\n1.3 设置[[0,0,-1,0],[0,0,1,1]]，段1为水平线，但段2为斜线，非法\n1.4 设置[[0,0,-1,0,-1,1], [0,1,1,1]]，两段彼此无连接，非法\n1.5 设置[[1,1],[1,2,2,2]]，段1只有一个点，忽略此段，段2为水平段，最终路径仅保留段2，合法\n1.6 设置[[1,1], [1,2]]，段1只有一个点，忽略此段，段2亦忽略，最终路径为空，非法",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "总线颜色，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽，范围 `1-10`，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型，`null` 表示默认",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveBus",
+        "description": "总线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_BusName",
+          "getState_Line",
+          "getState_Color",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_BusName",
+          "setState_Line",
+          "setState_Color",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机起点坐标，避免与画布上已有的总线重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一条两段相连的 L 形总线：先向右再向上，段与段必须首尾相连且各自水平或垂直\nconst bus = await eda.sch_PrimitiveBus.create(\n  'DATA[0..7]',\n  [[x, y, x + 400, y], [x + 400, y, x + 400, y + 200]],\n  '#FF0000',  // 总线颜色\n  6,          // 线宽（范围 1-10）\n  1           // 线型：1 = DASHED（虚线）\n);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', bus.getState_PrimitiveId());\nconsole.log('primitiveType:', bus.getState_PrimitiveType());\nconsole.log('busName:', bus.getState_BusName());\nconsole.log('color:', bus.getState_Color());\nconsole.log('lineWidth:', bus.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除总线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | ISCH_PrimitiveBus | Array<string> | Array<ISCH_PrimitiveBus>",
+          "description": "总线的图元 ID 或总线图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两条待删除的测试总线（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst bus1 = await eda.sch_PrimitiveBus.create('DATA[0..7]', [x, y, x + 400, y]);\nconst bus2 = await eda.sch_PrimitiveBus.create('ADDR[0..15]', [x, y + 200, x + 400, y + 200]);\n\n// 2. 记录删除前的总线数量\nconst beforeCount = (await eda.sch_PrimitiveBus.getAll()).length;\n\n// 3. 分别以 ID 字符串和图元对象两种形式删除两条总线\nconst deleted1 = await eda.sch_PrimitiveBus.delete(bus1.getState_PrimitiveId());\nconst deleted2 = await eda.sch_PrimitiveBus.delete(bus2);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.sch_PrimitiveBus.getAll()).length;\n\nconsole.log('deleted by id:', deleted1);\nconsole.log('deleted by object:', deleted2);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改总线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | ISCH_PrimitiveBus",
+          "description": "总线的图元 ID 或总线图元对象",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "ISCH_PrimitiveBusModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveBus",
+        "description": "总线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_BusName",
+          "getState_Line",
+          "getState_Color",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_BusName",
+          "setState_Line",
+          "setState_Color",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试总线（随机坐标避免与画布已有总线重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst bus = await eda.sch_PrimitiveBus.create('DATA[0..7]', [x, y, x + 400, y], '#FF0000', 6, 1);\nconst busId = bus.getState_PrimitiveId();\n\n// 2. 读取修改前的名称、线宽与颜色\nconst beforeName = bus.getState_BusName();\nconst beforeWidth = bus.getState_LineWidth();\nconst beforeColor = bus.getState_Color();\n\n// 3. 批量修改：名称 DATA[0..7] → ADDR[0..15]、线宽 6 → 10、颜色改为绿色\nawait eda.sch_PrimitiveBus.modify(busId, { busName: 'ADDR[0..15]', lineWidth: 10, color: '#00AA00' });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.sch_PrimitiveBus.get(busId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', busId);\nconsole.log('busName:', beforeName, '→', refreshed.getState_BusName());\nconsole.log('lineWidth:', beforeWidth, '→', refreshed.getState_LineWidth());\nconsole.log('color:', beforeColor, '→', refreshed.getState_Color());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取总线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "总线的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveBus",
+        "description": "总线图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_BusName",
+          "getState_Line",
+          "getState_Color",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_BusName",
+          "setState_Line",
+          "setState_Color",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两条测试总线（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst bus1 = await eda.sch_PrimitiveBus.create('DATA[0..7]', [x, y, x + 400, y]);\nconst bus2 = await eda.sch_PrimitiveBus.create('ADDR[0..15]', [x, y + 200, x + 400, y + 200]);\n\n// 2. 传单个 ID 字符串，返回单条总线对象\nconst single = await eda.sch_PrimitiveBus.get(bus1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回总线对象数组（任一 ID 未匹配不影响其它图元的返回）\nconst arr = await eda.sch_PrimitiveBus.get([bus1.getState_PrimitiveId(), bus2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveBus.delete([bus1.getState_PrimitiveId(), bus2.getState_PrimitiveId()]);\n\nconsole.log('single busName:', single.getState_BusName());\nconsole.log('array length:', arr.length);\nconsole.log('bus2 busName:', arr[1].getState_BusName());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有总线的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "总线的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一条测试总线作为查找目标（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst bus = await eda.sch_PrimitiveBus.create('DATA[0..7]', [x, y, x + 400, y]);\nconst busId = bus.getState_PrimitiveId();\n\n// 2. 获取全部总线的图元 ID\nconst allIds = await eda.sch_PrimitiveBus.getAllPrimitiveId();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveBus.delete([busId]);\n\nconsole.log('total bus ids:', allIds.length);\nconsole.log('marker id in list:', allIds.includes(busId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有总线",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveBus>",
+        "description": "总线图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一条测试总线作为查找目标（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst bus = await eda.sch_PrimitiveBus.create('DATA[0..7]', [x, y, x + 400, y]);\nconst busId = bus.getState_PrimitiveId();\n\n// 2. 获取当前原理图页上的全部总线\nconst all = await eda.sch_PrimitiveBus.getAll();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveBus.delete([busId]);\n\nconsole.log('total buses:', all.length);\nconsole.log('marker bus found:', all.some(b => b.getState_PrimitiveId() === busId));\n```",
+      "isAsync": true
+    }
+  }
+}

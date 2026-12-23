@@ -1,0 +1,30 @@
+{
+  "name": "EStrokeStyle",
+  "comment": "线型",
+  "values": [
+    {
+      "name": "SOLID",
+      "value": "SOLID",
+      "writeAs": "EStrokeStyle.SOLID",
+      "description": "实线"
+    },
+    {
+      "name": "SHORT_DASH",
+      "value": "SHORT_DASH",
+      "writeAs": "EStrokeStyle.SHORT_DASH",
+      "description": "短划线"
+    },
+    {
+      "name": "DOT",
+      "value": "DOT",
+      "writeAs": "EStrokeStyle.DOT",
+      "description": "点线"
+    },
+    {
+      "name": "DOT_DASH",
+      "value": "DOT_DASH",
+      "writeAs": "EStrokeStyle.DOT_DASH",
+      "description": "点划线"
+    }
+  ]
+}

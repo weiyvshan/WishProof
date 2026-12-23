@@ -1,0 +1,28 @@
+{
+  "name": "ISYS_WindowEventListenerRemovableObject",
+  "comment": "窗口事件监听可移除对象",
+  "remarks": "本对象从 {@link SYS_Window.addEventListener | addEventListener} 获取，并可用于移除创建的事件监听，仅需将其传入 {@link SYS_Window.removeEventListener | removeEventListener}",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "type",
+      "type": "ESYS_WindowEventType",
+      "required": true,
+      "enumValues": {
+        "BLUR": "blur",
+        "FOCUS": "focus"
+      },
+      "writeAs": "ESYS_WindowEventType.BLUR"
+    },
+    {
+      "name": "listener",
+      "type": "(ev: any) => any",
+      "required": true
+    },
+    {
+      "name": "options",
+      "type": "{ capture?: boolean }",
+      "required": false
+    }
+  ]
+}

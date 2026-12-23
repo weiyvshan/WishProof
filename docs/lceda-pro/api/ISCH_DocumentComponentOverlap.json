@@ -1,0 +1,101 @@
+{
+  "name": "ISCH_DocumentComponentOverlap",
+  "comment": "原理图器件的疑似重叠条目",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "componentA",
+      "type": "ISCH_DocumentOverlapComponent",
+      "comment": "作为方位参照的器件",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "primitiveId": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "器件图元 ID，用于区分共用同一位号的实例"
+          },
+          "designator": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "器件位号，未分配时省略"
+          }
+        },
+        "required": [
+          "primitiveId"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "重叠检查中的器件实例"
+      }
+    },
+    {
+      "name": "componentB",
+      "type": "ISCH_DocumentOverlapComponent",
+      "comment": "相对于参照器件描述方位的器件",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "primitiveId": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "器件图元 ID，用于区分共用同一位号的实例"
+          },
+          "designator": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "器件位号，未分配时省略"
+          }
+        },
+        "required": [
+          "primitiveId"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "重叠检查中的器件实例"
+      }
+    },
+    {
+      "name": "centerOffset",
+      "type": "{ x: number; y: number }",
+      "comment": "B 的包围盒中心相对于 A 的坐标差，单位为 10 mil；完全重合或包含时省略",
+      "required": false
+    },
+    {
+      "name": "direction",
+      "type": "\"left\" | \"right\" | \"above\" | \"below\" | \"upperLeft\" | \"upperRight\" | \"lowerLeft\" | \"lowerRight\" | \"sameCenter\"",
+      "comment": "B 相对于 A 的方向，同中心时为 `sameCenter`，完全重合或包含时省略",
+      "required": false
+    },
+    {
+      "name": "relation",
+      "type": "\"partial\" | \"coincident\" | \"aContainsB\" | \"bContainsA\"",
+      "comment": "包围盒关系：`partial` 为部分相交，`coincident` 为完全重合，`aContainsB` 为 A 包含 B，`bContainsA` 为 B 包含 A",
+      "required": true
+    },
+    {
+      "name": "intersection",
+      "type": "ISCH_DocumentBBox",
+      "comment": "包围盒交集，坐标单位为 10 mil",
+      "required": true
+    },
+    {
+      "name": "overlapWidth",
+      "type": "number",
+      "comment": "X 方向交叠长度，单位为 10 mil",
+      "required": true
+    },
+    {
+      "name": "overlapHeight",
+      "type": "number",
+      "comment": "Y 方向交叠长度，单位为 10 mil",
+      "required": true
+    }
+  ]
+}

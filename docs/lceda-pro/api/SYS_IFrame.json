@@ -1,0 +1,163 @@
+{
+  "title": "系统 / 内联框架窗口类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "openIFrame",
+      "comment": "打开内联框架窗口",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "closeIFrame",
+      "comment": "关闭内联框架窗口",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "hideIFrame",
+      "comment": "隐藏内联框架窗口",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "showIFrame",
+      "comment": "显示内联框架窗口",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "modifyIFrame",
+      "comment": "调整内联框架窗口的标题、宽高与位置",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_IFrame",
+  "methodDetails": {
+    "openIFrame": {
+      "title": "打开内联框架窗口",
+      "remarks": "本接口仅扩展包允许调用，用户需要在扩展包内包含用于内联的 HTML 文件；\n\n本接口调用后将会打开一个 Dialog 窗口，该 Dialog 窗口的标题为 HTML 文件的 `<title>`，标题栏有关闭按钮；\n\n正文部分为内联框架，`width` 和 `height` 均为正文部分内联框架的宽高；\n\n内联框架需要展示 `htmlFileName` 的内容，该 HTML 从扩展包内获取，并已在安装时被存储至 IndexedDB 中\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "htmlFileName",
+          "type": "string",
+          "description": "需要加载的 HTML 文件在扩展包内的路径，从扩展根目录起始，例如 `/iframe/index.html`",
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "description": "内联框架窗口的宽度",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "description": "内联框架窗口的高度",
+          "required": false
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "内联框架窗口 ID，用于后续控制该内联框架窗口",
+          "required": false
+        },
+        {
+          "name": "props",
+          "type": "ISYS_IFrameOpenOptions",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 打开一个带标题和最大化/最小化按钮的内联框架窗口（自建 ID 便于后续定位）\nconst opened = await eda.sys_IFrame.openIFrame('/extension.json', 360, 240, '嘉立创示例_窗口', {\n  title: '嘉立创示例 内联框架窗口',\n  minimizeButton: true,\n  maximizeButton: true,\n  grayscaleMask: false,\n});\nconsole.log('打开结果：', opened);\n\n// 2. 关闭刚才打开的窗口还原界面（自建自删，保证案例可重复运行）\nconst closed = await eda.sys_IFrame.closeIFrame('嘉立创示例_窗口');\nconsole.log('关闭结果：', closed);\n```",
+      "isAsync": true
+    },
+    "closeIFrame": {
+      "title": "关闭内联框架窗口",
+      "remarks": "关闭指定 ID 的内联框架窗口\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n控制其它扩展打开的内联框架窗口时，`id` 需传入完整 ID 格式：`<其它扩展UUID>.<窗口ID>`（点分隔，窗口 ID 为打开时传入的 `id` 参数）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "内联框架窗口 ID，未传入时将关闭由本扩展打开的所有内联框架窗口；控制其它扩展的窗口时需传 `<其它扩展UUID>.<窗口ID>`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 打开两个内联框架窗口（自建 fixture，演示按 ID 定向关闭）\nawait eda.sys_IFrame.openIFrame('/extension.json', 300, 200, '嘉立创示例_窗口A', { title: '嘉立创示例 窗口A' });\nawait eda.sys_IFrame.openIFrame('/extension.json', 300, 200, '嘉立创示例_窗口B', { title: '嘉立创示例 窗口B' });\nconsole.log('已打开两个窗口：嘉立创示例_窗口A / 嘉立创示例_窗口B');\n\n// 2. 按 ID 关闭指定窗口\nconst closedById = await eda.sys_IFrame.closeIFrame('嘉立创示例_窗口A');\nconsole.log('按 ID 关闭窗口 A 结果：', closedById);\n\n// 3. 不传 id，关闭本扩展打开的全部剩余窗口（清理窗口 B，还原界面）\nconst closedAll = await eda.sys_IFrame.closeIFrame();\nconsole.log('关闭全部剩余窗口结果：', closedAll);\n\n// 4. 对已不存在的窗口再关闭一次，验证幂等语义（返回 true 而非 false）\nconst closedAgain = await eda.sys_IFrame.closeIFrame('嘉立创示例_窗口A');\nconsole.log('重复关闭已关窗口结果：', closedAgain);\n```",
+      "isAsync": true
+    },
+    "hideIFrame": {
+      "title": "隐藏内联框架窗口",
+      "remarks": "本接口为结果导向的：\n如若未找到指定内联框架窗口，接口将会返回 `false`；\n如若在执行操作前该内联框架窗口已处于隐藏状态，接口将会返回 `true`\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n控制其它扩展打开的内联框架窗口时，`id` 需传入完整 ID 格式：`<其它扩展UUID>.<窗口ID>`（点分隔，窗口 ID 为打开时传入的 `id` 参数）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "内联框架窗口 ID，未传入时将隐藏扩展关联的所有内联框架窗口；控制其它扩展的窗口时需传 `<其它扩展UUID>.<窗口ID>`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 打开一个内联框架窗口（自建 fixture）\nconst opened = await eda.sys_IFrame.openIFrame('/extension.json', 320, 200, '嘉立创示例_隐藏演示', {\n  title: '嘉立创示例 隐藏演示窗口',\n});\nconsole.log('打开结果：', opened);\n\n// 2. 隐藏该窗口（窗口从界面消失，但未被销毁）\nconst hidden = await eda.sys_IFrame.hideIFrame('嘉立创示例_隐藏演示');\nconsole.log('隐藏结果：', hidden);\n\n// 3. 对已隐藏的窗口再次隐藏，验证幂等语义（返回 true）\nconst hideAgain = await eda.sys_IFrame.hideIFrame('嘉立创示例_隐藏演示');\nconsole.log('重复隐藏结果：', hideAgain);\n\n// 4. 对不存在的窗口 ID 隐藏，结果导向返回 false（不抛错）\nconst hideMissing = await eda.sys_IFrame.hideIFrame('嘉立创示例_不存在的窗口');\nconsole.log('不存在的窗口 ID →', hideMissing);\n\n// 5. 关闭隐藏状态的窗口还原界面（隐藏的窗口可直接关闭）\nconst closed = await eda.sys_IFrame.closeIFrame('嘉立创示例_隐藏演示');\nconsole.log('关闭隐藏窗口结果：', closed);\n```",
+      "isAsync": true
+    },
+    "showIFrame": {
+      "title": "显示内联框架窗口",
+      "remarks": "本接口为结果导向的：\n如若未找到指定内联框架窗口，接口将会返回 `false`；\n如若在执行操作前该内联框架窗口已处于显示状态，接口将会返回 `true`\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n控制其它扩展打开的内联框架窗口时，`id` 需传入完整 ID 格式：`<其它扩展UUID>.<窗口ID>`（点分隔，窗口 ID 为打开时传入的 `id` 参数）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "内联框架窗口 ID，未传入时将显示扩展关联的所有内联框架窗口；控制其它扩展的窗口时需传 `<其它扩展UUID>.<窗口ID>`",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 打开一个内联框架窗口（自建 fixture）\nconst opened = await eda.sys_IFrame.openIFrame('/extension.json', 320, 200, '嘉立创示例_显示演示', {\n  title: '嘉立创示例 显示演示窗口',\n});\nconsole.log('打开结果：', opened);\n\n// 2. 先隐藏窗口，制造\"待恢复\"状态\nawait eda.sys_IFrame.hideIFrame('嘉立创示例_显示演示');\nconsole.log('已隐藏窗口，准备恢复显示');\n\n// 3. 显示该窗口（从隐藏状态恢复，界面重新可见）\nconst shown = await eda.sys_IFrame.showIFrame('嘉立创示例_显示演示');\nconsole.log('显示结果：', shown);\n\n// 4. 对已显示的窗口再次显示，验证幂等语义（返回 true）\nconst showAgain = await eda.sys_IFrame.showIFrame('嘉立创示例_显示演示');\nconsole.log('重复显示结果：', showAgain);\n\n// 5. 对不存在的窗口 ID 显示，结果导向返回 false（不抛错）\nconst showMissing = await eda.sys_IFrame.showIFrame('嘉立创示例_不存在的窗口');\nconsole.log('不存在的窗口 ID →', showMissing);\n\n// 6. 关闭窗口还原界面\nconst closed = await eda.sys_IFrame.closeIFrame('嘉立创示例_显示演示');\nconsole.log('关闭结果：', closed);\n```",
+      "isAsync": true
+    },
+    "modifyIFrame": {
+      "title": "调整内联框架窗口的标题、宽高与位置",
+      "remarks": "本接口用于在窗口运行期间动态调整，无需关闭后重新打开，调整过程中内联框架内的页面状态保持不变\n\n标题、宽高与位置均为可选，仅传入的项会被调整；`title` 对应窗口标题栏的文本，`width` 和 `height` 与 {@link SYS_IFrame.openIFrame | openIFrame} 一致，均为正文部分内联框架的宽高\n\n本接口为结果导向的：`id` 无法解析为合法窗口 ID，或未找到指定内联框架窗口时返回 `false`；传入的参数与窗口当前状态一致时返回 `true`\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n控制其它扩展打开的内联框架窗口时，`id` 需传入完整 ID 格式：`<其它扩展UUID>.<窗口ID>`（点分隔，窗口 ID 为打开时传入的 `id` 参数）\n\nADD since EDA v4.1.102",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "内联框架窗口 ID；控制其它扩展的窗口时需传 `<其它扩展UUID>.<窗口ID>`",
+          "required": true
+        },
+        {
+          "name": "props",
+          "type": "{ title?: string; width?: number; height?: number; x?: number; y?: number }",
+          "description": "调整参数",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 打开一个内联框架窗口（自建 ID 便于后续定位）\nawait eda.sys_IFrame.openIFrame('/extension.json', 360, 240, '嘉立创示例_窗口', { title: '嘉立创示例 内联框架窗口' });\nconsole.log('已打开窗口：嘉立创示例_窗口');\n\n// 2. 在窗口运行期间调整标题、宽高与位置，窗口内的页面状态保持不变\nconst modified = await eda.sys_IFrame.modifyIFrame('嘉立创示例_窗口', {\n  title: '嘉立创示例 调整后的窗口',\n  width: 480,\n  height: 320,\n  x: 120,\n  y: 80,\n});\nconsole.log('调整结果：', modified);\n\n// 3. 关闭窗口还原界面（自建自删，保证案例可重复运行）\nconst closed = await eda.sys_IFrame.closeIFrame('嘉立创示例_窗口');\nconsole.log('关闭结果：', closed);\n```",
+      "isAsync": true
+    }
+  }
+}

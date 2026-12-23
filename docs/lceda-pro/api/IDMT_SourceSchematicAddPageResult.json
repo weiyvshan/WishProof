@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_SourceSchematicAddPageResult",
+  "comment": "创建原理图图页结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "IPCB_Ratline",
+  "comment": "飞线",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "飞线 ID",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "startId",
+      "type": "string",
+      "comment": "起点图元 ID",
+      "required": true
+    },
+    {
+      "name": "endId",
+      "type": "string",
+      "comment": "终点图元 ID",
+      "required": true
+    },
+    {
+      "name": "start",
+      "type": "{ x: number; y: number }",
+      "comment": "起点坐标",
+      "required": true
+    },
+    {
+      "name": "end",
+      "type": "{ x: number; y: number }",
+      "comment": "终点坐标",
+      "required": true
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "comment": "飞线长度",
+      "required": true
+    },
+    {
+      "name": "locked",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": true
+    }
+  ]
+}

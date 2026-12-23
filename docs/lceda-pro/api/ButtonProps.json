@@ -1,0 +1,62 @@
+{
+  "name": "ButtonProps",
+  "comment": "按钮组件：可点击触发的操作按钮",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "按钮显示文本",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "\"default\" | \"primary\" | \"danger\" | \"forbidden\" | \"text\"",
+      "comment": "按钮样式类型：default 默认 / primary 主按钮 / danger 危险 / forbidden 禁用态 / text 纯文本",
+      "required": false
+    },
+    {
+      "name": "icon",
+      "type": "IconProps",
+      "comment": "按钮图标配置",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "iconUrl": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "图标图片地址"
+          },
+          "iconClass": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "图标 CSS class 名"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$comment": "图标配置：通过 URL 或 CSS class 指定图标"
+      }
+    },
+    {
+      "name": "triggerEnter",
+      "type": "boolean",
+      "comment": "是否为对话框的 Enter 触发按钮（仅 Dialog 内部生效，按 Enter 会触发该按钮点击）",
+      "required": false
+    },
+    {
+      "name": "onClick",
+      "type": "() => void",
+      "comment": "点击按钮时触发",
+      "required": false
+    }
+  ]
+}

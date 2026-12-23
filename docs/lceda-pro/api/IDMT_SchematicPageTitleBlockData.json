@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "x-visibility": "public",
+  "x-remarks": "以明细项名称为 `key`（如 `Size`、`Company`），仅需要传入需要修改的明细项，无法识别的明细项将被忽略",
+  "$comment": "原理图图页明细表数据"
+}

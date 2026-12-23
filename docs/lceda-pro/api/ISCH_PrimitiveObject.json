@@ -1,0 +1,801 @@
+{
+  "title": "二进制内嵌对象图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Content",
+      "comment": "获取属性状态：对象内容",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_StartX",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_StartY",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Width",
+      "comment": "获取属性状态：宽度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Height",
+      "comment": "获取属性状态：高度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Mirror",
+      "comment": "获取属性状态：是否镜像",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FileName",
+      "comment": "获取属性状态：文件名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Content",
+      "comment": "设置属性状态：对象内容",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_StartX",
+      "comment": "设置属性状态：起点坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_StartY",
+      "comment": "设置属性状态：起点坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Width",
+      "comment": "设置属性状态：宽度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Height",
+      "comment": "设置属性状态：高度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Mirror",
+      "comment": "设置属性状态：是否镜像",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FileName",
+      "comment": "设置属性状态：文件名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "isAsync": false
+    },
+    "getState_Content": {
+      "title": "获取属性状态：对象内容",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "File | string",
+        "description": "对象内容"
+      },
+      "isAsync": false
+    },
+    "getState_StartX": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "isAsync": false
+    },
+    "getState_StartY": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "isAsync": false
+    },
+    "getState_Width": {
+      "title": "获取属性状态：宽度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "宽度"
+      },
+      "isAsync": false
+    },
+    "getState_Height": {
+      "title": "获取属性状态：高度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "高度"
+      },
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "isAsync": false
+    },
+    "getState_Mirror": {
+      "title": "获取属性状态：是否镜像",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否镜像"
+      },
+      "isAsync": false
+    },
+    "getState_FileName": {
+      "title": "获取属性状态：文件名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "文件名称"
+      },
+      "isAsync": false
+    },
+    "setState_Content": {
+      "title": "设置属性状态：对象内容",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "content",
+          "type": "File | string",
+          "description": "对象内容",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_StartX": {
+      "title": "设置属性状态：起点坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "startX",
+          "type": "number",
+          "description": "起点坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_StartY": {
+      "title": "设置属性状态：起点坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "startY",
+          "type": "number",
+          "description": "起点坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_Width": {
+      "title": "设置属性状态：宽度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "width",
+          "type": "number",
+          "description": "宽度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_Height": {
+      "title": "设置属性状态：高度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "height",
+          "type": "number",
+          "description": "高度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_Mirror": {
+      "title": "设置属性状态：是否镜像",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "setState_FileName": {
+      "title": "设置属性状态：文件名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Content",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "setState_Content",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    }
+  }
+}

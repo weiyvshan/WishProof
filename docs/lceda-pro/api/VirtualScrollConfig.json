@@ -1,0 +1,24 @@
+{
+  "name": "VirtualScrollConfig",
+  "comment": "虚拟滚动配置",
+  "fields": [
+    {
+      "name": "overscan",
+      "type": "number",
+      "comment": "预渲染行数（上下各），默认 10",
+      "required": false
+    },
+    {
+      "name": "onScrollToEnd",
+      "type": "() => void",
+      "comment": "滚动到底部通知",
+      "required": false
+    },
+    {
+      "name": "scrollEndThreshold",
+      "type": "number",
+      "comment": "触发 onScrollToEnd 的距底阈值，默认 200",
+      "required": false
+    }
+  ]
+}

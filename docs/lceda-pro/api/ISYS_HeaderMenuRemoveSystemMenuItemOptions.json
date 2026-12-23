@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_HeaderMenuRemoveSystemMenuItemOptions",
+  "comment": "移除系统顶部菜单项参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "removeTheBeforeDivider",
+      "type": "boolean",
+      "comment": "是否移除前面的分隔线",
+      "required": false
+    },
+    {
+      "name": "removeTheAfterDivider",
+      "type": "boolean",
+      "comment": "是否移除后面的分隔线",
+      "required": false
+    }
+  ]
+}

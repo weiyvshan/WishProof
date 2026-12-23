@@ -1,0 +1,68 @@
+{
+  "name": "ILIB_DeviceModifyProperty",
+  "comment": "器件修改扩展属性",
+  "remarks": "如希望清除某项属性，则将其的值设置为 `null`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string | null",
+      "comment": "名称",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号",
+      "required": false
+    },
+    {
+      "name": "addIntoBom",
+      "type": "boolean",
+      "comment": "加入 BOM",
+      "required": false
+    },
+    {
+      "name": "addIntoPcb",
+      "type": "boolean",
+      "comment": "转到 PCB",
+      "required": false
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络",
+      "required": false
+    },
+    {
+      "name": "manufacturer",
+      "type": "string | null",
+      "comment": "制造商",
+      "required": false
+    },
+    {
+      "name": "manufacturerId",
+      "type": "string | null",
+      "comment": "制造商编号",
+      "required": false
+    },
+    {
+      "name": "supplier",
+      "type": "string | null",
+      "comment": "供应商",
+      "required": false
+    },
+    {
+      "name": "supplierId",
+      "type": "string | null",
+      "comment": "供应商编号",
+      "required": false
+    },
+    {
+      "name": "otherProperty",
+      "type": "{ [key: string]: boolean | number | string | undefined | null }",
+      "comment": "其它属性",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,1366 @@
+{
+  "title": "文本图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Text",
+      "comment": "获取属性状态：文本内容",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FontFamily",
+      "comment": "获取属性状态：字体",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FontSize",
+      "comment": "获取属性状态：字号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_AlignMode",
+      "comment": "获取属性状态：对齐模式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Reverse",
+      "comment": "获取属性状态：是否反相",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Expansion",
+      "comment": "获取属性状态：反相扩展",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Mirror",
+      "comment": "获取属性状态：是否镜像",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Text",
+      "comment": "设置属性状态：文本内容",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FontFamily",
+      "comment": "设置属性状态：字体",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FontSize",
+      "comment": "设置属性状态：字号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_AlignMode",
+      "comment": "设置属性状态：对齐模式",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Reverse",
+      "comment": "设置属性状态：是否反相",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_Expansion",
+      "comment": "设置属性状态：反相扩展",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Mirror",
+      "comment": "设置属性状态：是否镜像",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取图元类型\nconst primitiveType = str.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取图元 ID\nconst primitiveId = str.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfImage",
+        "description": "层"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取所在层\nconst layer = str.getState_Layer();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取锚点 X 坐标\nconst anchorX = str.getState_X();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('x:', anchorX);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取锚点 Y 坐标\nconst anchorY = str.getState_Y();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('y:', anchorY);\n```",
+      "isAsync": false
+    },
+    "getState_Text": {
+      "title": "获取属性状态：文本内容",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "文本内容"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取文本内容\nconst text = str.getState_Text();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('text:', text);\n```",
+      "isAsync": false
+    },
+    "getState_FontFamily": {
+      "title": "获取属性状态：字体",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "字体"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行默认字体的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取字体名\nconst fontFamily = str.getState_FontFamily();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('fontFamily:', fontFamily);\n```",
+      "isAsync": false
+    },
+    "getState_FontSize": {
+      "title": "获取属性状态：字号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "字号"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行 45mil 字号的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取字号\nconst fontSize = str.getState_FontSize();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('fontSize:', fontSize);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行笔画 6mil 的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取笔画线宽\nconst lineWidth = str.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_AlignMode": {
+      "title": "获取属性状态：对齐模式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveStringAlignMode",
+        "description": "对齐模式",
+        "enumValues": {
+          "LEFT_TOP": 1,
+          "LEFT_MIDDLE": 2,
+          "LEFT_BOTTOM": 3,
+          "CENTER_TOP": 4,
+          "CENTER": 5,
+          "CENTER_BOTTOM": 6,
+          "RIGHT_TOP": 7,
+          "RIGHT_MIDDLE": 8,
+          "RIGHT_BOTTOM": 9
+        },
+        "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_TOP"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行左下（3）对齐的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取对齐模式（1-9：3=左下、5=居中）\nconst alignMode = str.getState_AlignMode();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('alignMode:', alignMode);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行不旋转（0°）的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取旋转角度\nconst rotation = str.getState_Rotation();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_Reverse": {
+      "title": "获取属性状态：是否反相",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否反相"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行不反相的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取反相状态\nconst reverse = str.getState_Reverse();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('reverse:', reverse);\n```",
+      "isAsync": false
+    },
+    "getState_Expansion": {
+      "title": "获取属性状态：反相扩展",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "反相扩展"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本（反相扩展默认 0）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取反相扩展值\nconst expansion = str.getState_Expansion();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('expansion:', expansion);\n```",
+      "isAsync": false
+    },
+    "getState_Mirror": {
+      "title": "获取属性状态：是否镜像",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否镜像"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行不镜像的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取镜像状态\nconst mirror = str.getState_Mirror();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('mirror:', mirror);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行未锁定的文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 读取锁定状态\nconst primitiveLock = str.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', primitiveLock);\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfImage",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Layer();\n\n// 3. 异步模式把文本挪到底层丝印（4）\nconst asyncStr = str.toAsync();\nasyncStr.setState_Layer(4);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认层已切换（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_X();\n\n// 3. 异步模式把锚点向右平移 500mil\nconst asyncStr = str.toAsync();\nasyncStr.setState_X(before + 500);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('x:', before, '→', refetched.getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Y();\n\n// 3. 异步模式把锚点向上平移 500mil\nconst asyncStr = str.toAsync();\nasyncStr.setState_Y(before + 500);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('y:', before, '→', refetched.getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_Text": {
+      "title": "设置属性状态：文本内容",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "文本内容",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_V1.0', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Text();\n\n// 3. 异步模式把内容改为新版本号\nconst asyncStr = str.toAsync();\nasyncStr.setState_Text('嘉立创示例_V2.0');\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('text:', before, '→', refetched.getState_Text());\n```",
+      "isAsync": false
+    },
+    "setState_FontFamily": {
+      "title": "设置属性状态：字体",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fontFamily",
+          "type": "string",
+          "description": "字体",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行默认字体的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_FontFamily();\n\n// 3. 异步模式把字体换成 Arial\nconst asyncStr = str.toAsync();\nasyncStr.setState_FontFamily('Arial');\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('fontFamily:', before, '→', refetched.getState_FontFamily());\n```",
+      "isAsync": false
+    },
+    "setState_FontSize": {
+      "title": "设置属性状态：字号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fontSize",
+          "type": "number",
+          "description": "字号",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行 45mil 字号的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_FontSize();\n\n// 3. 异步模式把字号加大到 60\nconst asyncStr = str.toAsync();\nasyncStr.setState_FontSize(60);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('fontSize:', before, '→', refetched.getState_FontSize());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行笔画 6mil 的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_LineWidth();\n\n// 3. 异步模式把笔画加粗到 10\nconst asyncStr = str.toAsync();\nasyncStr.setState_LineWidth(10);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('lineWidth:', before, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "setState_AlignMode": {
+      "title": "设置属性状态：对齐模式",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "alignMode",
+          "type": "EPCB_PrimitiveStringAlignMode",
+          "description": "对齐模式",
+          "required": true,
+          "enumValues": {
+            "LEFT_TOP": 1,
+            "LEFT_MIDDLE": 2,
+            "LEFT_BOTTOM": 3,
+            "CENTER_TOP": 4,
+            "CENTER": 5,
+            "CENTER_BOTTOM": 6,
+            "RIGHT_TOP": 7,
+            "RIGHT_MIDDLE": 8,
+            "RIGHT_BOTTOM": 9
+          },
+          "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_TOP"
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行左下（3）对齐的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_AlignMode();\n\n// 3. 异步模式把对齐模式改为居中（5）\nconst asyncStr = str.toAsync();\nasyncStr.setState_AlignMode(5);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('alignMode:', before, '→', refetched.getState_AlignMode());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行不旋转（0°）的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Rotation();\n\n// 3. 异步模式把文本旋转 90°（竖排）\nconst asyncStr = str.toAsync();\nasyncStr.setState_Rotation(90);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_Reverse": {
+      "title": "设置属性状态：是否反相",
+      "remarks": "默认字体不支持反相",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "reverse",
+          "type": "boolean",
+          "description": "是否反相",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行默认字体的文本（默认字体不支持反相）\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Reverse();\n\n// 3. 异步模式先换 Arial 字体再开启反相，一次 done() 同时提交两个修改\nconst asyncStr = str.toAsync();\nasyncStr.setState_FontFamily('Arial');\nasyncStr.setState_Reverse(true);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('reverse:', before, '→', refetched.getState_Reverse());\nconsole.log('fontFamily:', refetched.getState_FontFamily());\n```",
+      "isAsync": false
+    },
+    "setState_Expansion": {
+      "title": "设置属性状态：反相扩展",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "expansion",
+          "type": "number",
+          "description": "反相扩展",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行反相扩展为 0 的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Expansion();\n\n// 3. 异步模式把反相扩展加大到 10\nconst asyncStr = str.toAsync();\nasyncStr.setState_Expansion(10);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('expansion:', before, '→', refetched.getState_Expansion());\n```",
+      "isAsync": false
+    },
+    "setState_Mirror": {
+      "title": "设置属性状态：是否镜像",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行不镜像的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Mirror();\n\n// 3. 异步模式开启镜像\nconst asyncStr = str.toAsync();\nasyncStr.setState_Mirror(true);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('mirror:', before, '→', refetched.getState_Mirror());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行未锁定的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_PrimitiveLock();\n\n// 3. 异步模式锁定文本\nconst asyncStr = str.toAsync();\nasyncStr.setState_PrimitiveLock(true);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', refetched.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 3. 切换异步模式后批量修改：改内容 + 加大字号\nconst asyncStr = str.toAsync();\nasyncStr.setState_Text('嘉立创示例_批量');\nasyncStr.setState_FontSize(60);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认批量修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('text:', refetched.getState_Text());\nconsole.log('fontSize:', refetched.getState_FontSize());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.isAsync();\n\n// 3. 转换为同步图元（保留现场供观察）\nconst syncStr = str.toSync();\nconst after = syncStr.isAsync();\n\n// 4. 同步图元直接读取属性，无需提交\nconsole.log('isAsync:', before, '→', after);\nconsole.log('primitiveType:', syncStr.getState_PrimitiveType());\nconsole.log('layer:', syncStr.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 在顶层丝印（3）放置一行文本\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 查询异步模式\nconst isAsync = str.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveString.delete([str.getState_PrimitiveId()]);\n\nconsole.log('isAsync:', isAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行不旋转的文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Rotation();\n\n// 3. 异步模式下把文本旋转 90°，随后反悔（不调 done()）\nconst asyncStr = str.toAsync();\nasyncStr.setState_Rotation(90);\n\n// 4. reset 丢弃未提交的修改（保留现场供观察）\nawait asyncStr.reset();\n\n// 5. 从画布重新读取，确认旋转角度没有变\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印（3）放置一行文本\nconst str = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_TEXT', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst before = str.getState_Text();\n\n// 3. 异步模式下批量改两个字段（此时画布还没变）\nconst asyncStr = str.toAsync();\nasyncStr.setState_Text('嘉立创示例_DONE');\nasyncStr.setState_Rotation(90);\nawait asyncStr.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveString.get(str.getState_PrimitiveId());\n\nconsole.log('text:', before, '→', refetched.getState_Text());\nconsole.log('rotation:', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    }
+  }
+}

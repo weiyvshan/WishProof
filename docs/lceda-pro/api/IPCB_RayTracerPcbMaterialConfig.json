@@ -1,0 +1,43 @@
+{
+  "name": "IPCB_RayTracerPcbMaterialConfig",
+  "comment": "光追 PCB 材质配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "substrate",
+      "type": "string",
+      "comment": "基板材质",
+      "required": false
+    },
+    {
+      "name": "solder",
+      "type": "string",
+      "comment": "阻焊材质",
+      "required": false
+    },
+    {
+      "name": "spray",
+      "type": "string",
+      "comment": "喷镀材质",
+      "required": false
+    },
+    {
+      "name": "lastSubstrate",
+      "type": "string",
+      "comment": "上一次基板材质（用于替换）",
+      "required": false
+    },
+    {
+      "name": "lastSolder",
+      "type": "string",
+      "comment": "上一次阻焊材质",
+      "required": false
+    },
+    {
+      "name": "lastSpray",
+      "type": "string",
+      "comment": "上一次喷镀材质",
+      "required": false
+    }
+  ]
+}

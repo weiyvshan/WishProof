@@ -1,0 +1,37 @@
+{
+  "name": "ISYS_UserInfo",
+  "comment": "用户信息",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "username",
+      "type": "string",
+      "comment": "用户名",
+      "required": false
+    },
+    {
+      "name": "nickname",
+      "type": "string",
+      "comment": "昵称",
+      "required": false
+    },
+    {
+      "name": "avatar",
+      "type": "string",
+      "comment": "头像",
+      "required": false
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "用户 UUID（账号唯一标识）",
+      "required": false
+    },
+    {
+      "name": "customerCode",
+      "type": "string",
+      "comment": "客户编号",
+      "required": false
+    }
+  ]
+}

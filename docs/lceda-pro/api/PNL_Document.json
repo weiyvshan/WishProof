@@ -1,0 +1,27 @@
+{
+  "title": "面板 / 文档操作类",
+  "remarks": "对设计文档总体进行的操作",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "save",
+      "comment": "保存文档",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pnl_Document",
+  "methodDetails": {
+    "save": {
+      "title": "保存文档",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "保存操作是否成功，保存失败、上传失败等错误均返回 `false`"
+      },
+      "example": "```javascript\n// 1. 创建测试面板并打开（save 只对已打开的面板生效）\nconst panelUuid = await eda.dmt_Panel.createPanel();\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\nconst tabId = await eda.dmt_EditorControl.openDocument(panelUuid);\nif (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId))) throw new Error('文档未就绪');\n\n// 2. 保存面板文档\nconst saved = await eda.pnl_Document.save();\nconsole.log('saved:', saved);\n\n// 3. 删除本例创建的测试面板，保持工程整洁\nconst deleted = await eda.dmt_Panel.deletePanel(panelUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    }
+  }
+}

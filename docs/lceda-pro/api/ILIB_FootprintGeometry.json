@@ -1,0 +1,200 @@
+{
+  "name": "ILIB_FootprintGeometry",
+  "comment": "封装几何",
+  "remarks": "供外部布局器在写入 PCB 前完成摆放、间距校验与自动布线前置计算，\n避免逐个焊盘调用查询接口带来的往返开销",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "封装 UUID",
+      "required": true
+    },
+    {
+      "name": "bodyBBox",
+      "type": "IPCB_DocumentBBox",
+      "comment": "本体包围盒",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+        "$comment": "轴对齐包围盒"
+      }
+    },
+    {
+      "name": "fullBBox",
+      "type": "IPCB_DocumentBBox",
+      "comment": "整体包围盒",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+        "$comment": "轴对齐包围盒"
+      }
+    },
+    {
+      "name": "courtyardBBox",
+      "type": "IPCB_DocumentBBox",
+      "comment": "占位区域包围盒",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+        "$comment": "轴对齐包围盒"
+      }
+    },
+    {
+      "name": "pads",
+      "type": "Array<ILIB_FootprintPadGeometry>",
+      "comment": "焊盘几何列表",
+      "required": true
+    },
+    {
+      "name": "model3DBBox",
+      "type": "IPCB_DocumentBBox",
+      "comment": "3D 模型包围盒",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+        "$comment": "轴对齐包围盒"
+      }
+    }
+  ]
+}

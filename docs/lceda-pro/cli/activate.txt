@@ -1,0 +1,11 @@
+activate
+
+Bring the server window up and focus it
+
+Usage:
+  lceda-pro activate [--new-window <boolean>]
+
+Options:
+  --new-window  Open a new editor window instead of focusing the existing one (default: false)
+
+Global flags: see "lceda-pro --help"

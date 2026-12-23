@@ -1,0 +1,24 @@
+{
+  "name": "EGridType",
+  "comment": "网格类型",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "EGridType.NONE",
+      "description": "无"
+    },
+    {
+      "name": "GRID",
+      "value": "GRID",
+      "writeAs": "EGridType.GRID",
+      "description": "网格"
+    },
+    {
+      "name": "OUTLETS",
+      "value": "OUTLETS",
+      "writeAs": "EGridType.OUTLETS",
+      "description": "网点"
+    }
+  ]
+}

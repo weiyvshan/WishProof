@@ -1,0 +1,11 @@
+{
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/ISYS_MathPolygonWithHoles",
+    "x-tsType": "ISYS_MathPolygonWithHoles"
+  },
+  "x-tsType": "Array<ISYS_MathPolygonWithHoles>",
+  "x-visibility": "public",
+  "x-remarks": "布尔运算的返回类型，由多个带孔洞的多边形组成，保留外环与孔洞的归属关系",
+  "$comment": "多边形组"
+}

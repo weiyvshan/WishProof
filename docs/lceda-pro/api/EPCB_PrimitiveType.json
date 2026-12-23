@@ -1,0 +1,103 @@
+{
+  "name": "EPCB_PrimitiveType",
+  "comment": "图元类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ARC",
+      "value": "Arc",
+      "writeAs": "EPCB_PrimitiveType.ARC",
+      "description": "圆弧线"
+    },
+    {
+      "name": "COMPONENT",
+      "value": "Component",
+      "writeAs": "EPCB_PrimitiveType.COMPONENT",
+      "description": "器件"
+    },
+    {
+      "name": "PAD",
+      "value": "Pad",
+      "writeAs": "EPCB_PrimitiveType.PAD",
+      "description": "焊盘"
+    },
+    {
+      "name": "COMPONENT_PAD",
+      "value": "ComponentPad",
+      "writeAs": "EPCB_PrimitiveType.COMPONENT_PAD",
+      "description": "器件焊盘"
+    },
+    {
+      "name": "POLYLINE",
+      "value": "Polyline",
+      "writeAs": "EPCB_PrimitiveType.POLYLINE",
+      "description": "折线"
+    },
+    {
+      "name": "POUR",
+      "value": "Pour",
+      "writeAs": "EPCB_PrimitiveType.POUR",
+      "description": "覆铜边框"
+    },
+    {
+      "name": "FILL",
+      "value": "Fill",
+      "writeAs": "EPCB_PrimitiveType.FILL",
+      "description": "填充"
+    },
+    {
+      "name": "REGION",
+      "value": "Region",
+      "writeAs": "EPCB_PrimitiveType.REGION",
+      "description": "区域"
+    },
+    {
+      "name": "LINE",
+      "value": "Line",
+      "writeAs": "EPCB_PrimitiveType.LINE",
+      "description": "直线"
+    },
+    {
+      "name": "VIA",
+      "value": "Via",
+      "writeAs": "EPCB_PrimitiveType.VIA",
+      "description": "过孔"
+    },
+    {
+      "name": "DIMENSION",
+      "value": "Dimension",
+      "writeAs": "EPCB_PrimitiveType.DIMENSION",
+      "description": "尺寸标注"
+    },
+    {
+      "name": "IMAGE",
+      "value": "Image",
+      "writeAs": "EPCB_PrimitiveType.IMAGE",
+      "description": "图像"
+    },
+    {
+      "name": "OBJECT",
+      "value": "Object",
+      "writeAs": "EPCB_PrimitiveType.OBJECT",
+      "description": "二进制内嵌对象"
+    },
+    {
+      "name": "POURED",
+      "value": "Poured",
+      "writeAs": "EPCB_PrimitiveType.POURED",
+      "description": "覆铜填充"
+    },
+    {
+      "name": "STRING",
+      "value": "String",
+      "writeAs": "EPCB_PrimitiveType.STRING",
+      "description": "文本"
+    },
+    {
+      "name": "ATTRIBUTE",
+      "value": "Attribute",
+      "writeAs": "EPCB_PrimitiveType.ATTRIBUTE",
+      "description": "属性"
+    }
+  ]
+}

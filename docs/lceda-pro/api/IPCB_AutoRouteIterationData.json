@@ -1,0 +1,56 @@
+{
+  "name": "IPCB_AutoRouteIterationData",
+  "comment": "自动布线引擎当前迭代阶段的最优解",
+  "remarks": "透传布线引擎每次迭代上报的最优解格式化数据；几何字段（`traces` / `vias`）为引擎原始结构，扩展消费时按需取用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "iterationId",
+      "type": "number",
+      "comment": "迭代 ID",
+      "required": true
+    },
+    {
+      "name": "stage",
+      "type": "number",
+      "comment": "迭代阶段",
+      "required": true
+    },
+    {
+      "name": "progress",
+      "type": "number",
+      "comment": "当前进度 [0, 1]",
+      "required": true
+    },
+    {
+      "name": "finish",
+      "type": "boolean",
+      "comment": "自动布线是否结束",
+      "required": false
+    },
+    {
+      "name": "traces",
+      "type": "Array<Record<K, T>>",
+      "comment": "导线数据（引擎原始结构：path/layer/width/net）",
+      "required": true
+    },
+    {
+      "name": "vias",
+      "type": "Array<Record<K, T>>",
+      "comment": "过孔数据（引擎原始结构：location/size/net）",
+      "required": true
+    },
+    {
+      "name": "routabitity",
+      "type": "number",
+      "comment": "布通率 [0, 1]",
+      "required": false
+    },
+    {
+      "name": "time",
+      "type": "string",
+      "comment": "耗时",
+      "required": false
+    }
+  ]
+}

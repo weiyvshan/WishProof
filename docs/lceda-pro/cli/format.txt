@@ -1,0 +1,8 @@
+format
+
+Format-data utilities (validate eprj3 source you are writing)
+
+Subcommands:
+  validate          Validate a complete eprj3 source text file (any extension, e.g. .esch2/.epcb2/.epan2) after generating or editing it: structure, JSON, document headers, required fields, cross-atom references and grouping; run this before opening/saving so write-time defects surface with line/field/hint
+
+Global flags: see "lceda-pro --help"

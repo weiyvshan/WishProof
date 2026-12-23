@@ -1,0 +1,13 @@
+{
+  "name": "ISPCB_SourcePrimitiveResult",
+  "comment": "PCB 图元结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "EViaType",
+  "comment": "过孔类型",
+  "values": [
+    {
+      "name": "NORMAL",
+      "value": "NORMAL",
+      "writeAs": "EViaType.NORMAL",
+      "description": "通孔(普通过孔)"
+    },
+    {
+      "name": "BLIND",
+      "value": "BLIND",
+      "writeAs": "EViaType.BLIND",
+      "description": "盲埋孔"
+    },
+    {
+      "name": "SUTURE",
+      "value": "SUTURE",
+      "writeAs": "EViaType.SUTURE",
+      "description": "缝合孔"
+    }
+  ]
+}

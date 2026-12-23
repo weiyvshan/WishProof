@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_MouseEventType",
+  "comment": "鼠标事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SELECTED",
+      "value": "selected",
+      "writeAs": "EPCB_MouseEventType.SELECTED",
+      "description": "选中"
+    },
+    {
+      "name": "CLEAR_SELECTED",
+      "value": "clearSelected",
+      "writeAs": "EPCB_MouseEventType.CLEAR_SELECTED",
+      "description": "取消选中"
+    },
+    {
+      "name": "MOVE",
+      "value": "move",
+      "writeAs": "EPCB_MouseEventType.MOVE",
+      "description": "移动"
+    }
+  ]
+}

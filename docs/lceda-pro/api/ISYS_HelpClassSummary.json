@@ -1,0 +1,43 @@
+{
+  "name": "ISYS_HelpClassSummary",
+  "comment": "由 help 查询返回的类摘要",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "类标题",
+      "required": false
+    },
+    {
+      "name": "remarks",
+      "type": "string",
+      "comment": "类说明",
+      "required": false
+    },
+    {
+      "name": "visibility",
+      "type": "string",
+      "comment": "类可见性（`public` / `beta` / `alpha`）",
+      "required": false
+    },
+    {
+      "name": "deprecated",
+      "type": "string",
+      "comment": "类废弃说明",
+      "required": false
+    },
+    {
+      "name": "methods",
+      "type": "Array<string | { name: string; comment?: string; visibility?: string; hasRemarks?: false | true }>",
+      "comment": "方法列表",
+      "required": true
+    },
+    {
+      "name": "titles",
+      "type": "Record<K, T>",
+      "comment": "各接口标题（external 场景，键为接口名）",
+      "required": false
+    }
+  ]
+}

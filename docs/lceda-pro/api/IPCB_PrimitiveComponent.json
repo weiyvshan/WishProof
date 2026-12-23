@@ -1,0 +1,1832 @@
+{
+  "title": "器件图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Component",
+      "comment": "获取属性状态：关联库器件",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Footprint",
+      "comment": "获取属性状态：关联库封装",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_AddIntoBom",
+      "comment": "获取属性状态：是否加入 BOM",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Model3D",
+      "comment": "获取属性状态：关联库 3D 模型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Designator",
+      "comment": "获取属性状态：位号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Pads",
+      "comment": "获取属性状态：焊盘",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Name",
+      "comment": "获取属性状态：名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_UniqueId",
+      "comment": "获取属性状态：唯一 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Manufacturer",
+      "comment": "获取属性状态：制造商",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_ManufacturerId",
+      "comment": "获取属性状态：制造商编号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Supplier",
+      "comment": "获取属性状态：供应商",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_SupplierId",
+      "comment": "获取属性状态：供应商编号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_OtherProperty",
+      "comment": "获取属性状态：其它参数",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_AddIntoBom",
+      "comment": "设置属性状态：是否加入 BOM",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Designator",
+      "comment": "设置属性状态：位号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Name",
+      "comment": "设置属性状态：名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_UniqueId",
+      "comment": "设置属性状态：唯一 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Manufacturer",
+      "comment": "设置属性状态：制造商",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_ManufacturerId",
+      "comment": "设置属性状态：制造商编号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Supplier",
+      "comment": "设置属性状态：供应商",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_SupplierId",
+      "comment": "设置属性状态：供应商编号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_OtherProperty",
+      "comment": "设置属性状态：其它参数",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPins",
+      "comment": "获取器件关联的所有焊盘",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setAttribute",
+      "comment": "设置属性",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取图元类型\nconst primitiveType = comp.getState_PrimitiveType();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取图元 ID\nconst primitiveId = comp.getState_PrimitiveId();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_Component": {
+      "title": "获取属性状态：关联库器件",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponentLibraryItemInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "libraryUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "关联库的 UUID"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "库项的 UUID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "名称"
+            }
+          },
+          "required": [
+            "libraryUuid",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "用于描述器件关联的库器件、库封装与库 3D 模型",
+          "$comment": "器件关联的库项信息"
+        }
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取关联的库器件信息\nconst component = comp.getState_Component();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('deviceName:', component.name);\nconsole.log('deviceUuid:', component.uuid);\nconsole.log('libraryUuid:', component.libraryUuid);\n```",
+      "isAsync": false
+    },
+    "getState_Footprint": {
+      "title": "获取属性状态：关联库封装",
+      "remarks": "返回的是**编辑器内存文档模型**中该器件当前的封装绑定，不是 `.epcb2` 磁盘内容\n执行 {@link PCB_Document.importChanges | importChanges} 后、{@link PCB_Document.save | save}\n落盘前，本接口返回新封装而磁盘仍是旧封装；此前保存未落盘时，重开工程会回退到磁盘上的旧封装\n判断是否已持久化须比对 `pcb/*.epcb2` 的 mtime 或内容，本接口仅反映内存态",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponentLibraryItemInfo",
+        "description": "关联库封装；未绑定封装时返回 `undefined`",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "libraryUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "关联库的 UUID"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "库项的 UUID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "名称"
+            }
+          },
+          "required": [
+            "libraryUuid",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "用于描述器件关联的库器件、库封装与库 3D 模型",
+          "$comment": "器件关联的库项信息"
+        }
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取关联的库封装信息\nconst footprint = comp.getState_Footprint();\nif (!footprint) throw new Error('器件未绑定封装');\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('footprintName:', footprint.name);\nconsole.log('footprintUuid:', footprint.uuid);\nconsole.log('libraryUuid:', footprint.libraryUuid);\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfComponent",
+        "description": "层"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件（默认贴在顶面）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取所在面（1=顶面, 2=底面）\nconst layer = comp.getState_Layer();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer, layer === 1 ? '(顶面)' : '(底面)');\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取锚点 X 坐标\nconst x = comp.getState_X();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('x:', x);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取锚点 Y 坐标\nconst y = comp.getState_Y();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('y:', y);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件（默认 0 度）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取旋转角度\nconst rotation = comp.getState_Rotation();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取锁定状态\nconst primitiveLock = comp.getState_PrimitiveLock();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', primitiveLock);\n```",
+      "isAsync": false
+    },
+    "getState_AddIntoBom": {
+      "title": "获取属性状态：是否加入 BOM",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否加入 BOM"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取是否加入 BOM\nconst addIntoBom = comp.getState_AddIntoBom();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('addIntoBom:', addIntoBom);\n```",
+      "isAsync": false
+    },
+    "getState_Model3D": {
+      "title": "获取属性状态：关联库 3D 模型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponentLibraryItemInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "libraryUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "关联库的 UUID"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "库项的 UUID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "名称"
+            }
+          },
+          "required": [
+            "libraryUuid",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "用于描述器件关联的库器件、库封装与库 3D 模型",
+          "$comment": "器件关联的库项信息"
+        }
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取关联的 3D 模型信息（未关联时返回 undefined）\nconst model3d = comp.getState_Model3D();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('model3dName:', model3d ? model3d.name : '(未关联 3D 模型)');\nconsole.log('model3dUuid:', model3d ? model3d.uuid : '(未关联 3D 模型)');\n```",
+      "isAsync": false
+    },
+    "getState_Designator": {
+      "title": "获取属性状态：位号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "位号"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件（位号由系统自动分配）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取位号\nconst designator = comp.getState_Designator();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('designator:', designator);\n```",
+      "isAsync": false
+    },
+    "getState_Pads": {
+      "title": "获取属性状态：焊盘",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveComponentPadInfo>"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取焊盘摘要数据\nconst pads = comp.getState_Pads();\n\n// 3. 摘要出每个焊盘的编号与网络\nconst padSummaries = pads.map(pad => ({ padNumber: pad.padNumber, net: pad.net }));\n\n// 4. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('padCount:', pads.length);\nconsole.log('padSummaries:', JSON.stringify(padSummaries));\n```",
+      "isAsync": false
+    },
+    "getState_Name": {
+      "title": "获取属性状态：名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "名称"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取名称\nconst name = comp.getState_Name();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('name:', name);\n```",
+      "isAsync": false
+    },
+    "getState_UniqueId": {
+      "title": "获取属性状态：唯一 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "唯一 ID"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取唯一 ID\nconst uniqueId = comp.getState_UniqueId();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('uniqueId:', JSON.stringify(uniqueId));\n```",
+      "isAsync": false
+    },
+    "getState_Manufacturer": {
+      "title": "获取属性状态：制造商",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "制造商"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取制造商\nconst manufacturer = comp.getState_Manufacturer();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('manufacturer:', manufacturer);\n```",
+      "isAsync": false
+    },
+    "getState_ManufacturerId": {
+      "title": "获取属性状态：制造商编号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "制造商编号"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取制造商编号\nconst manufacturerId = comp.getState_ManufacturerId();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('manufacturerId:', manufacturerId);\n```",
+      "isAsync": false
+    },
+    "getState_Supplier": {
+      "title": "获取属性状态：供应商",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "供应商"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取供应商\nconst supplier = comp.getState_Supplier();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('supplier:', supplier);\n```",
+      "isAsync": false
+    },
+    "getState_SupplierId": {
+      "title": "获取属性状态：供应商编号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "供应商编号"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取供应商编号\nconst supplierId = comp.getState_SupplierId();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('supplierId:', supplierId);\n```",
+      "isAsync": false
+    },
+    "getState_OtherProperty": {
+      "title": "获取属性状态：其它参数",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "{ [key: string]: string | number | boolean } | undefined",
+        "description": "其它参数"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 读取其它参数字典\nconst otherProperty = comp.getState_OtherProperty();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('propertyCount:', Object.keys(otherProperty).length);\nconsole.log('value:', otherProperty['Value']);\nconsole.log('description:', otherProperty['Description']);\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "remarks": "设置整个器件所在的板面，仅可选择顶层或底层。不是移动器件的单个焊盘，也不接受内层或多层。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfComponent",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件（默认贴顶面）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的所在面\nconst before = comp.getState_Layer();\n\n// 4. 异步模式翻到底面并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Layer(2);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('layer:', before, '→', refetched[0].getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的锚点 X 坐标\nconst before = comp.getState_X();\n\n// 4. 异步模式向右移动 300mil 并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_X(before + 300);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('x:', before, '→', refetched[0].getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的锚点 Y 坐标\nconst before = comp.getState_Y();\n\n// 4. 异步模式向上移动 300mil 并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Y(before + 300);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('y:', before, '→', refetched[0].getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件（默认 0 度）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的旋转角度\nconst before = comp.getState_Rotation();\n\n// 4. 异步模式旋转 90 度并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Rotation(90);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('rotation:', before, '→', refetched[0].getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的锁定状态\nconst before = comp.getState_PrimitiveLock();\n\n// 4. 异步模式锁定器件并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_PrimitiveLock(true);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('primitiveLock:', before, '→', refetched[0].getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "setState_AddIntoBom": {
+      "title": "设置属性状态：是否加入 BOM",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "addIntoBom",
+          "type": "boolean",
+          "description": "是否加入 BOM",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的值\nconst before = comp.getState_AddIntoBom();\n\n// 4. 异步模式改为不加入 BOM 并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_AddIntoBom(false);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('addIntoBom:', before, '→', refetched[0].getState_AddIntoBom());\n```",
+      "isAsync": false
+    },
+    "setState_Designator": {
+      "title": "设置属性状态：位号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "designator",
+          "type": "string | undefined",
+          "description": "位号",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件（位号由系统自动分配）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的位号\nconst before = comp.getState_Designator();\n\n// 4. 异步模式改位号并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Designator('C101');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('designator:', before, '→', refetched[0].getState_Designator());\n```",
+      "isAsync": false
+    },
+    "setState_Name": {
+      "title": "设置属性状态：名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "description": "名称",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的名称（模板表达式）\nconst before = comp.getState_Name();\n\n// 4. 异步模式改为固定名称并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Name('嘉立创示例_Name');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('name:', before, '→', refetched[0].getState_Name());\n```",
+      "isAsync": false
+    },
+    "setState_UniqueId": {
+      "title": "设置属性状态：唯一 ID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "uniqueId",
+          "type": "string | undefined",
+          "description": "唯一 ID",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的唯一 ID（默认空字符串）\nconst before = comp.getState_UniqueId();\n\n// 4. 异步模式设置分组唯一 ID 并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_UniqueId('JLC-DEMO-001');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('uniqueId:', JSON.stringify(before), '→', JSON.stringify(refetched[0].getState_UniqueId()));\n```",
+      "isAsync": false
+    },
+    "setState_Manufacturer": {
+      "title": "设置属性状态：制造商",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "manufacturer",
+          "type": "string | undefined",
+          "description": "制造商",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的制造商\nconst before = comp.getState_Manufacturer();\n\n// 4. 异步模式修改制造商并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Manufacturer('嘉立创示例_MFR');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('manufacturer:', before, '→', refetched[0].getState_Manufacturer());\n```",
+      "isAsync": false
+    },
+    "setState_ManufacturerId": {
+      "title": "设置属性状态：制造商编号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "manufacturerId",
+          "type": "string | undefined",
+          "description": "制造商编号",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的制造商编号\nconst before = comp.getState_ManufacturerId();\n\n// 4. 异步模式修改制造商编号并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_ManufacturerId('MFR-DEMO-001');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('manufacturerId:', before, '→', refetched[0].getState_ManufacturerId());\n```",
+      "isAsync": false
+    },
+    "setState_Supplier": {
+      "title": "设置属性状态：供应商",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "supplier",
+          "type": "string | undefined",
+          "description": "供应商",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的供应商\nconst before = comp.getState_Supplier();\n\n// 4. 异步模式修改供应商并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Supplier('嘉立创示例_SUP');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('supplier:', before, '→', refetched[0].getState_Supplier());\n```",
+      "isAsync": false
+    },
+    "setState_SupplierId": {
+      "title": "设置属性状态：供应商编号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "supplierId",
+          "type": "string | undefined",
+          "description": "供应商编号",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的供应商编号\nconst before = comp.getState_SupplierId();\n\n// 4. 异步模式修改供应商编号并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_SupplierId('SUP-DEMO-001');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('supplierId:', before, '→', refetched[0].getState_SupplierId());\n```",
+      "isAsync": false
+    },
+    "setState_OtherProperty": {
+      "title": "设置属性状态：其它参数",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "otherProperty",
+          "type": "{ [key: string]: string | number | boolean }",
+          "description": "键值对形式的其它参数，键为属性名，值为属性值（字符串、数字或布尔）",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的参数数量\nconst beforeCount = Object.keys(comp.getState_OtherProperty() || {}).length;\n\n// 4. 异步模式写入新的参数字典并提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_OtherProperty({ '嘉立创示例_Custom': 'ABC', Count: 3 });\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认参数已写入（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\nconst after = refetched[0].getState_OtherProperty();\n\nconsole.log('propertyCount:', beforeCount, '→', Object.keys(after).length);\nconsole.log('customValue:', after['嘉立创示例_Custom']);\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 转换为异步图元\nconst asyncComp = comp.toAsync();\nconst isAsyncNow = asyncComp.isAsync();\n\n// 4. 在异步模式下修改位号并提交\nasyncComp.setState_Designator('C102');\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('isAsync:', isAsyncNow);\nconsole.log('designator:', refetched[0].getState_Designator());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 读取修改前的位号\nconst before = comp.getState_Designator();\n\n// 4. 转换为同步图元后直接修改，立即生效（无需 done()）\nconst syncComp = comp.toSync();\nsyncComp.setState_Designator('C103');\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('designator:', before, '→', refetched[0].getState_Designator());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\n\n// 2. 查询异步状态\nconst isAsync = comp.isAsync();\n\n// 3. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('isAsync:', isAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件（默认 0 度）\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 记录画布上的原始旋转角度\nconst original = comp.getState_Rotation();\n\n// 4. 异步模式下改一个错误值，但不提交，直接 reset() 丢弃\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Rotation(270);\nawait asyncComp.reset();\n\n// 5. 从画布重新读取，确认值仍是原始值（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('rotation:', original, '→', refetched[0].getState_Rotation(), '(修改已丢弃)');\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_Footprint",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_PrimitiveLock",
+          "getState_AddIntoBom",
+          "getState_Model3D",
+          "getState_Designator",
+          "getState_Pads",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_PrimitiveLock",
+          "setState_AddIntoBom",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins",
+          "setAttribute"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 记录修改前的位号和旋转角度\nconst designatorBefore = comp.getState_Designator();\nconst rotationBefore = comp.getState_Rotation();\n\n// 4. 批量修改两个属性，一次 done() 提交\nconst asyncComp = comp.toAsync();\nasyncComp.setState_Designator('C101');\nasyncComp.setState_Rotation(90);\nawait asyncComp.done();\n\n// 5. 从画布重新读取，确认批量修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveComponent.get([compId]);\n\nconsole.log('designator:', designatorBefore, '→', refetched[0].getState_Designator());\nconsole.log('rotation:', rotationBefore, '→', refetched[0].getState_Rotation());\n```",
+      "isAsync": true
+    },
+    "getAllPins": {
+      "title": "获取器件关联的所有焊盘",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveComponentPad>",
+        "description": "器件焊盘图元数组"
+      },
+      "example": "```javascript\n// 1. 放置一个测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, 5000, 5000);\nconst compId = comp.getState_PrimitiveId();\n\n// 2. 获取器件关联的所有焊盘图元\nconst pins = await comp.getAllPins();\n\n// 3. 逐个读取焊盘的归属器件和图元 ID\nconst pinInfos = pins.map(pin => ({\n  parentMatch: pin.getState_ParentComponentPrimitiveId() === compId,\n  primitiveId: pin.getState_PrimitiveId(),\n}));\n\n// 4. 清理测试器件\nawait eda.pcb_PrimitiveComponent.delete([compId]);\n\nconsole.log('pinCount:', pins.length);\nconsole.log('allBelongToComponent:', pinInfos.every(p => p.parentMatch));\nconsole.log('firstPinPrimitiveId:', pinInfos[0].primitiveId);\n```",
+      "isAsync": true
+    },
+    "setAttribute": {
+      "title": "设置属性",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "属性名，如若器件不存在该属性名的属性，将会新增该属性",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string | number | boolean",
+          "description": "属性值",
+          "required": false
+        },
+        {
+          "name": "keyVisible",
+          "type": "boolean",
+          "description": "属性名可见性",
+          "required": false
+        },
+        {
+          "name": "valueVisible",
+          "type": "boolean",
+          "description": "属性值可见性",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveAttribute",
+        "description": "属性图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_ParentPrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Key",
+          "getState_Value",
+          "getState_KeyVisible",
+          "getState_ValueVisible",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Key",
+          "setState_Value",
+          "setState_KeyVisible",
+          "setState_ValueVisible",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试器件重合\nconst x = 20000 + Math.floor(Math.random() * 80000);\nconst y = 20000 + Math.floor(Math.random() * 80000);\n\n// 2. 放置测试器件\nconst devices = await eda.lib_Device.search('C0402');\nconst comp = await eda.pcb_PrimitiveComponent.create(devices[0], 1, x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 3. 设置自定义属性（属性名、属性值、名称可见、值可见）\nawait comp.setAttribute('嘉立创示例_Tolerance', '1%', true, true);\n\n// 4. 通过属性图元接口确认属性已写入（保留现场供观察）\nconst attrIds = await eda.pcb_PrimitiveAttribute.getAllPrimitiveId(compId);\nconst attrs = await eda.pcb_PrimitiveAttribute.get(attrIds);\nconst added = attrs.find(a => a.getState_Key() === '嘉立创示例_Tolerance');\n\nconsole.log('attrKey:', added.getState_Key());\nconsole.log('attrValue:', added.getState_Value());\n```",
+      "isAsync": true
+    }
+  }
+}

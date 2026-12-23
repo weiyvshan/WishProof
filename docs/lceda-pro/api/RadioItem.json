@@ -1,0 +1,24 @@
+{
+  "name": "RadioItem",
+  "comment": "单选组中的单个选项",
+  "fields": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用该选项",
+      "required": false
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "选项显示文本（必填）",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "选项值（必填）",
+      "required": true
+    }
+  ]
+}

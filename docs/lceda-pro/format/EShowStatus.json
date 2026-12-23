@@ -1,0 +1,18 @@
+{
+  "name": "EShowStatus",
+  "comment": "安全间距 - 显示状态",
+  "values": [
+    {
+      "name": "ALL",
+      "value": "ALL",
+      "writeAs": "EShowStatus.ALL",
+      "description": "全部"
+    },
+    {
+      "name": "LAYERED",
+      "value": "LAYERED",
+      "writeAs": "EShowStatus.LAYERED",
+      "description": "分层"
+    }
+  ]
+}

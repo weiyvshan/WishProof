@@ -1,0 +1,10 @@
+session.list
+
+List sessions (each with origin cli/user, the project path and the window title)
+
+Usage:
+  lceda-pro session list 
+
+Options:
+
+Global flags: see "lceda-pro --help"

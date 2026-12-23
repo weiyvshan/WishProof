@@ -1,0 +1,55 @@
+{
+  "name": "EPCB_LayerType",
+  "comment": "图层类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SIGNAL",
+      "value": "SIGNAL",
+      "writeAs": "EPCB_LayerType.SIGNAL",
+      "description": "信号层"
+    },
+    {
+      "name": "INTERNAL_ELECTRICAL",
+      "value": "PLANE",
+      "writeAs": "EPCB_LayerType.INTERNAL_ELECTRICAL",
+      "description": "内电层"
+    },
+    {
+      "name": "SILKSCREEN",
+      "value": "SILKSCREEN",
+      "writeAs": "EPCB_LayerType.SILKSCREEN",
+      "description": "丝印层"
+    },
+    {
+      "name": "SOLDER_MASK",
+      "value": "SOLDER_MASK",
+      "writeAs": "EPCB_LayerType.SOLDER_MASK",
+      "description": "阻焊层"
+    },
+    {
+      "name": "PASTE_MASK",
+      "value": "PASTE_MASK",
+      "writeAs": "EPCB_LayerType.PASTE_MASK",
+      "description": "锡膏（助焊）层"
+    },
+    {
+      "name": "ASSEMBLY",
+      "value": "ASSEMBLY",
+      "writeAs": "EPCB_LayerType.ASSEMBLY",
+      "description": "装配层"
+    },
+    {
+      "name": "OTHER",
+      "value": "OTHER",
+      "writeAs": "EPCB_LayerType.OTHER",
+      "description": "其它"
+    },
+    {
+      "name": "CUSTOM",
+      "value": "CUSTOM",
+      "writeAs": "EPCB_LayerType.CUSTOM",
+      "description": "自定义层"
+    }
+  ]
+}

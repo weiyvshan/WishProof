@@ -1,0 +1,43 @@
+{
+  "name": "IPCB_RayTracerRendererConfig",
+  "comment": "光追渲染器配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "maxRayBounces",
+      "type": "number",
+      "comment": "最大光线反弹次数",
+      "required": false
+    },
+    {
+      "name": "rendererMaxSample",
+      "type": "number",
+      "comment": "最大采样数",
+      "required": false
+    },
+    {
+      "name": "rendererEnableDenoise",
+      "type": "boolean",
+      "comment": "是否启用降噪",
+      "required": false
+    },
+    {
+      "name": "displayDevice",
+      "type": "string",
+      "comment": "显示设备",
+      "required": false
+    },
+    {
+      "name": "viewTransform",
+      "type": "string",
+      "comment": "视图变换",
+      "required": false
+    },
+    {
+      "name": "lutName",
+      "type": "string",
+      "comment": "LUT 文件名",
+      "required": false
+    }
+  ]
+}

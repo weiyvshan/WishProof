@@ -1,0 +1,21 @@
+{
+  "name": "BorderConfig",
+  "comment": "边框配置",
+  "fields": [
+    {
+      "name": "horizontal",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "name": "vertical",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "name": "header",
+      "type": "boolean",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "ISCH_CbbSymbolInfo",
+  "comment": "关联复用模块符号信息",
+  "remarks": "`libraryUuid` 是 CBB 工程所在库的 UUID，`cbbUuid` 是 CBB 工程的 UUID，`uuid` 是 CBB 工程内符号的 UUID，`name` 是符号的显示名称；\n后两者在未指定时为 `undefined`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "CBB 工程所在库的 UUID",
+      "required": true
+    },
+    {
+      "name": "cbbUuid",
+      "type": "string",
+      "comment": "CBB 工程的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "CBB 工程内符号的 UUID，未指定时为 `undefined`",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "符号的显示名称，未指定时为 `undefined`",
+      "required": false
+    }
+  ]
+}

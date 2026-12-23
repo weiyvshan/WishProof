@@ -1,0 +1,20 @@
+{
+  "name": "ISYS_ClientUrlRequestOptions",
+  "comment": "外部请求参数",
+  "remarks": "本参数将合并到 {@link https://developer.mozilla.org/docs/Web/API/fetch | Fetch API} 的 `RequestInit` 中",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "headers",
+      "type": "{ [header: string]: any }",
+      "comment": "请求头键值对",
+      "required": false
+    },
+    {
+      "name": "integrity",
+      "type": "string",
+      "comment": "资源完整性校验值（Subresource Integrity）",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "title": "系统 / WebSocket 类",
+  "remarks": "与 WebSocket 服务器交互",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "register",
+      "comment": "注册 WebSocket 连接",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "send",
+      "comment": "向 WebSocket 服务器发送数据",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "close",
+      "comment": "关闭 WebSocket 连接",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_WebSocket",
+  "methodDetails": {
+    "register": {
+      "title": "注册 WebSocket 连接",
+      "remarks": "可以用来执行前检测 WebSocket 连接是否正常，但需要注意 **不要尝试相同 ID 不同参数的连接**，这会造成混乱：\n如果存在指定 ID 且处于活跃状态中的 WebSocket 连接，那么其余参数的变更将不会被应用\n\n注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "自定义 WebSocket ID",
+          "required": true
+        },
+        {
+          "name": "serviceUri",
+          "type": "string",
+          "description": "WebSocket 服务地址",
+          "required": true
+        },
+        {
+          "name": "receiveMessageCallFn",
+          "type": "(event: MessageEvent) => void | Promise<void>",
+          "description": "接收到消息时的回调函数",
+          "required": false
+        },
+        {
+          "name": "connectedCallFn",
+          "type": "() => void | Promise<void>",
+          "description": "连接建立时的回调函数",
+          "required": false
+        },
+        {
+          "name": "protocols",
+          "type": "string | Array<string>",
+          "description": "子协议",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 注册连接，挂上「连接成功」与「收到消息」两个回调\nconst id = '嘉立创示例_注册_' + Date.now();\nconst timerId = id + '_timeout';\neda.sys_WebSocket.register(id, 'ws://127.0.0.1:49620',\n  (event) => {\n    // 服务器推送的每条消息都会进入这个回调（event.data 是消息内容）\n    console.log('收到服务器消息：', event.data);\n  },\n  () => {\n    eda.sys_Timer.clearTimeoutTimer(timerId);\n    console.log('连接已建立');\n    eda.sys_WebSocket.close(id);\n    console.log('已关闭连接');\n  });\n\n// 握手成功时由回调关闭；未连通时也要清理\neda.sys_Timer.setTimeoutTimer(timerId, 5000, () => eda.sys_WebSocket.close(id));\n```",
+      "isAsync": false
+    },
+    "send": {
+      "title": "向 WebSocket 服务器发送数据",
+      "remarks": "注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`；若 `id` 未注册也将 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "自定义的 WebSocket ID",
+          "required": true
+        },
+        {
+          "name": "data",
+          "type": "string | Blob | BufferSource",
+          "description": "发送的数据",
+          "required": true
+        },
+        {
+          "name": "extensionUuid",
+          "type": "string",
+          "description": "扩展 UUID，一般不需要指定，仅当需要操作其它扩展建立的 WebSocket 连接时才需要指定为其它扩展的 UUID",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 桥接服务收到 ping 后回 pong；实际回复由接收回调处理\nconst id = '嘉立创示例_发送_' + Date.now();\nconst timerId = id + '_timeout';\neda.sys_WebSocket.register(id, 'ws://127.0.0.1:49620',\n  (event) => {\n    eda.sys_Timer.clearTimeoutTimer(timerId);\n    console.log('收到服务器回复：', event.data);\n    eda.sys_WebSocket.close(id);\n  },\n  () => {\n    // 握手成功后才能发送数据\n    eda.sys_WebSocket.send(id, JSON.stringify({ type: 'ping', id }));\n  });\n// 无回复时清理连接；收到回复则立即关闭，不等计时器\neda.sys_Timer.setTimeoutTimer(timerId, 5000, () => eda.sys_WebSocket.close(id));\n```",
+      "isAsync": false
+    },
+    "close": {
+      "title": "关闭 WebSocket 连接",
+      "remarks": "注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`；若 `id` 未注册也将 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "自定义的 WebSocket ID",
+          "required": true
+        },
+        {
+          "name": "code",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "一个人类可读的字符串，解释连接关闭的原因",
+          "required": false
+        },
+        {
+          "name": "extensionUuid",
+          "type": "string",
+          "description": "扩展 UUID，一般不需要指定，仅当需要操作其它扩展建立的 WebSocket 连接时才需要指定为其它扩展的 UUID",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 先注册一条连接用于演示\nconst id = '嘉立创示例_关闭_' + Date.now();\nconst timerId = id + '_timeout';\neda.sys_WebSocket.register(id, 'ws://127.0.0.1:49620',\n  () => {},\n  () => {\n    eda.sys_Timer.clearTimeoutTimer(timerId);\n    // 握手完成后，用「正常关闭」状态码 1000 主动关闭\n    eda.sys_WebSocket.close(id, 1000, '演示完毕');\n    console.log('已关闭连接（code 1000）');\n  });\n// 未连通时也要清理，计时器不是握手完成的信号\neda.sys_Timer.setTimeoutTimer(timerId, 5000, () => eda.sys_WebSocket.close(id));\n```",
+      "isAsync": false
+    }
+  }
+}

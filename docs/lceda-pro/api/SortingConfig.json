@@ -1,0 +1,36 @@
+{
+  "name": "SortingConfig",
+  "comment": "排序配置",
+  "fields": [
+    {
+      "name": "multiple",
+      "type": "boolean",
+      "comment": "是否支持多列排序，默认 false",
+      "required": false
+    },
+    {
+      "name": "remote",
+      "type": "boolean",
+      "comment": "远端排序：true 时仅触发 onChange，不本地排序，默认 false",
+      "required": false
+    },
+    {
+      "name": "state",
+      "type": "Array<SortState>",
+      "comment": "受控：外部维护的排序状态",
+      "required": false
+    },
+    {
+      "name": "defaultState",
+      "type": "Array<SortState>",
+      "comment": "非受控：初始排序状态",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(state: SortState[]) => void",
+      "comment": "排序变更通知",
+      "required": false
+    }
+  ]
+}

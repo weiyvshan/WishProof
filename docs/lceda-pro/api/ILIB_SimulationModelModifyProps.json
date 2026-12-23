@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_SimulationModelModifyProps",
+  "comment": "仿真模型修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "modelName",
+      "type": "string",
+      "comment": "仿真模型名称",
+      "required": false
+    },
+    {
+      "name": "modelCategory",
+      "type": "string",
+      "comment": "仿真模型分类",
+      "required": false
+    },
+    {
+      "name": "modelPin",
+      "type": "string",
+      "comment": "仿真模型引脚，如 `'1,2'`",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+mode
+
+Manage the run mode (query the current one; switch between offline and half-offline; online is fixed and cannot be switched)
+
+Subcommands:
+  switch            Switch the run mode between offline and half-offline (takes effect immediately: no restart, no window reload, and in-flight invocations keep running; the new mode is persisted to config.json and kept after restart). The switch is global: every open window changes at once (per-window switching is not supported). Online mode cannot be switched (neither as target nor while it is the current mode)
+  query             Report the current run mode (offline / half_offline / online)
+
+Global flags: see "lceda-pro --help"

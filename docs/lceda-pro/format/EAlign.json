@@ -1,0 +1,60 @@
+{
+  "name": "EAlign",
+  "comment": "对齐模式",
+  "values": [
+    {
+      "name": "LEFT_BOTTOM",
+      "value": "LEFT_BOTTOM",
+      "writeAs": "EAlign.LEFT_BOTTOM",
+      "description": "左底"
+    },
+    {
+      "name": "CENTER_BOTTOM",
+      "value": "CENTER_BOTTOM",
+      "writeAs": "EAlign.CENTER_BOTTOM",
+      "description": "中底"
+    },
+    {
+      "name": "RIGHT_BOTTOM",
+      "value": "RIGHT_BOTTOM",
+      "writeAs": "EAlign.RIGHT_BOTTOM",
+      "description": "右底"
+    },
+    {
+      "name": "LEFT_MIDDLE",
+      "value": "LEFT_MIDDLE",
+      "writeAs": "EAlign.LEFT_MIDDLE",
+      "description": "左中"
+    },
+    {
+      "name": "CENTER_MIDDLE",
+      "value": "CENTER_MIDDLE",
+      "writeAs": "EAlign.CENTER_MIDDLE",
+      "description": "中中"
+    },
+    {
+      "name": "RIGHT_MIDDLE",
+      "value": "RIGHT_MIDDLE",
+      "writeAs": "EAlign.RIGHT_MIDDLE",
+      "description": "右中"
+    },
+    {
+      "name": "LEFT_TOP",
+      "value": "LEFT_TOP",
+      "writeAs": "EAlign.LEFT_TOP",
+      "description": "左顶"
+    },
+    {
+      "name": "CENTER_TOP",
+      "value": "CENTER_TOP",
+      "writeAs": "EAlign.CENTER_TOP",
+      "description": "中顶"
+    },
+    {
+      "name": "RIGHT_TOP",
+      "value": "RIGHT_TOP",
+      "writeAs": "EAlign.RIGHT_TOP",
+      "description": "右顶"
+    }
+  ]
+}

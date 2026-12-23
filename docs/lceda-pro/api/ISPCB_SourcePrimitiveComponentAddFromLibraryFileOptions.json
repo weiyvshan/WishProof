@@ -1,0 +1,55 @@
+{
+  "name": "ISPCB_SourcePrimitiveComponentAddFromLibraryFileOptions",
+  "comment": "从库文件放置器件选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "pcbName",
+      "type": "string",
+      "comment": "PCB 名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "branchUuid",
+      "type": "string",
+      "comment": "分支 UUID",
+      "required": false
+    },
+    {
+      "name": "source",
+      "type": "File",
+      "comment": "elibz / elibz2 库文件",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，单位为度，缺省为 `0`",
+      "required": false
+    },
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfComponent",
+      "comment": "层，缺省按编辑器默认（顶层）",
+      "required": false
+    }
+  ]
+}

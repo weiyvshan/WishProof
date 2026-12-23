@@ -1,0 +1,32 @@
+{
+  "name": "IPCB_DocumentBBox",
+  "comment": "轴对齐包围盒",
+  "remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "minX",
+      "type": "number",
+      "comment": "左边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "minY",
+      "type": "number",
+      "comment": "下边界 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "maxX",
+      "type": "number",
+      "comment": "右边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "maxY",
+      "type": "number",
+      "comment": "上边界 Y 坐标",
+      "required": true
+    }
+  ]
+}

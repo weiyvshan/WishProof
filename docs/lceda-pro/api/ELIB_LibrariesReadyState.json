@@ -1,0 +1,20 @@
+{
+  "name": "ELIB_LibrariesReadyState",
+  "comment": "库列表就绪状态",
+  "remarks": "客户端冷启动后约 2 秒内本地库列表仍在异步构建，这期间检索类接口无法给出有效结果；\n读写集成库前可先据此确认，避免把「库还没准备好」误判成「库里没有这个器件」",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NOT_READY",
+      "value": "notReady",
+      "writeAs": "ELIB_LibrariesReadyState.NOT_READY",
+      "description": "尚未初始化完成，检索类接口会抛 `DOCUMENT_NOT_READY`"
+    },
+    {
+      "name": "READY",
+      "value": "ready",
+      "writeAs": "ELIB_LibrariesReadyState.READY",
+      "description": "已就绪，可以正常检索"
+    }
+  ]
+}

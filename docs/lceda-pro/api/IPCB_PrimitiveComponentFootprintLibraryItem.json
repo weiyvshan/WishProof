@@ -1,0 +1,26 @@
+{
+  "name": "IPCB_PrimitiveComponentFootprintLibraryItem",
+  "comment": "以封装身份放置的库项定位",
+  "remarks": "传入 {@link IPCB_PrimitiveComponent.create} 时，`libraryType` 固定为 `ELIB_LibraryType.FOOTPRINT`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"4\"",
+      "comment": "库类型，固定为 `ELIB_LibraryType.FOOTPRINT`，表示按封装身份放置",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "关联库的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库封装的 UUID",
+      "required": true
+    }
+  ]
+}

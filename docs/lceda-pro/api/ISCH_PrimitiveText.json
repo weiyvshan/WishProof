@@ -1,0 +1,1145 @@
+{
+  "title": "文本图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Content",
+      "comment": "获取属性状态：文本内容",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TextColor",
+      "comment": "获取属性状态：文本颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FontName",
+      "comment": "获取属性状态：字体名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FontSize",
+      "comment": "获取属性状态：字体大小",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Bold",
+      "comment": "获取属性状态：是否加粗",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Italic",
+      "comment": "获取属性状态：是否斜体",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_UnderLine",
+      "comment": "获取属性状态：是否加下划线",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_AlignMode",
+      "comment": "获取属性状态：对齐模式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Content",
+      "comment": "设置属性状态：文本内容",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_TextColor",
+      "comment": "设置属性状态：文本颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FontName",
+      "comment": "设置属性状态：字体名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FontSize",
+      "comment": "设置属性状态：字体大小",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Bold",
+      "comment": "设置属性状态：是否加粗",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Italic",
+      "comment": "设置属性状态：是否斜体",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_UnderLine",
+      "comment": "设置属性状态：是否加下划线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_AlignMode",
+      "comment": "设置属性状态：对齐模式",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_文本');\n\n// 2. 读取图元类型\nconst primitiveType = text.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_文本');\n\n// 2. 读取图元 ID\nconst primitiveId = text.getState_PrimitiveId();\n\n// 3. 用 ID 从画布重取实例，验证 ID 有效\nconst refetched = await eda.sch_PrimitiveText.get(primitiveId);\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\nconsole.log('refetched content:', refetched.getState_Content());\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本（SCH 坐标单位 10mil，1mm ≈ 3.937 单位）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_文本');\n\n// 2. 读取定位点 X 坐标\nconst x = text.getState_X();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('x:', x);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本（SCH 坐标单位 10mil，1mm ≈ 3.937 单位）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_文本');\n\n// 2. 读取定位点 Y 坐标\nconst y = text.getState_Y();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('y:', y);\n```",
+      "isAsync": false
+    },
+    "getState_Content": {
+      "title": "获取属性状态：文本内容",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "文本内容"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本（SCH 坐标单位 10mil，第 3 参是文字内容）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_标题');\n\n// 2. 读取文字内容\nconst content = text.getState_Content();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('content:', content);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 创建一个旋转 90° 的测试文本（第 4 参是旋转角，SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_竖排', 90);\n\n// 2. 读取旋转角度\nconst rotation = text.getState_Rotation();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_TextColor": {
+      "title": "获取属性状态：文本颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "文本颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个红色文字的测试文本（第 5 参是文字颜色）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_警示', 0, '#FF0000');\n\n// 2. 读取文字颜色\nconst textColor = text.getState_TextColor();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('textColor:', textColor);\n```",
+      "isAsync": false
+    },
+    "getState_FontName": {
+      "title": "获取属性状态：字体名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "字体名称"
+      },
+      "example": "```javascript\n// 1. 创建一个指定 Arial 字体的测试文本（第 6 参是字体名称）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_字体', 0, null, 'Arial');\n\n// 2. 读取字体名称\nconst fontName = text.getState_FontName();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('fontName:', fontName);\n```",
+      "isAsync": false
+    },
+    "getState_FontSize": {
+      "title": "获取属性状态：字体大小",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | null",
+        "description": "字体大小"
+      },
+      "example": "```javascript\n// 1. 创建一个字号 20 的测试文本（第 7 参是字体大小，单位 0.01inch，即 0.2inch）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_大标题', 0, null, null, 20);\n\n// 2. 读取字体大小\nconst fontSize = text.getState_FontSize();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('fontSize:', fontSize);\n```",
+      "isAsync": false
+    },
+    "getState_Bold": {
+      "title": "获取属性状态：是否加粗",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否加粗"
+      },
+      "example": "```javascript\n// 1. 创建一个加粗的测试文本（第 8 参是是否加粗）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_重点', 0, null, null, null, true);\n\n// 2. 读取是否加粗\nconst bold = text.getState_Bold();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('bold:', bold);\n```",
+      "isAsync": false
+    },
+    "getState_Italic": {
+      "title": "获取属性状态：是否斜体",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否斜体"
+      },
+      "example": "```javascript\n// 1. 创建一个斜体的测试文本（第 9 参是是否斜体）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_注释', 0, null, null, null, false, true);\n\n// 2. 读取是否斜体\nconst italic = text.getState_Italic();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('italic:', italic);\n```",
+      "isAsync": false
+    },
+    "getState_UnderLine": {
+      "title": "获取属性状态：是否加下划线",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否加下划线"
+      },
+      "example": "```javascript\n// 1. 创建一个带下划线的测试文本（第 10 参是是否下划线）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_强调', 0, null, null, null, false, false, true);\n\n// 2. 读取是否加下划线\nconst underLine = text.getState_UnderLine();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('underLine:', underLine);\n```",
+      "isAsync": false
+    },
+    "getState_AlignMode": {
+      "title": "获取属性状态：对齐模式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveTextAlignMode",
+        "description": "对齐模式",
+        "enumValues": {
+          "LEFT_TOP": 1,
+          "LEFT_MIDDLE": 2,
+          "LEFT_BOTTOM": 3,
+          "CENTER_TOP": 4,
+          "CENTER": 5,
+          "CENTER_BOTTOM": 6,
+          "RIGHT_TOP": 7,
+          "RIGHT_MIDDLE": 8,
+          "RIGHT_BOTTOM": 9
+        },
+        "writeAs": "ESCH_PrimitiveTextAlignMode.LEFT_TOP"
+      },
+      "example": "```javascript\n// 1. 创建一个右下对齐的测试文本（第 11 参是对齐模式，9 = RIGHT_BOTTOM）\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_对齐', 0, null, null, null, false, false, false, 9);\n\n// 2. 读取对齐模式\nconst alignMode = text.getState_AlignMode();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('alignMode:', alignMode);\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_文本');\n\n// 3. 切换异步模式，把定位点 X 移到 x + 300\nconst asyncText = text.toAsync();\nasyncText.setState_X(x + 300);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('x:', x, '→', refetched.getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_文本');\n\n// 3. 切换异步模式，把定位点 Y 移到 y + 200\nconst asyncText = text.toAsync();\nasyncText.setState_Y(y + 200);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('y:', y, '→', refetched.getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_Content": {
+      "title": "设置属性状态：文本内容",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "content",
+          "type": "string",
+          "description": "文本内容",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_初版');\n\n// 3. 切换异步模式，改写文字内容\nconst asyncText = text.toAsync();\nasyncText.setState_Content('嘉立创示例_定稿');\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('content:', '嘉立创示例_初版', '→', refetched.getState_Content());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_横排');\n\n// 3. 切换异步模式，旋转 90° 变竖排\nconst asyncText = text.toAsync();\nasyncText.setState_Rotation(90);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('rotation:', 0, '→', refetched.getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_TextColor": {
+      "title": "设置属性状态：文本颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "textColor",
+          "type": "string | null",
+          "description": "文本颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个黑色文字的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_说明', 0, '#000000');\n\n// 3. 切换异步模式，把文字换成红色警示色\nconst asyncText = text.toAsync();\nasyncText.setState_TextColor('#FF0000');\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('textColor:', '#000000', '→', refetched.getState_TextColor());\n```",
+      "isAsync": false
+    },
+    "setState_FontName": {
+      "title": "设置属性状态：字体名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fontName",
+          "type": "string | null",
+          "description": "字体名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个默认字体的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_标题');\n\n// 3. 切换异步模式，换成 Arial 字体\nconst asyncText = text.toAsync();\nasyncText.setState_FontName('Arial');\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('fontName:', text.getState_FontName(), '→', refetched.getState_FontName());\n```",
+      "isAsync": false
+    },
+    "setState_FontSize": {
+      "title": "设置属性状态：字体大小",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fontSize",
+          "type": "number | null",
+          "description": "字体大小，单位与画布单位相同（0.01inch，100 = 1inch）",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个默认字号的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_标题');\n\n// 3. 切换异步模式，把字号增大到 20（单位 0.01inch，即 0.2inch）\nconst asyncText = text.toAsync();\nasyncText.setState_FontSize(20);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('fontSize:', text.getState_FontSize(), '→', refetched.getState_FontSize());\n```",
+      "isAsync": false
+    },
+    "setState_Bold": {
+      "title": "设置属性状态：是否加粗",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "bold",
+          "type": "boolean",
+          "description": "是否加粗",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个常规字重的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_标题');\n\n// 3. 切换异步模式，加粗\nconst asyncText = text.toAsync();\nasyncText.setState_Bold(true);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('bold:', false, '→', refetched.getState_Bold());\n```",
+      "isAsync": false
+    },
+    "setState_Italic": {
+      "title": "设置属性状态：是否斜体",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "italic",
+          "type": "boolean",
+          "description": "是否斜体",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个常规字形的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_注释');\n\n// 3. 切换异步模式，改为斜体\nconst asyncText = text.toAsync();\nasyncText.setState_Italic(true);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('italic:', false, '→', refetched.getState_Italic());\n```",
+      "isAsync": false
+    },
+    "setState_UnderLine": {
+      "title": "设置属性状态：是否加下划线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "underLine",
+          "type": "boolean",
+          "description": "是否加下划线",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个无下划线的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_V1.0');\n\n// 3. 切换异步模式，加下划线\nconst asyncText = text.toAsync();\nasyncText.setState_UnderLine(true);\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('underLine:', false, '→', refetched.getState_UnderLine());\n```",
+      "isAsync": false
+    },
+    "setState_AlignMode": {
+      "title": "设置属性状态：对齐模式",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "alignMode",
+          "type": "ESCH_PrimitiveTextAlignMode",
+          "description": "对齐模式",
+          "required": true,
+          "enumValues": {
+            "LEFT_TOP": 1,
+            "LEFT_MIDDLE": 2,
+            "LEFT_BOTTOM": 3,
+            "CENTER_TOP": 4,
+            "CENTER": 5,
+            "CENTER_BOTTOM": 6,
+            "RIGHT_TOP": 7,
+            "RIGHT_MIDDLE": 8,
+            "RIGHT_BOTTOM": 9
+          },
+          "writeAs": "ESCH_PrimitiveTextAlignMode.LEFT_TOP"
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_对齐');\n\n// 3. 切换异步模式，修改对齐模式\nconst asyncText = text.toAsync();\nasyncText.setState_AlignMode(1);\nawait asyncText.done();\n\n// 4. 从画布重新读取对齐模式（读回 5 = CENTER，按读回值确认效果；保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('alignMode:', 1, '→', refetched.getState_AlignMode());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（创建后默认已处于异步模式）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_文本');\n\n// 3. 显式转换为异步图元（返回自身，可链式累计修改后提交）\nconst asyncText = text.toAsync();\nasyncText.setState_Content('嘉立创示例_已更新');\nawait asyncText.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', text.isAsync());\nconsole.log('content:', '嘉立创示例_文本', '→', refetched.getState_Content());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（创建后默认处于异步模式）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_文本');\n\n// 3. 转换为同步图元\nconst syncText = text.toSync();\n\n// 4. 同步模式下把文字改为定稿内容，立即生效，无需 done()\nsyncText.setState_Content('嘉立创示例_定稿');\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('isAsync after toSync:', text.isAsync());\nconsole.log('content:', '嘉立创示例_文本', '→', refetched.getState_Content());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一个测试文本，创建后默认处于异步模式\nconst text = await eda.sch_PrimitiveText.create(400, 300, '嘉立创示例_文本');\nconst asyncOnCreate = text.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\ntext.toSync();\nconst asyncAfterToSync = text.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveText.delete([text.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个黑色文字的测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_保留', 0, '#000000');\n\n// 3. 切换异步模式，累计一处未提交的修改（文字内容 → 误改值）\nconst asyncText = text.toAsync();\nasyncText.setState_Content('嘉立创示例_误改');\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncText.reset();\n\n// 5. 从画布重新读取，文字内容仍是原值（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('content after reset:', refetched.getState_Content());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveText",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_Content",
+          "getState_Rotation",
+          "getState_TextColor",
+          "getState_FontName",
+          "getState_FontSize",
+          "getState_Bold",
+          "getState_Italic",
+          "getState_UnderLine",
+          "getState_AlignMode",
+          "setState_X",
+          "setState_Y",
+          "setState_Content",
+          "setState_Rotation",
+          "setState_TextColor",
+          "setState_FontName",
+          "setState_FontSize",
+          "setState_Bold",
+          "setState_Italic",
+          "setState_UnderLine",
+          "setState_AlignMode",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试文本重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试文本（SCH 坐标单位 10mil）\nconst text = await eda.sch_PrimitiveText.create(x, y, '嘉立创示例_初版');\n\n// 3. 切换异步模式，累计两处修改（改文字 + 换红色）\nconst asyncText = text.toAsync();\nasyncText.setState_Content('嘉立创示例_V2');\nasyncText.setState_TextColor('#FF0000');\n\n// 4. 一次性提交到画布\nawait asyncText.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveText.get(text.getState_PrimitiveId());\n\nconsole.log('content:', '嘉立创示例_初版', '→', refetched.getState_Content());\nconsole.log('textColor:', '#FF0000', '→', refetched.getState_TextColor());\n```",
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ELIB_DeviceJlcLibraryCategory",
+  "comment": "嘉立创贴片库类别",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "STANDARD",
+      "value": "standard",
+      "writeAs": "ELIB_DeviceJlcLibraryCategory.STANDARD",
+      "description": "基础库"
+    },
+    {
+      "name": "EXTEND",
+      "value": "extend",
+      "writeAs": "ELIB_DeviceJlcLibraryCategory.EXTEND",
+      "description": "扩展库"
+    }
+  ]
+}

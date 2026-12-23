@@ -1,0 +1,20 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ILIB_SymbolWizardDipParams",
+      "x-tsType": "ILIB_SymbolWizardDipParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_SymbolWizardQfpParams",
+      "x-tsType": "ILIB_SymbolWizardQfpParams"
+    },
+    {
+      "$ref": "#/$defs/ILIB_SymbolWizardSipParams",
+      "x-tsType": "ILIB_SymbolWizardSipParams"
+    }
+  ],
+  "x-tsType": "ILIB_SymbolWizardDipParams | ILIB_SymbolWizardQfpParams | ILIB_SymbolWizardSipParams",
+  "x-visibility": "public",
+  "x-remarks": "按 `type` 传入对应符号向导类型的字段",
+  "$comment": "符号向导参数"
+}

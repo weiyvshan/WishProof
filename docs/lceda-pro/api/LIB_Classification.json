@@ -1,0 +1,390 @@
+{
+  "title": "综合库 / 库分类索引类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "createPrimary",
+      "comment": "创建一级分类",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "createSecondary",
+      "comment": "创建二级分类",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getIndexByName",
+      "comment": "获取指定名称的分类的分类索引",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getNameByUuid",
+      "comment": "获取指定 UUID 的分类的名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getNameByIndex",
+      "comment": "获取指定索引的分类的名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllClassificationTree",
+      "comment": "获取所有分类信息组成的树",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "deleteByUuid",
+      "comment": "删除指定 UUID 的分类",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "deleteByIndex",
+      "comment": "删除指定索引的分类",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "lib_Classification",
+  "methodDetails": {
+    "createPrimary": {
+      "title": "创建一级分类",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryType",
+          "type": "ELIB_LibraryType",
+          "description": "库类型",
+          "required": true,
+          "enumValues": {
+            "DEVICE": "3",
+            "SYMBOL": "2",
+            "FOOTPRINT": "4",
+            "CBB": "1",
+            "MODEL": "5",
+            "PANEL_LIBRARY": "29",
+            "SIMULATION_MODEL_NGSPICE": "32",
+            "SIMULATION_MODEL_SIMULIDE": "33"
+          },
+          "writeAs": "ELIB_LibraryType.DEVICE"
+        },
+        {
+          "name": "primaryClassificationName",
+          "type": "string",
+          "description": "一级分类名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ILIB_ClassificationIndex",
+        "description": "分类索引"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 在个人库的复用模块分类体系中创建一级分类（ELIB_LibraryType.CBB = '1'）\nconst name = '嘉立创示例_一级分类_' + Date.now();\nconst index = await eda.lib_Classification.createPrimary(libraryUuid, '1', name);\n\n// 创建类保留现场\n\nconsole.log('libraryUuid:', libraryUuid);\nconsole.log('name:', name);\nconsole.log('primaryClassificationUuid:', index.primaryClassificationUuid);\n```",
+      "isAsync": true
+    },
+    "createSecondary": {
+      "title": "创建二级分类",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryType",
+          "type": "ELIB_LibraryType",
+          "description": "库类型",
+          "required": true,
+          "enumValues": {
+            "DEVICE": "3",
+            "SYMBOL": "2",
+            "FOOTPRINT": "4",
+            "CBB": "1",
+            "MODEL": "5",
+            "PANEL_LIBRARY": "29",
+            "SIMULATION_MODEL_NGSPICE": "32",
+            "SIMULATION_MODEL_SIMULIDE": "33"
+          },
+          "writeAs": "ELIB_LibraryType.DEVICE"
+        },
+        {
+          "name": "primaryClassificationUuid",
+          "type": "string",
+          "description": "一级分类 UUID",
+          "required": true
+        },
+        {
+          "name": "secondaryClassificationName",
+          "type": "string",
+          "description": "二级分类名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ILIB_ClassificationIndex",
+        "description": "分类索引"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 先创建一级分类作为父目录（复用已有分类时可用 getIndexByName 查 UUID）\nconst primaryName = '嘉立创示例_二级演示一级_' + Date.now();\nconst primaryIndex = await eda.lib_Classification.createPrimary(libraryUuid, '1', primaryName);\n\n// 3. 在该一级分类下创建二级分类\nconst secondaryName = '嘉立创示例_二级分类_' + Date.now();\nconst secondaryIndex = await eda.lib_Classification.createSecondary(\n  libraryUuid,\n  '1',\n  primaryIndex.primaryClassificationUuid,\n  secondaryName\n);\n\n// 创建类保留现场\n\nconsole.log('primaryName:', primaryName);\nconsole.log('secondaryName:', secondaryName);\nconsole.log('secondaryClassificationUuid:', secondaryIndex.secondaryClassificationUuid);\n```",
+      "isAsync": true
+    },
+    "getIndexByName": {
+      "title": "获取指定名称的分类的分类索引",
+      "remarks": "分类索引内包含分类的 UUID，具体可查阅 {@link ILIB_ClassificationIndex}",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryType",
+          "type": "ELIB_LibraryType",
+          "description": "库类型",
+          "required": true,
+          "enumValues": {
+            "DEVICE": "3",
+            "SYMBOL": "2",
+            "FOOTPRINT": "4",
+            "CBB": "1",
+            "MODEL": "5",
+            "PANEL_LIBRARY": "29",
+            "SIMULATION_MODEL_NGSPICE": "32",
+            "SIMULATION_MODEL_SIMULIDE": "33"
+          },
+          "writeAs": "ELIB_LibraryType.DEVICE"
+        },
+        {
+          "name": "primaryClassificationName",
+          "type": "string",
+          "description": "一级分类名称",
+          "required": true
+        },
+        {
+          "name": "secondaryClassificationName",
+          "type": "string",
+          "description": "二级分类名称",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_ClassificationIndex",
+        "description": "分类索引"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建两级测试分类（复用模块库，ELIB_LibraryType.CBB = '1'）\nconst tag = Date.now();\nconst primaryName = '嘉立创示例_按名索引一级_' + tag;\nconst secondaryName = '嘉立创示例_按名索引二级_' + tag;\nconst primaryIndex = await eda.lib_Classification.createPrimary(libraryUuid, '1', primaryName);\nawait eda.lib_Classification.createSecondary(\n  libraryUuid, '1', primaryIndex.primaryClassificationUuid, secondaryName\n);\n\n// 3. 只按一级名称查索引\nconst primaryOnly = await eda.lib_Classification.getIndexByName(libraryUuid, '1', primaryName);\n\n// 4. 按一级 + 二级名称查索引（secondaryClassificationName 可选）\nconst withSecondary = await eda.lib_Classification.getIndexByName(\n  libraryUuid, '1', primaryName, secondaryName\n);\n\n// 5. 清理测试分类（查询类需要清理）\nawait eda.lib_Classification.deleteByUuid(libraryUuid, primaryIndex.primaryClassificationUuid);\n\nconsole.log('primaryOnly.primaryClassificationUuid:', primaryOnly.primaryClassificationUuid);\nconsole.log('withSecondary.secondaryClassificationUuid:', withSecondary.secondaryClassificationUuid);\n```",
+      "isAsync": true
+    },
+    "getNameByUuid": {
+      "title": "获取指定 UUID 的分类的名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryType",
+          "type": "ELIB_LibraryType",
+          "description": "库类型",
+          "required": true,
+          "enumValues": {
+            "DEVICE": "3",
+            "SYMBOL": "2",
+            "FOOTPRINT": "4",
+            "CBB": "1",
+            "MODEL": "5",
+            "PANEL_LIBRARY": "29",
+            "SIMULATION_MODEL_NGSPICE": "32",
+            "SIMULATION_MODEL_SIMULIDE": "33"
+          },
+          "writeAs": "ELIB_LibraryType.DEVICE"
+        },
+        {
+          "name": "primaryClassificationUuid",
+          "type": "string",
+          "description": "一级分类 UUID",
+          "required": true
+        },
+        {
+          "name": "secondaryClassificationUuid",
+          "type": "string",
+          "description": "二级分类 UUID，如若不指定，则只获取一级分类的信息",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_ClassificationNameInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "primaryClassificationName": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "一级分类名称"
+            },
+            "secondaryClassificationName": {
+              "type": "string",
+              "x-tsType": "string | undefined",
+              "x-itemType": "property",
+              "$comment": "二级分类名称，仅查询二级分类时返回"
+            }
+          },
+          "required": [
+            "primaryClassificationName"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-deprecated": "since EDA v3.2; dropped EDA v3.3",
+          "x-remarks": "仅含名称、不含 UUID；`secondaryClassificationName` 仅在同时查询二级分类时返回",
+          "$comment": "分类名称信息"
+        }
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建两级测试分类（复用模块库，ELIB_LibraryType.CBB = '1'）\nconst tag = Date.now();\nconst primaryName = '嘉立创示例_按UUID查名一级_' + tag;\nconst secondaryName = '嘉立创示例_按UUID查名二级_' + tag;\nconst primaryIndex = await eda.lib_Classification.createPrimary(libraryUuid, '1', primaryName);\nconst secondaryIndex = await eda.lib_Classification.createSecondary(\n  libraryUuid, '1', primaryIndex.primaryClassificationUuid, secondaryName\n);\n\n// 3. 只传一级 UUID：返回一级名称\nconst primaryNames = await eda.lib_Classification.getNameByUuid(\n  libraryUuid, '1', primaryIndex.primaryClassificationUuid\n);\n\n// 4. 传一级 + 二级 UUID：两级名称都返回\nconst bothNames = await eda.lib_Classification.getNameByUuid(\n  libraryUuid, '1',\n  primaryIndex.primaryClassificationUuid,\n  secondaryIndex.secondaryClassificationUuid\n);\n\n// 5. 清理测试分类（查询类需要清理）\nawait eda.lib_Classification.deleteByUuid(libraryUuid, primaryIndex.primaryClassificationUuid);\n\nconsole.log('primaryNames:', primaryNames);\nconsole.log('bothNames:', bothNames);\n```",
+      "isAsync": true
+    },
+    "getNameByIndex": {
+      "title": "获取指定索引的分类的名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "classificationIndex",
+          "type": "ILIB_ClassificationIndex",
+          "description": "分类索引",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ILIB_ClassificationNameInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "primaryClassificationName": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "一级分类名称"
+            },
+            "secondaryClassificationName": {
+              "type": "string",
+              "x-tsType": "string | undefined",
+              "x-itemType": "property",
+              "$comment": "二级分类名称，仅查询二级分类时返回"
+            }
+          },
+          "required": [
+            "primaryClassificationName"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-deprecated": "since EDA v3.2; dropped EDA v3.3",
+          "x-remarks": "仅含名称、不含 UUID；`secondaryClassificationName` 仅在同时查询二级分类时返回",
+          "$comment": "分类名称信息"
+        }
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建两级测试分类，拿到两个索引对象（复用模块库）\nconst tag = Date.now();\nconst primaryName = '嘉立创示例_按索引查名一级_' + tag;\nconst secondaryName = '嘉立创示例_按索引查名二级_' + tag;\nconst primaryIndex = await eda.lib_Classification.createPrimary(libraryUuid, '1', primaryName);\nconst secondaryIndex = await eda.lib_Classification.createSecondary(\n  libraryUuid, '1', primaryIndex.primaryClassificationUuid, secondaryName\n);\n\n// 3. 分别解析一级索引、二级索引的名称\nconst primaryNames = await eda.lib_Classification.getNameByIndex(primaryIndex);\nconst secondaryNames = await eda.lib_Classification.getNameByIndex(secondaryIndex);\n\n// 4. 清理测试分类（查询类需要清理）\nawait eda.lib_Classification.deleteByUuid(libraryUuid, primaryIndex.primaryClassificationUuid);\n\nconsole.log('primaryNames:', primaryNames);\nconsole.log('secondaryNames:', secondaryNames);\n```",
+      "isAsync": true
+    },
+    "getAllClassificationTree": {
+      "title": "获取所有分类信息组成的树",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryType",
+          "type": "ELIB_LibraryType",
+          "description": "库类型",
+          "required": true,
+          "enumValues": {
+            "DEVICE": "3",
+            "SYMBOL": "2",
+            "FOOTPRINT": "4",
+            "CBB": "1",
+            "MODEL": "5",
+            "PANEL_LIBRARY": "29",
+            "SIMULATION_MODEL_NGSPICE": "32",
+            "SIMULATION_MODEL_SIMULIDE": "33"
+          },
+          "writeAs": "ELIB_LibraryType.DEVICE"
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_ClassificationTreeNode>",
+        "description": "分类信息组成的树结构数据（`Array<ILIB_ClassificationTreeNode>`）：节点含分类名称、分类 UUID 与下一级子分类"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建一个测试分类，让树里有可见数据（复用模块库，ELIB_LibraryType.CBB = '1'）\nconst name = '嘉立创示例_树查询_' + Date.now();\nconst index = await eda.lib_Classification.createPrimary(libraryUuid, '1', name);\n\n// 3. 读取完整分类树\nconst tree = await eda.lib_Classification.getAllClassificationTree(libraryUuid, '1');\n\n// 4. 清理测试分类（查询类需要清理）\nawait eda.lib_Classification.deleteByUuid(libraryUuid, index.primaryClassificationUuid);\n\n// 5. 输出树结构\nconsole.log('total:', tree.length);\ntree.forEach((node, i) => {\n  console.log('[' + i + '] name:', node.name, 'uuid:', node.uuid, 'children:', (node.children || []).length);\n});\n```",
+      "isAsync": true
+    },
+    "deleteByUuid": {
+      "title": "删除指定 UUID 的分类",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "description": "库 UUID",
+          "required": true
+        },
+        {
+          "name": "classificationUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建一个测试分类作为删除对象（复用模块库，ELIB_LibraryType.CBB = '1'）\nconst name = '嘉立创示例_待删除UUID分类_' + Date.now();\nconst index = await eda.lib_Classification.createPrimary(libraryUuid, '1', name);\n\n// 3. 按分类 UUID 删除\nconst deleted = await eda.lib_Classification.deleteByUuid(\n  libraryUuid,\n  index.primaryClassificationUuid\n);\n\n// 删除类保留现场（分类已不存在，库面板中可确认）\n\nconsole.log('name:', name);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "deleteByIndex": {
+      "title": "删除指定索引的分类",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "classificationIndex",
+          "type": "ILIB_ClassificationIndex",
+          "description": "分类索引",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "deprecated": "since EDA v3.2; dropped EDA v3.3",
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建一个测试分类作为删除对象（复用模块库，ELIB_LibraryType.CBB = '1'）\nconst name = '嘉立创示例_待删除分类_' + Date.now();\nconst index = await eda.lib_Classification.createPrimary(libraryUuid, '1', name);\n\n// 3. 按索引对象删除该分类\nconst deleted = await eda.lib_Classification.deleteByIndex(index);\n\n// 删除类保留现场（分类已不存在，库面板中可确认）\n\nconsole.log('name:', name);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    }
+  }
+}

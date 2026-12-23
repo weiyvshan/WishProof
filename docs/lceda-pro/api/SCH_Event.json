@@ -1,0 +1,169 @@
+{
+  "title": "原理图 & 符号 / 事件类",
+  "remarks": "注册事件回调",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "addMouseEventListener",
+      "comment": "新增鼠标事件监听",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "addPrimitiveEventListener",
+      "comment": "新增图元事件监听",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "addSimulationEnginePullEventListener",
+      "comment": "注册仿真引擎拉取事件监听",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeEventListener",
+      "comment": "移除事件监听",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isEventListenerAlreadyExist",
+      "comment": "查询事件监听是否存在",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_Event",
+  "methodDetails": {
+    "addMouseEventListener": {
+      "title": "新增鼠标事件监听",
+      "remarks": "注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID，用以防止重复注册事件",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "type": "\"all\" | ESCH_MouseEventType",
+          "description": "事件类型",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(eventType: ESCH_MouseEventType) => void | Promise<void>",
+          "description": "事件触发时的回调函数",
+          "required": true
+        },
+        {
+          "name": "onlyOnce",
+          "type": "boolean",
+          "description": "是否仅监听一次",
+          "required": false
+        }
+      ],
+      "example": "```javascript\nconst listenerId = '嘉立创示例_sch_mouse_event';\n\n// 1. 注册鼠标事件监听，eventType 用 'all' 接收全部鼠标事件，onlyOnce 为 false 持续监听\neda.sch_Event.addMouseEventListener(\n  listenerId,\n  'all',\n  (eventType) => {\n    // 回调在用户画布操作时触发\n    console.log('mouseEvent:', eventType);\n  },\n  false\n);\n\n// 2. 回读确认注册成功\nconst registered = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 3. 清理监听\nconst removed = eda.sch_Event.removeEventListener(listenerId);\nconsole.log('removed:', removed);\n```",
+      "isAsync": false
+    },
+    "addPrimitiveEventListener": {
+      "title": "新增图元事件监听",
+      "remarks": "注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID，用以防止重复注册事件",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "type": "\"all\" | ESCH_PrimitiveEventType",
+          "description": "事件类型",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(eventType: ESCH_PrimitiveEventType, props: { primitiveIds: string[] }) => void | Promise<void>",
+          "description": "事件触发时的回调函数",
+          "required": true
+        },
+        {
+          "name": "onlyOnce",
+          "type": "boolean",
+          "description": "是否仅监听一次",
+          "required": false
+        }
+      ],
+      "example": "```javascript\nconst listenerId = '嘉立创示例_sch_primitive_event';\n\n// 1. 注册图元事件监听，eventType 用 'all' 接收全部图元事件\neda.sch_Event.addPrimitiveEventListener(\n  listenerId,\n  'all',\n  (eventType, props) => {\n    // 回调在画布图元变化时触发\n    console.log('primitiveEvent:', eventType, JSON.stringify(props?.primitiveIds));\n  },\n  false\n);\n\n// 2. 回读确认注册成功\nconst registered = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 3. 清理监听\nconst removed = eda.sch_Event.removeEventListener(listenerId);\nconsole.log('removed:', removed);\n```",
+      "isAsync": false
+    },
+    "addSimulationEnginePullEventListener": {
+      "title": "注册仿真引擎拉取事件监听",
+      "remarks": "注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID，用以防止重复注册事件",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "type": "\"all\"",
+          "description": "事件类型",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(eventType: ESCH_DynamicSimulationEnginePullEventType.SESSION_START | ESCH_DynamicSimulationEnginePullEventType.SESSION_PAUSE | ESCH_DynamicSimulationEnginePullEventType.SESSION_RESUME | ESCH_DynamicSimulationEnginePullEventType.SESSION_STOP | ESCH_DynamicSimulationEnginePullEventType.SESSION_STATE_QUERY | ESCH_DynamicSimulationEnginePullEventType.SPEED_SET | ESCH_DynamicSimulationEnginePullEventType.COMPONENT_UPDATE | ESCH_SpiceSimulationEnginePullEventType.SIMULATE_NETLIST | ESCH_SpiceSimulationEnginePullEventType.VALIDATE_NETLIST, props: { [key: string]: any }) => void | Promise<void>",
+          "description": "事件触发时的回调函数",
+          "required": true
+        }
+      ],
+      "example": "```javascript\nconst listenerId = '嘉立创示例_sch_simulation_pull_event';\n\n// 1. 注册仿真引擎拉取事件监听，eventType 固定传 'all'\neda.sch_Event.addSimulationEnginePullEventListener(\n  listenerId,\n  'all',\n  (eventType, props) => {\n    // 回调在仿真引擎拉取数据时触发\n    console.log('pullEvent:', eventType, JSON.stringify(props));\n  }\n);\n\n// 2. 回读确认注册成功\nconst registered = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 3. 清理监听\nconst removed = eda.sch_Event.removeEventListener(listenerId);\nconsole.log('removed:', removed);\n```",
+      "isAsync": false
+    },
+    "removeEventListener": {
+      "title": "移除事件监听",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否移除指定事件监听"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_sch_event_remove';\n\n// 1. 先注册一个鼠标事件监听作为移除目标\neda.sch_Event.addMouseEventListener(listenerId, 'all', () => {}, false);\nconst registered = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 2. 移除该监听\nconst removed = eda.sch_Event.removeEventListener(listenerId);\nconsole.log('removed:', removed);\n\n// 3. 回读确认已不存在\nconst existAfter = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('existAfter:', existAfter);\n\n// 4. 重复移除同一 id：返回 false（本就未注册）\nconst removedAgain = eda.sch_Event.removeEventListener(listenerId);\nconsole.log('removedAgain:', removedAgain);\n```",
+      "isAsync": false
+    },
+    "isEventListenerAlreadyExist": {
+      "title": "查询事件监听是否存在",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "事件监听是否存在"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_sch_event_exist';\n\n// 1. 注册前查询：应为 false\nconst before = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('before:', before);\n\n// 2. 注册一个鼠标事件监听使 id 生效\neda.sch_Event.addMouseEventListener(listenerId, 'all', () => {}, false);\n\n// 3. 注册后查询：应为 true\nconst after = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('after:', after);\n\n// 4. 移除后查询：应回到 false\neda.sch_Event.removeEventListener(listenerId);\nconst afterRemove = eda.sch_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('afterRemove:', afterRemove);\n```",
+      "isAsync": false
+    }
+  }
+}

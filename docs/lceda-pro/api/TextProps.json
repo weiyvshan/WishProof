@@ -1,0 +1,36 @@
+{
+  "name": "TextProps",
+  "comment": "文本组件：静态文本展示",
+  "fields": [
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "文本内容（必填）",
+      "required": true
+    },
+    {
+      "name": "fontFamily",
+      "type": "string",
+      "comment": "字体族",
+      "required": false
+    },
+    {
+      "name": "textAlign",
+      "type": "\"left\" | \"center\" | \"right\"",
+      "comment": "水平对齐方式",
+      "required": false
+    },
+    {
+      "name": "fontSize",
+      "type": "number",
+      "comment": "字号（像素）",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "文本颜色",
+      "required": false
+    }
+  ]
+}

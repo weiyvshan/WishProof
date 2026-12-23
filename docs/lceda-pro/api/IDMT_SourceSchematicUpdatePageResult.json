@@ -1,0 +1,19 @@
+{
+  "name": "IDMT_SourceSchematicUpdatePageResult",
+  "comment": "图页属性修改结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "修改后的原理图名称",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "修改后的图页名称",
+      "required": true
+    }
+  ]
+}

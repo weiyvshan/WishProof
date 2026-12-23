@@ -1,0 +1,60 @@
+{
+  "name": "ILIB_SymbolWizardQfpParams",
+  "comment": "四边出脚符号的向导参数",
+  "remarks": "引脚生成在符号的四条边上，编号固定按逆时针方向环绕（左边 → 下边 → 右边 → 上边）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinDistance",
+      "type": "number",
+      "comment": "引脚间距，缺省为 `10`（0.1inch）",
+      "required": false
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度，缺省为 `20`（0.2inch）",
+      "required": false
+    },
+    {
+      "name": "originType",
+      "type": "ELIB_SymbolWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "CENTER": "center",
+        "FIRST_PIN": "firstPin"
+      },
+      "writeAs": "ELIB_SymbolWizardOrigin.CENTER"
+    },
+    {
+      "name": "type",
+      "type": "\"QFP\"",
+      "comment": "符号向导类型",
+      "required": true
+    },
+    {
+      "name": "pinsOnLeft",
+      "type": "number",
+      "comment": "左侧引脚数量",
+      "required": true
+    },
+    {
+      "name": "pinsOnRight",
+      "type": "number",
+      "comment": "右侧引脚数量",
+      "required": true
+    },
+    {
+      "name": "pinsOnTop",
+      "type": "number",
+      "comment": "上侧引脚数量",
+      "required": true
+    },
+    {
+      "name": "pinsOnBottom",
+      "type": "number",
+      "comment": "下侧引脚数量",
+      "required": true
+    }
+  ]
+}

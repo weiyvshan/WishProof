@@ -1,0 +1,93 @@
+{
+  "name": "IDMT_IndicatorMarkerShape",
+  "comment": "指示标记外形",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "type",
+      "type": "EDMT_IndicatorMarkerType",
+      "comment": "类型",
+      "required": true,
+      "enumValues": {
+        "POINT": "point",
+        "CIRCLE": "circle",
+        "LINE": "line",
+        "ARC": "arc",
+        "RECTANGLE": "rectangle"
+      },
+      "writeAs": "EDMT_IndicatorMarkerType.POINT"
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "点：坐标 X\n\n圆形：圆心 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "点：坐标 Y\n\n圆形：圆心 Y",
+      "required": false
+    },
+    {
+      "name": "r",
+      "type": "number",
+      "comment": "圆形：半径",
+      "required": false
+    },
+    {
+      "name": "startX",
+      "type": "number",
+      "comment": "线段 | 圆弧：起始点 X",
+      "required": false
+    },
+    {
+      "name": "startY",
+      "type": "number",
+      "comment": "线段 | 圆弧：起始点 Y",
+      "required": false
+    },
+    {
+      "name": "endX",
+      "type": "number",
+      "comment": "线段 | 圆弧：终止点 X",
+      "required": false
+    },
+    {
+      "name": "endY",
+      "type": "number",
+      "comment": "线段 | 圆弧：终止点 Y",
+      "required": false
+    },
+    {
+      "name": "top",
+      "type": "number",
+      "comment": "矩形：上 Y",
+      "required": false
+    },
+    {
+      "name": "bottom",
+      "type": "number",
+      "comment": "矩形：下 Y",
+      "required": false
+    },
+    {
+      "name": "left",
+      "type": "number",
+      "comment": "矩形：左 X",
+      "required": false
+    },
+    {
+      "name": "right",
+      "type": "number",
+      "comment": "矩形：右 X",
+      "required": false
+    },
+    {
+      "name": "angle",
+      "type": "number",
+      "comment": "圆弧：角度",
+      "required": false
+    }
+  ]
+}

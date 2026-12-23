@@ -1,0 +1,98 @@
+{
+  "name": "ISCH_PrimitiveComponentModifyOptions",
+  "comment": "器件修改参数",
+  "remarks": "未传入（或传 `undefined`）的字段保持原值不变；`string | null` 类型的字段传 `null` 表示将对应属性置空，\n传空字符串 `''` 时按未传入处理（保持原值）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像",
+      "required": false
+    },
+    {
+      "name": "addIntoBom",
+      "type": "boolean",
+      "comment": "是否加入 BOM",
+      "required": false
+    },
+    {
+      "name": "addIntoPcb",
+      "type": "boolean",
+      "comment": "是否转到 PCB",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string | null",
+      "comment": "位号，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string | null",
+      "comment": "名称，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "uniqueId",
+      "type": "string | null",
+      "comment": "唯一 ID，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "manufacturer",
+      "type": "string | null",
+      "comment": "制造商，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "manufacturerId",
+      "type": "string | null",
+      "comment": "制造商编号，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "supplier",
+      "type": "string | null",
+      "comment": "供应商，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "supplierId",
+      "type": "string | null",
+      "comment": "供应商编号，`null` 表示置空",
+      "required": false
+    },
+    {
+      "name": "subPartName",
+      "type": "string",
+      "comment": "子部件名称",
+      "required": false
+    },
+    {
+      "name": "otherProperty",
+      "type": "Record<K, T>",
+      "comment": "自定义属性键值对，仅覆盖显式传入的键，未传入的已有属性保持原值",
+      "required": false
+    }
+  ]
+}

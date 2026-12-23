@@ -1,0 +1,31 @@
+{
+  "name": "IPCB_ManufactureDataOdbOtherData",
+  "comment": "ODB++ 导出其它选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "metallizedDrilledHoles",
+      "type": "boolean",
+      "comment": "是否生成金属化钻孔（PTH）文件",
+      "required": false
+    },
+    {
+      "name": "nonMetallizedDrilledHoles",
+      "type": "boolean",
+      "comment": "是否生成非金属化钻孔（NPTH）文件",
+      "required": false
+    },
+    {
+      "name": "drillTable",
+      "type": "boolean",
+      "comment": "是否生成钻孔表",
+      "required": false
+    },
+    {
+      "name": "flyingProbeTestFile",
+      "type": "boolean",
+      "comment": "是否生成飞针测试文件",
+      "required": false
+    }
+  ]
+}

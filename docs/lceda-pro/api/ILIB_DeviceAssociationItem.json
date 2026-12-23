@@ -1,0 +1,57 @@
+{
+  "name": "ILIB_DeviceAssociationItem",
+  "comment": "器件关联符号、封装属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "symbolType",
+      "type": "ELIB_SymbolType",
+      "comment": "符号类型",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.symbol | symbol} 替代",
+      "enumValues": {
+        "COMPONENT": 2,
+        "NET_FLAG": 18,
+        "NET_PORT": 19,
+        "DRAWING": 20,
+        "NON_ELECTRICAL": 21,
+        "SHORT_CIRCUIT_FLAG": 22,
+        "OFF_PAGE_CONNECTOR": 25,
+        "DIFFERENTIAL_PAIRS_FLAG": 31,
+        "CBB_SYMBOL": 17
+      },
+      "writeAs": "ELIB_SymbolType.COMPONENT"
+    },
+    {
+      "name": "symbolUuid",
+      "type": "string",
+      "comment": "符号 UUID",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.symbol | symbol} 替代"
+    },
+    {
+      "name": "symbol",
+      "type": "{ type: ELIB_SymbolType; uuid: string; libraryUuid: string }",
+      "comment": "符号",
+      "required": true
+    },
+    {
+      "name": "footprintUuid",
+      "type": "string",
+      "comment": "封装 UUID",
+      "required": true,
+      "deprecated": "请使用 {@link ILIB_DeviceSearchItem.footprint | footprint} 替代"
+    },
+    {
+      "name": "footprint",
+      "type": "{ uuid: string; libraryUuid: string }",
+      "comment": "封装",
+      "required": false
+    },
+    {
+      "name": "images",
+      "type": "Array<string>",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "name": "ISCH_SourceNetlistGetNetlistInRegionOptions",
+  "comment": "区域网表查询选项",
+  "remarks": "源数据接口不存在「当前图页」这一隐式上下文，每个方法的入参必须同时携带 `projectId` / `schematicName` / `pageName` 三段；\n`schematicName` 在工程内唯一，`pageName` 在其所属原理图内唯一，两者组合即全局唯一",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "region",
+      "type": "ISCH_SourceRegion",
+      "comment": "查询区域",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "轴对齐矩形，单位与源数据层一致（原理图为 10 mil）；`minX >= maxX` 或 `minY >= maxY` 时视为空区域",
+        "$comment": "源数据区域"
+      }
+    }
+  ]
+}

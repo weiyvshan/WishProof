@@ -1,0 +1,21 @@
+{
+  "name": "ILIB_ClassificationRef",
+  "comment": "分类引用（名称与 UUID）",
+  "remarks": "作为 {@link ILIB_ClassificationTreeNode.children | children} 的元素类型，仅含名称与 UUID，不再嵌套子分类",
+  "visibility": "public",
+  "deprecated": "since EDA v3.2; dropped EDA v3.3",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "分类名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "分类 UUID",
+      "required": true
+    }
+  ]
+}

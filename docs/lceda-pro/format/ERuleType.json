@@ -1,0 +1,192 @@
+{
+  "name": "ERuleType",
+  "comment": "设计规则类型",
+  "values": [
+    {
+      "name": "SAFE",
+      "value": "SAFE",
+      "writeAs": "ERuleType.SAFE",
+      "description": "间距 - 安全间距"
+    },
+    {
+      "name": "OTHER",
+      "value": "OTHER",
+      "writeAs": "ERuleType.OTHER",
+      "description": "间距 - 其他间距"
+    },
+    {
+      "name": "CREEPAGE",
+      "value": "CREEPAGE",
+      "writeAs": "ERuleType.CREEPAGE",
+      "description": "间距 - 爬电间距"
+    },
+    {
+      "name": "TRACK",
+      "value": "TRACK",
+      "writeAs": "ERuleType.TRACK",
+      "description": "物理 - 导线"
+    },
+    {
+      "name": "BLIND",
+      "value": "BLIND",
+      "writeAs": "ERuleType.BLIND",
+      "description": "物理 - 盲埋孔"
+    },
+    {
+      "name": "RADIUS",
+      "value": "RADIUS",
+      "writeAs": "ERuleType.RADIUS",
+      "description": "物理 - 孔径"
+    },
+    {
+      "name": "DIFFER_ENTAIL",
+      "value": "DIFFER_ENTAIL",
+      "writeAs": "ERuleType.DIFFER_ENTAIL",
+      "description": "物理 - 差分对"
+    },
+    {
+      "name": "NET_LENGTH",
+      "value": "NET_LENGTH",
+      "writeAs": "ERuleType.NET_LENGTH",
+      "description": "物理 - 网络长度范围"
+    },
+    {
+      "name": "NET_LENGTH_TOLERANCE",
+      "value": "NET_LENGTH_TOLERANCE",
+      "writeAs": "ERuleType.NET_LENGTH_TOLERANCE",
+      "description": "物理 - 网络长度公差"
+    },
+    {
+      "name": "HEIGHT",
+      "value": "HEIGHT",
+      "writeAs": "ERuleType.HEIGHT",
+      "description": "物理 - 高度"
+    },
+    {
+      "name": "PLANE",
+      "value": "PLANE",
+      "writeAs": "ERuleType.PLANE",
+      "description": "平面 - 内电层"
+    },
+    {
+      "name": "COPPER",
+      "value": "COPPER",
+      "writeAs": "ERuleType.COPPER",
+      "description": "平面 - 铺铜"
+    },
+    {
+      "name": "PASTE",
+      "value": "PASTE",
+      "writeAs": "ERuleType.PASTE",
+      "description": "扩展 - 助焊"
+    },
+    {
+      "name": "SOLDER",
+      "value": "SOLDER",
+      "writeAs": "ERuleType.SOLDER",
+      "description": "扩展 - 阻焊"
+    },
+    {
+      "name": "AUTO_ROUTER",
+      "value": "AUTO_ROUTER",
+      "writeAs": "ERuleType.AUTO_ROUTER",
+      "description": "布线 - 自动布线"
+    },
+    {
+      "name": "DFM_ACUTE_ANGLE",
+      "value": "DFM_ACUTE_ANGLE",
+      "writeAs": "ERuleType.DFM_ACUTE_ANGLE",
+      "description": "制造-线路分析 - 锐角拐线"
+    },
+    {
+      "name": "DFM_HOLE_FALLS_ON_PAD",
+      "value": "DFM_HOLE_FALLS_ON_PAD",
+      "writeAs": "ERuleType.DFM_HOLE_FALLS_ON_PAD",
+      "description": "制造-线路分析 - 孔落在焊盘上"
+    },
+    {
+      "name": "DFM_BARE_TRACK_ENDS",
+      "value": "DFM_BARE_TRACK_ENDS",
+      "writeAs": "ERuleType.DFM_BARE_TRACK_ENDS",
+      "description": "制造-线路分析 - 裸线头"
+    },
+    {
+      "name": "DFM_PAD_RING_DEFECT",
+      "value": "DFM_PAD_RING_DEFECT",
+      "writeAs": "ERuleType.DFM_PAD_RING_DEFECT",
+      "description": "制造-线路分析 - 焊盘孔环"
+    },
+    {
+      "name": "DFM_TRACK_NECKDOWN",
+      "value": "DFM_TRACK_NECKDOWN",
+      "writeAs": "ERuleType.DFM_TRACK_NECKDOWN",
+      "description": "制造-线路分析 - 导线颈部收缩"
+    },
+    {
+      "name": "DFM_SHORT_CIRCUIT_DETECT",
+      "value": "DFM_SHORT_CIRCUIT_DETECT",
+      "writeAs": "ERuleType.DFM_SHORT_CIRCUIT_DETECT",
+      "description": "制造-线路分析 - 短路提示"
+    },
+    {
+      "name": "DFM_MIN_COPPER_WIDTH",
+      "value": "DFM_MIN_COPPER_WIDTH",
+      "writeAs": "ERuleType.DFM_MIN_COPPER_WIDTH",
+      "description": "制造-线路分析 - 最小铜箔宽度"
+    },
+    {
+      "name": "DFM_DISCONNECTED_VIAS",
+      "value": "DFM_DISCONNECTED_VIAS",
+      "writeAs": "ERuleType.DFM_DISCONNECTED_VIAS",
+      "description": "制造-钻孔分析 - 无连接过孔"
+    },
+    {
+      "name": "DFM_MIN_HOLE_SIZE",
+      "value": "DFM_MIN_HOLE_SIZE",
+      "writeAs": "ERuleType.DFM_MIN_HOLE_SIZE",
+      "description": "制造-钻孔分析 - 孔尺寸"
+    },
+    {
+      "name": "DFM_NPTH_2_COPPER",
+      "value": "DFM_NPTH_2_COPPER",
+      "writeAs": "ERuleType.DFM_NPTH_2_COPPER",
+      "description": "制造-钻孔分析 - NPTH孔到铜箔"
+    },
+    {
+      "name": "DFM_SOLDER_MASK_BRIDGE",
+      "value": "DFM_SOLDER_MASK_BRIDGE",
+      "writeAs": "ERuleType.DFM_SOLDER_MASK_BRIDGE",
+      "description": "制造-阻焊分析 - 阻焊桥"
+    },
+    {
+      "name": "DFM_SMASK_OPENING_COPPER",
+      "value": "DFM_SMASK_OPENING_COPPER",
+      "writeAs": "ERuleType.DFM_SMASK_OPENING_COPPER",
+      "description": "制造-阻焊分析 - 开窗露线"
+    },
+    {
+      "name": "DFM_PAD_NEGATIVE_OPENING",
+      "value": "DFM_PAD_NEGATIVE_OPENING",
+      "writeAs": "ERuleType.DFM_PAD_NEGATIVE_OPENING",
+      "description": "制造-阻焊分析 - 焊盘负开窗"
+    },
+    {
+      "name": "DFM_SILKSCREEN_2_HOLE",
+      "value": "DFM_SILKSCREEN_2_HOLE",
+      "writeAs": "ERuleType.DFM_SILKSCREEN_2_HOLE",
+      "description": "制造-丝印分析 - 丝印距孔"
+    },
+    {
+      "name": "DFM_SILKSCREEN_2_PAD",
+      "value": "DFM_SILKSCREEN_2_PAD",
+      "writeAs": "ERuleType.DFM_SILKSCREEN_2_PAD",
+      "description": "制造-丝印分析 - 丝印距焊盘"
+    },
+    {
+      "name": "DFM_SILKSCREEN_LINE_WIDTH",
+      "value": "DFM_SILKSCREEN_LINE_WIDTH",
+      "writeAs": "ERuleType.DFM_SILKSCREEN_LINE_WIDTH",
+      "description": "制造-丝印分析 - 丝印线条宽度"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "ELIB_SymbolWizardType",
+  "comment": "\n/**\n 符号向导类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DIP",
+      "value": "DIP",
+      "writeAs": "ELIB_SymbolWizardType.DIP",
+      "description": "双列直插"
+    },
+    {
+      "name": "QFP",
+      "value": "QFP",
+      "writeAs": "ELIB_SymbolWizardType.QFP",
+      "description": "四边出脚"
+    },
+    {
+      "name": "SIP",
+      "value": "SIP",
+      "writeAs": "ELIB_SymbolWizardType.SIP",
+      "description": "单列直插"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "ILIB_ClassificationIndex",
+  "comment": "分类索引",
+  "remarks": "本分类索引用于索引指定库内的分类，其中库 UUID 和库类型仅作针对于本索引的识别用途，防止将不同库内的索引互相引用从而引发错误",
+  "visibility": "public",
+  "deprecated": "since EDA v3.2; dropped EDA v3.3",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "库 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryType",
+      "type": "ELIB_LibraryType",
+      "comment": "库类型",
+      "required": true,
+      "enumValues": {
+        "DEVICE": "3",
+        "SYMBOL": "2",
+        "FOOTPRINT": "4",
+        "CBB": "1",
+        "MODEL": "5",
+        "PANEL_LIBRARY": "29",
+        "SIMULATION_MODEL_NGSPICE": "32",
+        "SIMULATION_MODEL_SIMULIDE": "33"
+      },
+      "writeAs": "ELIB_LibraryType.DEVICE"
+    },
+    {
+      "name": "primaryClassificationUuid",
+      "type": "string",
+      "comment": "一级分类 UUID",
+      "required": true
+    },
+    {
+      "name": "secondaryClassificationUuid",
+      "type": "string",
+      "comment": "二级分类 UUID",
+      "required": false
+    }
+  ]
+}

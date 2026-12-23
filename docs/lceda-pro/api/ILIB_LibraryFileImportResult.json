@@ -1,0 +1,66 @@
+{
+  "name": "ILIB_LibraryFileImportResult",
+  "comment": "库文件导入结果",
+  "remarks": "各数组仅包含本次导入新增的条目；已存在且被覆盖更新的条目不包含在内",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "目标库 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryName",
+      "type": "string",
+      "comment": "目标库名称",
+      "required": true
+    },
+    {
+      "name": "mode",
+      "type": "ESYS_LibraryFileImportMode",
+      "required": true,
+      "enumValues": {
+        "CREATE": "create",
+        "OVERWRITE": "overwrite"
+      },
+      "writeAs": "ESYS_LibraryFileImportMode.CREATE"
+    },
+    {
+      "name": "devices",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的器件",
+      "required": true
+    },
+    {
+      "name": "symbols",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的符号",
+      "required": true
+    },
+    {
+      "name": "footprints",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的封装",
+      "required": true
+    },
+    {
+      "name": "models3D",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的 3D 模型",
+      "required": true
+    },
+    {
+      "name": "cbbs",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的复用模块",
+      "required": true
+    },
+    {
+      "name": "panelLibraries",
+      "type": "Array<ILIB_LibraryInfo>",
+      "comment": "新增的面板库",
+      "required": true
+    }
+  ]
+}

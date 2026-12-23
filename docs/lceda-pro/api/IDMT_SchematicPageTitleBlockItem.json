@@ -1,0 +1,26 @@
+{
+  "name": "IDMT_SchematicPageTitleBlockItem",
+  "comment": "原理图图页明细项",
+  "remarks": "`showTitle` 与 `showValue` 必填，缺失或非布尔值将抛出错误",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "showTitle",
+      "type": "boolean",
+      "comment": "是否显示明细项标题",
+      "required": true
+    },
+    {
+      "name": "showValue",
+      "type": "boolean",
+      "comment": "是否显示明细项的值",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "any",
+      "comment": "明细项的值",
+      "required": false
+    }
+  ]
+}

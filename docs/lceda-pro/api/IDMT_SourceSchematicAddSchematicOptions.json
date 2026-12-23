@@ -1,0 +1,26 @@
+{
+  "name": "IDMT_SourceSchematicAddSchematicOptions",
+  "comment": "创建原理图选项",
+  "remarks": "不指定 `schematicName` 时由内部按现有规则命名",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，省略则由内部按现有规则命名",
+      "required": false
+    },
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "原理图所属板子名称，省略则归入默认板子",
+      "required": false
+    }
+  ]
+}

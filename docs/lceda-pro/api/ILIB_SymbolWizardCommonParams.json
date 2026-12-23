@@ -1,0 +1,30 @@
+{
+  "name": "ILIB_SymbolWizardCommonParams",
+  "comment": "符号向导参数中与引脚排布无关的部分",
+  "remarks": "引脚间距与引脚长度的单位为原理图数据单位，1 个数据单位跨度等效 `0.01inch`（`10mil`）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pinDistance",
+      "type": "number",
+      "comment": "引脚间距，缺省为 `10`（0.1inch）",
+      "required": false
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度，缺省为 `20`（0.2inch）",
+      "required": false
+    },
+    {
+      "name": "originType",
+      "type": "ELIB_SymbolWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "CENTER": "center",
+        "FIRST_PIN": "firstPin"
+      },
+      "writeAs": "ELIB_SymbolWizardOrigin.CENTER"
+    }
+  ]
+}

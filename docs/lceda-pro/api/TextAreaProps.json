@@ -1,0 +1,42 @@
+{
+  "name": "TextAreaProps",
+  "comment": "多行文本输入组件",
+  "fields": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用输入",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "当前文本值",
+      "required": false
+    },
+    {
+      "name": "resizable",
+      "type": "{ x?: boolean; y?: boolean }",
+      "comment": "是否可调整尺寸（x 水平 / y 垂直）",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "comment": "占位提示文本",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "输入框名称（表单 name 属性）",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: string) => void",
+      "comment": "文本变化时触发，参数为最新值",
+      "required": false
+    }
+  ]
+}

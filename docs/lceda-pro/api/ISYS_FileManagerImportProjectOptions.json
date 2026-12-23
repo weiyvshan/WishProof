@@ -1,0 +1,71 @@
+{
+  "name": "ISYS_FileManagerImportProjectOptions",
+  "comment": "导入工程导入参数",
+  "remarks": "参考 EDA 前端 **导入** 窗口内的配置项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "importOption",
+      "type": "ESYS_ImportProjectImportOption",
+      "comment": "导入选项",
+      "required": false,
+      "enumValues": {
+        "IMPORT_DOCUMENT": "ImportDocument",
+        "EXTRACT_LIBRARIES": "ExtractLibraries",
+        "IMPORT_DOCUMENT_EXTRACT_LIBRARIES": "ImportDocumentExtractLibraries"
+      },
+      "writeAs": "ESYS_ImportProjectImportOption.IMPORT_DOCUMENT"
+    },
+    {
+      "name": "viaSolderMaskExpansion",
+      "type": "ESYS_ImportProjectViaSolderMaskExpansion",
+      "comment": "过孔阻焊扩展，仅 `fileType` 为 `Altium Designer` 或 `Protel` 时生效，否则将被忽略",
+      "required": false,
+      "enumValues": {
+        "ALL_COVER_OIL": "cover",
+        "FOLLOW_ORIGINAL_SETTING": "custom"
+      },
+      "writeAs": "ESYS_ImportProjectViaSolderMaskExpansion.ALL_COVER_OIL"
+    },
+    {
+      "name": "boardOutlineSource",
+      "type": "ESYS_ImportProjectBoardOutlineSource",
+      "comment": "板边框来源，仅 `fileType` 为 `Altium Designer` 或 `Protel` 时生效，否则将被忽略",
+      "required": false,
+      "enumValues": {
+        "FROM_KEEPOUT_LAYER": "keepout",
+        "FROM_MECHANICAL_LAYER_1": "mechanical"
+      },
+      "writeAs": "ESYS_ImportProjectBoardOutlineSource.FROM_KEEPOUT_LAYER"
+    },
+    {
+      "name": "schematicObjectStyle",
+      "type": "ESYS_ImportProjectSchematicObjectStyle",
+      "comment": "原理图图元样式",
+      "required": false,
+      "enumValues": {
+        "USE_SYSTEM_THEME": "system",
+        "USE_SOURCE_FILE_STYLE": "custom"
+      },
+      "writeAs": "ESYS_ImportProjectSchematicObjectStyle.USE_SYSTEM_THEME"
+    },
+    {
+      "name": "associateFootprint",
+      "type": "boolean",
+      "comment": "是否关联封装",
+      "required": false
+    },
+    {
+      "name": "associate3DModel",
+      "type": "boolean",
+      "comment": "是否关联 3D 模型",
+      "required": false
+    },
+    {
+      "name": "importFootprintNotesLayer",
+      "type": "boolean",
+      "comment": "是否导入封装注释层",
+      "required": false
+    }
+  ]
+}

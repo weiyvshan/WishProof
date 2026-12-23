@@ -1,0 +1,20 @@
+{
+  "name": "ISYS_ToolPcbSource",
+  "comment": "PCB 来源（其它工程）",
+  "remarks": "用于指定其它工程内的 PCB 文档",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectUuid",
+      "type": "string",
+      "comment": "其它工程的工程 UUID",
+      "required": true
+    },
+    {
+      "name": "pcbUuid",
+      "type": "string",
+      "comment": "PCB 的文档 UUID",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "oneOf": [
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "ELLIPSE",
+            "OVAL",
+            "NGON"
+          ],
+          "x-tsType": "EPCB_PrimitivePadShapeType.ELLIPSE | EPCB_PrimitivePadShapeType.OBLONG | EPCB_PrimitivePadShapeType.REGULAR_POLYGON"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-tsType": "[EPCB_PrimitivePadShapeType.ELLIPSE | EPCB_PrimitivePadShapeType.OBLONG | EPCB_PrimitivePadShapeType.REGULAR_POLYGON, number, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "RECT",
+          "x-tsType": "EPCB_PrimitivePadShapeType.RECTANGLE"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "x-tsType": "[EPCB_PrimitivePadShapeType.RECTANGLE, number, number, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "POLYGON",
+          "x-tsType": "EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON"
+        },
+        {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TPCB_PolygonSourceArray",
+              "x-tsType": "TPCB_PolygonSourceArray"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TPCB_PolygonSourceArray",
+                "x-tsType": "Array<\"L\" | \"ARC\" | \"CARC\" | \"C\" | \"R\" | \"CIRCLE\" | number>"
+              },
+              "x-tsType": "(Array<\"L\" | \"ARC\" | \"CARC\" | \"C\" | \"R\" | \"CIRCLE\" | number>)[]"
+            }
+          ],
+          "x-tsType": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "x-tsType": "[EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON, TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>]"
+    }
+  ],
+  "x-tsType": "[EPCB_PrimitivePadShapeType.ELLIPSE | EPCB_PrimitivePadShapeType.OBLONG | EPCB_PrimitivePadShapeType.REGULAR_POLYGON, number, number] | [EPCB_PrimitivePadShapeType.RECTANGLE, number, number, number] | [EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON, TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>]",
+  "x-visibility": "public",
+  "x-remarks": "焊盘当前存在以下四种 {@link EPCB_PrimitivePadShapeType | 外形种类}：\n\n① 圆形\n\n`[EPCB_PrimitivePadShapeType.ELLIPSE, width, height]`\n\n- `{number}` `width` - 宽\n\n- `{number}` `height` - 高\n\n② 矩形\n\n`[EPCB_PrimitivePadShapeType.RECTANGLE, width, height, round]`\n\n- `{number}` `width` - 宽\n\n- `{number}` `height` - 高\n\n- `{number}` `round` - 圆角比例，单位为较小边长的 `1/200`，实际圆角半径 = `round × min(width, height) / 200`\n  例如 `['RECT', 35.4, 37.4, 50]` 的圆角半径为 `50 × 35.4 / 200 = 8.85 mil`（约 `0.225 mm`）\n  `round = 100` 时圆角半径等于较小边长的一半，外形退化为胶囊；Gerber 导出按同一口径生成\n\n③ 正多边形\n\n`[EPCB_PrimitivePadShapeType.REGULAR_POLYGON, diameter, numberOfSides]`\n\n- `{number}` `diameter` - 直径\n\n- `{number}` `numberOfSides` - 边数（＞ 2）\n\n④ 折线复杂多边形\n\n`[EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON, complexPolygon]`\n\n- `{TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>}` `complexPolygon` - 复杂多边形源数组，可以使用 {@link IPCB_ComplexPolygon.getSource} 获取",
+  "$comment": "焊盘外形"
+}

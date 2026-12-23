@@ -1,0 +1,72 @@
+{
+  "name": "IDMT_ProjectItem",
+  "comment": "工程属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Project\" | \"CBB Project\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "friendlyName",
+      "type": "string",
+      "comment": "工程友好名称",
+      "required": true
+    },
+    {
+      "name": "teamUuid",
+      "type": "string",
+      "comment": "所属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "folderUuid",
+      "type": "string",
+      "comment": "所属文件夹 UUID",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "工程链接名称",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    },
+    {
+      "name": "data",
+      "type": "Array<IDMT_SchematicItem | IDMT_PcbItem | IDMT_BoardItem | IDMT_PanelItem>",
+      "comment": "工程内文档数据",
+      "required": true
+    },
+    {
+      "name": "collaborationMode",
+      "type": "EDMT_ProjectCollaborationMode",
+      "comment": "工程协作模式",
+      "required": false,
+      "enumValues": {
+        "STRICT": 3,
+        "FREE": 1
+      },
+      "writeAs": "EDMT_ProjectCollaborationMode.STRICT"
+    },
+    {
+      "name": "lastModifiedAt",
+      "type": "string",
+      "comment": "工程最后修改时间",
+      "required": false
+    }
+  ]
+}

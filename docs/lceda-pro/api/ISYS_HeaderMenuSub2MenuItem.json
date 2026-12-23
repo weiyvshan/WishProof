@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_HeaderMenuSub2MenuItem",
+  "comment": "顶部三级菜单项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "菜单项 ID，不可重复",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "菜单项标题",
+      "required": true
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "comment": "菜单项图标",
+      "required": false
+    },
+    {
+      "name": "registerFn",
+      "type": "string",
+      "comment": "注册方法名称（需要在扩展入口文件导出该方法）",
+      "required": false
+    }
+  ]
+}

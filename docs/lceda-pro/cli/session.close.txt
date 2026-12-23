@@ -1,0 +1,12 @@
+session.close
+
+Close any session. For CLI-opened visible windows it ends the session but leaves the window open and usable (pass --destroy to close the window too); windows the user opened are destroyed (the session ends; use `session abort` to also drop it from the list)
+
+Usage:
+  lceda-pro session close [--session <value>] [--destroy <boolean>]
+
+Options:
+  --session  Session id (string, or positive integer)
+  --destroy  Also destroy the session window even when it is visible. Default keeps it: a visible editor window belongs to the user and may hold unsaved edits. Pass this whenever the script is done with the session and does not need the window kept (batch runs, and any `open` in a loop, MUST pass it), otherwise every call leaks a full editor window that keeps holding a renderer; it can still be reclaimed later via `session close --destroy` or `session abort` on that session. (default: false)
+
+Global flags: see "lceda-pro --help"

@@ -1,0 +1,32 @@
+{
+  "name": "ISCH_SourcePrimitivePolygonAddOptions",
+  "comment": "多边形创建选项",
+  "remarks": "源数据接口不存在「当前图页」这一隐式上下文，每个方法的入参必须同时携带 `projectId` / `schematicName` / `pageName` 三段；\n`schematicName` 在工程内唯一，`pageName` 在其所属原理图内唯一，两者组合即全局唯一",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "points",
+      "type": "Array<Array<number>>",
+      "comment": "多边形顶点坐标组",
+      "required": true
+    }
+  ]
+}

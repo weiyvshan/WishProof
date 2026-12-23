@@ -1,0 +1,50 @@
+{
+  "name": "ILIB_DeviceBatchSearchItem",
+  "comment": "批量搜索命中的单个器件",
+  "remarks": "字段为器件详情，`symbol` / `footprint` 在器件未关联、关联对象不存在或属于工程库时为 `null`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "器件 UUID",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "器件标题",
+      "required": true
+    },
+    {
+      "name": "displayTitle",
+      "type": "string",
+      "comment": "器件展示标题",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "器件描述",
+      "required": true
+    },
+    {
+      "name": "attributes",
+      "type": "{ [key: string]: boolean | number | string | undefined }",
+      "comment": "器件属性，键名与后端保持一致（如 `Value`、`Package`、`Supplier Part`），值保留后端的原始类型",
+      "required": true
+    },
+    {
+      "name": "symbol",
+      "type": "ILIB_DeviceBatchSearchSymbol | null",
+      "comment": "关联符号，不可用时为 `null`",
+      "required": true
+    },
+    {
+      "name": "footprint",
+      "type": "ILIB_DeviceBatchSearchFootprint | null",
+      "comment": "关联封装，不可用时为 `null`",
+      "required": true
+    }
+  ]
+}

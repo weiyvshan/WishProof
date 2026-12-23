@@ -1,0 +1,67 @@
+{
+  "name": "ISCH_PrimitiveArcModifyOptions",
+  "comment": "圆弧图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "startX",
+      "type": "number",
+      "comment": "起始点 X 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "startY",
+      "type": "number",
+      "comment": "起始点 Y 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "referenceX",
+      "type": "number",
+      "comment": "参考点 X 坐标（画布单位 10mil），参考点位置决定圆弧的弯曲程度",
+      "required": false
+    },
+    {
+      "name": "referenceY",
+      "type": "number",
+      "comment": "参考点 Y 坐标（画布单位 10mil），参考点位置决定圆弧的开口方向",
+      "required": false
+    },
+    {
+      "name": "endX",
+      "type": "number",
+      "comment": "终止点 X 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "endY",
+      "type": "number",
+      "comment": "终止点 Y 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色，`none` 表示无填充，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number | null",
+      "comment": "线宽，范围 `1-10`，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineType",
+      "type": "ESCH_PrimitiveLineType | null",
+      "comment": "线型，`null` 表示默认",
+      "required": false
+    }
+  ]
+}

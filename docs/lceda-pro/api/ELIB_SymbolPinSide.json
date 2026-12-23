@@ -1,0 +1,38 @@
+{
+  "name": "ELIB_SymbolPinSide",
+  "comment": "符号引脚所在边",
+  "remarks": "引脚图元本身只记录 {@link ILIB_SymbolPinGeometry.rotation | rotation}，不直接给出所在边；\n本枚举是对该角度的语义化归并，取值与 `rotation` 的对应关系为：\n\n- `0` → `RIGHT`\n- `90` → `TOP`\n- `180` → `LEFT`\n- `270` → `BOTTOM`\n\n引脚嵌套在图形内部、无法由角度判定时返回 `UNKNOWN`",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "LEFT",
+      "value": "left",
+      "writeAs": "ELIB_SymbolPinSide.LEFT",
+      "description": "从符号本体左侧引出"
+    },
+    {
+      "name": "RIGHT",
+      "value": "right",
+      "writeAs": "ELIB_SymbolPinSide.RIGHT",
+      "description": "从符号本体右侧引出"
+    },
+    {
+      "name": "TOP",
+      "value": "top",
+      "writeAs": "ELIB_SymbolPinSide.TOP",
+      "description": "从符号本体上侧引出"
+    },
+    {
+      "name": "BOTTOM",
+      "value": "bottom",
+      "writeAs": "ELIB_SymbolPinSide.BOTTOM",
+      "description": "从符号本体下侧引出"
+    },
+    {
+      "name": "UNKNOWN",
+      "value": "unknown",
+      "writeAs": "ELIB_SymbolPinSide.UNKNOWN",
+      "description": "无法判定（如引脚嵌套在图形内部）"
+    }
+  ]
+}

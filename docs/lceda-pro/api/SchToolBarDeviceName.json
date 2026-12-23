@@ -1,0 +1,121 @@
+{
+  "name": "SchToolBarDeviceName",
+  "comment": "悬浮框特殊符号对应的器件名称",
+  "values": [
+    {
+      "name": "VCC",
+      "value": "Power-VCC",
+      "writeAs": "SchToolBarDeviceName.VCC"
+    },
+    {
+      "name": "V5",
+      "value": "Power-5V",
+      "writeAs": "SchToolBarDeviceName.V5"
+    },
+    {
+      "name": "GND",
+      "value": "Ground-GND",
+      "writeAs": "SchToolBarDeviceName.GND"
+    },
+    {
+      "name": "PGND",
+      "value": "Ground-PGND",
+      "writeAs": "SchToolBarDeviceName.PGND"
+    },
+    {
+      "name": "AGND",
+      "value": "Ground-AGND",
+      "writeAs": "SchToolBarDeviceName.AGND"
+    },
+    {
+      "name": "IN",
+      "value": "Netport-IN",
+      "writeAs": "SchToolBarDeviceName.IN"
+    },
+    {
+      "name": "OUT",
+      "value": "Netport-OUT",
+      "writeAs": "SchToolBarDeviceName.OUT"
+    },
+    {
+      "name": "BI",
+      "value": "Netport-BI",
+      "writeAs": "SchToolBarDeviceName.BI"
+    },
+    {
+      "name": "OFF_PAGE_CONNECTOR_IN",
+      "value": "Off-Page-Connector-In",
+      "writeAs": "SchToolBarDeviceName.OFF_PAGE_CONNECTOR_IN"
+    },
+    {
+      "name": "OFF_PAGE_CONNECTOR_OUT",
+      "value": "Off-Page-Connector-Out",
+      "writeAs": "SchToolBarDeviceName.OFF_PAGE_CONNECTOR_OUT"
+    },
+    {
+      "name": "OFF_PAGE_CONNECTOR_BI",
+      "value": "Off-Page-Connector-BI",
+      "writeAs": "SchToolBarDeviceName.OFF_PAGE_CONNECTOR_BI"
+    },
+    {
+      "name": "DIFF_PAIRS_FLAG",
+      "value": "Differential-Pairs-Flag",
+      "writeAs": "SchToolBarDeviceName.DIFF_PAIRS_FLAG"
+    },
+    {
+      "name": "SHORT",
+      "value": "Short-Symbol",
+      "writeAs": "SchToolBarDeviceName.SHORT"
+    },
+    {
+      "name": "RESISTOR",
+      "value": "Res_0603",
+      "writeAs": "SchToolBarDeviceName.RESISTOR"
+    },
+    {
+      "name": "CAPACITOR",
+      "value": "CAP_0603",
+      "writeAs": "SchToolBarDeviceName.CAPACITOR"
+    },
+    {
+      "name": "INDUCTOR",
+      "value": "L_0603",
+      "writeAs": "SchToolBarDeviceName.INDUCTOR"
+    },
+    {
+      "name": "DIODE",
+      "value": "1N4007",
+      "writeAs": "SchToolBarDeviceName.DIODE"
+    },
+    {
+      "name": "TEST_POINT",
+      "value": "Test-Point",
+      "writeAs": "SchToolBarDeviceName.TEST_POINT"
+    },
+    {
+      "name": "PROBE_I",
+      "value": "电流探针",
+      "writeAs": "SchToolBarDeviceName.PROBE_I"
+    },
+    {
+      "name": "PROBE_V",
+      "value": "电压探针",
+      "writeAs": "SchToolBarDeviceName.PROBE_V"
+    },
+    {
+      "name": "PROBE_L",
+      "value": "逻辑探针",
+      "writeAs": "SchToolBarDeviceName.PROBE_L"
+    },
+    {
+      "name": "FOUR_CHANNEL_OSCILLOSCOPE",
+      "value": "四通道示波器",
+      "writeAs": "SchToolBarDeviceName.FOUR_CHANNEL_OSCILLOSCOPE"
+    },
+    {
+      "name": "MULTIMETER",
+      "value": "万用表",
+      "writeAs": "SchToolBarDeviceName.MULTIMETER"
+    }
+  ]
+}

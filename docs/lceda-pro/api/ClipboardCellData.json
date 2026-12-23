@@ -1,0 +1,30 @@
+{
+  "name": "ClipboardCellData",
+  "comment": "剪贴板单元格数据",
+  "fields": [
+    {
+      "name": "contentType",
+      "type": "CellContentType",
+      "comment": "内容类型",
+      "required": true
+    },
+    {
+      "name": "subType",
+      "type": "string",
+      "comment": "子类型（预留）",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "any",
+      "comment": "原始值",
+      "required": true
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "纯文本表示",
+      "required": true
+    }
+  ]
+}

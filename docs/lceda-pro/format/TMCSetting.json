@@ -1,0 +1,109 @@
+{
+  "name": "TMCSetting",
+  "comment": "蒙特卡洛分析设置",
+  "fields": [
+    {
+      "name": "toleranceList",
+      "type": "Array<TToleranceItem>",
+      "comment": "容差列表",
+      "required": true
+    },
+    {
+      "name": "baseAnalysis",
+      "type": "TStatisticalBaseAnalysis",
+      "comment": "基础分析",
+      "required": true,
+      "typeFields": [
+        "type",
+        "transient",
+        "ac",
+        "dc",
+        "compatMode"
+      ]
+    },
+    {
+      "name": "runCount",
+      "type": "number",
+      "comment": "运行次数",
+      "required": true
+    },
+    {
+      "name": "seed",
+      "type": "number",
+      "comment": "随机种子（固定 1）",
+      "required": true
+    },
+    {
+      "name": "outputVariable",
+      "type": "string",
+      "comment": "输出变量（探针位号，PRV 或 PRI 前缀）",
+      "required": true
+    },
+    {
+      "name": "measurementTime",
+      "type": "string",
+      "comment": "瞬态·测量时间",
+      "required": false
+    },
+    {
+      "name": "measurementFrequency",
+      "type": "string",
+      "comment": "交流·测量频率",
+      "required": false
+    },
+    {
+      "name": "measurementVoltage",
+      "type": "string",
+      "comment": "直流·测量电压",
+      "required": false
+    },
+    {
+      "name": "expected",
+      "type": "TExpectedRange",
+      "comment": "预期范围（电压/电流/增益）",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property"
+          },
+          "max": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$comment": "预期范围（电压/电流/增益）"
+      }
+    },
+    {
+      "name": "expectedPhase",
+      "type": "TExpectedPhase",
+      "comment": "交流分析的预期相位范围",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property"
+          },
+          "max": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$comment": "预期范围（预期相位）"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "EBothEndShape",
+  "comment": "折线两端的点的形状",
+  "values": [
+    {
+      "name": "none",
+      "value": "NONE",
+      "writeAs": "EBothEndShape.none",
+      "description": "无"
+    },
+    {
+      "name": "arrow",
+      "value": "ARROW",
+      "writeAs": "EBothEndShape.arrow",
+      "description": "箭头"
+    },
+    {
+      "name": "solidArrow",
+      "value": "SOLID_ARROW",
+      "writeAs": "EBothEndShape.solidArrow",
+      "description": "实心箭头"
+    },
+    {
+      "name": "tail",
+      "value": "TAIL",
+      "writeAs": "EBothEndShape.tail",
+      "description": "尾巴"
+    },
+    {
+      "name": "solidTail",
+      "value": "SOLID_TAIL",
+      "writeAs": "EBothEndShape.solidTail",
+      "description": "燕尾箭头"
+    },
+    {
+      "name": "circle",
+      "value": "CIRCLE",
+      "writeAs": "EBothEndShape.circle",
+      "description": "圆形"
+    },
+    {
+      "name": "square",
+      "value": "SQUARE",
+      "writeAs": "EBothEndShape.square",
+      "description": "方形"
+    },
+    {
+      "name": "rhombus",
+      "value": "RHOMBUS",
+      "writeAs": "EBothEndShape.rhombus",
+      "description": "菱形"
+    }
+  ]
+}

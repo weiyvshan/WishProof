@@ -1,0 +1,31 @@
+{
+  "name": "IPCB_ManufactureDataGerberOtherOptions",
+  "comment": "Gerber 导出其它选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "metallicDrillingInformation",
+      "type": "boolean",
+      "comment": "是否生成金属化钻孔（PTH）文件",
+      "required": true
+    },
+    {
+      "name": "nonMetallicDrillingInformation",
+      "type": "boolean",
+      "comment": "是否生成非金属化钻孔（NPTH）文件",
+      "required": true
+    },
+    {
+      "name": "drillTable",
+      "type": "boolean",
+      "comment": "是否生成钻孔表",
+      "required": true
+    },
+    {
+      "name": "flyingProbeTestingFile",
+      "type": "boolean",
+      "comment": "是否生成飞针测试文件",
+      "required": true
+    }
+  ]
+}

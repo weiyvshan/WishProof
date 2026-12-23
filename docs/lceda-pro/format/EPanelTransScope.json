@@ -1,0 +1,24 @@
+{
+  "name": "EPanelTransScope",
+  "comment": "透明度控制范围",
+  "values": [
+    {
+      "name": "PRINT",
+      "value": "PRINT",
+      "writeAs": "EPanelTransScope.PRINT",
+      "description": "打印"
+    },
+    {
+      "name": "COVER",
+      "value": "COVER",
+      "writeAs": "EPanelTransScope.COVER",
+      "description": "遮盖"
+    },
+    {
+      "name": "PRINT_AND_COVER",
+      "value": "PRINT&COVER",
+      "writeAs": "EPanelTransScope.PRINT_AND_COVER",
+      "description": "打印 + 遮盖"
+    }
+  ]
+}

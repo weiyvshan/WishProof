@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitiveDimensionType",
+  "comment": "尺寸标注类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "RADIUS",
+      "value": "Radius Dimension",
+      "writeAs": "EPCB_PrimitiveDimensionType.RADIUS",
+      "description": "半径"
+    },
+    {
+      "name": "LENGTH",
+      "value": "Length Dimension",
+      "writeAs": "EPCB_PrimitiveDimensionType.LENGTH",
+      "description": "长度"
+    },
+    {
+      "name": "ANGLE",
+      "value": "Protractor Dimension",
+      "writeAs": "EPCB_PrimitiveDimensionType.ANGLE",
+      "description": "角度"
+    }
+  ]
+}

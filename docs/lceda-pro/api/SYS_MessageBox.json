@@ -1,0 +1,91 @@
+{
+  "title": "系统 / 消息框类",
+  "remarks": "生成消息提示框",
+  "visibility": "public",
+  "deprecated": "已更名为 {@link SYS_Dialog}",
+  "methods": [
+    {
+      "name": "showInformationMessage",
+      "comment": "显示消息框",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "showConfirmationMessage",
+      "comment": "显示确认框",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_MessageBox",
+  "methodDetails": {
+    "showInformationMessage": {
+      "title": "显示消息框",
+      "remarks": "显示一个文字消息提示框",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "content",
+          "type": "string",
+          "description": "消息文本，支持使用 `\\n` 换行",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "消息框标题",
+          "required": false
+        },
+        {
+          "name": "buttonTitle",
+          "type": "string",
+          "description": "按钮标题，为空则不显示按钮",
+          "required": false
+        }
+      ],
+      "deprecated": "请使用 {@link SYS_Dialog.showInformationMessage} 替代",
+      "example": "```javascript\n// 1. 弹出消息窗口（content 用 \\n 换行展示两行内容）\neda.sys_MessageBox.showInformationMessage('DRC 检查完成\\n 共检查 128 个图元，未发现违规', '检查结果', '知道了');\n\n// 2. 窗口立即弹出；本方法无返回值，也不阻塞后续代码\nconsole.log('已弹出消息窗口');\n```",
+      "isAsync": false
+    },
+    "showConfirmationMessage": {
+      "title": "显示确认框",
+      "remarks": "显示一个拥有确认和取消按钮的确认框",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "content",
+          "type": "string",
+          "description": "消息文本，支持使用 `\\n` 换行",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "确认框标题",
+          "required": false
+        },
+        {
+          "name": "mainButtonTitle",
+          "type": "string",
+          "description": "主要按钮标题",
+          "required": false
+        },
+        {
+          "name": "buttonTitle",
+          "type": "string",
+          "description": "主要按钮标题",
+          "required": false
+        },
+        {
+          "name": "callbackFn",
+          "type": "(mainButtonClicked: boolean) => void",
+          "description": "回调函数，如需调用扩展内的函数，请在函数名前加上扩展的唯一 ID，以西文句号 `.` 分隔",
+          "required": false
+        }
+      ],
+      "deprecated": "请使用 {@link SYS_Dialog.showConfirmationMessage} 替代",
+      "example": "```javascript\n// 1. 弹出确认窗口，等待用户点击\neda.sys_MessageBox.showConfirmationMessage(\n  '即将删除选中的 3 个图元，是否继续？',\n  '删除确认',   // 窗口标题\n  '删除',       // 主按钮（确认）\n  '取消',       // 次按钮（取消）\n  (mainButtonClicked) => {\n    if (mainButtonClicked) {\n      console.log('用户点击了主按钮（删除）');\n    } else {\n      console.log('用户点击了次按钮（取消）');\n    }\n  }\n);\n\n// 2. 窗口已弹出，本方法无返回值；回调需用户点击按钮后才会触发\nconsole.log('已弹出确认窗口');\n```",
+      "isAsync": false
+    }
+  }
+}

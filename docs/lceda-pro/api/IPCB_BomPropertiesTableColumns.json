@@ -1,0 +1,37 @@
+{
+  "name": "IPCB_BomPropertiesTableColumns",
+  "comment": "BOM 列的属性及排序规则",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "property",
+      "type": "string",
+      "comment": "属性",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "显示名称",
+      "required": false
+    },
+    {
+      "name": "sort",
+      "type": "null | \"asc\" | \"desc\"",
+      "comment": "排序规则",
+      "required": false
+    },
+    {
+      "name": "group",
+      "type": "null | \"Yes\" | \"No\"",
+      "comment": "是否分组",
+      "required": false
+    },
+    {
+      "name": "orderWeight",
+      "type": "number",
+      "comment": "排列权重（大权重优先在 BOM 的左侧）",
+      "required": false
+    }
+  ]
+}

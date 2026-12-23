@@ -1,0 +1,104 @@
+{
+  "name": "ESYS_StartPageQuickStartItem",
+  "comment": "开始页快速启动项",
+  "remarks": "对应开始页快速启动模块中的各个项",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NEW_PROJECT",
+      "value": "New Project",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_PROJECT",
+      "description": "新建工程"
+    },
+    {
+      "name": "OPEN_PROJECT",
+      "value": "Open Project",
+      "writeAs": "ESYS_StartPageQuickStartItem.OPEN_PROJECT",
+      "description": "打开工程"
+    },
+    {
+      "name": "NEW_LIBRARY",
+      "value": "New Library",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_LIBRARY",
+      "description": "新建库"
+    },
+    {
+      "name": "NEW_COMPONENT",
+      "value": "New Component",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_COMPONENT",
+      "description": "新建元件"
+    },
+    {
+      "name": "NEW_SYMBOL",
+      "value": "New Symbol",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_SYMBOL",
+      "description": "新建符号"
+    },
+    {
+      "name": "NEW_FOOTPRINT",
+      "value": "New Footprint",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_FOOTPRINT",
+      "description": "新建封装"
+    },
+    {
+      "name": "NEW_3D_MODEL",
+      "value": "New 3D Model",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_3D_MODEL",
+      "description": "新建 3D 模型"
+    },
+    {
+      "name": "NEW_REUSE_BLOCK",
+      "value": "New Reuse Block",
+      "writeAs": "ESYS_StartPageQuickStartItem.NEW_REUSE_BLOCK",
+      "description": "新建复用块"
+    },
+    {
+      "name": "MIGRATE_STANDARD",
+      "value": "Migrate Standard",
+      "writeAs": "ESYS_StartPageQuickStartItem.MIGRATE_STANDARD",
+      "description": "迁移标准版工程"
+    },
+    {
+      "name": "IMPORT_PROFESSIONAL",
+      "value": "Import Professional",
+      "writeAs": "ESYS_StartPageQuickStartItem.IMPORT_PROFESSIONAL",
+      "description": "导入专业版工程"
+    },
+    {
+      "name": "IMPORT_STANDARD",
+      "value": "Import Standard",
+      "writeAs": "ESYS_StartPageQuickStartItem.IMPORT_STANDARD",
+      "description": "导入标准版工程"
+    },
+    {
+      "name": "IMPORT_ALTIUM",
+      "value": "Import Altium",
+      "writeAs": "ESYS_StartPageQuickStartItem.IMPORT_ALTIUM",
+      "description": "导入 Altium 工程"
+    },
+    {
+      "name": "IMPORT_KICAD",
+      "value": "Import KiCad",
+      "writeAs": "ESYS_StartPageQuickStartItem.IMPORT_KICAD",
+      "description": "导入 KiCad 工程"
+    },
+    {
+      "name": "IMPORT_OTHER",
+      "value": "Import Other",
+      "writeAs": "ESYS_StartPageQuickStartItem.IMPORT_OTHER",
+      "description": "导入其他格式工程"
+    },
+    {
+      "name": "SETTING",
+      "value": "Setting",
+      "writeAs": "ESYS_StartPageQuickStartItem.SETTING",
+      "description": "设置"
+    },
+    {
+      "name": "ABOUT",
+      "value": "About",
+      "writeAs": "ESYS_StartPageQuickStartItem.ABOUT",
+      "description": "关于"
+    }
+  ]
+}

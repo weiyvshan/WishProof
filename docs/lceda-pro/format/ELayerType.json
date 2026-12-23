@@ -1,0 +1,210 @@
+{
+  "name": "ELayerType",
+  "comment": "层类型（`LAYER` 行的 `layerType` 字段）\n\n⚠️ **取值不在本仓定义** —— 它来自 **pro-pcb 的层类型枚举**，本类型只是把它搬进来单独成页，\n方便查「**都有哪些层**」。本仓的字段声明为 **`string | ELayerType`**：实际数据里它就是\n普通字符串，收紧成枚举会让消费方的构造点编译不过（联合写法让文档里能点进来，但不改可赋值性）。\n\n**与层编号一一对应**：同一层还有个**数字编号**写法（`LAYER` 外壳 id 里的层号），\n那套见 `ELayerCode`。两边逐条对照过，但**取值集合并不等大** —— 数字那套还多出\n内层 `Inner1`~`Inner32`、飞线层 `Ratline`，以及一批**工具层**，那几类在字符串这套里没有。\n\n⚠️ **成员名与取值常常不一样**（`TOPSILK` 的值是 `TOP_SILK`、`D3_MODEL` 的值是 `3D_MODEL`）\n—— 生成数据时要写**取值**，不是成员名。\n\n⚠️ 几条容易看错的：\n- **底层信号层是 `BOTTOM`**（**不带前缀**），而底层丝印 / 阻焊 / 助焊 / 装配是 **`BOT_` 前缀**：\n  `BOT_SILK` / `BOT_SOLDER_MASK` / `BOT_PASTE_MASK` / `BOT_ASSEMBLY`；\n- **没有 `DRILL`**，钻孔相关的是 `DRILL_DRAWING`（钻孔图层）与 `HOLE`（孔层）；\n- 3D 外壳相关的三个取值**以数字开头**（`3D_SHELL_*`），不是成员名那样的 `D3_SHELL_*`。",
+  "values": [
+    {
+      "name": "TOP",
+      "value": "TOP",
+      "writeAs": "ELayerType.TOP",
+      "description": "顶层"
+    },
+    {
+      "name": "MULTI",
+      "value": "MULTI",
+      "writeAs": "ELayerType.MULTI",
+      "description": "多层"
+    },
+    {
+      "name": "SIGNAL",
+      "value": "SIGNAL",
+      "writeAs": "ELayerType.SIGNAL",
+      "description": "信号层"
+    },
+    {
+      "name": "PLANE",
+      "value": "PLANE",
+      "writeAs": "ELayerType.PLANE",
+      "description": "内电层"
+    },
+    {
+      "name": "BOTTOM",
+      "value": "BOTTOM",
+      "writeAs": "ELayerType.BOTTOM",
+      "description": "底层"
+    },
+    {
+      "name": "TOPSILK",
+      "value": "TOP_SILK",
+      "writeAs": "ELayerType.TOPSILK",
+      "description": "顶层丝印"
+    },
+    {
+      "name": "BOTSILK",
+      "value": "BOT_SILK",
+      "writeAs": "ELayerType.BOTSILK",
+      "description": "底层丝印"
+    },
+    {
+      "name": "TOPSOLDERMASK",
+      "value": "TOP_SOLDER_MASK",
+      "writeAs": "ELayerType.TOPSOLDERMASK",
+      "description": "顶层阻焊"
+    },
+    {
+      "name": "BOTSOLDERMASK",
+      "value": "BOT_SOLDER_MASK",
+      "writeAs": "ELayerType.BOTSOLDERMASK",
+      "description": "底层阻焊"
+    },
+    {
+      "name": "TOPPASTEMASK",
+      "value": "TOP_PASTE_MASK",
+      "writeAs": "ELayerType.TOPPASTEMASK",
+      "description": "顶层助焊"
+    },
+    {
+      "name": "BOTPASTEMASK",
+      "value": "BOT_PASTE_MASK",
+      "writeAs": "ELayerType.BOTPASTEMASK",
+      "description": "底层助焊"
+    },
+    {
+      "name": "DOCUMENT",
+      "value": "DOCUMENT",
+      "writeAs": "ELayerType.DOCUMENT",
+      "description": "文档"
+    },
+    {
+      "name": "OUTLINE",
+      "value": "OUTLINE",
+      "writeAs": "ELayerType.OUTLINE",
+      "description": "边框"
+    },
+    {
+      "name": "MECHANICAL",
+      "value": "MECHANICAL",
+      "writeAs": "ELayerType.MECHANICAL",
+      "description": "机械层"
+    },
+    {
+      "name": "HOLE",
+      "value": "HOLE",
+      "writeAs": "ELayerType.HOLE",
+      "description": "孔层"
+    },
+    {
+      "name": "TOPASSEMBLY",
+      "value": "TOP_ASSEMBLY",
+      "writeAs": "ELayerType.TOPASSEMBLY",
+      "description": "顶层装配层"
+    },
+    {
+      "name": "BOTTOMASSEMBLY",
+      "value": "BOT_ASSEMBLY",
+      "writeAs": "ELayerType.BOTTOMASSEMBLY",
+      "description": "底层装配层"
+    },
+    {
+      "name": "OTHER",
+      "value": "OTHER",
+      "writeAs": "ELayerType.OTHER",
+      "description": "其他层"
+    },
+    {
+      "name": "CUSTOM",
+      "value": "CUSTOM",
+      "writeAs": "ELayerType.CUSTOM",
+      "description": "自定义层"
+    },
+    {
+      "name": "COMPONENT_SHAPE",
+      "value": "COMPONENT_SHAPE",
+      "writeAs": "ELayerType.COMPONENT_SHAPE",
+      "description": "元件外形层"
+    },
+    {
+      "name": "COMPONENT_MARKING",
+      "value": "COMPONENT_MARKING",
+      "writeAs": "ELayerType.COMPONENT_MARKING",
+      "description": "元件标识层 20210326后此类型层默认名称更改为元件标识层【关联coding#16148】"
+    },
+    {
+      "name": "PIN_SOLDERING",
+      "value": "PIN_SOLDERING",
+      "writeAs": "ELayerType.PIN_SOLDERING",
+      "description": "引脚焊接层"
+    },
+    {
+      "name": "PIN_FLOATING",
+      "value": "PIN_FLOATING",
+      "writeAs": "ELayerType.PIN_FLOATING",
+      "description": "引脚悬空层"
+    },
+    {
+      "name": "COMPONENT_MODEL",
+      "value": "COMPONENT_MODEL",
+      "writeAs": "ELayerType.COMPONENT_MODEL",
+      "description": "元件模型层"
+    },
+    {
+      "name": "D3_MODEL",
+      "value": "3D_MODEL",
+      "writeAs": "ELayerType.D3_MODEL",
+      "description": "3d模型层"
+    },
+    {
+      "name": "D3_SHELL_OUTLINE",
+      "value": "3D_SHELL_OUTLINE",
+      "writeAs": "ELayerType.D3_SHELL_OUTLINE",
+      "description": "3d外壳层-边框"
+    },
+    {
+      "name": "D3_SHELL_TOP",
+      "value": "3D_SHELL_TOP",
+      "writeAs": "ELayerType.D3_SHELL_TOP",
+      "description": "3d外壳层-顶层"
+    },
+    {
+      "name": "D3_SHELL_BOTTOM",
+      "value": "3D_SHELL_BOTTOM",
+      "writeAs": "ELayerType.D3_SHELL_BOTTOM",
+      "description": "3d外壳层-底层"
+    },
+    {
+      "name": "DRILL_DRAWING",
+      "value": "DRILL_DRAWING",
+      "writeAs": "ELayerType.DRILL_DRAWING",
+      "description": "钻孔图层"
+    },
+    {
+      "name": "SUBSTRATE",
+      "value": "SUBSTRATE",
+      "writeAs": "ELayerType.SUBSTRATE",
+      "description": "基板"
+    },
+    {
+      "name": "TOP_STIFFENER",
+      "value": "TOP_STIFFENER",
+      "writeAs": "ELayerType.TOP_STIFFENER",
+      "description": "顶层补强"
+    },
+    {
+      "name": "BOTTOM_STIFFENER",
+      "value": "BOTTOM_STIFFENER",
+      "writeAs": "ELayerType.BOTTOM_STIFFENER",
+      "description": "底层补强"
+    },
+    {
+      "name": "PARTITION",
+      "value": "PARTITION",
+      "writeAs": "ELayerType.PARTITION",
+      "description": "分区"
+    },
+    {
+      "name": "ANALYSIS_OUT_LINE",
+      "value": "ANALYSIS_OUT_LINE",
+      "writeAs": "ELayerType.ANALYSIS_OUT_LINE",
+      "description": "C++分析后的外形层"
+    }
+  ]
+}

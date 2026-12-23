@@ -1,0 +1,33 @@
+{
+  "name": "ILIB_ExtendLibraryClassificationIndex",
+  "comment": "外部库分类索引",
+  "remarks": "支持外部库使用名称或 UUID 作为分类的唯一 ID 索引",
+  "visibility": "public",
+  "deprecated": "since EDA v3.2; dropped EDA v3.3",
+  "fields": [
+    {
+      "name": "primaryClassificationName",
+      "type": "string",
+      "comment": "一级分类名称",
+      "required": false
+    },
+    {
+      "name": "primaryClassificationUuid",
+      "type": "string",
+      "comment": "一级分类 UUID",
+      "required": false
+    },
+    {
+      "name": "secondaryClassificationName",
+      "type": "string",
+      "comment": "二级分类名称",
+      "required": false
+    },
+    {
+      "name": "secondaryClassificationUuid",
+      "type": "string",
+      "comment": "二级分类 UUID",
+      "required": false
+    }
+  ]
+}

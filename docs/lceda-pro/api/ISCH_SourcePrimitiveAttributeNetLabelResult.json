@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_SourcePrimitiveAttributeNetLabelResult",
+  "comment": "网络标签结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "网络标签图元 ID",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    }
+  ]
+}

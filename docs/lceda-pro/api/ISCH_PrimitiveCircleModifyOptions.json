@@ -1,0 +1,55 @@
+{
+  "name": "ISCH_PrimitiveCircleModifyOptions",
+  "comment": "圆图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "centerX",
+      "type": "number",
+      "comment": "圆心 X 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "centerY",
+      "type": "number",
+      "comment": "圆心 Y 坐标（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "radius",
+      "type": "number",
+      "comment": "半径（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色，`none` 表示无填充，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number | null",
+      "comment": "线宽，范围 `1-10`，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineType",
+      "type": "ESCH_PrimitiveLineType | null",
+      "comment": "线型，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fillStyle",
+      "type": "ESCH_PrimitiveFillStyle | null",
+      "comment": "填充样式，`null` 表示默认",
+      "required": false
+    }
+  ]
+}

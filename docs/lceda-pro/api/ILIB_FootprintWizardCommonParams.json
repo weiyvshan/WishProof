@@ -1,0 +1,36 @@
+{
+  "name": "ILIB_FootprintWizardCommonParams",
+  "comment": "封装向导的公共参数",
+  "remarks": "所有尺寸的单位为毫米；未传入的字段使用该封装向导类型的默认值",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "footprintOrigin",
+      "type": "ELIB_FootprintWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "PADS_CENTER": 0,
+        "FIRST_PIN": 1
+      },
+      "writeAs": "ELIB_FootprintWizardOrigin.PADS_CENTER"
+    },
+    {
+      "name": "footprintName",
+      "type": "string",
+      "comment": "封装名称，传入后写入封装的 `Footprint` 属性，缺省不修改该属性",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "器件高度",
+      "required": false
+    },
+    {
+      "name": "generate3D",
+      "type": "boolean",
+      "comment": "是否在生成封装后生成 3D 模型并关联到封装属性，缺省为 `false`",
+      "required": false
+    }
+  ]
+}

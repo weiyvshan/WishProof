@@ -1,0 +1,68 @@
+{
+  "name": "ILIB_DeviceModifyAssociation",
+  "comment": "器件修改关联参数",
+  "remarks": "如希望清除某项关联，则将其的值设置为 `null`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "symbolUuid",
+      "type": "string",
+      "comment": "关联的已有符号 UUID",
+      "required": false
+    },
+    {
+      "name": "symbol",
+      "type": "ILIB_DeviceAssociationItemIndex",
+      "comment": "关联的已有符号",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素 UUID"
+          },
+          "libraryUuid": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "元素所属库 UUID"
+          }
+        },
+        "required": [
+          "uuid",
+          "libraryUuid"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "器件关联元素索引"
+      }
+    },
+    {
+      "name": "footprintUuid",
+      "type": "string | null",
+      "comment": "关联的已有封装 UUID",
+      "required": false
+    },
+    {
+      "name": "footprint",
+      "type": "ILIB_DeviceAssociationItemIndex | null",
+      "comment": "关联的已有封装",
+      "required": false
+    },
+    {
+      "name": "model3D",
+      "type": "ILIB_DeviceAssociationItemIndex | null",
+      "comment": "关联的已有 3D 模型",
+      "required": false
+    },
+    {
+      "name": "imageData",
+      "type": "File | Blob | null",
+      "comment": "器件图像数据",
+      "required": false
+    }
+  ]
+}

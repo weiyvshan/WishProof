@@ -1,0 +1,24 @@
+{
+  "name": "EDimensionType",
+  "comment": "尺寸类型",
+  "values": [
+    {
+      "name": "LENGTH",
+      "value": "LENGTH",
+      "writeAs": "EDimensionType.LENGTH",
+      "description": "长度"
+    },
+    {
+      "name": "RADIUS",
+      "value": "RADIUS",
+      "writeAs": "EDimensionType.RADIUS",
+      "description": "半径"
+    },
+    {
+      "name": "ANGLE",
+      "value": "ANGLE",
+      "writeAs": "EDimensionType.ANGLE",
+      "description": "角度"
+    }
+  ]
+}

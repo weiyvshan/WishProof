@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_ManufactureDataPdfWatermarkFontStyle",
+  "comment": "PDF 水印字体样式",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "bold",
+      "type": "boolean",
+      "comment": "是否加粗",
+      "required": true
+    },
+    {
+      "name": "italic",
+      "type": "boolean",
+      "comment": "是否斜体",
+      "required": true
+    },
+    {
+      "name": "underline",
+      "type": "boolean",
+      "comment": "是否下划线",
+      "required": true
+    }
+  ]
+}

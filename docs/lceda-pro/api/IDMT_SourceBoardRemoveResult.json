@@ -1,0 +1,13 @@
+{
+  "name": "IDMT_SourceBoardRemoveResult",
+  "comment": "删除板子结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "板子名称",
+      "required": true
+    }
+  ]
+}

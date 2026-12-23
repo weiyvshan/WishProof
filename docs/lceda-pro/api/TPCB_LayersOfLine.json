@@ -1,0 +1,63 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TPCB_LayersOfCopper",
+      "x-tsType": "TPCB_LayersOfCopper"
+    },
+    {
+      "$ref": "#/$defs/TPCB_LayersOfCustom",
+      "x-tsType": "TPCB_LayersOfCustom"
+    },
+    {
+      "const": 3,
+      "x-tsType": "EPCB_LayerId.TOP_SILKSCREEN"
+    },
+    {
+      "const": 5,
+      "x-tsType": "EPCB_LayerId.TOP_SOLDER_MASK"
+    },
+    {
+      "const": 7,
+      "x-tsType": "EPCB_LayerId.TOP_PASTE_MASK"
+    },
+    {
+      "const": 9,
+      "x-tsType": "EPCB_LayerId.TOP_ASSEMBLY"
+    },
+    {
+      "const": 4,
+      "x-tsType": "EPCB_LayerId.BOTTOM_SILKSCREEN"
+    },
+    {
+      "const": 6,
+      "x-tsType": "EPCB_LayerId.BOTTOM_SOLDER_MASK"
+    },
+    {
+      "const": 8,
+      "x-tsType": "EPCB_LayerId.BOTTOM_PASTE_MASK"
+    },
+    {
+      "const": 10,
+      "x-tsType": "EPCB_LayerId.BOTTOM_ASSEMBLY"
+    },
+    {
+      "const": 11,
+      "x-tsType": "EPCB_LayerId.BOARD_OUTLINE"
+    },
+    {
+      "const": 13,
+      "x-tsType": "EPCB_LayerId.DOCUMENT"
+    },
+    {
+      "const": 14,
+      "x-tsType": "EPCB_LayerId.MECHANICAL"
+    },
+    {
+      "const": 56,
+      "x-tsType": "EPCB_LayerId.DRILL_DRAWING"
+    }
+  ],
+  "x-tsType": "TPCB_LayersOfCopper | TPCB_LayersOfCustom | EPCB_LayerId.TOP_SILKSCREEN | EPCB_LayerId.TOP_SOLDER_MASK | EPCB_LayerId.TOP_PASTE_MASK | EPCB_LayerId.TOP_ASSEMBLY | EPCB_LayerId.BOTTOM_SILKSCREEN | EPCB_LayerId.BOTTOM_SOLDER_MASK | EPCB_LayerId.BOTTOM_PASTE_MASK | EPCB_LayerId.BOTTOM_ASSEMBLY | EPCB_LayerId.BOARD_OUTLINE | EPCB_LayerId.DOCUMENT | EPCB_LayerId.MECHANICAL | EPCB_LayerId.DRILL_DRAWING",
+  "x-visibility": "public",
+  "$comment": "线所属层"
+}

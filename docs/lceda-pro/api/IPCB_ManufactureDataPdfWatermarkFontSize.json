@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_ManufactureDataPdfWatermarkFontSize",
+  "comment": "PDF 水印字号",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "unit",
+      "type": "\"inch\" | \"mil\" | \"mm\"",
+      "comment": "单位，取值 `ESYS_Unit.INCH`、`ESYS_Unit.MIL`、`ESYS_Unit.MILLIMETER`",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "comment": "数值",
+      "required": true
+    }
+  ]
+}

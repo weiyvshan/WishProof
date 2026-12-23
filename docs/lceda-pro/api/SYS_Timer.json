@@ -1,0 +1,144 @@
+{
+  "title": "系统 / 定时器类",
+  "remarks": "设置定时器",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "setIntervalTimer",
+      "comment": "设置循环定时器",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "clearIntervalTimer",
+      "comment": "清除指定循环定时器",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setTimeoutTimer",
+      "comment": "设置单次定时器",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "clearTimeoutTimer",
+      "comment": "清除指定单次定时器",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_Timer",
+  "methodDetails": {
+    "setIntervalTimer": {
+      "title": "设置循环定时器",
+      "remarks": "如果遇到 ID 重复的定时器，则之前设置的定时器将被清除",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "定时器 ID，用于定位&删除定时器",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "description": "定时时间，单位 ms",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(...args: any) => void",
+          "description": "定时调用函数",
+          "required": true
+        },
+        {
+          "name": "args",
+          "type": "any",
+          "description": "传给定时调用函数的参数",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "定时器是否设置成功"
+      },
+      "example": "```javascript\n// 1. 设置每 200ms 触发一次的循环定时器，统计触发次数\nlet tickCount = 0;\nconst created = eda.sys_Timer.setIntervalTimer('嘉立创示例_循环', 200, () => { tickCount++; });\n\n// 2. 让它运行约 1.5 秒\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 1500, resolve));\nconst ticksAtClear = tickCount;\n\n// 3. 用完清除，定时器停止（净零收尾，可重复运行）\nconst cleared = eda.sys_Timer.clearIntervalTimer('嘉立创示例_循环');\n\n// 4. 再等一会，确认清除后没有继续触发\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 600, resolve));\n\nconsole.log('设置结果：', created);\nconsole.log('清除结果：', cleared);\nconsole.log('运行期间触发次数：', ticksAtClear, '，清除后新增：', tickCount - ticksAtClear);\n```",
+      "isAsync": false
+    },
+    "clearIntervalTimer": {
+      "title": "清除指定循环定时器",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "定时器 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "定时器是否清除成功"
+      },
+      "example": "```javascript\n// 1. 挂一个每 200ms 触发的循环定时器\nlet tickCount = 0;\nconst created = eda.sys_Timer.setIntervalTimer('嘉立创示例_停表', 200, () => { tickCount++; });\n\n// 2. 让它运行约 1.5 秒\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 1500, resolve));\nconst ticksAtClear = tickCount;\n\n// 3. 清除定时器，回调不再触发\nconst cleared = eda.sys_Timer.clearIntervalTimer('嘉立创示例_停表');\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 600, resolve));\n\n// 4. 清除不存在的 ID 返回 false（该定时器已在上一步被清除）\nconst again = eda.sys_Timer.clearIntervalTimer('嘉立创示例_停表');\n\nconsole.log('定时器设置结果：', created);\nconsole.log('清除结果：', cleared);\nconsole.log('清除前触发次数：', ticksAtClear, '，清除后新增：', tickCount - ticksAtClear);\nconsole.log('再次清除同一 ID：', again);\n```",
+      "isAsync": false
+    },
+    "setTimeoutTimer": {
+      "title": "设置单次定时器",
+      "remarks": "如果遇到 ID 重复的定时器，则之前设置的定时器将被清除",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "定时器 ID",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "description": "定时时间，单位 ms",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(...args: any) => void",
+          "description": "定时调用函数",
+          "required": true
+        },
+        {
+          "name": "args",
+          "type": "any",
+          "description": "传给定时调用函数的参数",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "定时器是否设置成功"
+      },
+      "example": "```javascript\n// 1. 设置 200ms 后触发一次的定时器，并给回调传参\nconst received = await new Promise((resolve, reject) => {\n  const created = eda.sys_Timer.setTimeoutTimer('嘉立创示例_单次', 200, resolve, '延时任务完成');\n  if (!created) reject(new Error('定时器设置失败'));\n});\n\n// 2. 由定时器回调直接通知完成，无需估算等待时间\nconsole.log('回调收到的参数：', received);\n```",
+      "isAsync": false
+    },
+    "clearTimeoutTimer": {
+      "title": "清除指定单次定时器",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "定时器 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "定时器是否清除成功"
+      },
+      "example": "```javascript\n// 1. 挂一个 2 秒后才触发的定时器\nlet fired = false;\neda.sys_Timer.setTimeoutTimer('嘉立创示例_取消单次', 2000, () => { fired = true; });\n\n// 2. 在触发前清除它\nconst cleared = eda.sys_Timer.clearTimeoutTimer('嘉立创示例_取消单次');\n\n// 3. 对已清除的 ID 再清除一次，返回 false（定时器已不存在）\nconst again = eda.sys_Timer.clearTimeoutTimer('嘉立创示例_取消单次');\n\n// 4. 等过原定触发时间，确认回调没有被触发\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 2100, resolve));\n\nconsole.log('清除结果：', cleared);\nconsole.log('再次清除同一 ID：', again);\nconsole.log('回调是否仍被触发：', fired);\n```",
+      "isAsync": false
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ELIB_SimulationModelType",
+  "comment": "仿真模型类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "'NGSPICE'",
+      "value": "Ngspice",
+      "writeAs": "ELIB_SimulationModelType.'NGSPICE'",
+      "description": "Ngspice"
+    },
+    {
+      "name": "'SIMULIDE'",
+      "value": "SimulIDE",
+      "writeAs": "ELIB_SimulationModelType.'SIMULIDE'",
+      "description": "SimulIDE"
+    }
+  ]
+}

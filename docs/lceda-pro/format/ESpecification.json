@@ -1,0 +1,36 @@
+{
+  "name": "ESpecification",
+  "comment": "螺丝型号",
+  "values": [
+    {
+      "name": "M2",
+      "value": "M2",
+      "writeAs": "ESpecification.M2",
+      "description": "M2 螺丝"
+    },
+    {
+      "name": "M3",
+      "value": "M3",
+      "writeAs": "ESpecification.M3",
+      "description": "M3 螺丝"
+    },
+    {
+      "name": "M4",
+      "value": "M4",
+      "writeAs": "ESpecification.M4",
+      "description": "M4 螺丝"
+    },
+    {
+      "name": "M5",
+      "value": "M5",
+      "writeAs": "ESpecification.M5",
+      "description": "M5 螺丝"
+    },
+    {
+      "name": "M6",
+      "value": "M6",
+      "writeAs": "ESpecification.M6",
+      "description": "M6 螺丝"
+    }
+  ]
+}

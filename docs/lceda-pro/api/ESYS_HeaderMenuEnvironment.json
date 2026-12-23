@@ -1,0 +1,79 @@
+{
+  "name": "ESYS_HeaderMenuEnvironment",
+  "comment": "顶部菜单环境",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "HOME",
+      "value": "home",
+      "writeAs": "ESYS_HeaderMenuEnvironment.HOME",
+      "description": "主页"
+    },
+    {
+      "name": "BLANK",
+      "value": "blank",
+      "writeAs": "ESYS_HeaderMenuEnvironment.BLANK",
+      "description": "空白页"
+    },
+    {
+      "name": "SCHEMATIC",
+      "value": "sch",
+      "writeAs": "ESYS_HeaderMenuEnvironment.SCHEMATIC",
+      "description": "原理图"
+    },
+    {
+      "name": "SYMBOL",
+      "value": "symbol",
+      "writeAs": "ESYS_HeaderMenuEnvironment.SYMBOL",
+      "description": "符号（包括 CBB 符号）"
+    },
+    {
+      "name": "PCB",
+      "value": "pcb",
+      "writeAs": "ESYS_HeaderMenuEnvironment.PCB",
+      "description": "PCB"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": "footprint",
+      "writeAs": "ESYS_HeaderMenuEnvironment.FOOTPRINT",
+      "description": "封装"
+    },
+    {
+      "name": "PCB_VIEW",
+      "value": "pcbView",
+      "writeAs": "ESYS_HeaderMenuEnvironment.PCB_VIEW",
+      "description": "PCB 预览（包括 2D、3D 预览）"
+    },
+    {
+      "name": "PANEL",
+      "value": "panel",
+      "writeAs": "ESYS_HeaderMenuEnvironment.PANEL",
+      "description": "面板"
+    },
+    {
+      "name": "PANEL_LIBRARY",
+      "value": "panelLibrary",
+      "writeAs": "ESYS_HeaderMenuEnvironment.PANEL_LIBRARY",
+      "description": "面板库"
+    },
+    {
+      "name": "PANEL_VIEW",
+      "value": "panelView",
+      "writeAs": "ESYS_HeaderMenuEnvironment.PANEL_VIEW",
+      "description": "面板预览"
+    },
+    {
+      "name": "SIMULATION_SCHEMATIC_NGSPICE",
+      "value": "simulationSchematicNgspice",
+      "writeAs": "ESYS_HeaderMenuEnvironment.SIMULATION_SCHEMATIC_NGSPICE",
+      "description": "仿真原理图：Ngspice"
+    },
+    {
+      "name": "SIMULATION_SCHEMATIC_SIMULIDE",
+      "value": "simulationSchematicSimulIDE",
+      "writeAs": "ESYS_HeaderMenuEnvironment.SIMULATION_SCHEMATIC_SIMULIDE",
+      "description": "仿真原理图：SimulIDE"
+    }
+  ]
+}

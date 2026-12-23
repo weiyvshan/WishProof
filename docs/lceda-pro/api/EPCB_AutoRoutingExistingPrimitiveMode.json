@@ -1,0 +1,19 @@
+{
+  "name": "EPCB_AutoRoutingExistingPrimitiveMode",
+  "comment": "自动布线对已有导线/过孔的处理方式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "KEEP",
+      "value": "keep",
+      "writeAs": "EPCB_AutoRoutingExistingPrimitiveMode.KEEP",
+      "description": "保留已有导线和过孔（在其基础上继续布线）"
+    },
+    {
+      "name": "REMOVE",
+      "value": "remove",
+      "writeAs": "EPCB_AutoRoutingExistingPrimitiveMode.REMOVE",
+      "description": "移除已有导线和过孔（推倒重布）"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "IDMT_EditorSplitScreenItem",
+  "comment": "编辑器分屏属性",
+  "remarks": "{@link IDMT_EditorSplitScreenItem.tabs | tabs} 和 {@link IDMT_EditorSplitScreenItem.children | children} 并不同时存在，当 {@link IDMT_EditorSplitScreenItem.tabs | tabs} 存在时，代表不存在分屏，{@link IDMT_EditorSplitScreenItem.children | children} 将为 `undefined`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "分屏 ID",
+      "required": true
+    },
+    {
+      "name": "fatherId",
+      "type": "string",
+      "comment": "父级分屏 ID",
+      "required": false
+    },
+    {
+      "name": "tabs",
+      "type": "Array<IDMT_EditorTabItem>",
+      "comment": "分屏内标签页",
+      "required": false
+    },
+    {
+      "name": "direction",
+      "type": "EDMT_EditorSplitScreenDirection",
+      "comment": "分屏方向",
+      "required": false,
+      "enumValues": {
+        "HORIZONTAL": "horizontal",
+        "VERTICAL": "vertical"
+      },
+      "writeAs": "EDMT_EditorSplitScreenDirection.HORIZONTAL"
+    },
+    {
+      "name": "children",
+      "type": "Array<IDMT_EditorSplitScreenItem>",
+      "comment": "子分屏",
+      "required": false
+    }
+  ]
+}

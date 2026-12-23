@@ -1,0 +1,1614 @@
+{
+  "name": "eda",
+  "comment": "嘉立创 EDA 专业版用户 API 接口",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "dmt_Board",
+      "type": "DMT_Board",
+      "required": true,
+      "typeFields": [
+        "createBoard",
+        "modifyBoardName",
+        "copyBoard",
+        "getBoardInfo",
+        "getAllBoardsInfo",
+        "getCurrentBoardInfo",
+        "deleteBoard"
+      ]
+    },
+    {
+      "name": "dmt_EditorControl",
+      "type": "DMT_EditorControl",
+      "required": true,
+      "typeFields": [
+        "openDocument",
+        "openPcb2DPreview",
+        "openPcb3DPreview",
+        "openLibraryDocument",
+        "closeDocument",
+        "getSplitScreenTree",
+        "getSplitScreenIdByTabId",
+        "getTabsBySplitScreenId",
+        "createSplitScreen",
+        "moveDocumentToSplitScreen",
+        "activateDocument",
+        "activateSplitScreen",
+        "tileAllDocumentToSplitScreen",
+        "mergeAllDocumentFromSplitScreen",
+        "getCurrentRenderedAreaImage",
+        "zoomToRegion",
+        "zoomTo",
+        "zoomToAllPrimitives",
+        "zoomToSelectedPrimitives",
+        "generateIndicatorMarkers",
+        "removeIndicatorMarkers",
+        "waitForDocumentReady",
+        "getDocumentReadyState"
+      ]
+    },
+    {
+      "name": "dmt_Event",
+      "type": "DMT_Event",
+      "required": true,
+      "typeFields": [
+        "addEditorTabEventListener",
+        "removeEventListener",
+        "isEventListenerAlreadyExist"
+      ]
+    },
+    {
+      "name": "dmt_Folder",
+      "type": "DMT_Folder",
+      "required": true,
+      "typeFields": [
+        "createFolder",
+        "modifyFolderName",
+        "modifyFolderDescription",
+        "moveFolderToFolder",
+        "getAllFoldersUuid",
+        "getFolderInfo",
+        "deleteFolder"
+      ]
+    },
+    {
+      "name": "dmt_Panel",
+      "type": "DMT_Panel",
+      "required": true,
+      "typeFields": [
+        "createPanel",
+        "modifyPanelName",
+        "copyPanel",
+        "getPanelInfo",
+        "getAllPanelsInfo",
+        "getCurrentPanelInfo",
+        "deletePanel"
+      ]
+    },
+    {
+      "name": "dmt_Pcb",
+      "type": "DMT_Pcb",
+      "required": true,
+      "typeFields": [
+        "createPcb",
+        "modifyPcbName",
+        "copyPcb",
+        "getPcbInfo",
+        "getAllPcbsInfo",
+        "getCurrentPcbInfo",
+        "deletePcb"
+      ]
+    },
+    {
+      "name": "dmt_Project",
+      "type": "DMT_Project",
+      "required": true,
+      "typeFields": [
+        "openProject",
+        "createProject",
+        "modifyProjectFriendlyName",
+        "modifyProjectDescription",
+        "modifyProjectCollaborationMode",
+        "moveProject",
+        "moveProjectToFolder",
+        "copyProject",
+        "getAllProjectsUuid",
+        "getProjectInfo",
+        "getCurrentProjectInfo",
+        "deleteProject",
+        "waitForReady",
+        "getReadyState"
+      ]
+    },
+    {
+      "name": "dmt_Schematic",
+      "type": "DMT_Schematic",
+      "required": true,
+      "typeFields": [
+        "createSchematic",
+        "createSchematicPage",
+        "modifySchematicName",
+        "modifySchematicPageName",
+        "modifySchematicPageTitleBlock",
+        "copySchematic",
+        "copySchematicPage",
+        "getSchematicInfo",
+        "getSchematicPageInfo",
+        "getAllSchematicsInfo",
+        "getAllSchematicPagesInfo",
+        "getCurrentSchematicAllSchematicPagesInfo",
+        "getCurrentSchematicInfo",
+        "getCurrentSchematicPageInfo",
+        "reorderSchematicPages",
+        "deleteSchematic",
+        "deleteSchematicPage"
+      ]
+    },
+    {
+      "name": "dmt_SelectControl",
+      "type": "DMT_SelectControl",
+      "required": true,
+      "typeFields": [
+        "getCurrentDocumentInfo"
+      ]
+    },
+    {
+      "name": "dmt_SourceBoard",
+      "type": "DMT_SourceBoard",
+      "required": true
+    },
+    {
+      "name": "dmt_SourcePcb",
+      "type": "DMT_SourcePcb",
+      "required": true
+    },
+    {
+      "name": "dmt_SourceProject",
+      "type": "DMT_SourceProject",
+      "required": true
+    },
+    {
+      "name": "dmt_SourceSchematic",
+      "type": "DMT_SourceSchematic",
+      "required": true
+    },
+    {
+      "name": "dmt_Team",
+      "type": "DMT_Team",
+      "required": true,
+      "typeFields": [
+        "getAllTeamsInfo",
+        "getAllInvolvedTeamInfo",
+        "getCurrentTeamInfo"
+      ]
+    },
+    {
+      "name": "dmt_Workspace",
+      "type": "DMT_Workspace",
+      "required": true,
+      "typeFields": [
+        "getAllWorkspacesInfo",
+        "toggleToWorkspace",
+        "getCurrentWorkspaceInfo",
+        "getWorkspaceTree"
+      ]
+    },
+    {
+      "name": "lib_3DModel",
+      "type": "LIB_3DModel",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "copy",
+        "search"
+      ]
+    },
+    {
+      "name": "lib_Cbb",
+      "type": "LIB_Cbb",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "copy",
+        "search",
+        "openProjectInEditor",
+        "openSymbolInEditor"
+      ]
+    },
+    {
+      "name": "lib_Classification",
+      "type": "LIB_Classification",
+      "required": true,
+      "typeFields": [
+        "createPrimary",
+        "createSecondary",
+        "getIndexByName",
+        "getNameByUuid",
+        "getNameByIndex",
+        "getAllClassificationTree",
+        "deleteByUuid",
+        "deleteByIndex"
+      ]
+    },
+    {
+      "name": "lib_Device",
+      "type": "LIB_Device",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "copy",
+        "search",
+        "batchSearchDevices",
+        "searchByProperties",
+        "getByLcscIds"
+      ]
+    },
+    {
+      "name": "lib_Footprint",
+      "type": "LIB_Footprint",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "updateDocumentSource",
+        "getDocumentSource",
+        "getGeometry",
+        "get",
+        "copy",
+        "search",
+        "searchByProperties",
+        "openInEditor",
+        "getRenderImage",
+        "generateFootprintByWizard"
+      ]
+    },
+    {
+      "name": "lib_LibrariesList",
+      "type": "LIB_LibrariesList",
+      "required": true,
+      "typeFields": [
+        "getSystemLibraryUuid",
+        "getPersonalLibraryUuid",
+        "getProjectLibraryUuid",
+        "getFavoriteLibraryUuid",
+        "getAllLibrariesList",
+        "registerExtendLibrary",
+        "getLibrariesReadyState"
+      ]
+    },
+    {
+      "name": "lib_PanelLibrary",
+      "type": "LIB_PanelLibrary",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "copy",
+        "search",
+        "openInEditor"
+      ]
+    },
+    {
+      "name": "lib_SelectControl",
+      "type": "LIB_SelectControl",
+      "required": true
+    },
+    {
+      "name": "lib_SimulationModel",
+      "type": "LIB_SimulationModel",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "copy",
+        "search"
+      ]
+    },
+    {
+      "name": "lib_Symbol",
+      "type": "LIB_Symbol",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "updateDocumentSource",
+        "getDocumentSource",
+        "getGeometry",
+        "get",
+        "copy",
+        "search",
+        "searchByProperties",
+        "openInEditor",
+        "getRenderImage",
+        "generateSymbolByWizard"
+      ]
+    },
+    {
+      "name": "pcb_3DPreview",
+      "type": "PCB_3DPreview",
+      "required": true
+    },
+    {
+      "name": "pcb_Dfm",
+      "type": "PCB_Dfm",
+      "required": true,
+      "typeFields": [
+        "getDfmRules",
+        "getDfmAvailability",
+        "checkDfm"
+      ]
+    },
+    {
+      "name": "pcb_Document",
+      "type": "PCB_Document",
+      "required": true,
+      "typeFields": [
+        "importChanges",
+        "importAutoRouteJsonFile",
+        "importAutoRouteSesFile",
+        "importAutoLayoutJsonFile",
+        "save",
+        "getCalculatingRatlineStatus",
+        "startCalculatingRatline",
+        "stopCalculatingRatline",
+        "convertCanvasOriginToDataOrigin",
+        "convertDataOriginToCanvasOrigin",
+        "getCanvasOrigin",
+        "setCanvasOrigin",
+        "navigateToCoordinates",
+        "navigateToRegion",
+        "getPrimitiveAtPoint",
+        "getPrimitivesInRegion",
+        "getRatlines",
+        "zoomToBoardOutline",
+        "getCurrentFilterConfiguration",
+        "clearRouting",
+        "autoRouting",
+        "autoLayout",
+        "startAutoRouting",
+        "startAutoLayout",
+        "getAutoJobStatus",
+        "cancelAutoJob",
+        "getAutoJobLog",
+        "beginCommandGroup",
+        "commitCommandGroup",
+        "rollbackCommandGroup",
+        "undoLastCommandGroup",
+        "redoLastCommandGroup",
+        "fanout"
+      ]
+    },
+    {
+      "name": "pcb_Drc",
+      "type": "PCB_Drc",
+      "required": true,
+      "typeFields": [
+        "check",
+        "getCurrentRuleConfigurationName",
+        "getCurrentRuleConfiguration",
+        "getRuleConfiguration",
+        "getAllRuleConfigurations",
+        "saveRuleConfiguration",
+        "renameRuleConfiguration",
+        "deleteRuleConfiguration",
+        "getDefaultRuleConfigurationName",
+        "setAsDefaultRuleConfiguration",
+        "overwriteCurrentRuleConfiguration",
+        "getNetRules",
+        "overwriteNetRules",
+        "getNetByNetRules",
+        "overwriteNetByNetRules",
+        "getRegionRules",
+        "overwriteRegionRules",
+        "createNetClass",
+        "deleteNetClass",
+        "modifyNetClassName",
+        "addNetToNetClass",
+        "removeNetFromNetClass",
+        "getAllNetClasses",
+        "createDifferentialPair",
+        "deleteDifferentialPair",
+        "modifyDifferentialPairName",
+        "modifyDifferentialPairPositiveNet",
+        "modifyDifferentialPairNegativeNet",
+        "getAllDifferentialPairs",
+        "createEqualLengthNetGroup",
+        "deleteEqualLengthNetGroup",
+        "modifyEqualLengthNetGroupName",
+        "addNetToEqualLengthNetGroup",
+        "removeNetFromEqualLengthNetGroup",
+        "getAllEqualLengthNetGroups",
+        "createPadPairGroup",
+        "deletePadPairGroup",
+        "modifyPadPairGroupName",
+        "addPadPairToPadPairGroup",
+        "removePadPairFromPadPairGroup",
+        "getAllPadPairGroups",
+        "getPadPairGroupMinWireLength",
+        "getDrcResult",
+        "checkDetailed"
+      ]
+    },
+    {
+      "name": "pcb_Event",
+      "type": "PCB_Event",
+      "required": true,
+      "typeFields": [
+        "addMouseEventListener",
+        "addPrimitiveEventListener",
+        "addNetEventListener",
+        "addCrossProbeSelectEventListener",
+        "addRealTimeDrcResultEventListener",
+        "addRayTracerEngine3DViewClickMaterialEventListener",
+        "addRayTracerEngine3DViewCameraChangeEventListener",
+        "removeEventListener",
+        "isEventListenerAlreadyExist"
+      ]
+    },
+    {
+      "name": "pcb_Layer",
+      "type": "PCB_Layer",
+      "required": true,
+      "typeFields": [
+        "selectLayer",
+        "setLayerVisible",
+        "setLayerInvisible",
+        "lockLayer",
+        "unlockLayer",
+        "setTheNumberOfCopperLayers",
+        "setLayerColorConfiguration",
+        "setInactiveLayerTransparency",
+        "setPcbType",
+        "addCustomLayer",
+        "removeLayer",
+        "modifyLayer",
+        "getAllLayers",
+        "setInactiveLayerDisplayMode",
+        "getStackup"
+      ]
+    },
+    {
+      "name": "pcb_ManufactureData",
+      "type": "PCB_ManufactureData",
+      "required": true,
+      "typeFields": [
+        "getGerberFile",
+        "get3DFile",
+        "get3DShellFile",
+        "getPickAndPlaceFile",
+        "getFlyingProbeTestFile",
+        "getBomTemplates",
+        "uploadBomTemplateFile",
+        "getBomTemplateFile",
+        "deleteBomTemplate",
+        "getBomFile",
+        "getTestPointFile",
+        "getNetlistFile",
+        "getDxfFile",
+        "getDxfConfigFile",
+        "importDxfConfigFile",
+        "getPdfFile",
+        "getPdfConfigFile",
+        "importPdfConfigFile",
+        "getIpcD356AFile",
+        "getIpc2581CFile",
+        "getOpenDatabaseDoublePlusFile",
+        "getInteractiveBomFile",
+        "getDsnFile",
+        "getAutoRouteJsonFile",
+        "getAutoRouteJsonFileForJRouter",
+        "getAutoLayoutJsonFile",
+        "getAltiumDesignerFile",
+        "getPadsFile",
+        "getPcbInfoFile",
+        "getIdxFile",
+        "getDisaFootprintFile",
+        "placeComponentsOrder",
+        "placeSmtComponentsOrder",
+        "placePcbOrder",
+        "place3DShellOrder",
+        "getComponentsOrderUrl",
+        "getSmtComponentsOrderUrl",
+        "getPcbOrderUrl",
+        "getLayoutOrderUrl",
+        "get3DShellOrderUrl",
+        "getManufactureData"
+      ]
+    },
+    {
+      "name": "pcb_MathPolygon",
+      "type": "PCB_MathPolygon",
+      "required": true,
+      "typeFields": [
+        "createPolygon",
+        "createComplexPolygon",
+        "splitPolygon",
+        "discretize",
+        "calculateWidth",
+        "calculateHeight",
+        "calculateBBoxHeight",
+        "convertImageToComplexPolygon"
+      ]
+    },
+    {
+      "name": "pcb_Net",
+      "type": "PCB_Net",
+      "required": true,
+      "typeFields": [
+        "getAllNets",
+        "getNet",
+        "getAllNetsName",
+        "getAllNetName",
+        "getNetLength",
+        "getNetColor",
+        "setNetColor",
+        "getAllPrimitivesByNet",
+        "selectNet",
+        "unselectNet",
+        "unselectAllNets",
+        "highlightNet",
+        "unhighlightNet",
+        "unhighlightAllNets",
+        "getNetlist",
+        "setNetlist"
+      ]
+    },
+    {
+      "name": "pcb_Primitive",
+      "type": "PCB_Primitive",
+      "required": true,
+      "typeFields": [
+        "getPrimitivesBBox",
+        "getPrimitiveBoardLine",
+        "findPrimitives"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveArc",
+      "type": "PCB_PrimitiveArc",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveAttribute",
+      "type": "PCB_PrimitiveAttribute",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveComponent",
+      "type": "PCB_PrimitiveComponent",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll",
+        "getAllPinsByPrimitiveId",
+        "placeComponentWithMouse",
+        "placeFootprintWithMouse",
+        "getAllPropertyNames"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveDimension",
+      "type": "PCB_PrimitiveDimension",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveFill",
+      "type": "PCB_PrimitiveFill",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveImage",
+      "type": "PCB_PrimitiveImage",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveLine",
+      "type": "PCB_PrimitiveLine",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveObject",
+      "type": "PCB_PrimitiveObject",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitivePad",
+      "type": "PCB_PrimitivePad",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitivePolyline",
+      "type": "PCB_PrimitivePolyline",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitivePour",
+      "type": "PCB_PrimitivePour",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll",
+        "rebuildAllCopperRegions",
+        "rebuildCopperRegionsByLayer"
+      ]
+    },
+    {
+      "name": "pcb_PrimitivePoured",
+      "type": "PCB_PrimitivePoured",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveRegion",
+      "type": "PCB_PrimitiveRegion",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveString",
+      "type": "PCB_PrimitiveString",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_PrimitiveVia",
+      "type": "PCB_PrimitiveVia",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "pcb_RayTracerEngine",
+      "type": "PCB_RayTracerEngine",
+      "required": true,
+      "typeFields": [
+        "init",
+        "dispose",
+        "setRenderConfigurations",
+        "getRenderConfigurations",
+        "pauseRender",
+        "exportImage",
+        "exportPackage",
+        "importPackage",
+        "getSceneElements",
+        "addSceneElement",
+        "removeSceneElement",
+        "setSceneElementTransform"
+      ]
+    },
+    {
+      "name": "pcb_SelectControl",
+      "type": "PCB_SelectControl",
+      "required": true,
+      "typeFields": [
+        "getAllSelectedPrimitives_PrimitiveId",
+        "getAllSelectedPrimitives",
+        "getSelectedPrimitives",
+        "doSelectPrimitives",
+        "doCrossProbeSelect",
+        "doCrossProbeSelectByObject",
+        "clearSelected",
+        "getCurrentMousePosition"
+      ]
+    },
+    {
+      "name": "pcb_SourcePrimitiveComponent",
+      "type": "PCB_SourcePrimitiveComponent",
+      "required": true
+    },
+    {
+      "name": "pnl_Document",
+      "type": "PNL_Document",
+      "required": true
+    },
+    {
+      "name": "sch_Document",
+      "type": "SCH_Document",
+      "required": true,
+      "typeFields": [
+        "importChanges",
+        "save",
+        "autoRouting",
+        "autoLayout",
+        "getElementsInRegion",
+        "renderRegion",
+        "checkComponentOverlaps",
+        "waitForAllDocsConsistent"
+      ]
+    },
+    {
+      "name": "sch_Drc",
+      "type": "SCH_Drc",
+      "required": true,
+      "typeFields": [
+        "check"
+      ]
+    },
+    {
+      "name": "sch_Event",
+      "type": "SCH_Event",
+      "required": true,
+      "typeFields": [
+        "addMouseEventListener",
+        "addPrimitiveEventListener",
+        "addSimulationEnginePullEventListener",
+        "removeEventListener",
+        "isEventListenerAlreadyExist"
+      ]
+    },
+    {
+      "name": "sch_ManufactureData",
+      "type": "SCH_ManufactureData",
+      "required": true,
+      "typeFields": [
+        "getAssemblyVariantsConfigs",
+        "getBomTemplates",
+        "uploadBomTemplateFile",
+        "getBomTemplateFile",
+        "deleteBomTemplate",
+        "getBomFile",
+        "getNetlistFile",
+        "getSimulationNetlistFile",
+        "getExportDocumentFile",
+        "placeComponentsOrder",
+        "placeSmtComponentsOrder",
+        "getPngFile",
+        "getSvgFile",
+        "getAltiumDesignerFile",
+        "getDisaSymbolFile",
+        "getComponentsOrderUrl",
+        "getSmtComponentsOrderUrl"
+      ]
+    },
+    {
+      "name": "sch_Net",
+      "type": "SCH_Net",
+      "required": true
+    },
+    {
+      "name": "sch_Netlist",
+      "type": "SCH_Netlist",
+      "required": true,
+      "typeFields": [
+        "getNetlist",
+        "setNetlist"
+      ]
+    },
+    {
+      "name": "sch_Primitive",
+      "type": "SCH_Primitive",
+      "required": true,
+      "typeFields": [
+        "getPrimitiveTypeByPrimitiveId",
+        "getPrimitiveByPrimitiveId",
+        "getPrimitivesBBox"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveArc",
+      "type": "SCH_PrimitiveArc",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveAttribute",
+      "type": "SCH_PrimitiveAttribute",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll",
+        "createNetLabel"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveBus",
+      "type": "SCH_PrimitiveBus",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveCircle",
+      "type": "SCH_PrimitiveCircle",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveComponent",
+      "type": "SCH_PrimitiveComponent",
+      "required": true,
+      "typeFields": [
+        "setNetFlagComponentUuid_Power",
+        "setNetFlagComponentUuid_Ground",
+        "setNetFlagComponentUuid_AnalogGround",
+        "setNetFlagComponentUuid_ProtectGround",
+        "setNetPortComponentUuid_IN",
+        "setNetPortComponentUuid_OUT",
+        "setNetPortComponentUuid_BI",
+        "create",
+        "createNetFlag",
+        "createNetPort",
+        "createShortCircuitFlag",
+        "createCbbSymbol",
+        "placeCbbSchematicPage",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll",
+        "getAllPinsByPrimitiveId",
+        "placeComponentWithMouse",
+        "placeSymbolWithMouse",
+        "getAllPropertyNames"
+      ]
+    },
+    {
+      "name": "sch_PrimitivePin",
+      "type": "SCH_PrimitivePin",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitivePolygon",
+      "type": "SCH_PrimitivePolygon",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveRectangle",
+      "type": "SCH_PrimitiveRectangle",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveText",
+      "type": "SCH_PrimitiveText",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveWire",
+      "type": "SCH_PrimitiveWire",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sch_SelectControl",
+      "type": "SCH_SelectControl",
+      "required": true,
+      "typeFields": [
+        "getAllSelectedPrimitives_PrimitiveId",
+        "getAllSelectedPrimitives",
+        "getSelectedPrimitives_PrimitiveId",
+        "getSelectedPrimitives",
+        "doSelectPrimitives",
+        "doCrossProbeSelect",
+        "clearSelected",
+        "getCurrentMousePosition"
+      ]
+    },
+    {
+      "name": "sch_SimulationEngine",
+      "type": "SCH_SimulationEngine",
+      "required": true
+    },
+    {
+      "name": "sch_SourceDocument",
+      "type": "SCH_SourceDocument",
+      "required": true,
+      "typeFields": [
+        "getFunctionGroups",
+        "transformFunctionGroup",
+        "removeFunctionGroup",
+        "getPersistState",
+        "waitForPersistReady"
+      ]
+    },
+    {
+      "name": "sch_SourceDrc",
+      "type": "SCH_SourceDrc",
+      "required": true
+    },
+    {
+      "name": "sch_SourceNet",
+      "type": "SCH_SourceNet",
+      "required": true
+    },
+    {
+      "name": "sch_SourceNetlist",
+      "type": "SCH_SourceNetlist",
+      "required": true
+    },
+    {
+      "name": "sch_SourcePin",
+      "type": "SCH_SourcePin",
+      "required": true,
+      "typeFields": [
+        "getGeometry",
+        "setNoConnect"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveArc",
+      "type": "SCH_SourcePrimitiveArc",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveAttribute",
+      "type": "SCH_SourcePrimitiveAttribute",
+      "required": true,
+      "typeFields": [
+        "addNetLabel",
+        "updateNetLabel",
+        "removeNetLabel"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveCircle",
+      "type": "SCH_SourcePrimitiveCircle",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveComponent",
+      "type": "SCH_SourcePrimitiveComponent",
+      "required": true,
+      "typeFields": [
+        "add",
+        "addCbbSymbolFromFile",
+        "addCbbCircuitFromFile",
+        "addNetFlag",
+        "update",
+        "updateAttribute",
+        "replace",
+        "remove",
+        "removeNetFlag",
+        "get"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitivePolygon",
+      "type": "SCH_SourcePrimitivePolygon",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveRectangle",
+      "type": "SCH_SourcePrimitiveRectangle",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveText",
+      "type": "SCH_SourcePrimitiveText",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove"
+      ]
+    },
+    {
+      "name": "sch_SourcePrimitiveWire",
+      "type": "SCH_SourcePrimitiveWire",
+      "required": true,
+      "typeFields": [
+        "add",
+        "remove",
+        "removePinWires"
+      ]
+    },
+    {
+      "name": "sch_Utils",
+      "type": "SCH_Utils",
+      "required": true,
+      "typeFields": [
+        "splitLines"
+      ]
+    },
+    {
+      "name": "sch_PrimitiveObject",
+      "type": "SCH_PrimitiveObject",
+      "required": true,
+      "typeFields": [
+        "create",
+        "delete",
+        "modify",
+        "get",
+        "getAllPrimitiveId",
+        "getAll"
+      ]
+    },
+    {
+      "name": "sys_ClientUrl",
+      "type": "SYS_ClientUrl",
+      "required": true,
+      "typeFields": [
+        "request"
+      ]
+    },
+    {
+      "name": "sys_Dialog",
+      "type": "SYS_Dialog",
+      "required": true,
+      "typeFields": [
+        "createDesignPortal",
+        "showInformationMessage",
+        "showConfirmationMessage",
+        "showInputDialog",
+        "showSelectDialog",
+        "insertScriptToDialog"
+      ]
+    },
+    {
+      "name": "sys_Environment",
+      "type": "SYS_Environment",
+      "required": true,
+      "typeFields": [
+        "isWeb",
+        "isClient",
+        "isEasyEDAProEdition",
+        "isJLCEDAProEdition",
+        "isProPrivateEdition",
+        "isOnlineMode",
+        "isHalfOfflineMode",
+        "isOfflineMode",
+        "getEditorCurrentVersion",
+        "isEditorCurrentVersionGreaterThanOrEqual",
+        "isEditorCurrentVersionLessThanOrEqual",
+        "getEditorCompliedDate",
+        "getUserInfo",
+        "setKeepProjectHasOnlyOneBoard"
+      ]
+    },
+    {
+      "name": "sys_Event",
+      "type": "SYS_Event",
+      "required": true,
+      "typeFields": [
+        "addProgressBarEventListener",
+        "removeEventListener",
+        "isEventListenerAlreadyExist"
+      ]
+    },
+    {
+      "name": "sys_ExternalApi",
+      "type": "SYS_ExternalApi",
+      "required": true,
+      "typeFields": [
+        "register",
+        "unregister"
+      ]
+    },
+    {
+      "name": "sys_FileManager",
+      "type": "SYS_FileManager",
+      "required": true,
+      "typeFields": [
+        "getProjectFile",
+        "getDocumentFile",
+        "getSchematicFile",
+        "getDocumentSource",
+        "getDocumentFootprintSources",
+        "setDocumentSource",
+        "getProjectFileByProjectUuid",
+        "getDeviceFileByDeviceUuid",
+        "getSymbolFileBySymbolUuid",
+        "getFootprintFileByFootprintUuid",
+        "getCbbFileByCbbUuid",
+        "getPanelLibraryFileByPanelLibraryUuid",
+        "importProjectByProjectFile",
+        "extractProjectInfo",
+        "extractLibInfo",
+        "importLibrary"
+      ]
+    },
+    {
+      "name": "sys_FileSystem",
+      "type": "SYS_FileSystem",
+      "required": true,
+      "typeFields": [
+        "getExtensionFile",
+        "openReadFileDialog",
+        "openReadFilePathDialog",
+        "openReadFolderPathDialog",
+        "saveFile",
+        "readFileFromFileSystem",
+        "saveFileToFileSystem",
+        "listFilesOfFileSystem",
+        "deleteFileInFileSystem",
+        "createDirectoryInFileSystem",
+        "existsPathInFileSystem",
+        "getEdaPath",
+        "getDocumentsPath",
+        "getLibrariesPaths",
+        "getProjectsPaths",
+        "createObjectURL",
+        "revokeObjectURL"
+      ]
+    },
+    {
+      "name": "sys_FontManager",
+      "type": "SYS_FontManager",
+      "required": true,
+      "typeFields": [
+        "getFontsList",
+        "addFont",
+        "deleteFont"
+      ]
+    },
+    {
+      "name": "sys_FormatConversion",
+      "type": "SYS_FormatConversion",
+      "required": true,
+      "typeFields": [
+        "convertAltiumDesignerLibrariesToEasyEDASingleFile",
+        "convertAltiumDesignerLibrariesToEasyEDAMultiFiles",
+        "convertDisaLibrariesToEasyEDASingleFile",
+        "convertDisaLibrariesToEasyEDAMultiFiles"
+      ]
+    },
+    {
+      "name": "sys_HeaderMenu",
+      "type": "SYS_HeaderMenu",
+      "required": true,
+      "typeFields": [
+        "insertHeaderMenus",
+        "removeHeaderMenus",
+        "replaceHeaderMenus",
+        "removeSystemHeaderMenuItem",
+        "insertSystemHeaderMenuItem",
+        "insertSystemHeaderMenus"
+      ]
+    },
+    {
+      "name": "sys_Help",
+      "type": "SYS_Help",
+      "required": true,
+      "typeFields": [
+        "help"
+      ]
+    },
+    {
+      "name": "sys_I18n",
+      "type": "SYS_I18n",
+      "required": true,
+      "typeFields": [
+        "text",
+        "getCurrentLanguage",
+        "getAllSupportedLanguages",
+        "isLanguageSupported",
+        "importMultilingual",
+        "importMultilingualLanguage",
+        "importMultilingualNamespace",
+        "addLanguageChangedEventListener",
+        "removeEventListener",
+        "isEventListenerAlreadyExist"
+      ]
+    },
+    {
+      "name": "sys_IFrame",
+      "type": "SYS_IFrame",
+      "required": true,
+      "typeFields": [
+        "openIFrame",
+        "closeIFrame",
+        "hideIFrame",
+        "showIFrame",
+        "modifyIFrame"
+      ]
+    },
+    {
+      "name": "sys_LoadingAndProgressBar",
+      "type": "SYS_LoadingAndProgressBar",
+      "required": true,
+      "typeFields": [
+        "showProgressBar",
+        "destroyProgressBar",
+        "showLoading",
+        "destroyLoading"
+      ]
+    },
+    {
+      "name": "sys_Log",
+      "type": "SYS_Log",
+      "required": true,
+      "typeFields": [
+        "add",
+        "clear",
+        "export",
+        "sort",
+        "find"
+      ]
+    },
+    {
+      "name": "sys_Math",
+      "type": "SYS_Math",
+      "required": true,
+      "typeFields": [
+        "containsPoint",
+        "distanceToPoint",
+        "intersects",
+        "contains",
+        "getBBox",
+        "bboxIntersects",
+        "calculateArea",
+        "calculatePerimeter",
+        "getCentroid",
+        "translate",
+        "rotate",
+        "scale",
+        "union",
+        "subtract",
+        "intersection",
+        "xor"
+      ]
+    },
+    {
+      "name": "sys_Message",
+      "type": "SYS_Message",
+      "required": true,
+      "typeFields": [
+        "showToastMessage",
+        "updateToastMessage",
+        "closeToastMessage",
+        "showFollowMouseTip",
+        "removeFollowMouseTip"
+      ]
+    },
+    {
+      "name": "sys_MessageBox",
+      "type": "SYS_MessageBox",
+      "required": true,
+      "typeFields": [
+        "showInformationMessage",
+        "showConfirmationMessage"
+      ]
+    },
+    {
+      "name": "sys_MessageBus",
+      "type": "SYS_MessageBus",
+      "required": true,
+      "typeFields": [
+        "createPrivateMessageBus",
+        "removePrivateMessageBus",
+        "push",
+        "pushPublic",
+        "pull",
+        "pullPublic",
+        "pullAsync",
+        "pullAsyncPublic",
+        "publish",
+        "publishPublic",
+        "subscribe",
+        "subscribePublic",
+        "subscribeOnce",
+        "subscribeOncePublic",
+        "rpcCall",
+        "rpcCallPublic",
+        "rpcService",
+        "rpcServicePublic"
+      ]
+    },
+    {
+      "name": "sys_PanelControl",
+      "type": "SYS_PanelControl",
+      "required": true,
+      "typeFields": [
+        "openLeftPanel",
+        "closeLeftPanel",
+        "toggleLeftPanelLockState",
+        "isLeftPanelLocked",
+        "openRightPanel",
+        "closeRightPanel",
+        "toggleRightPanelLockState",
+        "isRightPanelLocked",
+        "openBottomPanel",
+        "closeBottomPanel",
+        "toggleBottomPanelLockState",
+        "isBottomPanelLocked"
+      ]
+    },
+    {
+      "name": "sys_RightClickMenu",
+      "type": "SYS_RightClickMenu",
+      "required": true,
+      "typeFields": [
+        "changeMenu"
+      ]
+    },
+    {
+      "name": "sys_Setting",
+      "type": "SYS_Setting",
+      "required": true
+    },
+    {
+      "name": "sys_ShortcutKey",
+      "type": "SYS_ShortcutKey",
+      "required": true,
+      "typeFields": [
+        "registerShortcutKey",
+        "unregisterShortcutKey",
+        "getShortcutKeys"
+      ]
+    },
+    {
+      "name": "sys_Storage",
+      "type": "SYS_Storage",
+      "required": true,
+      "typeFields": [
+        "getExtensionAllUserConfigs",
+        "setExtensionAllUserConfigs",
+        "clearExtensionAllUserConfigs",
+        "getExtensionUserConfig",
+        "setExtensionUserConfig",
+        "deleteExtensionUserConfig"
+      ]
+    },
+    {
+      "name": "sys_Timer",
+      "type": "SYS_Timer",
+      "required": true,
+      "typeFields": [
+        "setIntervalTimer",
+        "clearIntervalTimer",
+        "setTimeoutTimer",
+        "clearTimeoutTimer"
+      ]
+    },
+    {
+      "name": "sys_ToastMessage",
+      "type": "SYS_ToastMessage",
+      "required": true,
+      "typeFields": [
+        "showMessage"
+      ]
+    },
+    {
+      "name": "sys_Tool",
+      "type": "SYS_Tool",
+      "required": true,
+      "typeFields": [
+        "netlistComparison",
+        "schematicComparison",
+        "pcbComparison"
+      ]
+    },
+    {
+      "name": "sys_Unit",
+      "type": "SYS_Unit",
+      "required": true,
+      "typeFields": [
+        "getFrontendDataUnit",
+        "milToMm",
+        "milToInch",
+        "mmToMil",
+        "mmToInch",
+        "inchToMil",
+        "inchToMm"
+      ]
+    },
+    {
+      "name": "sys_WebSocket",
+      "type": "SYS_WebSocket",
+      "required": true,
+      "typeFields": [
+        "register",
+        "send",
+        "close"
+      ]
+    },
+    {
+      "name": "sys_Window",
+      "type": "SYS_Window",
+      "required": true,
+      "typeFields": [
+        "open",
+        "addEventListener",
+        "removeEventListener",
+        "openUI",
+        "getCurrentTheme",
+        "getUrlParam",
+        "getUrlAnchor",
+        "urlPushState",
+        "urlReplaceState",
+        "getViewportSize",
+        "hideStartPageSupportFloatBarItems",
+        "hideStartPageQuickStartItems"
+      ]
+    }
+  ]
+}

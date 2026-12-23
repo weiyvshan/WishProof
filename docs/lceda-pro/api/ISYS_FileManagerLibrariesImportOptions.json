@@ -1,0 +1,43 @@
+{
+  "name": "ISYS_FileManagerLibrariesImportOptions",
+  "comment": "导入工程库导入配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "ownerTeamUuid",
+      "type": "string",
+      "comment": "库归属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "deviceClassification",
+      "type": "Array<string>",
+      "comment": "器件分类",
+      "required": false
+    },
+    {
+      "name": "symbolClassification",
+      "type": "Array<string>",
+      "comment": "符号分类",
+      "required": false
+    },
+    {
+      "name": "footprintClassification",
+      "type": "Array<string>",
+      "comment": "封装分类",
+      "required": false
+    },
+    {
+      "name": "createDeviceForSingleSymbol",
+      "type": "boolean",
+      "comment": "是否为单个符号创建器件",
+      "required": false
+    },
+    {
+      "name": "updateExistingLibrariesWithTheSameName",
+      "type": "boolean",
+      "comment": "是否更新同名的已有库",
+      "required": false
+    }
+  ]
+}

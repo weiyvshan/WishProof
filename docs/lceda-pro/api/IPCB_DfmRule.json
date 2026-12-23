@@ -1,0 +1,49 @@
+{
+  "name": "IPCB_DfmRule",
+  "comment": "DFM 规则项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "category",
+      "type": "string",
+      "comment": "规则类别",
+      "required": true
+    },
+    {
+      "name": "ruleType",
+      "type": "string",
+      "comment": "规则类型",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "规则名称",
+      "required": true
+    },
+    {
+      "name": "isSetDefault",
+      "type": "boolean",
+      "comment": "是否为默认设置",
+      "required": true
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "comment": "单位",
+      "required": false
+    },
+    {
+      "name": "showUnit",
+      "type": "boolean",
+      "comment": "是否显示单位",
+      "required": false
+    },
+    {
+      "name": "form",
+      "type": "Record<K, T>",
+      "comment": "规则参数键值",
+      "required": true
+    }
+  ]
+}

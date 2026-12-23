@@ -1,0 +1,54 @@
+{
+  "name": "ISCH_SourceError",
+  "comment": "源数据接口错误信息",
+  "remarks": "`message` 必须为业务明文，禁止出现 `undefined`、`null`、内部异常栈或空字符串",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "code",
+      "type": "ESCH_SourceErrorCode",
+      "comment": "错误码",
+      "required": true,
+      "enumValues": {
+        "PROJECT_NOT_FOUND": "PROJECT_NOT_FOUND",
+        "SCHEMATIC_NOT_FOUND": "SCHEMATIC_NOT_FOUND",
+        "BOARD_NOT_FOUND": "BOARD_NOT_FOUND",
+        "PCB_NOT_FOUND": "PCB_NOT_FOUND",
+        "PAGE_NOT_FOUND": "PAGE_NOT_FOUND",
+        "PRIMITIVE_NOT_FOUND": "PRIMITIVE_NOT_FOUND",
+        "PRIMITIVE_TYPE_MISMATCH": "PRIMITIVE_TYPE_MISMATCH",
+        "DEVICE_NOT_FOUND": "DEVICE_NOT_FOUND",
+        "DEVICE_AMBIGUOUS": "DEVICE_AMBIGUOUS",
+        "LIB_FILE_MULTI_OBJECTS": "LIB_FILE_MULTI_OBJECTS",
+        "LIB_FILE_NO_PLACEABLE_OBJECT": "LIB_FILE_NO_PLACEABLE_OBJECT",
+        "CBB_FILE_INVALID": "CBB_FILE_INVALID",
+        "CBB_IMPORT_FAILED": "CBB_IMPORT_FAILED",
+        "CBB_NAME_CONFLICT": "CBB_NAME_CONFLICT",
+        "CBB_PLACE_REJECTED": "CBB_PLACE_REJECTED",
+        "DUPLICATE_DESIGNATOR": "DUPLICATE_DESIGNATOR",
+        "DESIGNATOR_INVALID": "DESIGNATOR_INVALID",
+        "ATTRIBUTE_KEY_NOT_FOUND": "ATTRIBUTE_KEY_NOT_FOUND",
+        "PIN_NOT_FOUND": "PIN_NOT_FOUND",
+        "WIRE_GEOMETRY_INVALID": "WIRE_GEOMETRY_INVALID",
+        "NET_NOT_FOUND": "NET_NOT_FOUND",
+        "REGION_INVALID": "REGION_INVALID",
+        "PARAM_REQUIRED": "PARAM_REQUIRED",
+        "PARAM_CONFLICT": "PARAM_CONFLICT",
+        "PARAM_INVALID": "PARAM_INVALID",
+        "REPLACE_REJECTED": "REPLACE_REJECTED",
+        "GROUP_NOT_FOUND": "GROUP_NOT_FOUND",
+        "NET_CONFLICT": "NET_CONFLICT",
+        "NO_CONNECT_BLOCKED": "NO_CONNECT_BLOCKED",
+        "INTERNAL_ERROR": "INTERNAL_ERROR",
+        "NOT_IMPLEMENTED": "NOT_IMPLEMENTED"
+      },
+      "writeAs": "ESCH_SourceErrorCode.PROJECT_NOT_FOUND"
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "comment": "错误描述",
+      "required": true
+    }
+  ]
+}

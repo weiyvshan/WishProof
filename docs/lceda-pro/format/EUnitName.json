@@ -1,0 +1,30 @@
+{
+  "name": "EUnitName",
+  "comment": "单位",
+  "values": [
+    {
+      "name": "MIL",
+      "value": "mil",
+      "writeAs": "EUnitName.MIL",
+      "description": "密耳"
+    },
+    {
+      "name": "INCH",
+      "value": "inch",
+      "writeAs": "EUnitName.INCH",
+      "description": "英寸"
+    },
+    {
+      "name": "CM",
+      "value": "cm",
+      "writeAs": "EUnitName.CM",
+      "description": "厘米"
+    },
+    {
+      "name": "MM",
+      "value": "mm",
+      "writeAs": "EUnitName.MM",
+      "description": "毫米"
+    }
+  ]
+}

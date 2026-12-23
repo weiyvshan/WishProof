@@ -1,0 +1,25 @@
+{
+  "name": "ESCH_ExportDocumentFileType",
+  "comment": "导出文档文件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "PDF",
+      "value": "PDF",
+      "writeAs": "ESCH_ExportDocumentFileType.PDF",
+      "description": "PDF 文档"
+    },
+    {
+      "name": "PNG",
+      "value": "PNG",
+      "writeAs": "ESCH_ExportDocumentFileType.PNG",
+      "description": "PNG 位图"
+    },
+    {
+      "name": "SVG",
+      "value": "SVG",
+      "writeAs": "ESCH_ExportDocumentFileType.SVG",
+      "description": "SVG 矢量图"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "IDMT_SourcePcbUpdateOptions",
+  "comment": "修改 PCB 选项",
+  "remarks": "改名用 `newPcbName`，与身份字段 `pcbName` 区分，避免「改的是谁」与「改成什么」混在一起",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "pcbName",
+      "type": "string",
+      "comment": "目标 PCB 名称",
+      "required": true
+    },
+    {
+      "name": "newPcbName",
+      "type": "string",
+      "comment": "修改后的 PCB 名称",
+      "required": false
+    }
+  ]
+}

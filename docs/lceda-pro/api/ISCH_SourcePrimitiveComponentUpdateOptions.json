@@ -1,0 +1,68 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentUpdateOptions",
+  "comment": "器件修改选项",
+  "remarks": "除目标标识与 `primitiveId` 外，所有字段均可选，仅修改给出的字段",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "锚点 X 坐标",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "锚点 Y 坐标",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像",
+      "required": false
+    },
+    {
+      "name": "properties",
+      "type": "{ [key: string]: string } | null",
+      "comment": "业务属性键值表",
+      "required": false
+    }
+  ]
+}

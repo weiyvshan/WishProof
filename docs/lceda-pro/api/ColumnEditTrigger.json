@@ -1,0 +1,11 @@
+{
+  "name": "ColumnEditTrigger",
+  "comment": "编辑触发方式",
+  "fields": [
+    {
+      "name": "trigger",
+      "type": "\"click\" | \"doubleClick\"",
+      "required": true
+    }
+  ]
+}

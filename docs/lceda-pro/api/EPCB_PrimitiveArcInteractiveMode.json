@@ -1,0 +1,19 @@
+{
+  "name": "EPCB_PrimitiveArcInteractiveMode",
+  "comment": "圆弧交互模式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "TWO_POINT_ARC",
+      "value": 1,
+      "writeAs": "EPCB_PrimitiveArcInteractiveMode.TWO_POINT_ARC",
+      "description": "两点圆弧交互"
+    },
+    {
+      "name": "CENTER_ARC",
+      "value": 2,
+      "writeAs": "EPCB_PrimitiveArcInteractiveMode.CENTER_ARC",
+      "description": "中心圆弧交互"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+functions
+
+List extensions known to the session (editor command space extension index)
+
+Usage:
+  lceda-pro functions --session <value>
+
+Options:
+  --session  Session id (string, or positive integer)
+
+Global flags: see "lceda-pro --help"

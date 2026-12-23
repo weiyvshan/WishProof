@@ -1,0 +1,20 @@
+{
+  "name": "ILIB_LibraryInfo",
+  "comment": "库信息",
+  "remarks": "包含库的名称以及它的 UUID",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "库名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库 UUID",
+      "required": true
+    }
+  ]
+}

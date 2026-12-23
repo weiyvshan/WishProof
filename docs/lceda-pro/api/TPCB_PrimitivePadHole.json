@@ -1,0 +1,84 @@
+{
+  "oneOf": [
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "ROUND",
+          "x-tsType": "EPCB_PrimitivePadHoleType.ROUND"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "x-tsType": "[EPCB_PrimitivePadHoleType.ROUND, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "RECT",
+          "x-tsType": "EPCB_PrimitivePadHoleType.SQUARE"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "x-tsType": "[EPCB_PrimitivePadHoleType.SQUARE, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "SLOT",
+          "x-tsType": "EPCB_PrimitivePadHoleType.SLOT"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-tsType": "[EPCB_PrimitivePadHoleType.SLOT, number, number]"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "ROUND_RECT",
+          "x-tsType": "EPCB_PrimitivePadHoleType.ROUND_RECT"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "x-tsType": "[EPCB_PrimitivePadHoleType.ROUND_RECT, number, number, number]"
+    }
+  ],
+  "x-tsType": "[EPCB_PrimitivePadHoleType.ROUND, number] | [EPCB_PrimitivePadHoleType.SQUARE, number] | [EPCB_PrimitivePadHoleType.SLOT, number, number] | [EPCB_PrimitivePadHoleType.ROUND_RECT, number, number, number]",
+  "x-visibility": "public",
+  "x-remarks": "**单位**：本类型中的 `diameter` 与 `length` 与 {@link IPCB_PrimitivePad.getState_X | getState_X} 等坐标接口一致，均为 `mil`\n\n元组长度随 {@link EPCB_PrimitivePadHoleType | 孔类型} 变化（**不是**固定长度）：\n\n① 圆形\n\n`[EPCB_PrimitivePadHoleType.ROUND, diameter]`\n\n- `{number}` `diameter` - 直径，单位 `mil`\n\n② 插槽\n\n`[EPCB_PrimitivePadHoleType.SLOT, diameter, length]`\n\n- `{number}` `diameter` - 槽宽，单位 `mil`\n\n- `{number}` `length` - 槽长，单位 `mil`；长度不能小于槽宽，小于时按槽宽处理\n\n③ 方孔\n\n`[EPCB_PrimitivePadHoleType.SQUARE, diameter]`\n\n- `{number}` `diameter` - 边长，单位 `mil`\n\n④ 圆角矩形孔\n\n`[EPCB_PrimitivePadHoleType.ROUND_RECT, width, length, cornerRadius]`\n\n- `{number}` `width` - 宽，单位 `mil`\n\n- `{number}` `length` - 长，单位 `mil`\n\n- `{number}` `cornerRadius` - 圆角半径，单位 `mil`",
+  "$comment": "焊盘钻孔"
+}

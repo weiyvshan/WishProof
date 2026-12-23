@@ -1,0 +1,24 @@
+{
+  "name": "EPathOptimization",
+  "comment": "被推挤导线路径优化",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "EPathOptimization.NONE",
+      "description": "无"
+    },
+    {
+      "name": "SINGLE",
+      "value": "SINGLE",
+      "writeAs": "EPathOptimization.SINGLE",
+      "description": "单段"
+    },
+    {
+      "name": "ALL",
+      "value": "ALL",
+      "writeAs": "EPathOptimization.ALL",
+      "description": "整段"
+    }
+  ]
+}

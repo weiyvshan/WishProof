@@ -1,0 +1,26 @@
+{
+  "name": "ELIB_FootprintWizardPadShape",
+  "comment": "封装向导的焊盘形状",
+  "remarks": "支持的取值随封装向导类型而定：`Axial`、`Radial`、`DIP` 与 `Header-H`、`Header-V` 支持圆形与矩形；`QFN`、`QFP`、`SOD`、`SOIC_SOP` 支持矩形与长圆形",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ROUND",
+      "value": "ELLIPSE",
+      "writeAs": "ELIB_FootprintWizardPadShape.ROUND",
+      "description": "圆形"
+    },
+    {
+      "name": "RECTANGLE",
+      "value": "RECT",
+      "writeAs": "ELIB_FootprintWizardPadShape.RECTANGLE",
+      "description": "矩形"
+    },
+    {
+      "name": "OVAL",
+      "value": "OVAL",
+      "writeAs": "ELIB_FootprintWizardPadShape.OVAL",
+      "description": "长圆形"
+    }
+  ]
+}

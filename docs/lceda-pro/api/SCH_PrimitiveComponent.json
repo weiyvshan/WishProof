@@ -1,0 +1,1104 @@
+{
+  "title": "原理图 & 符号 / 器件图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "setNetFlagComponentUuid_Power",
+      "comment": "设置在扩展 API 中 Power 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetFlagComponentUuid_Ground",
+      "comment": "设置在扩展 API 中 Ground 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetFlagComponentUuid_AnalogGround",
+      "comment": "设置在扩展 API 中 AnalogGround 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetFlagComponentUuid_ProtectGround",
+      "comment": "设置在扩展 API 中 ProtectGround 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetPortComponentUuid_IN",
+      "comment": "设置在扩展 API 中 IN 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetPortComponentUuid_OUT",
+      "comment": "设置在扩展 API 中 OUT 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setNetPortComponentUuid_BI",
+      "comment": "设置在扩展 API 中 BI 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "create",
+      "comment": "创建器件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "createNetFlag",
+      "comment": "创建网络标识",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "createNetPort",
+      "comment": "创建网络端口",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "createShortCircuitFlag",
+      "comment": "创建短接标识",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "createCbbSymbol",
+      "comment": "创建复用模块符号",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "placeCbbSchematicPage",
+      "comment": "放置复用模块原理图图页",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除器件",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改器件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取器件",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有器件的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有器件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAllPinsByPrimitiveId",
+      "comment": "获取器件关联的所有引脚",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "placeComponentWithMouse",
+      "comment": "使用鼠标放置器件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "placeSymbolWithMouse",
+      "comment": "使用鼠标放置符号",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAllPropertyNames",
+      "comment": "获取所有器件的所有属性名称集合",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_PrimitiveComponent",
+  "methodDetails": {
+    "setNetFlagComponentUuid_Power": {
+      "title": "设置在扩展 API 中 Power 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetFlagComponentUuid_Ground": {
+      "title": "设置在扩展 API 中 Ground 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetFlagComponentUuid_AnalogGround": {
+      "title": "设置在扩展 API 中 AnalogGround 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetFlagComponentUuid_ProtectGround": {
+      "title": "设置在扩展 API 中 ProtectGround 网络标识关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetPortComponentUuid_IN": {
+      "title": "设置在扩展 API 中 IN 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetPortComponentUuid_OUT": {
+      "title": "设置在扩展 API 中 OUT 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "setNetPortComponentUuid_BI": {
+      "title": "设置在扩展 API 中 BI 网络端口关联的器件 UUID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "isAsync": true
+    },
+    "create": {
+      "title": "创建器件",
+      "remarks": "- 引脚坐标可能不在布线栅格上（如出现 `698.5` 半格值），连接导线时两端须使用**原始坐标**，四舍五入会使端点散落为大量 `$xNnn` 短线；\n- `rotation` / `mirror` 必须填写**真实值**，硬编码 0 会使 90° 器件的引脚整体错位；\n- `x` / `y` 是器件锚点，不是外形中心；放置前应先用 {@link LIB_Symbol.getGeometry} 获取符号外形与引脚相对坐标，\n  放置后再用 {@link SCH_SourcePin.getGeometry} 复核引脚绝对位置。\n\n**非工程库器件的版本**：来源库版本与工程库中的版本不同时，使用本次传入的来源库器件版本放置。\n不弹出「工程库存在其他版本」确认框，也不受系统设置「放置更新的器件」影响",
+      "visibility": "beta",
+      "notRecommendedFor": [
+        {
+          "role": "cli",
+          "note": "画布图元创建需前端已打开对应图页；写盘场景请改用 {@link SCH_SourcePrimitiveComponent.add | add}"
+        }
+      ],
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentDeviceRef | ILIB_DeviceItem | ILIB_DeviceSearchItem | ISCH_PrimitiveComponentSymbolRef | ILIB_SymbolItem | ILIB_SymbolSearchItem",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "器件锚点 X 坐标（不是外形中心）",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "器件锚点 Y 坐标（不是外形中心）",
+          "required": true
+        },
+        {
+          "name": "subPartName",
+          "type": "string",
+          "description": "子部件名称",
+          "required": false
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度，须填写真实值",
+          "required": false
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": false
+        },
+        {
+          "name": "addIntoBom",
+          "type": "boolean",
+          "description": "是否加入 BOM",
+          "required": false
+        },
+        {
+          "name": "addIntoPcb",
+          "type": "boolean",
+          "description": "是否转到 PCB",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 从系统库搜索器件，随机坐标避免与画布已有器件重合（SCH 坐标单位 10mil）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建器件：搜索结果直接作为关联库器件传入，加入 BOM 并转到 PCB\nconst comp = await eda.sch_PrimitiveComponent.create(\n  devices[0],  // 关联库器件\n  x,           // 坐标 X\n  y,           // 坐标 Y\n  undefined,   // 子部件名称（多子部件器件才需要指定）\n  0,           // 旋转角度\n  false,       // 是否镜像\n  true,        // 是否加入 BOM\n  true         // 是否转到 PCB\n);\n\n// 3. 创建类保留现场，供在画布上观察摆放结果\nconsole.log('primitiveId:', comp.getState_PrimitiveId());\nconsole.log('designator:', comp.getState_Designator());\nconsole.log('position:', comp.getState_X(), ',', comp.getState_Y());\nconsole.log('addIntoBom:', comp.getState_AddIntoBom());\n```",
+      "isAsync": true
+    },
+    "createNetFlag": {
+      "title": "创建网络标识",
+      "remarks": "**方向约定**：`rotation = 0` 时，电源标识（`Power`，如 VCC）默认朝上、引脚在下方；\n地标识（`Ground` / `AnalogGround` / `ProtectGround`，如 GND）默认朝下、引脚在上方。\n需要反向连接时显式设置 `rotation: 180`。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "identification",
+          "type": "\"Power\" | \"Ground\" | \"AnalogGround\" | \"ProtectGround\"",
+          "description": "标识类型",
+          "required": true
+        },
+        {
+          "name": "net",
+          "type": "string",
+          "description": "新建网络标识的初始网络名称",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "符号锚点 X 坐标",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "符号锚点 Y 坐标",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度，缺省为 `0`（电源朝上、引脚在下；地朝下、引脚在上）",
+          "required": false
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 随机坐标避免与画布已有图元重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建 Power 类型的网络标识，网络名为 VCC\nconst flag = await eda.sch_PrimitiveComponent.createNetFlag(\n  'Power',            // 标识类型：'Power' / 'Ground' / 'AnalogGround' / 'ProtectGround'\n  '嘉立创示例_VCC',   // 网络名称\n  x,                  // 坐标 X\n  y,                  // 坐标 Y\n  0,                  // 旋转角度\n  false               // 是否镜像\n);\n\n// 3. 创建类保留现场，供在画布上观察标识样式\nconsole.log('primitiveId:', flag.getState_PrimitiveId());\nconsole.log('net:', flag.getState_Net());\nconsole.log('componentType:', flag.getState_ComponentType());\n```",
+      "isAsync": true
+    },
+    "createNetPort": {
+      "title": "创建网络端口",
+      "remarks": "参数 `net` 用于设置新端口的初始名称。创建后如需改名，请使用 {@link ISCH_PrimitiveComponent.setState_Name | setState_Name}。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "direction",
+          "type": "\"IN\" | \"OUT\" | \"BI\"",
+          "description": "端口方向",
+          "required": true
+        },
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": false
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 随机坐标避免与画布已有图元重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建输入方向的端口，网络名为 SIG_IN\nconst port = await eda.sch_PrimitiveComponent.createNetPort(\n  'IN',               // 端口方向：'IN' / 'OUT' / 'BI'\n  '嘉立创示例_SIG',   // 网络名称\n  x,                  // 坐标 X\n  y,                  // 坐标 Y\n  0,                  // 旋转角度\n  false               // 是否镜像\n);\n\n// 3. 创建类保留现场，供在画布上观察端口样式\nconsole.log('primitiveId:', port.getState_PrimitiveId());\nconsole.log('net:', port.getState_Name());\nconsole.log('componentType:', port.getState_ComponentType());\n```",
+      "isAsync": true
+    },
+    "createShortCircuitFlag": {
+      "title": "创建短接标识",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": false
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 随机坐标避免与画布已有图元重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建短接标识（无网络名参数，仅位置与姿态）\nconst flag = await eda.sch_PrimitiveComponent.createShortCircuitFlag(\n  x,      // 坐标 X\n  y,      // 坐标 Y\n  0,      // 旋转角度\n  false   // 是否镜像\n);\n\n// 3. 创建类保留现场，供在画布上观察标识样式\nconsole.log('primitiveId:', flag.getState_PrimitiveId());\nconsole.log('componentType:', flag.getState_ComponentType());\nconsole.log('position:', flag.getState_X(), ',', flag.getState_Y());\n```",
+      "isAsync": true
+    },
+    "createCbbSymbol": {
+      "title": "创建复用模块符号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbSymbol",
+          "type": "ISCH_CbbSymbolRef",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "libraryUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程所在库的 UUID"
+              },
+              "cbbUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程的 UUID"
+              },
+              "uuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程内符号的 UUID，省略时使用模块默认符号"
+              }
+            },
+            "required": [
+              "libraryUuid",
+              "cbbUuid"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "`libraryUuid` 是 CBB 工程所在库的 UUID，`cbbUuid` 是 CBB 工程的 UUID，`uuid` 是 CBB 工程内符号的 UUID",
+            "$comment": "关联库复用模块符号标识"
+          }
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": false
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCbbSymbolComponent",
+        "description": "复用模块符号图元对象",
+        "typeFields": [
+          "create",
+          "getState_Cbb",
+          "getState_CbbSymbol",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 从系统库搜索可用的复用模块\nconst cbbList = await eda.lib_Cbb.search('');\nconst cbb = cbbList[0];\n\n// 2. 随机坐标避免与画布已有图元重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 3. 创建复用模块符号（cbbUuid 传模块工程 UUID，符号 uuid 可省略由模块默认提供）\nconst symbol = await eda.sch_PrimitiveComponent.createCbbSymbol(\n  {\n    libraryUuid: cbb.libraryUuid,  // CBB 工程所在库的 UUID\n    cbbUuid: cbb.uuid              // CBB 工程的 UUID\n  },\n  x,      // 坐标 X\n  y,      // 坐标 Y\n  0,      // 旋转角度\n  false   // 是否镜像\n);\n\n// 4. 创建类保留现场，供在画布上观察模块符号\nconsole.log('primitiveId:', symbol.getState_PrimitiveId());\nconsole.log('primitiveType:', symbol.getState_PrimitiveType());\nconsole.log('position:', symbol.getState_X(), ',', symbol.getState_Y());\n```",
+      "isAsync": true
+    },
+    "placeCbbSchematicPage": {
+      "title": "放置复用模块原理图图页",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbSchematicPage",
+          "type": "ISCH_CbbSchematicPageRef",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "libraryUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程所在库的 UUID"
+              },
+              "cbbUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程的 UUID"
+              },
+              "uuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "CBB 工程内图页的 UUID"
+              }
+            },
+            "required": [
+              "libraryUuid",
+              "cbbUuid",
+              "uuid"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "`libraryUuid` 是 CBB 工程所在库的 UUID，`cbbUuid` 是 CBB 工程的 UUID，`uuid` 是 CBB 工程内图页的 UUID",
+            "$comment": "复用模块原理图图页标识"
+          }
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "放置操作是否成功"
+      },
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除器件",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | ISCH_PrimitiveComponent | Array<string> | Array<ISCH_PrimitiveComponent>",
+          "description": "器件的图元 ID 或器件图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试器件（随机坐标避免重合，SCH 坐标单位 10mil）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp1 = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst comp2 = await eda.sch_PrimitiveComponent.create(devices[0], x + 400, y);\n\n// 2. 记录删除前的器件数量\nconst beforeCount = (await eda.sch_PrimitiveComponent.getAll()).length;\n\n// 3. 分别以 ID 字符串和图元对象两种形式删除两个器件\nconst deleted1 = await eda.sch_PrimitiveComponent.delete(comp1.getState_PrimitiveId());\nconst deleted2 = await eda.sch_PrimitiveComponent.delete(comp2);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.sch_PrimitiveComponent.getAll()).length;\n\nconsole.log('deleted by id:', deleted1);\nconsole.log('deleted by object:', deleted2);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改器件",
+      "remarks": "仅当器件类型为 {@link ESCH_PrimitiveComponentType.COMPONENT | COMPONENT} 时允许使用该方法进行修改。修改网络端口名称请使用 {@link ISCH_PrimitiveComponent.setState_Name | setState_Name}，而不是此方法",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | ISCH_PrimitiveComponent",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "ISCH_PrimitiveComponentModifyOptions",
+          "required": true,
+          "typeFields": [
+            "x",
+            "y",
+            "rotation",
+            "mirror",
+            "addIntoBom",
+            "addIntoPcb",
+            "designator",
+            "name",
+            "uniqueId",
+            "manufacturer",
+            "manufacturerId",
+            "supplier",
+            "supplierId",
+            "subPartName",
+            "otherProperty"
+          ]
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试器件（随机坐标避免与画布已有器件重合）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 2. 读取修改前的位号、旋转与 X 坐标\nconst beforeDesignator = comp.getState_Designator();\nconst beforeRotation = comp.getState_Rotation();\nconst beforeX = comp.getState_X();\n\n// 3. 批量修改：右移 400（约 101.6mm）、旋转 90 度、位号改为 U100\nawait eda.sch_PrimitiveComponent.modify(compId, {\n  x: x + 400,\n  rotation: 90,\n  designator: '嘉立创示例_U100'\n});\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.sch_PrimitiveComponent.get(compId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', compId);\nconsole.log('designator:', beforeDesignator, '→', refreshed.getState_Designator());\nconsole.log('rotation:', beforeRotation, '→', refreshed.getState_Rotation());\nconsole.log('x:', beforeX, '→', refreshed.getState_X());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取器件",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "器件的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveComponent",
+        "description": "器件图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_ComponentType",
+          "getState_PrimitiveId",
+          "getState_Component",
+          "getState_X",
+          "getState_Y",
+          "getState_SubPartName",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_AddIntoBom",
+          "getState_AddIntoPcb",
+          "getState_Net",
+          "getState_Symbol",
+          "getState_Footprint",
+          "getState_Designator",
+          "getState_Name",
+          "getState_UniqueId",
+          "getState_Manufacturer",
+          "getState_ManufacturerId",
+          "getState_Supplier",
+          "getState_SupplierId",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_AddIntoBom",
+          "setState_AddIntoPcb",
+          "setState_Net",
+          "setState_Designator",
+          "setState_Name",
+          "setState_UniqueId",
+          "setState_Manufacturer",
+          "setState_ManufacturerId",
+          "setState_Supplier",
+          "setState_SupplierId",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAllPins"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两个测试器件（随机坐标避免重合，SCH 坐标单位 10mil）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp1 = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst comp2 = await eda.sch_PrimitiveComponent.create(devices[0], x + 400, y);\n\n// 2. 传单个 ID 字符串，返回单个器件对象\nconst single = await eda.sch_PrimitiveComponent.get(comp1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回器件对象数组（任一 ID 未匹配不影响其它图元的返回）\nconst arr = await eda.sch_PrimitiveComponent.get([\n  comp1.getState_PrimitiveId(),\n  comp2.getState_PrimitiveId()\n]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveComponent.delete([comp1.getState_PrimitiveId(), comp2.getState_PrimitiveId()]);\n\nconsole.log('single designator:', single.getState_Designator());\nconsole.log('array length:', arr.length);\nconsole.log('comp2 designator:', arr[1].getState_Designator());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有器件的图元 ID",
+      "remarks": "`allSchematicPages=true` 时本接口 **不会主动加载未打开的图页**，只返回已加载图页中的器件\n\n如需覆盖全部图页，请先打开所有图页（如逐页 `openDocument`）再调用",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "componentType",
+          "type": "ESCH_PrimitiveComponentType",
+          "description": "器件类型",
+          "required": false,
+          "enumValues": {
+            "COMPONENT": "part",
+            "DRAWING": "sheet",
+            "NET_FLAG": "netflag",
+            "NET_PORT": "netport",
+            "NON_ELECTRICAL_FLAG": "nonElectrical_symbol",
+            "SHORT_CIRCUIT_FLAG": "short_symbol",
+            "OFF_PAGE_CONNECTOR": "offPageConnector",
+            "DIFFERENTIAL_PAIRS_FLAG": "diffPairsFlag",
+            "CBB_SYMBOL": "block_symbol"
+          },
+          "writeAs": "ESCH_PrimitiveComponentType.COMPONENT"
+        },
+        {
+          "name": "allSchematicPages",
+          "type": "boolean",
+          "description": "是否获取所有原理图图页的器件",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<string>",
+        "description": "器件的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个网络标识作为查找目标（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst flag = await eda.sch_PrimitiveComponent.createNetFlag('Power', '嘉立创示例_VCC', x, y);\nconst flagId = flag.getState_PrimitiveId();\n\n// 2. 不传参数，取当前图页全部器件的图元 ID\nconst allIds = await eda.sch_PrimitiveComponent.getAllPrimitiveId();\n\n// 3. 传入类型 'netflag' 只取网络标识的图元 ID\nconst flagIds = await eda.sch_PrimitiveComponent.getAllPrimitiveId('netflag');\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveComponent.delete([flagId]);\n\nconsole.log('total ids:', allIds.length);\nconsole.log('netflag ids:', flagIds.length);\nconsole.log('marker flag found:', flagIds.includes(flagId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有器件",
+      "remarks": "`allSchematicPages=true` 时本接口**不会主动加载未打开的图页**，只返回已加载图页中的器件\n\n如需覆盖全部图页，请先打开所有图页（如逐页 `openDocument`）再调用",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "componentType",
+          "type": "ESCH_PrimitiveComponentType",
+          "description": "器件类型",
+          "required": false,
+          "enumValues": {
+            "COMPONENT": "part",
+            "DRAWING": "sheet",
+            "NET_FLAG": "netflag",
+            "NET_PORT": "netport",
+            "NON_ELECTRICAL_FLAG": "nonElectrical_symbol",
+            "SHORT_CIRCUIT_FLAG": "short_symbol",
+            "OFF_PAGE_CONNECTOR": "offPageConnector",
+            "DIFFERENTIAL_PAIRS_FLAG": "diffPairsFlag",
+            "CBB_SYMBOL": "block_symbol"
+          },
+          "writeAs": "ESCH_PrimitiveComponentType.COMPONENT"
+        },
+        {
+          "name": "allSchematicPages",
+          "type": "boolean",
+          "description": "是否获取所有原理图图页的器件",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveComponent>",
+        "description": "器件图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个普通元件和一个网络标识作为查找目标（随机坐标避免重合）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst flag = await eda.sch_PrimitiveComponent.createNetFlag('Power', '嘉立创示例_VCC', x + 600, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 2. 不传参数，取当前图页全部器件\nconst all = await eda.sch_PrimitiveComponent.getAll();\n\n// 3. 传入类型 'netflag' 只取网络标识（ESCH_PrimitiveComponentType 值）\nconst flags = await eda.sch_PrimitiveComponent.getAll('netflag');\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveComponent.delete([compId, flag.getState_PrimitiveId()]);\n\nconsole.log('total components:', all.length);\nconsole.log('marker comp found:', all.some(c => c.getState_PrimitiveId() === compId));\nconsole.log('netflag count:', flags.length);\n```",
+      "isAsync": true
+    },
+    "getAllPinsByPrimitiveId": {
+      "title": "获取器件关联的所有引脚",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string",
+          "description": "器件图元 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveComponentPin>"
+      },
+      "example": "```javascript\n// 1. 创建一个带引脚的测试器件（随机坐标避免重合，SCH 坐标单位 10mil）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\nconst compId = comp.getState_PrimitiveId();\n\n// 2. 按图元 ID 取出该器件的全部引脚（返回纯数据对象，字段直接可读）\nconst pins = await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(compId);\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveComponent.delete([compId]);\n\n// 4. 查无该器件时返回 undefined，按可选值处理，不要依赖异常判空\nconsole.log('pin count:', pins?.length ?? 0);\nconsole.log('first pin number:', pins?.[0]?.pinNumber);\nconsole.log('first pin type:', pins?.[0]?.pinType);\n```",
+      "isAsync": true
+    },
+    "placeComponentWithMouse": {
+      "title": "使用鼠标放置器件",
+      "remarks": "本接口模拟前端点击放置按钮，指定的器件将绑定到当前鼠标，并在用户后续点击时放置于画布\n\n本接口的返回时机并不会等待用户的放置操作，一旦器件被绑定到鼠标，本接口将立即返回 `true` 的结果",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "component",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_DeviceItem | ILIB_DeviceSearchItem",
+          "required": true
+        },
+        {
+          "name": "subPartName",
+          "type": "string",
+          "description": "子部件名称",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否找到器件"
+      },
+      "isAsync": true
+    },
+    "placeSymbolWithMouse": {
+      "title": "使用鼠标放置符号",
+      "remarks": "ADD since API v0.2.26\n\n本接口模拟前端点击放置按钮，指定的符号将绑定到当前鼠标，并在用户后续点击时放置于画布\n\n本接口的返回时机并不会等待用户的放置操作，一旦符号被绑定到鼠标，本接口将立即返回 `true` 的结果",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbol",
+          "type": "ISCH_PrimitiveComponentRef | ILIB_SymbolItem | ILIB_SymbolSearchItem",
+          "required": true
+        },
+        {
+          "name": "subPartName",
+          "type": "string",
+          "description": "子部件名称",
+          "required": false
+        },
+        {
+          "name": "properties",
+          "type": "ISCH_PrimitiveComponentPropertyMap",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "x-visibility": "public",
+            "x-remarks": "键为属性名，值为属性值",
+            "$comment": "器件属性键值对"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否找到符号"
+      },
+      "isAsync": true
+    },
+    "getAllPropertyNames": {
+      "title": "获取所有器件的所有属性名称集合",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "所有器件的所有属性名称集合"
+      },
+      "example": "```javascript\n// 1. 创建一个测试器件，保证画布上有带属性的器件（随机坐标避免重合）\nconst devices = await eda.lib_Device.search('');\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst comp = await eda.sch_PrimitiveComponent.create(devices[0], x, y);\n\n// 2. 取所有器件出现过的属性名称集合\nconst names = await eda.sch_PrimitiveComponent.getAllPropertyNames();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveComponent.delete([comp.getState_PrimitiveId()]);\n\nconsole.log('property name count:', names.length);\nconsole.log('names:', names.join(', '));\n```",
+      "isAsync": true
+    }
+  }
+}

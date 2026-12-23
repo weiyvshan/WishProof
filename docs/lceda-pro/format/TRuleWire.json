@@ -1,0 +1,23 @@
+{
+  "name": "TRuleWire",
+  "comment": "设计规则\n\n【外层数据id构造】id 是**键式 id** —— 盘上是数组串 `[\"RULE\", 规则类型, 规则名]`\n（见 `TKeyedElementId`），由本类型的\n`ruleType` 与 `ruleName` **两个字段**按这个顺序拼成。\n⚠️ **写盘时这两个字段会从载荷里删掉**（只存在于 id），读盘时再从 id 还原回来——\n所以**载荷里看不到它们，不要以为是漏写**。\n\n本类型与 `TRuleSelectorWire` 配套：规则内容在本类型的 `ruleContext`，而该规则作用在哪些对象上\n由 `TRuleSelectorWire` 的 `ruleSelect` 决定，`TRuleSelector.ruleKeyValue` 再按规则类型指向本类型的 `ruleName`。",
+  "fields": [
+    {
+      "name": "ruleState",
+      "type": "ERuleStatus",
+      "comment": "规则状态",
+      "required": true,
+      "enumValues": {
+        "NORMAL": "NORMAL",
+        "DEFAULT": "DEFAULT"
+      },
+      "writeAs": "ERuleStatus.NORMAL"
+    },
+    {
+      "name": "ruleContext",
+      "type": "{} | { unit: string; isForAll: EShowStatus; safeSpacing: Array<{ layerId: number; isOpen: boolean; content: Array<Array<number>>; columnNames: Array<string> }> } | { unit: string; deviceClearance: number; thru2SmdClearance: number; holeClearance: number } | { unit: string; creepageDistance: number; ignoreLayer: boolean } | { unit: string; track: { isOpen: boolean; content: Array<{ layerId: number; stroMin: number; stroDef: number; stroMax: number }> } } | { blinds: { content: Array<{ name: string; staLayerId: number; endLayerId: number; viaSizeRule: string }> } } | { unit: string; minRadius: number; defRadius: number; maxRadius: number; minInner: number; defInner: number; maxInner: number } | { unit: string; mulPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> } } | { unit: string; sglPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> }; mulPad: { isOpen: boolean; content: Array<{ layerId: number; connType: EPadConnect; spoSpac: number; spoWidth: number; spoAng: number }> }; track: { isOpen: boolean; content: Array<{ layerId: number; connType: ETrackConnect }> } } | { unit: string; padTopExpan: number; padBotExpan: number; testPointTopExpan: number; testPointBotExpan: number } | { unit: string; padTopExpan: number; padBotExpan: number; viaTopExpan: number; viaBotExpan: number; testPointTopExpan: number; testPointBotExpan: number } | { unit: string; stroWidth: { isOpen: boolean; content: Array<{ layerId: number; stroMin: number; stroDef: number; stroMax: number }> }; spacing: { isOpen: boolean; content: Array<{ layerId: number; spacMin: number; spacDef: number }> }; differPairLenTolerMax: number; toleranceUnit?: string } | { unit: string; netLenMin: number; netLenMax: number } | { routingCorner: EAutoRoutingCorner; isKeep: boolean; viaQuantity: EAutoRoutingViaQuantity; routingEffectPriority: EAutoRoutingPriority; layers: Array<number>; ignoreNets: Array<string> } | { unit: string; netLengthTolerance: number } | { unit: string; maxHeight: number } | { minAngle: number } | { unit: string; minRingWidth: number } | { unit: string; minNeckWidth: number } | { unit: string; minCopperWidth: number } | { unit: string; minHoleSize: number } | { unit: string; minClearance: number } | { unit: string; minClearance: number } | { unit: string; minClearance: number } | { unit: string; minClearance: number } | { unit: string; minClearance: number } | { unit: string; minLineWidth: number }",
+      "comment": "规则内容：EDA 自己决定",
+      "required": true
+    }
+  ]
+}

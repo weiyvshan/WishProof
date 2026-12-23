@@ -1,0 +1,47 @@
+{
+  "name": "IPCB_Primitive",
+  "comment": "PCB 图元",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "getState_PrimitiveType",
+      "type": "() => EPCB_PrimitiveType",
+      "required": true
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "type": "() => string",
+      "required": true
+    },
+    {
+      "name": "create",
+      "type": "() => IPCB_Primitive | Promise<IPCB_Primitive>",
+      "required": true
+    },
+    {
+      "name": "toAsync",
+      "type": "() => IPCB_Primitive",
+      "required": true
+    },
+    {
+      "name": "toSync",
+      "type": "() => IPCB_Primitive",
+      "required": true
+    },
+    {
+      "name": "isAsync",
+      "type": "() => boolean",
+      "required": true
+    },
+    {
+      "name": "reset",
+      "type": "() => IPCB_Primitive | Promise<IPCB_Primitive>",
+      "required": true
+    },
+    {
+      "name": "done",
+      "type": "() => IPCB_Primitive | Promise<IPCB_Primitive>",
+      "required": true
+    }
+  ]
+}

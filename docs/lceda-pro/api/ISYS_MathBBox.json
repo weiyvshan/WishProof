@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_MathBBox",
+  "comment": "BBox（最小外接矩形）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "minX",
+      "type": "number",
+      "comment": "最小 X 坐标",
+      "required": true
+    },
+    {
+      "name": "minY",
+      "type": "number",
+      "comment": "最小 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "maxX",
+      "type": "number",
+      "comment": "最大 X 坐标",
+      "required": true
+    },
+    {
+      "name": "maxY",
+      "type": "number",
+      "comment": "最大 Y 坐标",
+      "required": true
+    }
+  ]
+}

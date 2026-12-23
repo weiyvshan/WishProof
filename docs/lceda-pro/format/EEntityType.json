@@ -1,0 +1,18 @@
+{
+  "name": "EEntityType",
+  "comment": "实体区域类型",
+  "values": [
+    {
+      "name": "SLOT",
+      "value": "SLOT",
+      "writeAs": "EEntityType.SLOT",
+      "description": "挖槽"
+    },
+    {
+      "name": "ENTITY",
+      "value": "ENTITY",
+      "writeAs": "EEntityType.ENTITY",
+      "description": "实体"
+    }
+  ]
+}

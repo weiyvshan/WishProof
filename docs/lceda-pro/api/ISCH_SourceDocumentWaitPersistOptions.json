@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_SourceDocumentWaitPersistOptions",
+  "comment": "等待落盘完成的选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "docIds",
+      "type": "Array<string>",
+      "comment": "要等待的文档 UUID 列表",
+      "required": false
+    },
+    {
+      "name": "timeoutMs",
+      "type": "number",
+      "comment": "超时（毫秒），缺省 `30000`，上限 `120000`，非法值回落 `30000`",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_PrimitiveComponentSymbolRef",
+  "comment": "关联库符号标识",
+  "remarks": "用于 {@link SCH_PrimitiveComponent.create | create}，`libraryType` 必须为 `ELIB_LibraryType.SYMBOL`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"2\"",
+      "comment": "库类型，固定为 `ELIB_LibraryType.SYMBOL`",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "符号 UUID",
+      "required": true
+    }
+  ]
+}

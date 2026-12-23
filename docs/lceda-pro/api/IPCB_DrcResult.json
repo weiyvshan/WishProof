@@ -1,0 +1,43 @@
+{
+  "name": "IPCB_DrcResult",
+  "comment": "DRC 结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "state",
+      "type": "\"notChecked\" | \"checking\" | \"passed\" | \"failed\" | \"incomplete\"",
+      "comment": "检查状态",
+      "required": true
+    },
+    {
+      "name": "totalCount",
+      "type": "number",
+      "comment": "违规总数",
+      "required": true
+    },
+    {
+      "name": "failedItems",
+      "type": "number",
+      "comment": "检查失败的规则数量，大于 `0` 表示结果不完整",
+      "required": true
+    },
+    {
+      "name": "violations",
+      "type": "Array<IPCB_DrcViolation>",
+      "comment": "违规明细",
+      "required": true
+    },
+    {
+      "name": "checkedAt",
+      "type": "number",
+      "comment": "最近一次检查时间戳",
+      "required": false
+    },
+    {
+      "name": "groups",
+      "type": "Array<{ name: string; count: number }>",
+      "comment": "分组统计（仅 `checkDetailed({ includeGroups: true })` 返回）",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "IPCB_AutoJobSnapshot",
+  "comment": "自动布线作业实时快照",
+  "remarks": "`getAutoJobLog` 的返回体：被调用时立刻返回，数据取自编辑器主线程缓存，不等待布线进程",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "logs",
+      "type": "Array<ISYS_JobLogEntry>",
+      "comment": "引擎基础日志（按作业归档的全量日志）",
+      "required": true
+    },
+    {
+      "name": "result",
+      "type": "IPCB_AutoRouteIterationData | IPCB_AutoLayoutIterationData | null",
+      "comment": "引擎当前迭代阶段的最优解（结构随作业引擎类型：布线为布线迭代数据，布局为布局迭代数据）；作业尚未上报过数据时为 `null`",
+      "required": true
+    },
+    {
+      "name": "progress",
+      "type": "IPCB_AutoJobProgress | null",
+      "comment": "当前进度、布通率 / 适应度等统计数据；作业尚未上报过数据时为 `null`",
+      "required": true
+    }
+  ]
+}

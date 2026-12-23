@@ -1,0 +1,20 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TPCB_LayersOfInner",
+      "x-tsType": "TPCB_LayersOfInner"
+    },
+    {
+      "const": 1,
+      "x-tsType": "EPCB_LayerId.TOP"
+    },
+    {
+      "const": 2,
+      "x-tsType": "EPCB_LayerId.BOTTOM"
+    }
+  ],
+  "x-tsType": "TPCB_LayersOfInner | EPCB_LayerId.TOP | EPCB_LayerId.BOTTOM",
+  "x-visibility": "public",
+  "x-remarks": "此处为方便单层铜箔层设计，不包含 {@link EPCB_LayerId.MULTI}",
+  "$comment": "铜箔所属层"
+}

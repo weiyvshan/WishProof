@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_PrimitiveComponentLibraryItem",
+  "comment": "关联库器件或封装的定位",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "关联库的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "库器件或封装的 UUID",
+      "required": true
+    }
+  ]
+}

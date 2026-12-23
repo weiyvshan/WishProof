@@ -1,0 +1,32 @@
+{
+  "name": "ISCH_DrcError",
+  "comment": "DRC 错误条目",
+  "remarks": "`rule` 为原理图设计规则 key，常见取值如下：\n\n- `ATTRMATCHCODE`：器件标准化检查，元件属性与供应商编号不匹配（`warn` 级别，默认启用）；`primitives` 为涉及的器件，处理方式是对相应器件执行「器件标准化」\n- `CHECKFLOATPIN`：元件存在悬空引脚\n- `IRRREFDES` / `AUTOREFDES` / `REPEATREFDES`：位号格式非法、未分配位号、位号重复\n- `<引脚类型>-<引脚类型>`（如 `IN-IN`、`OUT-OUT`）：引脚连接方向冲突",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"fatalError\" | \"error\" | \"warn\"",
+      "comment": "错误级别",
+      "required": true
+    },
+    {
+      "name": "rule",
+      "type": "string",
+      "comment": "触发规则 key，如 `IN-IN`、`OUT-OUT`",
+      "required": true
+    },
+    {
+      "name": "primitives",
+      "type": "Array<ISCH_DrcErrorPrimitive>",
+      "comment": "涉及的图元",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "涉及网络（若有）",
+      "required": false
+    }
+  ]
+}

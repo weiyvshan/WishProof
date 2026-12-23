@@ -1,0 +1,55 @@
+{
+  "name": "IPCB_PrimitiveLineModifyOptions",
+  "comment": "直线修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": false
+    },
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfLine",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "startX",
+      "type": "number",
+      "comment": "起始位置 X",
+      "required": false
+    },
+    {
+      "name": "startY",
+      "type": "number",
+      "comment": "起始位置 Y",
+      "required": false
+    },
+    {
+      "name": "endX",
+      "type": "number",
+      "comment": "终止位置 X",
+      "required": false
+    },
+    {
+      "name": "endY",
+      "type": "number",
+      "comment": "终止位置 Y",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

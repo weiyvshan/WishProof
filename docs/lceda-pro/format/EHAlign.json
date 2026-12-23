@@ -1,0 +1,24 @@
+{
+  "name": "EHAlign",
+  "comment": "水平对齐模式",
+  "values": [
+    {
+      "name": "LEFT",
+      "value": "LEFT",
+      "writeAs": "EHAlign.LEFT",
+      "description": "左"
+    },
+    {
+      "name": "CENTER",
+      "value": "CENTER",
+      "writeAs": "EHAlign.CENTER",
+      "description": "中"
+    },
+    {
+      "name": "RIGHT",
+      "value": "RIGHT",
+      "writeAs": "EHAlign.RIGHT",
+      "description": "右"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "name": "IPCB_PrimitiveAttributeModifyOptions",
+  "comment": "属性图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfImage",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y",
+      "required": false
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "comment": "Key（属性名）",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "Value（属性值）",
+      "required": false
+    },
+    {
+      "name": "keyVisible",
+      "type": "boolean",
+      "comment": "Key 是否可见",
+      "required": false
+    },
+    {
+      "name": "valueVisible",
+      "type": "boolean",
+      "comment": "Value 是否可见",
+      "required": false
+    },
+    {
+      "name": "fontFamily",
+      "type": "string",
+      "comment": "字体",
+      "required": false
+    },
+    {
+      "name": "fontSize",
+      "type": "number",
+      "comment": "字号",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "alignMode",
+      "type": "EPCB_PrimitiveStringAlignMode",
+      "comment": "对齐模式",
+      "required": false,
+      "enumValues": {
+        "LEFT_TOP": 1,
+        "LEFT_MIDDLE": 2,
+        "LEFT_BOTTOM": 3,
+        "CENTER_TOP": 4,
+        "CENTER": 5,
+        "CENTER_BOTTOM": 6,
+        "RIGHT_TOP": 7,
+        "RIGHT_MIDDLE": 8,
+        "RIGHT_BOTTOM": 9
+      },
+      "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_TOP"
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "reverse",
+      "type": "boolean",
+      "comment": "是否反相",
+      "required": false
+    },
+    {
+      "name": "expansion",
+      "type": "number",
+      "comment": "反相扩展",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,626 @@
+{
+  "title": "系统 / 文件管理类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getProjectFile",
+      "comment": "获取工程文件",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getDocumentFile",
+      "comment": "获取文档文件",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getSchematicFile",
+      "comment": "获取原理图文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getDocumentSource",
+      "comment": "获取文档源码",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getDocumentFootprintSources",
+      "comment": "获取文档封装源码",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setDocumentSource",
+      "comment": "修改文档源码",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getProjectFileByProjectUuid",
+      "comment": "使用工程 UUID 获取工程文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getDeviceFileByDeviceUuid",
+      "comment": "使用器件 UUID 获取器件文件",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getSymbolFileBySymbolUuid",
+      "comment": "使用符号 UUID 获取符号文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getFootprintFileByFootprintUuid",
+      "comment": "使用封装 UUID 获取封装文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getCbbFileByCbbUuid",
+      "comment": "使用复用模块 UUID 获取复用模块文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getPanelLibraryFileByPanelLibraryUuid",
+      "comment": "使用面板库 UUID 获取面板库文件",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "importProjectByProjectFile",
+      "comment": "使用工程文件导入工程",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "extractProjectInfo",
+      "comment": "提取文件内的工程配置信息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "extractLibInfo",
+      "comment": "提取文件内的库配置信息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "importLibrary",
+      "comment": "导入库文件到指定库",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_FileManager",
+  "methodDetails": {
+    "getProjectFile": {
+      "title": "获取工程文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **工程管理 \\> 下载工程** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名",
+          "required": false
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "description": "加密密码",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"epro\" | \"epro2\"",
+          "description": "文件格式",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "工程文件数据，`undefined` 表示当前未打开工程或数据获取失败"
+      },
+      "example": "```javascript\n// 1. 导出当前工程为文件（文件名自动带上 epro2 扩展名）\nconst projectFile = await eda.sys_FileManager.getProjectFile('嘉立创示例_工程导出');\n\n// 2. 输出文件信息（size 单位为字节）\nconsole.log('文件名：', projectFile.name);\nconsole.log('文件大小：', projectFile.size);\n```",
+      "isAsync": true
+    },
+    "getDocumentFile": {
+      "title": "获取文档文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **工程设计图 \\> 文件导出** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名",
+          "required": false
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "description": "加密密码",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"epro\" | \"epro2\"",
+          "description": "文件格式",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "文档文件数据，`undefined` 表示当前未打开文档或数据获取失败"
+      },
+      "example": "```javascript\n// 1. 导出当前文档为文件（文件名自动带上 epro2 扩展名）\nconst documentFile = await eda.sys_FileManager.getDocumentFile('嘉立创示例_文档导出');\n\n// 2. 输出文件信息（size 单位为字节）\nconsole.log('文件名：', documentFile.name);\nconsole.log('文件大小：', documentFile.size);\n```",
+      "isAsync": true
+    },
+    "getSchematicFile": {
+      "title": "获取原理图文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **工程设计图 \\> 文件导出** 权限，没有权限调用将始终 `throw Error`\n\nADD since EDA v3.2.183 / EDA v4.1.23",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名",
+          "required": false
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "description": "加密密码",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"epro\" | \"epro2\"",
+          "description": "文件格式",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "原理图文件数据，`undefined` 表示当前未打开原理图图页或数据获取失败"
+      },
+      "isAsync": true
+    },
+    "getDocumentSource": {
+      "title": "获取文档源码",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "文档源码数据，`undefined` 表示当前未打开文档或数据获取失败"
+      },
+      "example": "```javascript\n// 1. 读取当前文档源码\nconst source = await eda.sys_FileManager.getDocumentSource();\n\n// 2. 输出源码长度与前 60 字符预览（DOCHEAD 开头的 JSON 分段结构）\nconsole.log('源码长度：', source.length);\nconsole.log('源码预览：', source.slice(0, 60));\n```",
+      "isAsync": true
+    },
+    "getDocumentFootprintSources": {
+      "title": "获取文档封装源码",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<ISYS_FileManagerDocumentFootprintSourceItem>"
+      },
+      "example": "```javascript\n// 1. 获取当前文档全部封装源码\nconst sources = await eda.sys_FileManager.getDocumentFootprintSources();\n\n// 2. 输出封装数量与每个封装的源码长度\nconsole.log('封装数量：', sources.length);\nsources.forEach((item, i) => {\n  console.log('[' + i + '] footprintUuid：', item.footprintUuid, '源码长度：', item.documentSource.length);\n});\n```",
+      "isAsync": true
+    },
+    "setDocumentSource": {
+      "title": "修改文档源码",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "description": "文档源码",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否修改成功，如果输入的文档源码格式错误，将返回 `false` 的结果"
+      },
+      "example": "```javascript\n// 1. 读取当前文档源码\nconst source = await eda.sys_FileManager.getDocumentSource();\n\n// 2. 把源码原样写回文档（源码格式合法，返回 true 表示修改成功）\nconst modified = await eda.sys_FileManager.setDocumentSource(source);\n\n// 3. 输出修改结果\nconsole.log('修改结果：', modified);\n```",
+      "isAsync": true
+    },
+    "getProjectFileByProjectUuid": {
+      "title": "使用工程 UUID 获取工程文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **工程管理 \\> 下载工程** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "projectUuid",
+          "type": "string",
+          "description": "工程 UUID",
+          "required": true
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名",
+          "required": false
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "description": "加密密码",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"epro\" | \"epro2\"",
+          "description": "文件格式",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "工程文件数据，`undefined` 表示当前未打开工程或数据获取失败"
+      },
+      "example": "```javascript\n// 1. 获取当前工程的 UUID\nconst projectInfo = await eda.dmt_Project.getCurrentProjectInfo();\n\n// 2. 按工程 UUID 下载工程文件（文件名自动带上 epro2 扩展名）\nconst projectFile = await eda.sys_FileManager.getProjectFileByProjectUuid(projectInfo.uuid, '嘉立创示例_按UUID导出');\n\n// 3. 输出文件信息（size 单位为字节）\nconsole.log('文件名：', projectFile.name);\nconsole.log('文件大小：', projectFile.size);\n```",
+      "isAsync": true
+    },
+    "getDeviceFileByDeviceUuid": {
+      "title": "使用器件 UUID 获取器件文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **团队库 \\> 下载库** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "deviceUuid",
+          "type": "string | Array<string>",
+          "description": "器件 UUID 或器件 UUID 列表",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"elibz\" | \"elibz2\"",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "器件文件数据，`undefined` 表示数据获取失败"
+      },
+      "example": "```javascript\n// 1. 按立创编号精确搜索系统库器件，取第一个的 UUID\nconst deviceList = await eda.lib_Device.searchByProperties({ supplierId: 'C1523' }, undefined, undefined, undefined, 5, 1);\nconst device = deviceList[0];\n\n// 2. 按器件 UUID 获取器件文件\nconst deviceFile = await eda.sys_FileManager.getDeviceFileByDeviceUuid(device.uuid);\n\n// 3. 输出器件与文件信息（size 单位为字节）\nconsole.log('器件名：', device.name);\nconsole.log('文件名：', deviceFile.name);\nconsole.log('文件大小：', deviceFile.size);\n```",
+      "isAsync": true
+    },
+    "getSymbolFileBySymbolUuid": {
+      "title": "使用符号 UUID 获取符号文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **团队库 \\> 下载库** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "symbolUuid",
+          "type": "string | Array<string>",
+          "description": "符号 UUID 或符号 UUID 列表",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"elibz\" | \"elibz2\"",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "符号文件数据，`undefined` 表示数据获取失败"
+      },
+      "example": "```javascript\n// 1. 列出系统库符号，取第一个的 UUID\nconst symbolList = await eda.lib_Symbol.search('', undefined, [], undefined, 5, 1);\nconst symbol = symbolList[0];\n\n// 2. 按符号 UUID 获取符号文件\nconst symbolFile = await eda.sys_FileManager.getSymbolFileBySymbolUuid(symbol.uuid);\n\n// 3. 输出符号与文件信息（size 单位为字节）\nconsole.log('符号名：', symbol.name);\nconsole.log('文件名：', symbolFile.name);\nconsole.log('文件大小：', symbolFile.size);\n```",
+      "isAsync": true
+    },
+    "getFootprintFileByFootprintUuid": {
+      "title": "使用封装 UUID 获取封装文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **团队库 \\> 下载库** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "footprintUuid",
+          "type": "string | Array<string>",
+          "description": "封装 UUID 或封装 UUID 列表",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"elibz\" | \"elibz2\"",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "封装文件数据，`undefined` 表示数据获取失败"
+      },
+      "example": "```javascript\n// 1. 列出系统库封装，取第一个的 UUID\nconst footprintList = await eda.lib_Footprint.search('', undefined, [], undefined, 5, 1);\nconst footprint = footprintList[0];\n\n// 2. 按封装 UUID 获取封装文件\nconst footprintFile = await eda.sys_FileManager.getFootprintFileByFootprintUuid(footprint.uuid);\n\n// 3. 输出封装与文件信息（size 单位为字节）\nconsole.log('封装名：', footprint.name);\nconsole.log('文件名：', footprintFile.name);\nconsole.log('文件大小：', footprintFile.size);\n```",
+      "isAsync": true
+    },
+    "getCbbFileByCbbUuid": {
+      "title": "使用复用模块 UUID 获取复用模块文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **团队模块 \\> 下载模块** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "props",
+          "type": "ISYS_FileManagerCbbFileOptions",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "fileName": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "复用模块名"
+              },
+              "password": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "加密密码"
+              },
+              "fileType": {
+                "enum": [
+                  "epro",
+                  "epro2"
+                ],
+                "x-tsType": "\"epro\" | \"epro2\"",
+                "x-itemType": "property",
+                "$comment": "文件格式"
+              },
+              "templateSchematicUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "模板原理图 UUID"
+              },
+              "templatePcbUuid": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "模板 PCB UUID"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "复用模块文件参数"
+          }
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "复用模块文件数据，`undefined` 表示数据获取失败"
+      },
+      "example": "```javascript\n// 1. 列出系统库中的复用模块，取第一个的 UUID\nconst cbbList = await eda.lib_Cbb.search('', undefined, undefined, 5);\nconst cbb = cbbList[0];\n\n// 2. 按复用模块 UUID 获取文件，props.fileName 指定导出文件名\nconst cbbFile = await eda.sys_FileManager.getCbbFileByCbbUuid(cbb.uuid, undefined, {\n  fileName: '嘉立创示例_复用模块',\n});\n\n// 3. 输出复用模块与文件信息（size 单位为字节）\nconsole.log('复用模块名：', cbb.name);\nconsole.log('文件名：', cbbFile.name);\nconsole.log('文件大小：', cbbFile.size);\n```",
+      "isAsync": true
+    },
+    "getPanelLibraryFileByPanelLibraryUuid": {
+      "title": "使用面板库 UUID 获取面板库文件",
+      "remarks": "可以使用 {@link SYS_FileSystem.saveFile} 接口将文件导出到本地文件系统\n\n注意：本接口需要启用 **团队库 \\> 下载库** 权限，没有权限调用将始终 `throw Error`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string | Array<string>",
+          "description": "面板库 UUID 或面板库 UUID 列表",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileType",
+          "type": "\"elibz\" | \"elibz2\"",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "面板库文件数据，`undefined` 表示数据获取失败"
+      },
+      "example": "```javascript\n// 1. 列出系统库面板库，取第一个的 UUID\nconst panelList = await eda.lib_PanelLibrary.search('', undefined, undefined, 5);\nconst panel = panelList[0];\n\n// 2. 按面板库 UUID 获取面板库文件\nconst panelFile = await eda.sys_FileManager.getPanelLibraryFileByPanelLibraryUuid(panel.uuid);\n\n// 3. 输出面板库与文件信息（size 单位为字节）\nconsole.log('面板库名：', panel.name);\nconsole.log('文件名：', panelFile.name);\nconsole.log('文件大小：', panelFile.size);\n```",
+      "isAsync": true
+    },
+    "importProjectByProjectFile": {
+      "title": "使用工程文件导入工程",
+      "remarks": "暂不支持提取库的相关配置，如果需求提取库，将会按照默认配置提取",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "projectFile",
+          "type": "File",
+          "description": "工程文件",
+          "required": true
+        },
+        {
+          "name": "fileType",
+          "type": "\"JLCEDA\" | \"JLCEDA Pro\" | \"EasyEDA\" | \"EasyEDA Pro\" | \"Allegro\" | \"OrCAD\" | \"EAGLE\" | \"KiCad\" | \"PADS\" | \"LTspice\"",
+          "description": "文件类型",
+          "required": false
+        },
+        {
+          "name": "props",
+          "type": "ISYS_FileManagerImportProjectOptions",
+          "required": false
+        },
+        {
+          "name": "saveTo",
+          "type": "TSYS_FileManagerImportProjectSaveTo",
+          "required": false,
+          "inlineType": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToNewProject",
+                "x-tsType": "ISYS_FileManagerImportProjectSaveToNewProject"
+              },
+              {
+                "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToExistingProject",
+                "x-tsType": "ISYS_FileManagerImportProjectSaveToExistingProject"
+              },
+              {
+                "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToOfflineClient",
+                "x-tsType": "ISYS_FileManagerImportProjectSaveToOfflineClient"
+              }
+            ],
+            "x-tsType": "ISYS_FileManagerImportProjectSaveToNewProject | ISYS_FileManagerImportProjectSaveToExistingProject | ISYS_FileManagerImportProjectSaveToOfflineClient",
+            "x-visibility": "public",
+            "x-remarks": "支持新建工程、已有工程与离线客户端本地路径三种形态",
+            "$comment": "导入工程保存位置"
+          }
+        },
+        {
+          "name": "librariesImportSetting",
+          "type": "ISYS_FileManagerLibrariesImportOptions",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IDMT_BriefProjectItem",
+        "description": "导入的工程的简略工程属性\n\n`Offline Client Local Path` 形态的字段语义（客户端本地工程）：\n- `uuid` 为客户端本地工程标识（工程文件绝对路径的 SHA-256），可用于打开工程、在客户端工程列表中定位；\n- `friendlyName` 为本地工程名；\n- `teamUuid` 填充的是本地用户 UUID（离线客户端无团队概念，语义为工程归属者）；\n- `folderUuid` 恒为 `undefined`（离线客户端无文件夹概念）",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "itemType": {
+              "enum": [
+                "Project",
+                "CBB Project"
+              ],
+              "x-tsType": "EDMT_ItemType.PROJECT | EDMT_ItemType.CBB_PROJECT",
+              "x-itemType": "property",
+              "$comment": "项目类型"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "工程 UUID"
+            },
+            "friendlyName": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "工程友好名称"
+            },
+            "teamUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "所属团队 UUID"
+            },
+            "folderUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "所属文件夹 UUID"
+            }
+          },
+          "required": [
+            "itemType",
+            "uuid",
+            "friendlyName",
+            "teamUuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "简略工程属性"
+        }
+      },
+      "isAsync": true
+    },
+    "extractProjectInfo": {
+      "title": "提取文件内的工程配置信息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "data",
+          "type": "File",
+          "description": "工程文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "工程配置信息"
+      },
+      "example": "```javascript\n// 1. 导出当前工程为文件\nconst projectFile = await eda.sys_FileManager.getProjectFile();\n\n// 2. 从工程文件中提取工程配置信息\nconst projectInfo = await eda.sys_FileManager.extractProjectInfo(projectFile);\n\n// 3. 输出工程配置（title 是工程标题，editorVersion 是导出时的编辑器版本）\nconsole.log('工程标题：', projectInfo.title);\nconsole.log('编辑器版本：', projectInfo.editorVersion);\nconsole.log('是否复用模块工程：', projectInfo.cbbProject);\n\n// 4. 输出标签（工程未设置标签时 tags 为 undefined，兜底为空数组）\nconsole.log('标签：', (projectInfo.tags ?? []).join('、'));\n```",
+      "isAsync": true
+    },
+    "extractLibInfo": {
+      "title": "提取文件内的库配置信息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "data",
+          "type": "File | Array<File>",
+          "description": "库文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "库配置信息"
+      },
+      "example": "```javascript\n// 1. 导出当前工程为文件\nconst projectFile = await eda.sys_FileManager.getProjectFile();\n\n// 2. 从工程文件中提取库配置信息\nconst libInfo = await eda.sys_FileManager.extractLibInfo(projectFile);\n\n// 3. 输出各类型库的引用数量（字段：devices / symbols / footprints / panelLibs）\nconsole.log('器件数：', libInfo.devices.length);\nconsole.log('符号数：', libInfo.symbols.length);\nconsole.log('封装数：', libInfo.footprints.length);\nconsole.log('面板库数：', libInfo.panelLibs.length);\n\n// 4. 列出第一个封装的库信息（uuid 可用于后续按 UUID 下载封装文件）\nconst firstFootprint = libInfo.footprints[0];\nconsole.log('首个封装标题：', firstFootprint?.title);\nconsole.log('首个封装 uuid：', firstFootprint?.uuid);\n```",
+      "isAsync": true
+    },
+    "importLibrary": {
+      "title": "导入库文件到指定库",
+      "remarks": "支持 `.elibz` 与 `.elibz2` 两种库文件格式，文件格式由接口自行识别，无需额外指定\n\n目标库仅支持个人库与团队库（团队库需具备写入权限）；工程库、系统库或无效的库 UUID 返回 `undefined`，目标库数据不会变化\n\n收藏不是独立的库路径：收藏项由条目自身的 `isFavorite` 标识，{@link LIB_LibrariesList.getFavoriteLibraryUuid | getFavoriteLibraryUuid} 返回的 `'star'` 只是编辑器的收藏视图伪路径，不存在可写入的收藏库，传入时同样返回 `undefined`\n\n目标库中已存在的同名条目将被覆盖更新（器件属性直接替换，不保留目标库旧数据独有属性），不会出现在返回结果的新增条目列表中\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "libraryFile",
+          "type": "File",
+          "description": "库文件，`.elibz` 或 `.elibz2` 格式，其它格式返回 `undefined`",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ILIB_LibraryFileImportResult",
+        "description": "导入结果（目标库 UUID、名称、导入方式与各类型新增条目的名称及 UUID 列表），`undefined` 表示导入失败"
+      },
+      "example": "```javascript\n// 1. 选择本地库文件（`.elibz` 或 `.elibz2`）\nconst libFile = await eda.sys_FileSystem.openReadFileDialog();\nif (!libFile) {\n  console.log('说明：未选择库文件');\n  return;\n}\n\n// 2. 取个人库 UUID 作为导入目标\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nif (!libraryUuid) {\n  console.log('说明：当前环境不存在个人库');\n  return;\n}\n\n// 3. 导入并读取结果\nconst result = await eda.sys_FileManager.importLibrary(libraryUuid, libFile);\nif (!result) {\n  console.log('说明：导入失败，请确认目标库为个人库或具备写入权限的团队库，且文件格式为 elibz / elibz2');\n  return;\n}\n\nconsole.log('导入方式：', result.mode);\nconsole.log('新增器件数：', result.devices.length);\nconsole.log('新增符号数：', result.symbols.length);\n```",
+      "isAsync": true
+    }
+  }
+}

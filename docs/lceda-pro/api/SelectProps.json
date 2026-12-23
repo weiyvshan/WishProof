@@ -1,0 +1,36 @@
+{
+  "name": "SelectProps",
+  "comment": "下拉选择器：基于输入框的下拉选择控件",
+  "fields": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用",
+      "required": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "comment": "是否只读",
+      "required": false
+    },
+    {
+      "name": "dropDownList",
+      "type": "Array<SelectListItem>",
+      "comment": "下拉选项列表",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "当前选中值",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: string) => void",
+      "comment": "选中值变化时触发，参数为选中项的值",
+      "required": false
+    }
+  ]
+}

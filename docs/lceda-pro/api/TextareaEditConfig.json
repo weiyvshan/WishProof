@@ -1,0 +1,36 @@
+{
+  "name": "TextareaEditConfig",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"textarea\"",
+      "required": true
+    },
+    {
+      "name": "rows",
+      "type": "number",
+      "comment": "行数，默认 3",
+      "required": false
+    },
+    {
+      "name": "maxLength",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(value: string) => void",
+      "required": false
+    },
+    {
+      "name": "onConfirm",
+      "type": "(value: string) => void",
+      "required": false
+    }
+  ]
+}

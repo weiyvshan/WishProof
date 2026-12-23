@@ -1,0 +1,13 @@
+{
+  "name": "ILIB_SymbolPropertiesForSearch",
+  "comment": "可用于精确搜索的符号参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "符号名称",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "title": "原理图 & 符号 / 圆弧图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建圆弧",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除圆弧",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改圆弧",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取圆弧",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有圆弧的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有圆弧",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_PrimitiveArc",
+  "methodDetails": {
+    "create": {
+      "title": "创建圆弧",
+      "visibility": "beta",
+      "notRecommendedFor": [
+        {
+          "role": "cli",
+          "note": "画布图元创建需前端已打开对应图页；写盘场景请改用 {@link SCH_SourcePrimitiveArc.add | add}"
+        }
+      ],
+      "params": [
+        {
+          "name": "startX",
+          "type": "number",
+          "description": "起始点 X",
+          "required": true
+        },
+        {
+          "name": "startY",
+          "type": "number",
+          "description": "起始点 Y",
+          "required": true
+        },
+        {
+          "name": "referenceX",
+          "type": "number",
+          "description": "参考点 X",
+          "required": true
+        },
+        {
+          "name": "referenceY",
+          "type": "number",
+          "description": "参考点 Y",
+          "required": true
+        },
+        {
+          "name": "endX",
+          "type": "number",
+          "description": "终止点 X",
+          "required": true
+        },
+        {
+          "name": "endY",
+          "type": "number",
+          "description": "终止点 Y",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "颜色，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "fillColor",
+          "type": "string | null",
+          "description": "填充颜色，`none` 表示无填充，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽，范围 `1-10`，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型，`null` 表示默认",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveArc",
+        "description": "圆弧图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_ReferenceX",
+          "getState_ReferenceY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_ReferenceX",
+          "setState_ReferenceY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机起点坐标，避免与画布上已有的圆弧重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一段红色虚线圆弧：起点（x, y），参考点（x+100, y+100），终点（x+200, y），线宽 6\nconst arc = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y, '#FF0000', null, 6, 1);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', arc.getState_PrimitiveId());\nconsole.log('primitiveType:', arc.getState_PrimitiveType());\nconsole.log('startX:', arc.getState_StartX(), 'startY:', arc.getState_StartY());\nconsole.log('referenceX:', arc.getState_ReferenceX(), 'referenceY:', arc.getState_ReferenceY());\nconsole.log('endX:', arc.getState_EndX(), 'endY:', arc.getState_EndY());\nconsole.log('color:', arc.getState_Color());\nconsole.log('lineWidth:', arc.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除圆弧",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | ISCH_PrimitiveArc | Array<string> | Array<ISCH_PrimitiveArc>",
+          "description": "圆弧的图元 ID 或圆弧图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两段待删除的测试圆弧（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst arc1 = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y);\nconst arc2 = await eda.sch_PrimitiveArc.create(x, y + 200, x + 100, y + 300, x + 200, y + 200);\n\n// 2. 记录删除前的圆弧数量\nconst beforeCount = (await eda.sch_PrimitiveArc.getAll()).length;\n\n// 3. 以 ID 数组形式批量删除两段圆弧\nconst deleted = await eda.sch_PrimitiveArc.delete([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.sch_PrimitiveArc.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改圆弧",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | ISCH_PrimitiveArc",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "ISCH_PrimitiveArcModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveArc",
+        "description": "圆弧图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_ReferenceX",
+          "getState_ReferenceY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_ReferenceX",
+          "setState_ReferenceY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试圆弧（随机坐标避免与画布已有圆弧重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst arc = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y, '#FF0000', null, 6, 1);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 读取修改前的线宽与颜色\nconst beforeWidth = arc.getState_LineWidth();\nconst beforeColor = arc.getState_Color();\n\n// 3. 批量修改：终点右移、线宽 6 → 10、颜色改为绿色\nawait eda.sch_PrimitiveArc.modify(arcId, { endX: x + 400, lineWidth: 10, color: '#00AA00' });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.sch_PrimitiveArc.get(arcId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', arcId);\nconsole.log('lineWidth:', beforeWidth, '→', refreshed.getState_LineWidth());\nconsole.log('color:', beforeColor, '→', refreshed.getState_Color());\nconsole.log('endX:', x + 200, '→', refreshed.getState_EndX());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取圆弧",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "圆弧的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveArc",
+        "description": "圆弧图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_ReferenceX",
+          "getState_ReferenceY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_ReferenceX",
+          "setState_ReferenceY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两段测试圆弧（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst arc1 = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y);\nconst arc2 = await eda.sch_PrimitiveArc.create(x, y + 200, x + 100, y + 300, x + 200, y + 200);\n\n// 2. 传单个 ID 字符串，返回单个圆弧对象\nconst single = await eda.sch_PrimitiveArc.get(arc1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回圆弧对象数组（任一 ID 未匹配不影响其它图元的返回）\nconst arr = await eda.sch_PrimitiveArc.get([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveArc.delete([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\nconsole.log('single startX:', single.getState_StartX());\nconsole.log('array length:', arr.length);\nconsole.log('arc2 endX:', arr[1].getState_EndX());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有圆弧的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "圆弧的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一段测试圆弧作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst arc = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 获取全部圆弧的图元 ID\nconst allIds = await eda.sch_PrimitiveArc.getAllPrimitiveId();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveArc.delete([arcId]);\n\nconsole.log('total arc ids:', allIds.length);\nconsole.log('marker id in list:', allIds.includes(arcId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有圆弧",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveArc>",
+        "description": "圆弧图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一段测试圆弧作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst arc = await eda.sch_PrimitiveArc.create(x, y, x + 100, y + 100, x + 200, y);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 获取当前原理图页上的全部圆弧\nconst all = await eda.sch_PrimitiveArc.getAll();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveArc.delete([arcId]);\n\nconsole.log('total arcs:', all.length);\nconsole.log('marker arc found:', all.some(a => a.getState_PrimitiveId() === arcId));\n```",
+      "isAsync": true
+    }
+  }
+}

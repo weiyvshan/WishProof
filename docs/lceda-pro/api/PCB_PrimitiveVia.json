@@ -1,0 +1,312 @@
+{
+  "title": "PCB & 封装 / 过孔图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建过孔",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "delete",
+      "comment": "删除过孔",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改过孔",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取过孔",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有过孔图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有过孔",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_PrimitiveVia",
+  "methodDetails": {
+    "create": {
+      "title": "创建过孔",
+      "remarks": "几何参数非法时抛 `SYS_ApiError`（`code === ESYS_ApiErrorCode.INVALID_PARAM`），不会留下半成品图元\n\n约束：`x` / `y` 为有限数值；`holeDiameter > 0`；`diameter > 0`；`diameter > holeDiameter`（否则环形焊环为 0 或负值）",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X，必须为有限数值",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y，必须为有限数值",
+          "required": true
+        },
+        {
+          "name": "holeDiameter",
+          "type": "number",
+          "description": "孔径，必须大于 0",
+          "required": true
+        },
+        {
+          "name": "diameter",
+          "type": "number",
+          "description": "外径，必须大于 0 且大于 `holeDiameter`",
+          "required": true
+        },
+        {
+          "name": "viaType",
+          "type": "EPCB_PrimitiveViaType",
+          "description": "过孔类型",
+          "required": false,
+          "enumValues": {
+            "VIA": 0,
+            "BLIND": 1,
+            "SUTURE": 2
+          },
+          "writeAs": "EPCB_PrimitiveViaType.VIA"
+        },
+        {
+          "name": "designRuleBlindViaName",
+          "type": "string | null",
+          "description": "盲埋孔设计规则项名称，定义过孔的开始层与结束层，`null` 表示非盲埋孔",
+          "required": false
+        },
+        {
+          "name": "solderMaskExpansion",
+          "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+          "description": "阻焊/助焊扩展，`null` 表示跟随规则",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机放置坐标，避免与画布上已有的过孔重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建通孔：孔径 20mil、外径 40mil，不挂网络、不锁定（viaType 省略时默认通孔 0）\nconst via = await eda.pcb_PrimitiveVia.create('', x, y, 20, 40);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', via.getState_PrimitiveId());\nconsole.log('primitiveType:', via.getState_PrimitiveType());\nconsole.log('net:', via.getState_Net());\nconsole.log('holeDiameter:', via.getState_HoleDiameter());\nconsole.log('diameter:', via.getState_Diameter());\nconsole.log('x:', via.getState_X(), 'y:', via.getState_Y());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除过孔",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | IPCB_PrimitiveVia | Array<string> | Array<IPCB_PrimitiveVia>",
+          "description": "过孔的图元 ID 或过孔图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试过孔（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst via1 = await eda.pcb_PrimitiveVia.create('', x, y, 20, 40);\nconst via2 = await eda.pcb_PrimitiveVia.create('', x, y + 500, 20, 40);\n\n// 2. 记录删除前的过孔数量\nconst beforeCount = (await eda.pcb_PrimitiveVia.getAll()).length;\n\n// 3. 以 ID 数组形式批量删除两个过孔\nconst deleted = await eda.pcb_PrimitiveVia.delete([via1.getState_PrimitiveId(), via2.getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.pcb_PrimitiveVia.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改过孔",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | IPCB_PrimitiveVia",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "IPCB_PrimitiveViaModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试过孔：孔径 20mil、外径 40mil（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, y, 20, 40);\nconst viaId = via.getState_PrimitiveId();\n\n// 2. 读取修改前的孔径与外径\nconst beforeHole = via.getState_HoleDiameter();\nconst beforeDiameter = via.getState_Diameter();\n\n// 3. 批量修改：孔径从 20 调大到 30，外径从 40 调大到 60\nawait eda.pcb_PrimitiveVia.modify(viaId, { holeDiameter: 30, diameter: 60 });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.pcb_PrimitiveVia.get(viaId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', viaId);\nconsole.log('holeDiameter:', beforeHole, '→', refreshed.getState_HoleDiameter());\nconsole.log('diameter:', beforeDiameter, '→', refreshed.getState_Diameter());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取过孔",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "过孔的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两个测试过孔（随机坐标避免重合），尺寸不同便于区分\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst via1 = await eda.pcb_PrimitiveVia.create('', x, y, 20, 40);\nconst via2 = await eda.pcb_PrimitiveVia.create('', x, y + 500, 30, 60);\n\n// 2. 传单个 ID 字符串，返回单个过孔对象\nconst single = await eda.pcb_PrimitiveVia.get(via1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回过孔对象数组\nconst arr = await eda.pcb_PrimitiveVia.get([via1.getState_PrimitiveId(), via2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([via1.getState_PrimitiveId(), via2.getState_PrimitiveId()]);\n\nconsole.log('single holeDiameter:', single.getState_HoleDiameter());\nconsole.log('array length:', arr.length);\nconsole.log('via2 diameter:', arr[1].getState_Diameter());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有过孔图元 ID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<string>",
+        "description": "过孔的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个挂网络的测试过孔作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', x, y, 20, 40);\nconst viaId = via.getState_PrimitiveId();\n\n// 2. 获取全部过孔的图元 ID\nconst allIds = await eda.pcb_PrimitiveVia.getAllPrimitiveId();\n\n// 3. 按网络过滤：只取挂在该网络下过孔的图元 ID\nconst netIds = await eda.pcb_PrimitiveVia.getAllPrimitiveId('嘉立创示例_NET1');\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([viaId]);\n\nconsole.log('total via ids:', allIds.length);\nconsole.log('demo net via ids:', netIds.length);\nconsole.log('marker id in filtered list:', netIds.includes(viaId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有过孔",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveVia>",
+        "description": "过孔图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个挂网络的测试过孔作为过滤目标（网络不存在会自动创建，随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('嘉立创示例_NET1', x, y, 20, 40);\nconst viaId = via.getState_PrimitiveId();\n\n// 2. 不带参数：获取 PCB 上全部过孔\nconst all = await eda.pcb_PrimitiveVia.getAll();\n\n// 3. 按网络过滤：只取挂在该网络下的过孔\nconst netVias = await eda.pcb_PrimitiveVia.getAll('嘉立创示例_NET1');\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveVia.delete([viaId]);\n\nconsole.log('total vias:', all.length);\nconsole.log('vias on demo net:', netVias.length);\nconsole.log('marker via found:', netVias.some(v => v.getState_PrimitiveId() === viaId));\n```",
+      "isAsync": true
+    }
+  }
+}

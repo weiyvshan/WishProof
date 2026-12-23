@@ -1,0 +1,24 @@
+{
+  "name": "ClipboardConfig",
+  "comment": "剪贴板配置",
+  "fields": [
+    {
+      "name": "shortcuts",
+      "type": "{ copy?: string; paste?: string; cut?: string }",
+      "comment": "自定义快捷键",
+      "required": false
+    },
+    {
+      "name": "onCopy",
+      "type": "(data: ClipboardCellData[][]) => void",
+      "comment": "复制通知（注意：复制走浏览器原生，此回调仅作通知，不接管复制）",
+      "required": false
+    },
+    {
+      "name": "onPaste",
+      "type": "(data: ClipboardCellData[][], targetCell: CellCoord) => void",
+      "comment": "粘贴通知",
+      "required": false
+    }
+  ]
+}

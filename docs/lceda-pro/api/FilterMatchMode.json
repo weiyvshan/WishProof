@@ -1,0 +1,26 @@
+{
+  "name": "FilterMatchMode",
+  "comment": "筛选匹配模式",
+  "values": [
+    {
+      "value": "contains",
+      "writeAs": "contains"
+    },
+    {
+      "value": "startsWith",
+      "writeAs": "startsWith"
+    },
+    {
+      "value": "endsWith",
+      "writeAs": "endsWith"
+    },
+    {
+      "value": "exact",
+      "writeAs": "exact"
+    },
+    {
+      "value": "regex",
+      "writeAs": "regex"
+    }
+  ]
+}

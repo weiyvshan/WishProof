@@ -1,0 +1,15 @@
+{
+  "name": "TPCB_LayersOfComponent",
+  "comment": "器件所属层",
+  "visibility": "public",
+  "values": [
+    {
+      "value": 1,
+      "writeAs": 1
+    },
+    {
+      "value": 2,
+      "writeAs": 2
+    }
+  ]
+}

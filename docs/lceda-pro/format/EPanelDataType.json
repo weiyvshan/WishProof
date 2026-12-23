@@ -1,0 +1,54 @@
+{
+  "name": "EPanelDataType",
+  "comment": "数据类型",
+  "values": [
+    {
+      "name": "META",
+      "value": "META",
+      "writeAs": "EPanelDataType.META",
+      "description": "基本信息"
+    },
+    {
+      "name": "CANVAS",
+      "value": "CANVAS",
+      "writeAs": "EPanelDataType.CANVAS",
+      "description": "画布配置"
+    },
+    {
+      "name": "GROUP",
+      "value": "GROUP",
+      "writeAs": "EPanelDataType.GROUP",
+      "description": "分组控制"
+    },
+    {
+      "name": "POLY",
+      "value": "POLY",
+      "writeAs": "EPanelDataType.POLY",
+      "description": "多边形"
+    },
+    {
+      "name": "STRING",
+      "value": "STRING",
+      "writeAs": "EPanelDataType.STRING",
+      "description": "文字"
+    },
+    {
+      "name": "AUX_LINE",
+      "value": "AUXLINE",
+      "writeAs": "EPanelDataType.AUX_LINE",
+      "description": "辅助线"
+    },
+    {
+      "name": "DIMENSION",
+      "value": "DIMENSION",
+      "writeAs": "EPanelDataType.DIMENSION",
+      "description": "尺寸工具集"
+    },
+    {
+      "name": "ELE_PLACEHOLDER",
+      "value": "ELE_PLACEHOLDER",
+      "writeAs": "EPanelDataType.ELE_PLACEHOLDER",
+      "description": "占位符"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitivePourFillMethod",
+  "comment": "覆铜填充方法",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "GRID45",
+      "value": "45grid",
+      "writeAs": "EPCB_PrimitivePourFillMethod.GRID45",
+      "description": "45 度网格"
+    },
+    {
+      "name": "GRID",
+      "value": "90grid",
+      "writeAs": "EPCB_PrimitivePourFillMethod.GRID",
+      "description": "90 度网格"
+    },
+    {
+      "name": "SOLID",
+      "value": "solid",
+      "writeAs": "EPCB_PrimitivePourFillMethod.SOLID",
+      "description": "实心填充"
+    }
+  ]
+}

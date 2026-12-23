@@ -1,0 +1,37 @@
+{
+  "name": "ISYS_FileManagerCbbFileOptions",
+  "comment": "复用模块文件参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "fileName",
+      "type": "string",
+      "comment": "复用模块名",
+      "required": false
+    },
+    {
+      "name": "password",
+      "type": "string",
+      "comment": "加密密码",
+      "required": false
+    },
+    {
+      "name": "fileType",
+      "type": "\"epro\" | \"epro2\"",
+      "comment": "文件格式",
+      "required": false
+    },
+    {
+      "name": "templateSchematicUuid",
+      "type": "string",
+      "comment": "模板原理图 UUID",
+      "required": false
+    },
+    {
+      "name": "templatePcbUuid",
+      "type": "string",
+      "comment": "模板 PCB UUID",
+      "required": false
+    }
+  ]
+}

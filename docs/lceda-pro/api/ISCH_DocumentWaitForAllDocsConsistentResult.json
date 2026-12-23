@@ -1,0 +1,37 @@
+{
+  "name": "ISCH_DocumentWaitForAllDocsConsistentResult",
+  "comment": "文档一致性等待结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "ok",
+      "type": "boolean",
+      "comment": "全部文档是否已稳定，为 `true` 时可安全读取画布与源数据",
+      "required": true
+    },
+    {
+      "name": "timeout",
+      "type": "boolean",
+      "comment": "是否因等待超时返回；`ok` 与 `timeout` 同为 `false` 表示接口不可用或调用失败，而非等待超时",
+      "required": true
+    },
+    {
+      "name": "startTime",
+      "type": "number",
+      "comment": "等待开始时间点，`Date.now()` 毫秒时间戳",
+      "required": true
+    },
+    {
+      "name": "endTime",
+      "type": "number",
+      "comment": "等待结束时间点，耗时等于 `endTime - startTime`",
+      "required": true
+    },
+    {
+      "name": "details",
+      "type": "Array<ISCH_DocumentWaitForAllDocsConsistentDocDetail>",
+      "comment": "等待超时时的诊断信息，用于定位未稳定的文档",
+      "required": false
+    }
+  ]
+}

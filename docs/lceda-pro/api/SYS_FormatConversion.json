@@ -1,0 +1,106 @@
+{
+  "title": "系统 / 格式转换（Chameleon）类",
+  "remarks": "与其它板级 EDA 软件进行交叉文件格式转换",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "convertAltiumDesignerLibrariesToEasyEDASingleFile",
+      "comment": "转换 Altium Designer 库到单个嘉立创库文件",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertAltiumDesignerLibrariesToEasyEDAMultiFiles",
+      "comment": "转换 Altium Designer 库到多个嘉立创库文件（每个器件一个文件）",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertDisaLibrariesToEasyEDASingleFile",
+      "comment": "转换 T/DISA 4001 库到单个嘉立创库文件",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertDisaLibrariesToEasyEDAMultiFiles",
+      "comment": "转换 T/DISA 4001 库到多个嘉立创库文件（每个器件一个文件）",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_FormatConversion",
+  "methodDetails": {
+    "convertAltiumDesignerLibrariesToEasyEDASingleFile": {
+      "title": "转换 Altium Designer 库到单个嘉立创库文件",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "File | Array<File>",
+          "description": "Altium Designer 库文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "嘉立创库文件"
+      },
+      "example": "```javascript\n// 1. 准备 Altium Designer 库文件（真实场景用 sys_FileSystem.openReadFileDialog\n//    选取用户文件，此处直接构造 File 对象演示调用）\nconst schLib = new File(['占位内容，真实场景为 .SchLib 文件内容'], '嘉立创示例_元件库.SchLib');\n\n// 2. 转换为单个嘉立创库文件\nconst easyedaLib = await eda.sys_FormatConversion.convertAltiumDesignerLibrariesToEasyEDASingleFile(schLib);\n\n// 3. 输出转换得到的库文件信息\nconsole.log('库文件名：', easyedaLib.name);\nconsole.log('文件大小：', easyedaLib.size, '字节');\n```",
+      "isAsync": true
+    },
+    "convertAltiumDesignerLibrariesToEasyEDAMultiFiles": {
+      "title": "转换 Altium Designer 库到多个嘉立创库文件（每个器件一个文件）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "File | Array<File>",
+          "description": "Altium Designer 库文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<File>",
+        "description": "多个嘉立创库文件"
+      },
+      "example": "```javascript\n// 1. 准备 Altium Designer 库文件（真实场景用 sys_FileSystem.openReadFileDialog\n//    选取用户文件，此处直接构造 File 对象演示调用）\nconst schLib = new File(['占位内容，真实场景为 .SchLib 文件内容'], '嘉立创示例_元件库.SchLib');\nconst pcbLib = new File(['占位内容，真实场景为 .PcbLib 文件内容'], '嘉立创示例_封装库.PcbLib');\n\n// 2. 转换为多个嘉立创库文件（每个器件一个文件）\nconst libFiles = await eda.sys_FormatConversion.convertAltiumDesignerLibrariesToEasyEDAMultiFiles([schLib, pcbLib]);\n\n// 3. 输出转换得到的库文件列表\nconsole.log('转换得到库文件数：', libFiles.length);\nlibFiles.forEach((file, index) => {\n  console.log(`第 ${index + 1} 个文件：`, file.name);\n});\n```",
+      "isAsync": true
+    },
+    "convertDisaLibrariesToEasyEDASingleFile": {
+      "title": "转换 T/DISA 4001 库到单个嘉立创库文件",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "File | Array<File>",
+          "description": "T/DISA 4001 库文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "File | undefined",
+        "description": "嘉立创库文件"
+      },
+      "example": "```javascript\n// 1. 准备 T/DISA 4001 库文件（真实场景用 sys_FileSystem.openReadFileDialog\n//    选取用户文件，此处直接构造 File 对象演示调用）\nconst disaLib = new File(['占位内容，真实场景为 T/DISA 4001 库文件内容'], '嘉立创示例_旧版器件库.lib');\n\n// 2. 转换为单个嘉立创库文件\nconst easyedaLib = await eda.sys_FormatConversion.convertDisaLibrariesToEasyEDASingleFile(disaLib);\n\n// 3. 输出转换得到的库文件信息\nconsole.log('库文件名：', easyedaLib.name);\nconsole.log('文件大小：', easyedaLib.size, '字节');\n```",
+      "isAsync": true
+    },
+    "convertDisaLibrariesToEasyEDAMultiFiles": {
+      "title": "转换 T/DISA 4001 库到多个嘉立创库文件（每个器件一个文件）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "file",
+          "type": "File | Array<File>",
+          "description": "T/DISA 4001 库文件",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<File>",
+        "description": "多个嘉立创库文件"
+      },
+      "example": "```javascript\n// 1. 准备 T/DISA 4001 库文件（真实场景用 sys_FileSystem.openReadFileDialog\n//    选取用户文件，此处直接构造 File 对象演示调用）\nconst disaLib = new File(['占位内容，真实场景为 T/DISA 4001 库文件内容'], '嘉立创示例_旧版器件库.lib');\n\n// 2. 转换为多个嘉立创库文件（每个器件一个文件）\nconst libFiles = await eda.sys_FormatConversion.convertDisaLibrariesToEasyEDAMultiFiles(disaLib);\n\n// 3. 输出转换得到的库文件列表（空数组表示没有可转换的器件）\nconsole.log('转换得到库文件数：', libFiles.length);\nlibFiles.forEach((file, index) => {\n  console.log(`第 ${index + 1} 个文件：`, file.name);\n});\n```",
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,1167 @@
+{
+  "title": "引脚图元",
+  "remarks": "引脚图元仅符号编辑器可用，在原理图图页内，关联到符号的引脚被称为 {@link ISCH_PrimitiveComponentPin | 器件引脚图元}",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PinNumber",
+      "comment": "获取属性状态：引脚编号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PinName",
+      "comment": "获取属性状态：引脚名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PinLength",
+      "comment": "获取属性状态：引脚长度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PinColor",
+      "comment": "获取属性状态：引脚颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PinShape",
+      "comment": "获取属性状态：引脚形状",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_pinType",
+      "comment": "获取属性状态：引脚类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_NoConnected",
+      "comment": "获取属性状态：是否存在非连接标识",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_OtherProperty",
+      "comment": "获取属性状态：其它参数",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PinNumber",
+      "comment": "设置属性状态：引脚编号",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_PinName",
+      "comment": "设置属性状态：引脚名称",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PinLength",
+      "comment": "设置属性状态：引脚长度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PinColor",
+      "comment": "设置属性状态：引脚颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PinShape",
+      "comment": "设置属性状态：引脚形状",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PinType",
+      "comment": "设置属性状态：引脚类型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_NoConnected",
+      "comment": "设置属性状态：是否存在非连接标识",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_OtherProperty",
+      "comment": "设置属性状态：其它参数",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取图元类型\nconst primitiveType = pin.getState_PrimitiveType();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取图元 ID\nconst primitiveId = pin.getState_PrimitiveId();\n\n// 3. 用该 ID 从画布重新取回引脚，验证 ID 有效\nconst refetched = await eda.sch_PrimitivePin.get(primitiveId);\n\n// 4. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\nconsole.log('refetched number:', refetched.getState_PinNumber());\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚（X = 400，约 101.6mm）\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取引脚坐标 X\nconst x = pin.getState_X();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('x:', x);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚（Y = 300，约 76.2mm）\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取引脚坐标 Y\nconst y = pin.getState_Y();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('y:', y);\n```",
+      "isAsync": false
+    },
+    "getState_PinNumber": {
+      "title": "获取属性状态：引脚编号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "引脚编号"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，编号为 1\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取引脚编号\nconst pinNumber = pin.getState_PinNumber();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinNumber:', pinNumber);\n```",
+      "isAsync": false
+    },
+    "getState_PinName": {
+      "title": "获取属性状态：引脚名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "引脚名称"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，名称为 CLK\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取引脚名称\nconst pinName = pin.getState_PinName();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinName:', pinName);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，旋转 90 度（朝上）\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 90, 10, null, 'None', 'IN');\n\n// 2. 读取旋转角度\nconst rotation = pin.getState_Rotation();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_PinLength": {
+      "title": "获取属性状态：引脚长度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "引脚长度"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，引脚长度 20\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 20, null, 'None', 'IN');\n\n// 2. 读取引脚长度\nconst pinLength = pin.getState_PinLength();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinLength:', pinLength);\n```",
+      "isAsync": false
+    },
+    "getState_PinColor": {
+      "title": "获取属性状态：引脚颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "引脚颜色"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，指定颜色 #0000FF\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, '#0000FF', 'None', 'IN');\n\n// 2. 读取引脚颜色\nconst pinColor = pin.getState_PinColor();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinColor:', pinColor);\n```",
+      "isAsync": false
+    },
+    "getState_PinShape": {
+      "title": "获取属性状态：引脚形状",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitivePinShape",
+        "description": "引脚形状",
+        "enumValues": {
+          "NONE": "None",
+          "INVERTED": "Inverted",
+          "CLOCK": "Clock",
+          "INVERTED_CLOCK": "Inverted Clock"
+        },
+        "writeAs": "ESCH_PrimitivePinShape.NONE"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，形状为 Clock（时钟标记）\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'Clock', 'IN');\n\n// 2. 读取引脚形状\nconst pinShape = pin.getState_PinShape();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinShape:', pinShape);\n```",
+      "isAsync": false
+    },
+    "getState_pinType": {
+      "title": "获取属性状态：引脚类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitivePinType",
+        "description": "引脚类型",
+        "enumValues": {
+          "IN": "IN",
+          "OUT": "OUT",
+          "BI": "BI",
+          "PASSIVE": "Passive",
+          "OPEN_COLLECTOR": "Open Collector",
+          "OPEN_EMITTER": "Open Emitter",
+          "POWER": "Power",
+          "GROUND": "Ground",
+          "HIZ": "HIZ",
+          "TERMINATOR": "Terminator",
+          "UNDEFINED": "Undefined"
+        },
+        "writeAs": "ESCH_PrimitivePinType.IN"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚，电气类型为 IN\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 读取引脚电气类型（方法名小写 p 开头，签名如此）\nconst pinType = pin.getState_pinType();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('pinType:', pinType);\n```",
+      "isAsync": false
+    },
+    "getState_NoConnected": {
+      "title": "获取属性状态：是否存在非连接标识",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean | undefined",
+        "description": "是否存在非连接标识"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'NC', 0, 10, null, 'None', 'Passive');\n\n// 2. 从画布重新取引脚实例后读取非连接标识（新引脚默认 false）\nconst fresh = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\nconst noConnected = fresh.getState_NoConnected();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('noConnected:', noConnected);\n```",
+      "isAsync": false
+    },
+    "getState_OtherProperty": {
+      "title": "获取属性状态：其它参数",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Record<string, string | number | boolean> | undefined",
+        "description": "其它参数"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 2. 从画布重新取引脚实例后读取其它参数\nconst fresh = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\nconst otherProperty = fresh.getState_OtherProperty();\n\n// 3. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('otherProperty:', otherProperty);\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_X();\n\n// 3. 切换异步模式，右移 200（约 50.8mm）后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_X(before + 200);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认坐标已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('x:', before, '→', refetched.getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_Y();\n\n// 3. 切换异步模式，上移 200（约 50.8mm）后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_Y(before + 200);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认坐标已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('y:', before, '→', refetched.getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_PinNumber": {
+      "title": "设置属性状态：引脚编号",
+      "remarks": "可用于符号编辑器中的引脚，也可用于已放置器件的 {@link ISCH_PrimitiveComponentPin | 器件引脚}。引脚编号与引脚名称是不同属性。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinNumber",
+          "type": "string",
+          "description": "引脚编号",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，编号为 1\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_PinNumber();\n\n// 3. 切换异步模式，把编号改成 A1 后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinNumber('A1');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认编号已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinNumber:', before, '→', refetched.getState_PinNumber());\n```",
+      "isAsync": false
+    },
+    "setState_PinName": {
+      "title": "设置属性状态：引脚名称",
+      "remarks": "适用于符号编辑器中的引脚。已放置器件的 {@link ISCH_PrimitiveComponentPin | 器件引脚} 名称只读，不能通过此方法修改。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinName",
+          "type": "string",
+          "description": "引脚名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，名称为 CLK\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_PinName();\n\n// 3. 切换异步模式，把名称改成 SYS_CLK 后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinName('SYS_CLK');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认名称已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinName:', before, '→', refetched.getState_PinName());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，旋转 0 度\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_Rotation();\n\n// 3. 切换异步模式，把旋转角度改成 90（朝上）后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_Rotation(90);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认角度已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_PinLength": {
+      "title": "设置属性状态：引脚长度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinLength",
+          "type": "number",
+          "description": "引脚长度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，引脚长度 10\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_PinLength();\n\n// 3. 切换异步模式，把长度改成 20 后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinLength(20);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认长度已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinLength:', before, '→', refetched.getState_PinLength());\n```",
+      "isAsync": false
+    },
+    "setState_PinColor": {
+      "title": "设置属性状态：引脚颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinColor",
+          "type": "string | null",
+          "description": "引脚颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，颜色 #0000FF\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, '#0000FF', 'None', 'IN');\nconst before = pin.getState_PinColor();\n\n// 3. 切换异步模式，把颜色改成 #FF0000 后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinColor('#FF0000');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认颜色已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinColor:', before, '→', refetched.getState_PinColor());\n```",
+      "isAsync": false
+    },
+    "setState_PinShape": {
+      "title": "设置属性状态：引脚形状",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinShape",
+          "type": "ESCH_PrimitivePinShape",
+          "description": "引脚形状",
+          "required": true,
+          "enumValues": {
+            "NONE": "None",
+            "INVERTED": "Inverted",
+            "CLOCK": "Clock",
+            "INVERTED_CLOCK": "Inverted Clock"
+          },
+          "writeAs": "ESCH_PrimitivePinShape.NONE"
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，形状 None\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_PinShape();\n\n// 3. 切换异步模式，把形状改成 Clock（时钟标记）后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinShape('Clock');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认形状已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinShape:', before, '→', refetched.getState_PinShape());\n```",
+      "isAsync": false
+    },
+    "setState_PinType": {
+      "title": "设置属性状态：引脚类型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pinType",
+          "type": "ESCH_PrimitivePinType",
+          "description": "引脚类型",
+          "required": true,
+          "enumValues": {
+            "IN": "IN",
+            "OUT": "OUT",
+            "BI": "BI",
+            "PASSIVE": "Passive",
+            "OPEN_COLLECTOR": "Open Collector",
+            "OPEN_EMITTER": "Open Emitter",
+            "POWER": "Power",
+            "GROUND": "Ground",
+            "HIZ": "HIZ",
+            "TERMINATOR": "Terminator",
+            "UNDEFINED": "Undefined"
+          },
+          "writeAs": "ESCH_PrimitivePinType.IN"
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，电气类型 IN\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_pinType();\n\n// 3. 切换异步模式，把类型改成 OUT 后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinType('OUT');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认类型已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinType:', before, '→', refetched.getState_pinType());\n```",
+      "isAsync": false
+    },
+    "setState_NoConnected": {
+      "title": "设置属性状态：是否存在非连接标识",
+      "remarks": "可用于符号编辑器中的引脚，也可用于已放置器件的 {@link ISCH_PrimitiveComponentPin | 器件引脚}。该属性设置非连接标识，不是删除导线的接口。",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "noConnected",
+          "type": "boolean",
+          "description": "是否存在非连接标识",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，默认无非连接标识\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'NC', 0, 10, null, 'None', 'Passive');\nconst before = pin.getState_NoConnected();\n\n// 3. 切换异步模式，打上非连接标识后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_NoConnected(true);\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认标识已更新（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('noConnected:', before, '→', refetched.getState_NoConnected());\n```",
+      "isAsync": false
+    },
+    "setState_OtherProperty": {
+      "title": "设置属性状态：其它参数",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "otherProperty",
+          "type": "Record<K, T>",
+          "description": "其它参数",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst before = pin.getState_OtherProperty();\n\n// 3. 切换异步模式，写入一个扩展键值后提交画布\nconst asyncPin = pin.toAsync();\nasyncPin.setState_OtherProperty({ note: 'demo', level: 3 });\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，查看其它参数（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('otherProperty:', before, '→', refetched.getState_OtherProperty());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，并转入异步模式\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst asyncPin = pin.toAsync();\nconst isAsyncNow = asyncPin.isAsync();\n\n// 3. 异步模式下修改编号，done() 提交画布\nasyncPin.setState_PinNumber('B2');\nawait asyncPin.done();\n\n// 4. 从画布重新取引脚，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', isAsyncNow);\nconsole.log('pinNumber:', refetched.getState_PinNumber());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，并转入同步模式\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst syncPin = pin.toSync();\nconst isAsyncNow = syncPin.isAsync();\n\n// 3. 同步模式下改编号，立即生效，无需 done()\nsyncPin.setState_PinNumber('C3');\n\n// 4. 从画布重新取引脚，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('isAsync after toSync:', isAsyncNow);\nconsole.log('pinNumber:', refetched.getState_PinNumber());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 在符号画布上创建一个测试引脚（默认异步模式）\nconst pin = await eda.sch_PrimitivePin.create(400, 300, '1', 'CLK', 0, 10, null, 'None', 'IN');\nconst asyncByDefault = pin.isAsync();\n\n// 2. 转同步后再查，模式变为 false\nconst syncPin = pin.toSync();\nconst afterToSync = syncPin.isAsync();\n\n// 3. 再转回异步，模式恢复 true\nconst asyncAgain = syncPin.toAsync();\nconst afterToAsync = asyncAgain.isAsync();\n\n// 4. 清理测试引脚（查询类需要清理）\nawait eda.sch_PrimitivePin.delete([pin.getState_PrimitiveId()]);\n\nconsole.log('asyncByDefault:', asyncByDefault);\nconsole.log('afterToSync:', afterToSync);\nconsole.log('afterToAsync:', afterToAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚，名称为 CLK\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 3. 异步模式下把名称改成错误值\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinName('WRONG_NAME');\n\n// 4. reset() 丢弃未提交的修改\nawait asyncPin.reset();\n\n// 5. 从画布重新取引脚，名称仍是原来的值（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('pinName after reset:', refetched.getState_PinName());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePin",
+        "description": "引脚图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_X",
+          "getState_Y",
+          "getState_PinNumber",
+          "getState_PinName",
+          "getState_Rotation",
+          "getState_PinLength",
+          "getState_PinColor",
+          "getState_PinShape",
+          "getState_pinType",
+          "getState_NoConnected",
+          "getState_OtherProperty",
+          "setState_X",
+          "setState_Y",
+          "setState_PinNumber",
+          "setState_PinName",
+          "setState_Rotation",
+          "setState_PinLength",
+          "setState_PinColor",
+          "setState_PinShape",
+          "setState_PinType",
+          "setState_NoConnected",
+          "setState_OtherProperty",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 0. 确保当前文档是符号编辑器：优先复用测试符号，没有则新建后打开\nconst libUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst found = await eda.lib_Symbol.search('嘉立创示例_Pin测试符号', libUuid);\nconst symUuid = found[0] ? found[0].uuid : await eda.lib_Symbol.create(libUuid, '嘉立创示例_Pin测试符号');\nawait eda.lib_Symbol.openInEditor(symUuid, libUuid);\n\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试引脚重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 在符号画布上创建一个测试引脚\nconst pin = await eda.sch_PrimitivePin.create(x, y, '1', 'CLK', 0, 10, null, 'None', 'IN');\n\n// 3. 异步模式下连续修改编号和名称（此时画布尚未变化）\nconst asyncPin = pin.toAsync();\nasyncPin.setState_PinNumber('A1');\nasyncPin.setState_PinName('SYS_CLK');\n\n// 4. done() 一次性提交两处修改\nconst applied = await asyncPin.done();\n\n// 5. 从画布重新取引脚，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePin.get(pin.getState_PrimitiveId());\n\nconsole.log('applied number:', refetched.getState_PinNumber());\nconsole.log('applied name:', refetched.getState_PinName());\nconsole.log('done returns same primitive:', applied.getState_PrimitiveId() === pin.getState_PrimitiveId());\n```",
+      "isAsync": true
+    }
+  }
+}

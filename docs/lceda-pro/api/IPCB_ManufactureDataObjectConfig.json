@@ -1,0 +1,13 @@
+{
+  "name": "IPCB_ManufactureDataObjectConfig",
+  "comment": "导出对象配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "objectName",
+      "type": "string",
+      "comment": "导出对象名称",
+      "required": true
+    }
+  ]
+}

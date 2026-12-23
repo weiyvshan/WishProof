@@ -1,0 +1,136 @@
+{
+  "name": "TSchRect",
+  "comment": "矩形\n\n**原理图族里的一个矩形**，一行一条（`type:\"RECT\"`）：由**对角两点**（`dotX1` / `dotY1` 与\n`dotX2` / `dotY2`）定义，`radiusX` / `radiusY` 给圆角（0 即直角）；符号页上它归属于某个部件时带 `partId`。\n\n⚠️ **顶层 `rotation` 是遗留字段，写盘恒为 0**：真实旋转角写在**内嵌 `text.rotation`**，\n解析判据是 `Number.isFinite(+data.text.rotation)`；又因 `+null === 0` 也算有限值，\n内嵌 `text.rotation` **必须写数字**，写 `null` 会把旋转**静默置 0**。旋转**绕点 1** 进行。\n\n内嵌 `text` 是缩减形态（`align` 等恒为 `null`，另带 `lineHeight` 扩展字段），见 `TSchText`。\n本行的 `id` 由编辑器生成（随机 16 位小写十六进制），图元 id 的几类形态与判别见 `TElementId`。",
+  "fields": [
+    {
+      "name": "partId",
+      "type": "TPartId",
+      "comment": "所属部件编号（**可选**，真机存在整键缺失的 COMPONENT）：\n**符号页**上表示自身归属于哪个部件，**图页**的元件则指向它**关联的符号文档**里的部件。\n取值即目标 `PART` 行的 `id`（`PART` 行只存在于 SYMBOL 文档，见 `TPart`）。",
+      "required": false
+    },
+    {
+      "name": "groupId",
+      "type": "TElementId",
+      "comment": "分组编号；**两种「未成组」形态都表示未成组**：\n- **3.0 写盘时该键根本不存在**：写入端取 `model.combination?.id`，未成组即 `undefined`，\n 经 `JSON.stringify` 后整键被丢弃，消费方须**按可选键处理**；\n- **`\"\"` 只出现在 2.0 迁移数据里**（2.0 → 3.0 转换腿原样带着它）。\n\n⇒ 类型上标为**可选**（`groupId?:`），与写盘端「未成组不产出该键」一致。",
+      "required": false
+    },
+    {
+      "name": "locked",
+      "type": "boolean",
+      "comment": "是否锁定。\n\n⚠️ **原理图侧目前只是数据字段**：pro-sch 里没有任何按它拦截拖拽 / 删除 / 改大小 /\n改形状的实现（连「锁定 / 解锁」命令本身都是空实现，只 publish 属性面板刷新）。\n那四条行为特征只在 **PCB / 面板**侧落实。生成数据时照常写入本字段，\n但**不要指望原理图端会因为它而禁止操作**。",
+      "required": true
+    },
+    {
+      "name": "zIndex",
+      "type": "number | null",
+      "comment": "同层内的叠放次序：渲染排序键，数值越小越靠下（格式里没有高度语义）",
+      "required": true
+    },
+    {
+      "name": "yAxisDirection",
+      "type": "TYAxisDirection",
+      "comment": "Y 轴方向标记：**仅 eprj3 本地文件格式会带**，读盘时被剥离。\n\n取值：`up` = **笛卡尔坐标系（Y 向上）**，本行坐标已按它写出（本地文件固定用它），`down` = **屏幕坐标系（Y 向下）**（编辑器内部与云端的常态）\n——**字段缺失等价于它**，两者是同一件事；两套坐标系下同一个形状的 y **互为相反数**。完整语义见 `TYAxisDirection`。\n\n⚠️ 本基类被多个图元继承，**各自被翻转的字段不同**——完整对照表见 `TYAxisDirection`。\n本基类直接覆盖的：`ATTR`/`TEXT`/`PIN`/`COMPONENT` 翻 `y`；`OBJ`/`TABLE` 翻 `startY`；\n`ARC` 翻 `startY`/`referY`/`endY`；`CIRCLE`/`ELLIPSE` 翻 `centerY` + 内嵌 `text.y`；\n`RECT` 翻 `dotY1`/`dotY2` + `text.y`；`MASK_REGION` 翻 `dotY1`/`dotY2`；`POLY` 翻\n`points` 各项的 `y`；`BEZIER` 翻 `controls` 的奇数下标。\n`rotation` / `isMirror` / `zIndex` 与所有幅值字段**不翻**。",
+      "required": false
+    },
+    {
+      "name": "dotX1",
+      "type": "number",
+      "comment": "点 1 X",
+      "required": true
+    },
+    {
+      "name": "dotY1",
+      "type": "number",
+      "comment": "点 1 Y",
+      "required": true
+    },
+    {
+      "name": "dotX2",
+      "type": "number",
+      "comment": "点 2 X",
+      "required": true
+    },
+    {
+      "name": "dotY2",
+      "type": "number",
+      "comment": "点 2 Y",
+      "required": true
+    },
+    {
+      "name": "radiusX",
+      "type": "number",
+      "comment": "圆角半径 X：0 表示非圆角\n\n⚠️ **真机存在负值**（来自 2.0 迁移的样本）。解码端一律取绝对值，负号无意义；\n**生成时写正数即可**。（0.01 inch）",
+      "required": true
+    },
+    {
+      "name": "radiusY",
+      "type": "number",
+      "comment": "圆角半径 Y：0 表示非圆角\n\n⚠️ **真机存在负值**（来自 2.0 迁移的样本）。解码端一律取绝对值，负号无意义；\n**生成时写正数即可**。（0.01 inch）",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度（角度制，**逆时针为正**）, 绕点 1 旋转",
+      "required": true,
+      "deprecated": "遗留字段：当前版本写盘恒为 0。真实的旋转角写在 `text.rotation`，\n  解析判据是 `Number.isFinite(+data.text.rotation)`——为有限值即以它为准覆盖本字段。\n  ⚠️ 注意 `+null === 0` **也算有限值**：内嵌 `text.rotation` **必须写数字，不能写 `null`**，\n  否则解析后本图形的旋转会被**静默置 0**（同文件其它内嵌 text 字段写入端确实都落 `null`，\n  生成方很容易顺手把 `rotation` 也写成 `null`，务必避免）。"
+    },
+    {
+      "name": "text",
+      "type": "TSchText",
+      "comment": "3.3 添加文本字段。\n\n注意：本图元的**旋转角写在 `text.rotation`**（顶层 rotation 已废弃或不存在），\n详见 TSchText.rotation 的说明\n\n⚠️ **这是写入端产出的「缩减文本」，不是完整的 `TSchText`**：\n- 实际只填 `value` / `color` / `fontSize` / `rotation` / `x` / `y` / `fontFamily` 等；\n- **`align` 与 `groupId` / `locked` / `zIndex` 恒为 `null`**（写入端就直接落 `null`），\n 解码端**也不读 `align`**——不要照 `TSchText` 的必填口径去要求它们；\n- 另带一个 **`lineHeight`**（行高倍数，`null` = 主题默认）：它是**有意设计的扩展字段**\n （协议 `TSchText` 暂未收录，源码序列化时以扩展字段形式读写），解码端会读；\n- ⚠️ 内嵌 `text.rotation` **必须写数字，不能写 `null`**：解析判据是\n `Number.isFinite(+data.text.rotation)`，而 `+null === 0` 也算有限值，\n 写 `null` 会把图形旋转**静默置 0**。",
+      "required": false,
+      "typeFields": [
+        "groupId",
+        "zIndex",
+        "partId",
+        "yAxisDirection",
+        "locked",
+        "x",
+        "y",
+        "rotation",
+        "value",
+        "version",
+        "color",
+        "fillColor",
+        "fontFamily",
+        "fontSize",
+        "strikeout",
+        "underline",
+        "italic",
+        "fontWeight",
+        "align"
+      ]
+    },
+    {
+      "name": "strokeColor",
+      "type": "string | null",
+      "comment": "描边颜色：`\"#RRGGBB\"` 十六进制色值；**null 表示采用主题默认色**\n\n注：本文件各示例中的该字段**一律为 null**，非空色的具体串格式未在示例中出现；\n可参照同文件 `TSchPin.color` 的 `@pattern ^$|^#[0-9A-Fa-f]{6}$`。",
+      "required": true
+    },
+    {
+      "name": "strokeStyle",
+      "type": "EStrokeStyle | null",
+      "comment": "样式, null 为默认",
+      "required": true
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色：`\"#RRGGBB\"` 十六进制色值；`\"\"` 表示不填充（填充会自动闭合起始点与结束点）；\nnull 表示采用主题默认",
+      "required": true
+    },
+    {
+      "name": "strokeWidth",
+      "type": "number | null",
+      "comment": "宽度：null 表示采用主题默认线宽\n单位：**0.01 inch**",
+      "required": true
+    },
+    {
+      "name": "fillStyle",
+      "type": "ESchFillStyle | null",
+      "comment": "填充样式, null 为默认",
+      "required": true
+    }
+  ]
+}

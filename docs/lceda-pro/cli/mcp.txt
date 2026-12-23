@@ -1,0 +1,19 @@
+MCP server
+
+Start this CLI as an MCP server over stdio or stateless HTTP.
+
+Usage:
+  lceda-pro --mcp stdio
+  lceda-pro --mcp http [options]
+
+Options:
+  --host <addr>      Bind address (default: 127.0.0.1)
+  --port <port>      Listen port (default: 3030)
+  --token <token>    Bearer token for auth
+  --cors <origin>    Allowed CORS origin
+
+Examples:
+  # stdio — local clients (Claude Code, Cursor)
+  lceda-pro --mcp stdio
+  # stateless HTTP — remote/browser agents
+  lceda-pro --mcp http --port 3030 --token <token> --cors <origin>

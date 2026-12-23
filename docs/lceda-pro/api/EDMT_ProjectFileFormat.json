@@ -1,0 +1,20 @@
+{
+  "name": "EDMT_ProjectFileFormat",
+  "comment": "工程文件格式",
+  "remarks": "用于指定创建工程时的落盘文件格式：\n\n- `EPRJ2`：单文件数据库格式（SQLite），兼容性好，但不便于 Git / 云存储同步\n- `EPRJ3`：文件夹 + 多文件格式（JSON），便于 Git 管理与文件同步（Git friendly）\n\n仅在客户端半离线 / 全离线模式创建工程时生效，在线环境由服务端创建，将忽略该参数",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "EPRJ2",
+      "value": "eprj2",
+      "writeAs": "EDMT_ProjectFileFormat.EPRJ2",
+      "description": "eprj2（单文件数据库格式）"
+    },
+    {
+      "name": "EPRJ3",
+      "value": "eprj3",
+      "writeAs": "EDMT_ProjectFileFormat.EPRJ3",
+      "description": "eprj3（文件夹 + 多文件格式）"
+    }
+  ]
+}

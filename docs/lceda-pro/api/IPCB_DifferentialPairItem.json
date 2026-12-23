@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_DifferentialPairItem",
+  "comment": "差分对属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "差分对名称",
+      "required": true
+    },
+    {
+      "name": "positiveNet",
+      "type": "string",
+      "comment": "正网络",
+      "required": true
+    },
+    {
+      "name": "negativeNet",
+      "type": "string",
+      "comment": "负网络",
+      "required": true
+    }
+  ]
+}

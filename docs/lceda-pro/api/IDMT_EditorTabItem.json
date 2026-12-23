@@ -1,0 +1,69 @@
+{
+  "name": "IDMT_EditorTabItem",
+  "comment": "编辑器标签页",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "标签页标题",
+      "required": true
+    },
+    {
+      "name": "tabId",
+      "type": "string",
+      "comment": "标签页 ID",
+      "required": true
+    },
+    {
+      "name": "documentType",
+      "type": "EDMT_EditorDocumentType",
+      "comment": "文档类型",
+      "required": true,
+      "enumValues": {
+        "HOME": -1,
+        "BLANK": 0,
+        "PROJECT": 5,
+        "SCHEMATIC_PAGE": 1,
+        "PCB": 3,
+        "PCB_2D_PREVIEW": 12,
+        "PCB_3D_PREVIEW": 15,
+        "PANEL": 26,
+        "PANEL_3D_PREVIEW": 27,
+        "SYMBOL_COMPONENT": 2,
+        "SYMBOL_NET_FLAG": 18,
+        "SYMBOL_NET_PORT": 19,
+        "SYMBOL_DRAWING": 20,
+        "SYMBOL_NON_ELECTRICAL": 21,
+        "SYMBOL_SHORT_CIRCUIT_FLAG": 22,
+        "SYMBOL_OFF_PAGE_CONNECTOR_FLAG": 25,
+        "SYMBOL_CBB": 17,
+        "FOOTPRINT": 4,
+        "PANEL_LIBRARY": 29,
+        "SIMULATION_SCHEMATIC_PAGE_NGSPICE": 8,
+        "SIMULATION_SCHEMATIC_PAGE_SIMULIDE": 9,
+        "SIMULATION_SYMBOL_COMPONENT_NGSPICE": 7,
+        "SIMULATION_SYMBOL_COMPONENT_SIMULIDE": 32
+      },
+      "writeAs": "EDMT_EditorDocumentType.HOME"
+    },
+    {
+      "name": "draggable",
+      "type": "boolean",
+      "comment": "标签页是否可拖动",
+      "required": true
+    },
+    {
+      "name": "isAbleDelete",
+      "type": "boolean",
+      "comment": "标签页是否可关闭",
+      "required": true
+    },
+    {
+      "name": "notUseI18n",
+      "type": "boolean",
+      "comment": "标签页是否不使用 I18n 功能（内部功能）",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ESYS_WindowOpenTarget",
+  "comment": "打开窗口上下文目标",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "BLANK",
+      "value": "_blank",
+      "writeAs": "ESYS_WindowOpenTarget.BLANK",
+      "description": "新标签页"
+    },
+    {
+      "name": "SELF",
+      "value": "_self",
+      "writeAs": "ESYS_WindowOpenTarget.SELF",
+      "description": "当前页"
+    }
+  ]
+}

@@ -1,0 +1,1230 @@
+{
+  "title": "矩形图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TopLeftX",
+      "comment": "获取属性状态：左上点 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TopLeftY",
+      "comment": "获取属性状态：左上点 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Width",
+      "comment": "获取属性状态：宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Height",
+      "comment": "获取属性状态：高",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_CornerRadius",
+      "comment": "获取属性状态：圆角半径",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Color",
+      "comment": "获取属性状态：边框颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FillColor",
+      "comment": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineType",
+      "comment": "获取属性状态：线型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FillStyle",
+      "comment": "获取属性状态：填充样式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_BindSchematicPageUuid",
+      "comment": "获取属性状态：绑定的原理图图页 UUID",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_TopLeftX",
+      "comment": "设置属性状态：左上点 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_TopLeftY",
+      "comment": "设置属性状态：左上点 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Width",
+      "comment": "设置属性状态：宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Height",
+      "comment": "设置属性状态：高",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_CornerRadius",
+      "comment": "设置属性状态：圆角半径",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Color",
+      "comment": "设置属性状态：边框颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FillColor",
+      "comment": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineType",
+      "comment": "设置属性状态：线型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FillStyle",
+      "comment": "设置属性状态：填充样式",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_BindSchematicPageUuid",
+      "comment": "设置属性状态：绑定的原理图图页 UUID",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一个测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取图元类型\nconst primitiveType = rect.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一个测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取图元 ID\nconst primitiveId = rect.getState_PrimitiveId();\n\n// 3. 用 ID 从画布重取矩形，验证 ID 有效\nconst refetched = await eda.sch_PrimitiveRectangle.get(primitiveId);\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\nconsole.log('refetched width:', refetched.getState_Width());\n```",
+      "isAsync": false
+    },
+    "getState_TopLeftX": {
+      "title": "获取属性状态：左上点 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "左上点 X"
+      },
+      "example": "```javascript\n// 1. 创建一个左上角在 (400, 300) 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取左上角 X 坐标\nconst topLeftX = rect.getState_TopLeftX();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('topLeftX:', topLeftX);\n```",
+      "isAsync": false
+    },
+    "getState_TopLeftY": {
+      "title": "获取属性状态：左上点 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "左上点 Y"
+      },
+      "example": "```javascript\n// 1. 创建一个左上角在 (400, 300) 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取左上角 Y 坐标\nconst topLeftY = rect.getState_TopLeftY();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('topLeftY:', topLeftY);\n```",
+      "isAsync": false
+    },
+    "getState_Width": {
+      "title": "获取属性状态：宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "宽"
+      },
+      "example": "```javascript\n// 1. 创建一个 200×100 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取矩形的宽\nconst width = rect.getState_Width();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('width:', width);\n```",
+      "isAsync": false
+    },
+    "getState_Height": {
+      "title": "获取属性状态：高",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "高"
+      },
+      "example": "```javascript\n// 1. 创建一个 200×100 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\n\n// 2. 读取矩形的高\nconst height = rect.getState_Height();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('height:', height);\n```",
+      "isAsync": false
+    },
+    "getState_CornerRadius": {
+      "title": "获取属性状态：圆角半径",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "圆角半径"
+      },
+      "example": "```javascript\n// 1. 创建一个圆角半径 10 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 10);\n\n// 2. 读取圆角半径\nconst cornerRadius = rect.getState_CornerRadius();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('cornerRadius:', cornerRadius);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 创建一个旋转 45° 的测试矩形（第 6 参是旋转角，SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 45);\n\n// 2. 读取旋转角度\nconst rotation = rect.getState_Rotation();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_Color": {
+      "title": "获取属性状态：边框颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "边框颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个红色边框的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 0, '#FF0000');\n\n// 2. 读取边框颜色\nconst color = rect.getState_Color();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('color:', color);\n```",
+      "isAsync": false
+    },
+    "getState_FillColor": {
+      "title": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "填充颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个黄色填充的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 0, null, '#FFFF00');\n\n// 2. 读取填充颜色\nconst fillColor = rect.getState_FillColor();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('fillColor:', fillColor);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | null",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 创建一个线宽 6 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 0, '#FF0000', null, 6);\n\n// 2. 读取边框线宽\nconst lineWidth = rect.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_LineType": {
+      "title": "获取属性状态：线型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveLineType | null",
+        "description": "线型"
+      },
+      "example": "```javascript\n// 1. 创建一个虚线边框的测试矩形（末参 1 = 虚线，SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 0, '#FF0000', null, 6, 1);\n\n// 2. 读取线型\nconst lineType = rect.getState_LineType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('lineType:', lineType);\n```",
+      "isAsync": false
+    },
+    "getState_FillStyle": {
+      "title": "获取属性状态：填充样式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveFillStyle | null",
+        "description": "填充样式"
+      },
+      "example": "```javascript\n// 1. 创建一个网格填充的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100, 0, 0, null, null, null, null, 'Grid');\n\n// 2. 读取填充样式\nconst fillStyle = rect.getState_FillStyle();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('fillStyle:', fillStyle);\n```",
+      "isAsync": false
+    },
+    "getState_BindSchematicPageUuid": {
+      "title": "获取属性状态：绑定的原理图图页 UUID",
+      "remarks": "本属性仅在原理图文档中有效，未绑定或刚解除绑定时返回 `null`\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "绑定的原理图图页 UUID，`null` 表示未绑定"
+      },
+      "example": "```javascript\n// 1. 获取画布上所有矩形图元\nconst rectList = await eda.sch_PrimitiveRectangle.getAll();\nif (!rectList || rectList.length === 0) {\n  console.log('说明：画布上没有矩形图元，请先创建一个');\n  return;\n}\n\n// 2. 查看每个矩形绑定到的图页 UUID，未绑定时为 null\nrectList.forEach(rect => {\n  console.log('primitiveId:', rect.getState_PrimitiveId(), 'bindSchematicPageUuid:', rect.getState_BindSchematicPageUuid() ?? '(未绑定)');\n});\n```",
+      "isAsync": false
+    },
+    "setState_TopLeftX": {
+      "title": "设置属性状态：左上点 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "topLeftX",
+          "type": "number",
+          "description": "左上点 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，把左上角 X 移到 x + 300\nconst asyncRect = rect.toAsync();\nasyncRect.setState_TopLeftX(x + 300);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('topLeftX:', x, '→', refetched.getState_TopLeftX());\n```",
+      "isAsync": false
+    },
+    "setState_TopLeftY": {
+      "title": "设置属性状态：左上点 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "topLeftY",
+          "type": "number",
+          "description": "左上点 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，把左上角 Y 移到 y + 200\nconst asyncRect = rect.toAsync();\nasyncRect.setState_TopLeftY(y + 200);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('topLeftY:', y, '→', refetched.getState_TopLeftY());\n```",
+      "isAsync": false
+    },
+    "setState_Width": {
+      "title": "设置属性状态：宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "width",
+          "type": "number",
+          "description": "宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个 200×100 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，把宽扩大到 300\nconst asyncRect = rect.toAsync();\nasyncRect.setState_Width(300);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('width:', 200, '→', refetched.getState_Width());\n```",
+      "isAsync": false
+    },
+    "setState_Height": {
+      "title": "设置属性状态：高",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "height",
+          "type": "number",
+          "description": "高",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个 200×100 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，把高扩大到 150\nconst asyncRect = rect.toAsync();\nasyncRect.setState_Height(150);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('height:', 100, '→', refetched.getState_Height());\n```",
+      "isAsync": false
+    },
+    "setState_CornerRadius": {
+      "title": "设置属性状态：圆角半径",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cornerRadius",
+          "type": "number",
+          "description": "圆角半径",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个直角测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，把圆角半径调到 20\nconst asyncRect = rect.toAsync();\nasyncRect.setState_CornerRadius(20);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('cornerRadius:', 0, '→', refetched.getState_CornerRadius());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个未旋转的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，提交旋转 30°\nconst asyncRect = rect.toAsync();\nasyncRect.setState_Rotation(30);\nawait asyncRect.done();\n\n// 4. 从画布重新读取：形状已旋转（左上角坐标变化），角度读数仍为 0\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('rotation:', 0, '→', refetched.getState_Rotation());\nconsole.log('topLeft moved by rotate:', x, '→', refetched.getState_TopLeftX());\n```",
+      "isAsync": false
+    },
+    "setState_Color": {
+      "title": "设置属性状态：边框颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "边框颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个红色边框的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100, 0, 0, '#FF0000');\n\n// 3. 切换异步模式，把边框换成绿色\nconst asyncRect = rect.toAsync();\nasyncRect.setState_Color('#00AA00');\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('color:', '#FF0000', '→', refetched.getState_Color());\n```",
+      "isAsync": false
+    },
+    "setState_FillColor": {
+      "title": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fillColor",
+          "type": "string | null",
+          "description": "填充颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个无填充的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，设置浅黄填充\nconst asyncRect = rect.toAsync();\nasyncRect.setState_FillColor('#FFEC8B');\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('fillColor:', null, '→', refetched.getState_FillColor());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个线宽 6 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100, 0, 0, '#FF0000', null, 6);\n\n// 3. 切换异步模式，把线宽加粗到 15\nconst asyncRect = rect.toAsync();\nasyncRect.setState_LineWidth(15);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 6, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "setState_LineType": {
+      "title": "设置属性状态：线型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个实线边框的测试矩形（末参 0 = 实线，SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100, 0, 0, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式，把线型改为虚线（1）\nconst asyncRect = rect.toAsync();\nasyncRect.setState_LineType(1);\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('lineType:', 0, '→', refetched.getState_LineType());\n```",
+      "isAsync": false
+    },
+    "setState_FillStyle": {
+      "title": "设置属性状态：填充样式",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fillStyle",
+          "type": "ESCH_PrimitiveFillStyle | null",
+          "description": "填充样式",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个无填充的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，设置网格填充样式\nconst asyncRect = rect.toAsync();\nasyncRect.setState_FillStyle('Grid');\nawait asyncRect.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('fillStyle:', null, '→', refetched.getState_FillStyle());\n```",
+      "isAsync": false
+    },
+    "setState_BindSchematicPageUuid": {
+      "title": "设置属性状态：绑定的原理图图页 UUID",
+      "remarks": "绑定后可在画布上点击该矩形跳转到对应图页\n\n仅在原理图文档中生效，图页 UUID 需为项目树中真实存在的图页节点\n\n本接口对传入值做类型校验，非字符串且非 `null` 时将抛出错误\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "bindSchematicPageUuid",
+          "type": "string | null",
+          "description": "原理图图页 UUID，`null` 表示解除绑定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试矩形\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 400, 300);\n\n// 3. 获取目标图页的 UUID（取第一个原理图图页）\nconst pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();\nconst pageUuid = pages[0]?.uuid ?? null;\n\n// 4. 绑定图页并提交，绑定后可在画布上点击该矩形跳转到对应图页\nconst asyncRect = rect.toAsync();\nasyncRect.setState_BindSchematicPageUuid(pageUuid);\nawait asyncRect.done();\n\n// 5. 从画布重新读取，确认绑定已生效\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\nconsole.log('bindSchematicPageUuid:', pageUuid, '→', refetched.getState_BindSchematicPageUuid());\n\n// 6. 清理测试图元\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试矩形（创建后默认处于异步模式）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 先切换到同步模式，再转回异步模式，确认可来回切换\nrect.toSync();\nconst asyncRect = rect.toAsync();\n\n// 4. 异步模式下批量修改尺寸，一次提交\nasyncRect.setState_Width(300);\nasyncRect.setState_Height(150);\nawait asyncRect.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', rect.isAsync());\nconsole.log('width:', 200, '→', refetched.getState_Width());\nconsole.log('height:', 100, '→', refetched.getState_Height());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个测试矩形（创建后默认处于异步模式）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 转换为同步图元\nconst syncRect = rect.toSync();\n\n// 4. 同步模式下把宽扩大到 300，立即生效，无需 done()\nsyncRect.setState_Width(300);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('isAsync after toSync:', rect.isAsync());\nconsole.log('width:', 200, '→', refetched.getState_Width());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一个测试矩形，创建后默认处于异步模式\nconst rect = await eda.sch_PrimitiveRectangle.create(400, 300, 200, 100);\nconst asyncOnCreate = rect.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\nrect.toSync();\nconst asyncAfterToSync = rect.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveRectangle.delete([rect.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个线宽 6 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100, 0, 0, '#FF0000', null, 6);\n\n// 3. 切换异步模式，累计一处未提交的线宽修改（6 → 99）\nconst asyncRect = rect.toAsync();\nasyncRect.setState_LineWidth(99);\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncRect.reset();\n\n// 5. 从画布重新读取，线宽仍是 6（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('lineWidth after reset:', refetched.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveRectangle",
+        "description": "矩形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_Width",
+          "getState_Height",
+          "getState_CornerRadius",
+          "getState_Rotation",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "getState_BindSchematicPageUuid",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_Width",
+          "setState_Height",
+          "setState_CornerRadius",
+          "setState_Rotation",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "setState_BindSchematicPageUuid",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试矩形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个 200×100 的测试矩形（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(x, y, 200, 100);\n\n// 3. 切换异步模式，累计两处修改（尺寸扩大 + 改边框颜色）\nconst asyncRect = rect.toAsync();\nasyncRect.setState_Width(300);\nasyncRect.setState_Color('#00AA00');\n\n// 4. 一次性提交到画布\nawait asyncRect.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitiveRectangle.get(rect.getState_PrimitiveId());\n\nconsole.log('width:', 200, '→', refetched.getState_Width());\nconsole.log('color:', '#00AA00', '→', refetched.getState_Color());\n```",
+      "isAsync": true
+    }
+  }
+}

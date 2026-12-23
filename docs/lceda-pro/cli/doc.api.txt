@@ -1,0 +1,25 @@
+doc.api
+
+Query the eda namespace (static editor API) progressively (surface / class / method), or find them by keyword with --search
+
+Lists the classes on its own; --class-name narrows it to one class, --method-name to a single method. --search finds classes and methods by keyword instead (do not combine it with the narrowing flags).
+
+Usage:
+  lceda-pro doc api [--class-name <value>] [--method-name <value>] [--search <value>]
+
+Options:
+  --class-name  Class / group name under the eda namespace
+  --method-name  Method / interface name
+  --search  Keyword to find classes and methods by name or doc text (mutually exclusive with --class-name / --method-name)
+
+Examples:
+  # list every class
+  lceda-pro doc api
+  # find classes / methods by keyword
+  lceda-pro doc api --search createBoard
+  # list one class's methods
+  lceda-pro doc api --class-name DMT_Board
+  # show one method in detail
+  lceda-pro doc api --class-name DMT_Board --method-name createBoard
+
+Global flags: see "lceda-pro --help"

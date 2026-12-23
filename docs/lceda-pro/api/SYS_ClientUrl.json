@@ -1,0 +1,79 @@
+{
+  "title": "系统 / 外部请求类",
+  "remarks": "向外部服务器发起安全的 cURL 请求",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "request",
+      "comment": "发起即时请求",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_ClientUrl",
+  "methodDetails": {
+    "request": {
+      "title": "发起即时请求",
+      "remarks": "请注意，需要在被请求的站点上允许跨源资源共享（CORS），否则接口将始终返回错误结果。\n\n更多信息，请查阅 {@link https://developer.mozilla.org/docs/Web/HTTP/CORS | 跨源资源共享 (CORS) - MDN}。\n\n注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "请求地址",
+          "required": true
+        },
+        {
+          "name": "method",
+          "type": "\"GET\" | \"POST\" | \"HEAD\" | \"PUT\" | \"DELETE\" | \"PATCH\"",
+          "description": "请求方法",
+          "required": false
+        },
+        {
+          "name": "data",
+          "type": "string | Blob | FormData | URLSearchParams",
+          "required": false
+        },
+        {
+          "name": "options",
+          "type": "ISYS_ClientUrlRequestOptions",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "headers": {
+                "type": "object",
+                "x-tsType": "{ [header: string]: any }",
+                "x-itemType": "property",
+                "$comment": "请求头键值对"
+              },
+              "integrity": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "资源完整性校验值（Subresource Integrity）"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "本参数将合并到 {@link https://developer.mozilla.org/docs/Web/API/fetch | Fetch API} 的 `RequestInit` 中",
+            "$comment": "外部请求参数"
+          }
+        },
+        {
+          "name": "succeedCallFn",
+          "type": "(data: Response) => void | Promise<void>",
+          "description": "请求成功后回调的函数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Response",
+        "description": "Fetch 的返回结果"
+      },
+      "example": "```javascript\n// 1. 发起 GET 请求（本例用本机桥接地址演示，实际使用时换成自己的服务地址）\nconst response = await eda.sys_ClientUrl.request('http://localhost:49620/health', 'GET');\n\n// 2. 读取响应状态码\nconsole.log('状态码：', response.status);\n\n// 3. 读取响应内容（Response 是标准 fetch 返回值，用法与浏览器一致）\nconst body = await response.text();\nconsole.log('响应内容：', body);\n```",
+      "isAsync": true
+    }
+  }
+}

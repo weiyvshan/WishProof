@@ -1,0 +1,93 @@
+{
+  "name": "ISYS_HeaderMenus",
+  "comment": "顶部菜单项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "home",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "主页",
+      "required": false
+    },
+    {
+      "name": "blank",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "空白页",
+      "required": false
+    },
+    {
+      "name": "schematic",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "原理图",
+      "required": false
+    },
+    {
+      "name": "sch",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "原理图",
+      "required": false,
+      "deprecated": "请使用 `schematic` 替代"
+    },
+    {
+      "name": "symbol",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "符号（包括 CBB 符号）",
+      "required": false
+    },
+    {
+      "name": "pcb",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "PCB",
+      "required": false
+    },
+    {
+      "name": "footprint",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "封装",
+      "required": false
+    },
+    {
+      "name": "pcbView",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "PCB 预览（包括 2D、3D 预览）",
+      "required": false
+    },
+    {
+      "name": "panel",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "面板",
+      "required": false
+    },
+    {
+      "name": "panelLibrary",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "面板库",
+      "required": false
+    },
+    {
+      "name": "panelView",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "面板预览",
+      "required": false
+    },
+    {
+      "name": "simulationSchematicNgspice",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "仿真原理图：Ngspice",
+      "required": false
+    },
+    {
+      "name": "simulationSchematicNGspice",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "仿真原理图：Ngspice",
+      "required": false,
+      "deprecated": "请使用 `simulationSchematicNgspice` 替代"
+    },
+    {
+      "name": "simulationSchematicSimulIDE",
+      "type": "Array<ISYS_HeaderMenuTopMenuItem>",
+      "comment": "仿真原理图：SimulIDE",
+      "required": false
+    }
+  ]
+}

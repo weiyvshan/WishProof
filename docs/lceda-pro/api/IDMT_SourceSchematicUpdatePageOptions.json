@@ -1,0 +1,69 @@
+{
+  "name": "IDMT_SourceSchematicUpdatePageOptions",
+  "comment": "图页属性修改选项",
+  "remarks": "改名用 `newPageName` / `newSchematicName`，与身份字段 `pageName` / `schematicName` 区分，避免「改的是谁」与「改成什么」混在一起",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "目标原理图名称",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "目标图页名称",
+      "required": true
+    },
+    {
+      "name": "newPageName",
+      "type": "string",
+      "comment": "修改后的图页名称，即 `Page.name`",
+      "required": false
+    },
+    {
+      "name": "newSchematicName",
+      "type": "string",
+      "comment": "修改后的原理图名称，即 `Schematic.name`",
+      "required": false
+    },
+    {
+      "name": "grid",
+      "type": "IDMT_SourceSchematicGrid",
+      "comment": "格栅属性",
+      "required": false,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "X 方向格栅间距"
+          },
+          "y": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "Y 方向格栅间距"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "单位与源数据层一致（原理图为 10 mil）",
+        "$comment": "图页格栅属性"
+      }
+    }
+  ]
+}

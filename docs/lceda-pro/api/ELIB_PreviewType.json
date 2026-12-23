@@ -1,0 +1,31 @@
+{
+  "name": "ELIB_PreviewType",
+  "comment": "预览视图类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SYMBOL",
+      "value": "S",
+      "writeAs": "ELIB_PreviewType.SYMBOL",
+      "description": "符号预览"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": "F",
+      "writeAs": "ELIB_PreviewType.FOOTPRINT",
+      "description": "封装预览"
+    },
+    {
+      "name": "PRODUCT",
+      "value": "P",
+      "writeAs": "ELIB_PreviewType.PRODUCT",
+      "description": "产品实物预览"
+    },
+    {
+      "name": "MODEL_3D",
+      "value": "3D",
+      "writeAs": "ELIB_PreviewType.MODEL_3D",
+      "description": "3D 预览"
+    }
+  ]
+}

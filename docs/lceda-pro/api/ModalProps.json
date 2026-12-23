@@ -1,0 +1,78 @@
+{
+  "name": "ModalProps",
+  "comment": "模态弹窗：可拖拽、可调整大小的顶层弹窗",
+  "fields": [
+    {
+      "name": "children",
+      "type": "any",
+      "comment": "弹窗内容子节点",
+      "required": false
+    },
+    {
+      "name": "top",
+      "type": "number",
+      "comment": "距顶部位置（像素，必填）",
+      "required": true
+    },
+    {
+      "name": "left",
+      "type": "number",
+      "comment": "距左侧位置（像素，必填）",
+      "required": true
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽度（像素，必填）",
+      "required": true
+    },
+    {
+      "name": "height",
+      "type": "number | \"auto\"",
+      "comment": "高度（像素）或 'auto'（由内容撑开，此时禁用 resizeY）",
+      "required": true
+    },
+    {
+      "name": "overlay",
+      "type": "boolean",
+      "comment": "是否显示遮罩层",
+      "required": false
+    },
+    {
+      "name": "maxDragX",
+      "type": "number",
+      "comment": "最大水平拖拽距离（像素）",
+      "required": false
+    },
+    {
+      "name": "maxDragY",
+      "type": "number",
+      "comment": "最大垂直拖拽距离（像素）",
+      "required": false
+    },
+    {
+      "name": "hide",
+      "type": "boolean",
+      "comment": "是否隐藏弹窗",
+      "required": false
+    },
+    {
+      "name": "resizeX",
+      "type": "boolean",
+      "comment": "是否允许水平调整大小",
+      "required": false
+    },
+    {
+      "name": "resizeY",
+      "type": "boolean",
+      "comment": "是否允许垂直调整大小",
+      "required": false
+    },
+    {
+      "name": "onMoved",
+      "type": "(top: number, left: number) => void",
+      "comment": "弹窗移动时触发，参数为新位置",
+      "required": false
+    }
+  ]
+}

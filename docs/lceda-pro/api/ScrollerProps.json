@@ -1,0 +1,36 @@
+{
+  "name": "ScrollerProps",
+  "comment": "滚动组件：虚拟滚动列表，仅渲染可见行",
+  "fields": [
+    {
+      "name": "children",
+      "type": "any",
+      "comment": "子节点",
+      "required": false
+    },
+    {
+      "name": "itemCount",
+      "type": "number",
+      "comment": "总行数（必填）",
+      "required": true
+    },
+    {
+      "name": "itemHeight",
+      "type": "number",
+      "comment": "每行高度（像素，必填）",
+      "required": true
+    },
+    {
+      "name": "buffer",
+      "type": "number",
+      "comment": "额外缓冲渲染的行数",
+      "required": false
+    },
+    {
+      "name": "onVisibleRowsChange",
+      "type": "(visibleRows: { index: number; slotName: string }[]) => void",
+      "comment": "可见行变化时触发，参数为可见行索引与对应插槽名列表",
+      "required": false
+    }
+  ]
+}

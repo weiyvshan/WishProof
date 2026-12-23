@@ -1,0 +1,19 @@
+{
+  "name": "EPCB_DocumentRatlineCalculatingActiveStatus",
+  "comment": "文档飞线计算功能状态",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ACTIVE",
+      "value": "active",
+      "writeAs": "EPCB_DocumentRatlineCalculatingActiveStatus.ACTIVE",
+      "description": "启用"
+    },
+    {
+      "name": "INACTIVE",
+      "value": "inactive",
+      "writeAs": "EPCB_DocumentRatlineCalculatingActiveStatus.INACTIVE",
+      "description": "停用"
+    }
+  ]
+}

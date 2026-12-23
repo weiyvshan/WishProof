@@ -1,0 +1,19 @@
+{
+  "name": "EPCB_AutoRoutingCornerStyle",
+  "comment": "自动布线拐角风格",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DEGREE_45",
+      "value": 0,
+      "writeAs": "EPCB_AutoRoutingCornerStyle.DEGREE_45",
+      "description": "45 度"
+    },
+    {
+      "name": "DEGREE_90",
+      "value": 1,
+      "writeAs": "EPCB_AutoRoutingCornerStyle.DEGREE_90",
+      "description": "90 度"
+    }
+  ]
+}

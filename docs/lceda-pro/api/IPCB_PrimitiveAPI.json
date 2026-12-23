@@ -1,0 +1,37 @@
+{
+  "name": "IPCB_PrimitiveAPI",
+  "comment": "PCB 图元接口",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "create",
+      "type": "(...args: any[]) => IPCB_Primitive | undefined | Promise<IPCB_Primitive> | Promise<IPCB_Primitive | undefined>",
+      "required": true
+    },
+    {
+      "name": "delete",
+      "type": "(primitiveIds: any) => boolean | Promise<boolean>",
+      "required": true
+    },
+    {
+      "name": "modify",
+      "type": "(primitiveId: any, ...args: any[]) => IPCB_Primitive | undefined | Promise<IPCB_Primitive> | Promise<IPCB_Primitive | undefined>",
+      "required": true
+    },
+    {
+      "name": "get",
+      "type": "{ (primitiveIds: string): IPCB_Primitive | undefined | Promise<IPCB_Primitive | undefined>; (primitiveIds: Array<string>): Array<IPCB_Primitive> | Promise<Array<IPCB_Primitive>> }",
+      "required": true
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "type": "(...args: any[]) => Array<string> | Promise<Array<string>>",
+      "required": true
+    },
+    {
+      "name": "getAll",
+      "type": "(...args: any[]) => Array<IPCB_Primitive> | Promise<Array<IPCB_Primitive>>",
+      "required": true
+    }
+  ]
+}

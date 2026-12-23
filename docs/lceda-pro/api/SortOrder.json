@@ -1,0 +1,14 @@
+{
+  "name": "SortOrder",
+  "comment": "排序方向",
+  "values": [
+    {
+      "value": "asc",
+      "writeAs": "asc"
+    },
+    {
+      "value": "desc",
+      "writeAs": "desc"
+    }
+  ]
+}

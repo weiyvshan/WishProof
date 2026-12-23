@@ -1,0 +1,563 @@
+{
+  "title": "多边形（折线）图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Line",
+      "comment": "获取属性状态：坐标组",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Color",
+      "comment": "获取属性状态：颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FillColor",
+      "comment": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineType",
+      "comment": "获取属性状态：线型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Line",
+      "comment": "设置属性状态：坐标组",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Color",
+      "comment": "设置属性状态：颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FillColor",
+      "comment": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineType",
+      "comment": "设置属性状态：线型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一个测试多边形（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 2. 读取图元类型\nconst primitiveType = polygon.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一个测试多边形：4 个顶点构成矩形（SCH 坐标单位 10mil，line 为 [x1,y1, x2,y2, x3,y3, x4,y4] 扁平数组）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 2. 读取图元 ID\nconst primitiveId = polygon.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_Line": {
+      "title": "获取属性状态：坐标组",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<number>",
+        "description": "坐标组"
+      },
+      "example": "```javascript\n// 1. 创建一个 4 顶点矩形测试多边形（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 2. 读取顶点坐标组\nconst coords = polygon.getState_Line();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('line:', JSON.stringify(coords));\n```",
+      "isAsync": false
+    },
+    "getState_Color": {
+      "title": "获取属性状态：颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个红色轮廓的测试多边形（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 2. 读取轮廓颜色\nconst color = polygon.getState_Color();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('color:', color);\n```",
+      "isAsync": false
+    },
+    "getState_FillColor": {
+      "title": "获取属性状态：填充颜色",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "填充颜色"
+      },
+      "example": "```javascript\n// 1. 创建一个黄色填充的测试多边形（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', '#FFFF00');\n\n// 2. 读取填充颜色\nconst fillColor = polygon.getState_FillColor();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('fillColor:', fillColor);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | null",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 创建一个线宽 6 的测试多边形（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 2. 读取线宽\nconst lineWidth = polygon.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_LineType": {
+      "title": "获取属性状态：线型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESCH_PrimitiveLineType | null",
+        "description": "线型"
+      },
+      "example": "```javascript\n// 1. 创建一个虚线边框的测试多边形（末参 1 = DASHED，SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 1);\n\n// 2. 读取线型\nconst lineType = polygon.getState_LineType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('lineType:', lineType);\n```",
+      "isAsync": false
+    },
+    "setState_Line": {
+      "title": "设置属性状态：坐标组",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "line",
+          "type": "Array<number>",
+          "description": "坐标组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个 4 顶点矩形测试多边形（SCH 坐标单位 10mil）\nconst rect = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\nconst polygon = await eda.sch_PrimitivePolygon.create(rect, '#FF0000');\n\n// 3. 切换异步模式，改为 3 顶点三角形\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_Line([x, y, x + 400, y, x + 200, y + 350]);\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认形状已替换（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('line:', JSON.stringify(rect), '→', JSON.stringify(refetched.getState_Line()));\n```",
+      "isAsync": false
+    },
+    "setState_Color": {
+      "title": "设置属性状态：颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个红色轮廓的测试多边形（SCH 坐标单位 10mil）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 3. 切换异步模式并改为绿色\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_Color('#00AA00');\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('color:', '#FF0000', '→', refetched.getState_Color());\n```",
+      "isAsync": false
+    },
+    "setState_FillColor": {
+      "title": "设置属性状态：填充颜色",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "fillColor",
+          "type": "string | null",
+          "description": "填充颜色",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个黄色填充的测试多边形（SCH 坐标单位 10mil）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', '#FFFF00');\n\n// 3. 切换异步模式并改为浅绿填充\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_FillColor('#AAFFAA');\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('fillColor:', '#FFFF00', '→', refetched.getState_FillColor());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个线宽 6 的测试多边形（SCH 坐标单位 10mil）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式并加粗到 10\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_LineWidth(10);\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 6, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "setState_LineType": {
+      "title": "设置属性状态：线型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个实线边框的测试多边形（末参 0 = SOLID）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式并改为虚线（1 = DASHED）\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_LineType(1);\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('lineType:', 0, '→', refetched.getState_LineType());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个测试多边形（创建后默认已处于异步模式）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\n\n// 3. 转换为异步图元，修改边线颜色后提交\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_Color('#00AA00');\nawait asyncPolygon.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', polygon.isAsync());\nconsole.log('color:', '#00AA00', '→', refetched.getState_Color());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个测试多边形（创建后默认处于异步模式）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 3. 转换为同步图元\nconst syncPolygon = polygon.toSync();\n\n// 4. 同步模式下加粗边线，立即生效，无需 done()\nsyncPolygon.setState_LineWidth(15);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('isAsync after toSync:', polygon.isAsync());\nconsole.log('lineWidth:', 6, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一个测试多边形，创建后默认处于异步模式（SCH 坐标单位 10mil）\nconst line = [400, 300, 800, 300, 800, 600, 400, 600];\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000');\nconst asyncOnCreate = polygon.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\npolygon.toSync();\nconst asyncAfterToSync = polygon.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitivePolygon.delete([polygon.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个线宽 6 的测试多边形（SCH 坐标单位 10mil）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式，累计一处未提交的线宽修改（6 → 99）\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_LineWidth(99);\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncPolygon.reset();\n\n// 5. 从画布重新读取，线宽仍是 6（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('lineWidth after reset:', refetched.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitivePolygon",
+        "description": "多边形图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Line",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "setState_Line",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试多边形重合\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst line = [x, y, x + 400, y, x + 400, y + 300, x, y + 300];\n\n// 2. 创建一个测试多边形：4 顶点矩形、线宽 6（SCH 坐标单位 10mil）\nconst polygon = await eda.sch_PrimitivePolygon.create(line, '#FF0000', null, 6, 0);\n\n// 3. 切换异步模式，累计两处修改（加粗边线 + 改颜色）\nconst asyncPolygon = polygon.toAsync();\nasyncPolygon.setState_LineWidth(10);\nasyncPolygon.setState_Color('#00AA00');\n\n// 4. 一次性提交到画布\nawait asyncPolygon.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.sch_PrimitivePolygon.get(polygon.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 6, '→', refetched.getState_LineWidth());\nconsole.log('color:', '#00AA00', '→', refetched.getState_Color());\n```",
+      "isAsync": true
+    }
+  }
+}

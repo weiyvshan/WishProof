@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_ManufactureDataGerberDigitalFormat",
+  "comment": "Gerber 数字格式",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "integerNumber",
+      "type": "number",
+      "comment": "整数位数",
+      "required": true
+    },
+    {
+      "name": "decimalNumber",
+      "type": "number",
+      "comment": "小数位数",
+      "required": true
+    }
+  ]
+}

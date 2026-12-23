@@ -1,0 +1,30 @@
+{
+  "name": "ColumnType",
+  "comment": "列数据类型，默认 'text'。决定默认排序类型（sortType）和筛选匹配模式（filterMatchMode）",
+  "values": [
+    {
+      "value": "text",
+      "writeAs": "text"
+    },
+    {
+      "value": "number",
+      "writeAs": "number"
+    },
+    {
+      "value": "select",
+      "writeAs": "select"
+    },
+    {
+      "value": "checkbox",
+      "writeAs": "checkbox"
+    },
+    {
+      "value": "date",
+      "writeAs": "date"
+    },
+    {
+      "value": "boolean",
+      "writeAs": "boolean"
+    }
+  ]
+}

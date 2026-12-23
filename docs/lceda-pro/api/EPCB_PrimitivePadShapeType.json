@@ -1,0 +1,37 @@
+{
+  "name": "EPCB_PrimitivePadShapeType",
+  "comment": "焊盘外形种类",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ELLIPSE",
+      "value": "ELLIPSE",
+      "writeAs": "EPCB_PrimitivePadShapeType.ELLIPSE",
+      "description": "圆形"
+    },
+    {
+      "name": "OBLONG",
+      "value": "OVAL",
+      "writeAs": "EPCB_PrimitivePadShapeType.OBLONG",
+      "description": "长圆形"
+    },
+    {
+      "name": "RECTANGLE",
+      "value": "RECT",
+      "writeAs": "EPCB_PrimitivePadShapeType.RECTANGLE",
+      "description": "矩形"
+    },
+    {
+      "name": "REGULAR_POLYGON",
+      "value": "NGON",
+      "writeAs": "EPCB_PrimitivePadShapeType.REGULAR_POLYGON",
+      "description": "正多边形"
+    },
+    {
+      "name": "POLYLINE_COMPLEX_POLYGON",
+      "value": "POLYGON",
+      "writeAs": "EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON",
+      "description": "折线复杂多边形"
+    }
+  ]
+}

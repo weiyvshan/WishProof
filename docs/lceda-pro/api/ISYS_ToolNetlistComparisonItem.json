@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_ToolNetlistComparisonItem",
+  "comment": "网表对比差异项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"Net\" | \"Component\"",
+      "comment": "差异类型：`Net` 网络 / `Component` 器件",
+      "required": true
+    },
+    {
+      "name": "object",
+      "type": "string",
+      "comment": "差异对象",
+      "required": true
+    },
+    {
+      "name": "netlist1Name",
+      "type": "Array<string>",
+      "comment": "该对象在网表 1 中的名称列表",
+      "required": true
+    },
+    {
+      "name": "netlist2Name",
+      "type": "Array<string>",
+      "comment": "该对象在网表 2 中的名称列表",
+      "required": true
+    }
+  ]
+}

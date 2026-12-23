@@ -1,0 +1,24 @@
+{
+  "name": "ESchematicType",
+  "comment": "原理图数据类型枚举",
+  "values": [
+    {
+      "name": "DIFFERENTIAL_PAIR",
+      "value": "DIFFERENTIAL_PAIR",
+      "writeAs": "ESchematicType.DIFFERENTIAL_PAIR",
+      "description": "差分对"
+    },
+    {
+      "name": "NET_CLASS",
+      "value": "NET_CLASS",
+      "writeAs": "ESchematicType.NET_CLASS",
+      "description": "网络类"
+    },
+    {
+      "name": "EQL_NET_GRP",
+      "value": "EQL_NET_GRP",
+      "writeAs": "ESchematicType.EQL_NET_GRP",
+      "description": "等长网络组"
+    }
+  ]
+}

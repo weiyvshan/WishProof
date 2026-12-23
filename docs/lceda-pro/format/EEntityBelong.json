@@ -1,0 +1,24 @@
+{
+  "name": "EEntityBelong",
+  "comment": "实体归属",
+  "values": [
+    {
+      "name": "AUTO",
+      "value": "AUTO",
+      "writeAs": "EEntityBelong.AUTO",
+      "description": "自动"
+    },
+    {
+      "name": "UPPER_SHELLS",
+      "value": "UPPER_SHELLS",
+      "writeAs": "EEntityBelong.UPPER_SHELLS",
+      "description": "上壳"
+    },
+    {
+      "name": "LOWER_SHELLS",
+      "value": "LOWER_SHELLS",
+      "writeAs": "EEntityBelong.LOWER_SHELLS",
+      "description": "下壳"
+    }
+  ]
+}

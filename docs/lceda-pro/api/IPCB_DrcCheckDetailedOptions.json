@@ -1,0 +1,13 @@
+{
+  "name": "IPCB_DrcCheckDetailedOptions",
+  "comment": "DRC 详细检查入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "includeGroups",
+      "type": "boolean",
+      "comment": "是否在返回结果中包含分组信息",
+      "required": false
+    }
+  ]
+}

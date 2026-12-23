@@ -1,0 +1,290 @@
+{
+  "title": "综合库 / 仿真模型类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建仿真模型",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "delete",
+      "comment": "删除仿真模型",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "modify",
+      "comment": "修改仿真模型",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取仿真模型的所有属性",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "copy",
+      "comment": "复制仿真模型",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "search",
+      "comment": "搜索仿真模型",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "lib_SimulationModel",
+  "methodDetails": {
+    "create": {
+      "title": "创建仿真模型",
+      "remarks": "ADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "model",
+          "type": "ILIB_SimulationModelFileProps | ILIB_SimulationModelDataProps",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "Array<string>",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "仿真模型 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建 Ngspice 仿真模型（modelData 传 .model 语句文本，分类传 [] = 不分类）\nconst modelName = '嘉立创示例_新仿真模型_' + Date.now();\nconst simulationModelUuid = await eda.lib_SimulationModel.create(\n  libraryUuid,\n  {\n    modelType: 'Ngspice',\n    modelData: '* 示例电阻模型\\n.model EXAMPLE_RES RES(R=1k)\\n',\n    modelName: modelName,\n    modelPin: '1,2',\n  },\n  [],\n  '示例仿真模型描述'\n);\n\n// 创建类保留现场（新仿真模型留在个人库中供观察）\n\nconsole.log('simulationModelUuid:', simulationModelUuid);\nconsole.log('modelName:', modelName);\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除仿真模型",
+      "remarks": "ADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "simulationModelUuid",
+          "type": "string",
+          "description": "仿真模型 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建删除对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst simulationModelUuid = await eda.lib_SimulationModel.create(\n  libraryUuid,\n  {\n    modelType: 'Ngspice',\n    modelData: '* 示例电阻模型\\n.model EXAMPLE_RES RES(R=1k)\\n',\n    modelName: '嘉立创示例_待删除仿真模型_' + Date.now(),\n  },\n  []\n);\n\n// 2. 删除该仿真模型\nconst deleted = await eda.lib_SimulationModel.delete(simulationModelUuid, libraryUuid);\n\nconsole.log('simulationModelUuid:', simulationModelUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改仿真模型",
+      "remarks": "如希望清除某些属性，则将其的值设置为 `null`\n\nADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "simulationModelUuid",
+          "type": "string",
+          "description": "仿真模型 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "modelProps",
+          "type": "ILIB_SimulationModelModifyProps",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "modelName": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "仿真模型名称"
+              },
+              "modelCategory": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "仿真模型分类"
+              },
+              "modelPin": {
+                "type": "string",
+                "x-tsType": "string",
+                "x-itemType": "property",
+                "$comment": "仿真模型引脚，如 `'1,2'`"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "仿真模型修改参数"
+          }
+        },
+        {
+          "name": "classification",
+          "type": "Array<string> | null",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建修改对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst simulationModelUuid = await eda.lib_SimulationModel.create(\n  libraryUuid,\n  {\n    modelType: 'Ngspice',\n    modelData: '* 示例电阻模型\\n.model EXAMPLE_RES RES(R=1k)\\n',\n    modelName: '嘉立创示例_仿真模型修改前_' + Date.now(),\n  },\n  [],\n  '修改前的描述'\n);\n\n// 2. 修改名称和描述（分类保持不变传 []）\nconst newName = '嘉立创示例_仿真模型修改后_' + Date.now();\nconst modified = await eda.lib_SimulationModel.modify(\n  simulationModelUuid,\n  libraryUuid,\n  { modelName: newName },\n  [],\n  '修改后的描述'\n);\n\n// 修改类保留现场\n\nconsole.log('simulationModelUuid:', simulationModelUuid);\nconsole.log('modified:', modified);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取仿真模型的所有属性",
+      "remarks": "注意：本接口仅私有化部署版本有效，如若在其他版本调用将始终 `throw Error`\n\nADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "simulationModelUuid",
+          "type": "string",
+          "description": "仿真模型 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_SimulationModelItem",
+        "description": "仿真模型属性"
+      },
+      "isAsync": true
+    },
+    "copy": {
+      "title": "复制仿真模型",
+      "remarks": "ADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "simulationModelUuid",
+          "type": "string",
+          "description": "仿真模型 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetLibraryUuid",
+          "type": "string",
+          "description": "目标库 UUID",
+          "required": true
+        },
+        {
+          "name": "targetClassification",
+          "type": "Array<string>",
+          "description": "目标库内的分类",
+          "required": false
+        },
+        {
+          "name": "newSimulationModelName",
+          "type": "string",
+          "description": "新仿真模型名称，如若目标库内存在重名符号将导致复制失败",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "目标库内新仿真模型的 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID，并新建一个仿真模型作为复制来源\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst sourceName = '嘉立创示例_仿真模型来源_' + Date.now();\nconst sourceUuid = await eda.lib_SimulationModel.create(libraryUuid, {\n  modelType: 'Ngspice',\n  modelData: '* 示例电阻模型\\n.model EXAMPLE_RES RES(R=1k)\\n',\n  modelName: sourceName,\n});\n\n// 2. 同库复制，指定新名称避免同名冲突（分类传 [] = 不分类）\nconst newName = '嘉立创示例_仿真模型副本_' + Date.now();\nconst copiedUuid = await eda.lib_SimulationModel.copy(\n  sourceUuid,\n  libraryUuid,\n  libraryUuid,\n  [],\n  newName\n);\n\n// 创建类保留现场（副本留在个人库中供观察）\n\nconsole.log('sourceUuid:', sourceUuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "search": {
+      "title": "搜索仿真模型",
+      "remarks": "客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`；请稍后重试\n\nADD since EDA v3.2.167",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "搜索关键字",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "Array<string>",
+          "description": "分类，默认为全部",
+          "required": false
+        },
+        {
+          "name": "simulationModelType",
+          "type": "ELIB_SimulationModelType",
+          "description": "仿真模型类型，默认为全部",
+          "required": false,
+          "enumValues": {
+            "'NGSPICE'": "Ngspice",
+            "'SIMULIDE'": "SimulIDE"
+          },
+          "writeAs": "ELIB_SimulationModelType.'NGSPICE'"
+        },
+        {
+          "name": "itemsOfPage",
+          "type": "number",
+          "description": "一页搜索结果的数量",
+          "required": false
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "页数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_SimulationModelSearchItem>",
+        "description": "搜索到的仿真模型属性列表"
+      },
+      "example": "```javascript\n// 1. 按空关键字列出系统库中的仿真模型，每页 5 条，只看 Ngspice 类型（换成 '2N3904' 等关键字即为按名称过滤）\nconst results = await eda.lib_SimulationModel.search('', undefined, undefined, 'Ngspice', 5, 1);\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    }
+  }
+}

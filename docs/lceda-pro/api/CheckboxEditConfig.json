@@ -1,0 +1,32 @@
+{
+  "name": "CheckboxEditConfig",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"checkbox\"",
+      "required": true
+    },
+    {
+      "name": "checkedValue",
+      "type": "any",
+      "comment": "勾选时的值，默认 true",
+      "required": false
+    },
+    {
+      "name": "uncheckedValue",
+      "type": "any",
+      "comment": "未勾选时的值，默认 false",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(checked: boolean) => void",
+      "required": false
+    }
+  ]
+}

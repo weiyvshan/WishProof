@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_ManufactureDataPdfGraphPageConfig",
+  "comment": "PDF 图页配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "checked",
+      "type": "boolean",
+      "comment": "是否导出该图页",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "图页名称，如 `顶面自动位号图`、`BOM`、`钻孔图`",
+      "required": true
+    }
+  ]
+}

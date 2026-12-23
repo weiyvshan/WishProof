@@ -1,0 +1,37 @@
+{
+  "name": "IDMT_PcbItem",
+  "comment": "PCB 属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"PCB\" | \"CBB PCB\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "PCB UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "PCB 名称",
+      "required": true
+    },
+    {
+      "name": "parentProjectUuid",
+      "type": "string",
+      "comment": "所属工程 UUID",
+      "required": true
+    },
+    {
+      "name": "parentBoardName",
+      "type": "string",
+      "comment": "所属板子名称",
+      "required": false
+    }
+  ]
+}

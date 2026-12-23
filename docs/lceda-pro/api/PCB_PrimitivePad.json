@@ -1,0 +1,454 @@
+{
+  "title": "PCB & 封装 / 焊盘图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建焊盘",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除焊盘",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改焊盘",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取焊盘",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有焊盘的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有焊盘",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_PrimitivePad",
+  "methodDetails": {
+    "create": {
+      "title": "创建焊盘",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfPad",
+          "description": "层",
+          "required": true
+        },
+        {
+          "name": "padNumber",
+          "type": "string",
+          "description": "焊盘编号",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "位置 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "位置 Y",
+          "required": true
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": false
+        },
+        {
+          "name": "pad",
+          "type": "TPCB_PrimitivePadShape",
+          "description": "焊盘外形，在特殊焊盘外形实现前，该参数必传",
+          "required": false
+        },
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "hole",
+          "type": "TPCB_PrimitivePadHole | null",
+          "description": "孔，`null` 标识无孔",
+          "required": false
+        },
+        {
+          "name": "holeOffsetX",
+          "type": "number",
+          "description": "孔偏移 X",
+          "required": false
+        },
+        {
+          "name": "holeOffsetY",
+          "type": "number",
+          "description": "孔偏移 Y",
+          "required": false
+        },
+        {
+          "name": "holeRotation",
+          "type": "number",
+          "description": "孔相对于焊盘的旋转角度",
+          "required": false
+        },
+        {
+          "name": "metallization",
+          "type": "boolean",
+          "description": "是否金属化孔壁",
+          "required": false
+        },
+        {
+          "name": "padType",
+          "type": "EPCB_PrimitivePadType",
+          "description": "焊盘类型",
+          "required": false,
+          "enumValues": {
+            "NORMAL": 0,
+            "TEST": 1,
+            "MARK_POINT": 2
+          },
+          "writeAs": "EPCB_PrimitivePadType.NORMAL"
+        },
+        {
+          "name": "specialPad",
+          "type": "TPCB_PrimitiveSpecialPadShape",
+          "description": "特殊焊盘外形，当前暂未实现，请勿使用",
+          "required": false
+        },
+        {
+          "name": "solderMaskAndPasteMaskExpansion",
+          "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+          "description": "阻焊/助焊扩展，`null` 表示遵循规则",
+          "required": false
+        },
+        {
+          "name": "heatWelding",
+          "type": "IPCB_PrimitivePadHeatWelding | null",
+          "description": "热焊优化参数",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePad",
+        "description": "焊盘图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_PadNumber",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_Pad",
+          "getState_Net",
+          "getState_Hole",
+          "getState_HoleOffsetX",
+          "getState_HoleOffsetY",
+          "getState_HoleRotation",
+          "getState_Metallization",
+          "getState_PadType",
+          "getState_SpecialPad",
+          "getState_SolderMaskAndPasteMaskExpansion",
+          "getState_HeatWelding",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_PadNumber",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Pad",
+          "setState_Net",
+          "setState_Hole",
+          "setState_HoleOffsetX",
+          "setState_HoleOffsetY",
+          "setState_HoleRotation",
+          "setState_Metallization",
+          "setState_SpecialPad",
+          "setState_SolderMaskAndPasteMaskExpansion",
+          "setState_HeatWelding",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机坐标，避免与画布上已有的焊盘重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层（1）创建一个 60x60 圆形贴片焊盘：外形用 ['ELLIPSE', 宽, 高]，无孔传 null\nconst smd = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\n\n// 3. 在多层（12）创建一个 80x80 通孔焊盘：圆孔直径 35mil，金属化孔壁（沉铜）\nconst thru = await eda.pcb_PrimitivePad.create(12, '2', x, y + 500, 0, ['ELLIPSE', 80, 80], '', ['ROUND', 35], 0, 0, 0, true, 0);\n\n// 4. 创建类保留现场，不删除图元\nconsole.log('smd padId:', smd.getState_PrimitiveId());\nconsole.log('smd layer:', smd.getState_Layer());\nconsole.log('thru padId:', thru.getState_PrimitiveId());\nconsole.log('thru layer:', thru.getState_Layer());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除焊盘",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | IPCB_PrimitivePad | Array<string> | Array<IPCB_PrimitivePad>",
+          "description": "焊盘的图元 ID 或焊盘图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试焊盘（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst pad1 = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst pad2 = await eda.pcb_PrimitivePad.create(1, '2', x, y + 500, 0, ['OVAL', 80, 50], '', null, 0, 0, 0, false, 0);\n\n// 2. 记录删除前的焊盘数量\nconst beforeCount = (await eda.pcb_PrimitivePad.getAll()).length;\n\n// 3. 以 ID 数组形式批量删除两个焊盘\nconst deleted = await eda.pcb_PrimitivePad.delete([pad1.getState_PrimitiveId(), pad2.getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.pcb_PrimitivePad.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改焊盘",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | IPCB_PrimitivePad",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "IPCB_PrimitivePadModifyOptions",
+          "required": true,
+          "typeFields": [
+            "layer",
+            "padNumber",
+            "x",
+            "y",
+            "rotation",
+            "pad",
+            "net",
+            "hole",
+            "holeOffsetX",
+            "holeOffsetY",
+            "holeRotation",
+            "metallization",
+            "specialPad",
+            "solderMaskAndPasteMaskExpansion",
+            "heatWelding",
+            "primitiveLock"
+          ]
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePad",
+        "description": "焊盘图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_PadNumber",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_Pad",
+          "getState_Net",
+          "getState_Hole",
+          "getState_HoleOffsetX",
+          "getState_HoleOffsetY",
+          "getState_HoleRotation",
+          "getState_Metallization",
+          "getState_PadType",
+          "getState_SpecialPad",
+          "getState_SolderMaskAndPasteMaskExpansion",
+          "getState_HeatWelding",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_PadNumber",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Pad",
+          "setState_Net",
+          "setState_Hole",
+          "setState_HoleOffsetX",
+          "setState_HoleOffsetY",
+          "setState_HoleRotation",
+          "setState_Metallization",
+          "setState_SpecialPad",
+          "setState_SolderMaskAndPasteMaskExpansion",
+          "setState_HeatWelding",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试焊盘（随机坐标避免与画布已有焊盘重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\n\n// 2. 读取修改前的编号与旋转\nconst beforeNumber = pad.getState_PadNumber();\nconst beforeRotation = pad.getState_Rotation();\n\n// 3. 批量修改：编号 '1' → 'A1'，旋转 0 → 45 度\nawait eda.pcb_PrimitivePad.modify(padId, { padNumber: 'A1', rotation: 45 });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.pcb_PrimitivePad.get(padId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', padId);\nconsole.log('padNumber:', beforeNumber, '→', refreshed.getState_PadNumber());\nconsole.log('rotation:', beforeRotation, '→', refreshed.getState_Rotation());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取焊盘",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "焊盘的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePad",
+        "description": "焊盘图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_PadNumber",
+          "getState_X",
+          "getState_Y",
+          "getState_Rotation",
+          "getState_Pad",
+          "getState_Net",
+          "getState_Hole",
+          "getState_HoleOffsetX",
+          "getState_HoleOffsetY",
+          "getState_HoleRotation",
+          "getState_Metallization",
+          "getState_PadType",
+          "getState_SpecialPad",
+          "getState_SolderMaskAndPasteMaskExpansion",
+          "getState_HeatWelding",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_PadNumber",
+          "setState_X",
+          "setState_Y",
+          "setState_Rotation",
+          "setState_Pad",
+          "setState_Net",
+          "setState_Hole",
+          "setState_HoleOffsetX",
+          "setState_HoleOffsetY",
+          "setState_HoleRotation",
+          "setState_Metallization",
+          "setState_SpecialPad",
+          "setState_SolderMaskAndPasteMaskExpansion",
+          "setState_HeatWelding",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两个测试焊盘（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst pad1 = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst pad2 = await eda.pcb_PrimitivePad.create(1, '2', x, y + 500, 0, ['RECT', 80, 40, 0], '', null, 0, 0, 0, false, 0);\n\n// 2. 传单个 ID 字符串，返回单个焊盘对象\nconst single = await eda.pcb_PrimitivePad.get(pad1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回焊盘对象数组（任一 ID 未匹配不影响其它项返回）\nconst arr = await eda.pcb_PrimitivePad.get([pad1.getState_PrimitiveId(), pad2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePad.delete([pad1.getState_PrimitiveId(), pad2.getState_PrimitiveId()]);\n\nconsole.log('single padNumber:', single.getState_PadNumber());\nconsole.log('array length:', arr.length);\nconsole.log('pad2 layer:', arr[1].getState_Layer());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有焊盘的图元 ID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfPad",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        },
+        {
+          "name": "padType",
+          "type": "EPCB_PrimitivePadType",
+          "required": false,
+          "enumValues": {
+            "NORMAL": 0,
+            "TEST": 1,
+            "MARK_POINT": 2
+          },
+          "writeAs": "EPCB_PrimitivePadType.NORMAL"
+        }
+      ],
+      "returns": {
+        "type": "Array<string>",
+        "description": "焊盘的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个顶层测试焊盘作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\n\n// 2. 获取全部焊盘的图元 ID\nconst allIds = await eda.pcb_PrimitivePad.getAllPrimitiveId();\n\n// 3. 按层过滤：只取顶层（1）焊盘的图元 ID\nconst topLayerIds = await eda.pcb_PrimitivePad.getAllPrimitiveId(1);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePad.delete([padId]);\n\nconsole.log('total pad ids:', allIds.length);\nconsole.log('top layer pad ids:', topLayerIds.length);\nconsole.log('marker id in top layer list:', topLayerIds.includes(padId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有焊盘",
+      "remarks": "本接口 **不包含封装内嵌的图元**（如 USB-C 定位孔这类 FOOTPRINT 内的 FILL，layerId 12）；\n封装内嵌图元需配合 `scope` 类能力获取（见 {@link PCB_PrimitivePad.getAll | getAll}）",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfPad",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        },
+        {
+          "name": "padType",
+          "type": "EPCB_PrimitivePadType",
+          "required": false,
+          "enumValues": {
+            "NORMAL": 0,
+            "TEST": 1,
+            "MARK_POINT": 2
+          },
+          "writeAs": "EPCB_PrimitivePadType.NORMAL"
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_PrimitivePad>",
+        "description": "焊盘图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个顶层测试焊盘作为过滤目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst pad = await eda.pcb_PrimitivePad.create(1, '1', x, y, 0, ['ELLIPSE', 60, 60], '', null, 0, 0, 0, false, 0);\nconst padId = pad.getState_PrimitiveId();\n\n// 2. 不带参数：获取 PCB 上全部焊盘\nconst all = await eda.pcb_PrimitivePad.getAll();\n\n// 3. 按层过滤：只取顶层（1）的焊盘\nconst topLayer = await eda.pcb_PrimitivePad.getAll(1);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePad.delete([padId]);\n\nconsole.log('total pads:', all.length);\nconsole.log('top layer pads:', topLayer.length);\nconsole.log('marker pad found in top layer:', topLayer.some(p => p.getState_PrimitiveId() === padId));\n```",
+      "isAsync": true
+    }
+  }
+}

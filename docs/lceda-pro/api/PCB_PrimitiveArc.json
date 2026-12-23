@@ -1,0 +1,339 @@
+{
+  "title": "PCB & 封装 / 圆弧线图元类",
+  "remarks": "直线和圆弧线均为导线，对应画布的线条走线和圆弧走线",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建圆弧线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除圆弧线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改圆弧线",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取圆弧线",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有圆弧线的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有圆弧线",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_PrimitiveArc",
+  "methodDetails": {
+    "create": {
+      "title": "创建圆弧线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        },
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfLine",
+          "description": "层",
+          "required": true
+        },
+        {
+          "name": "startX",
+          "type": "number",
+          "description": "起始位置 X",
+          "required": true
+        },
+        {
+          "name": "startY",
+          "type": "number",
+          "description": "起始位置 Y",
+          "required": true
+        },
+        {
+          "name": "endX",
+          "type": "number",
+          "description": "终止位置 X",
+          "required": true
+        },
+        {
+          "name": "endY",
+          "type": "number",
+          "description": "终止位置 Y",
+          "required": true
+        },
+        {
+          "name": "arcAngle",
+          "type": "number",
+          "description": "圆弧角度（`0 < |arcAngle| < 360`）。不支持 0° 或 ±360° 整圆：两点式圆弧无法表达整圆，传入将抛错",
+          "required": true
+        },
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": false
+        },
+        {
+          "name": "interactiveMode",
+          "type": "EPCB_PrimitiveArcInteractiveMode",
+          "description": "交互模式",
+          "required": false,
+          "enumValues": {
+            "TWO_POINT_ARC": 1,
+            "CENTER_ARC": 2
+          },
+          "writeAs": "EPCB_PrimitiveArcInteractiveMode.TWO_POINT_ARC"
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveArc",
+        "description": "圆弧线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_ArcAngle",
+          "getState_LineWidth",
+          "getState_InteractiveMode",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_ArcAngle",
+          "setState_LineWidth",
+          "setState_InteractiveMode",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机起点坐标，避免与画布上已有的圆弧重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层铜层创建一段 90° 圆弧：起点（x, y），终点（x+500, y+300），线宽 10mil，两点圆弧交互（1）\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', arc.getState_PrimitiveId());\nconsole.log('primitiveType:', arc.getState_PrimitiveType());\nconsole.log('startX:', arc.getState_StartX(), 'startY:', arc.getState_StartY());\nconsole.log('endX:', arc.getState_EndX(), 'endY:', arc.getState_EndY());\nconsole.log('arcAngle:', arc.getState_ArcAngle());\nconsole.log('lineWidth:', arc.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除圆弧线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | IPCB_PrimitiveArc | Array<string> | Array<IPCB_PrimitiveArc>",
+          "description": "圆弧线的图元 ID 或圆弧线图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两段待删除的测试圆弧（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst arc1 = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\nconst arc2 = await eda.pcb_PrimitiveArc.create('', 1, x, y + 500, x + 500, y + 800, 60, 10, 1, false);\n\n// 2. 记录删除前的圆弧数量\nconst beforeCount = (await eda.pcb_PrimitiveArc.getAll()).length;\n\n// 3. 以 ID 数组形式批量删除两段圆弧\nconst deleted = await eda.pcb_PrimitiveArc.delete([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.pcb_PrimitiveArc.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改圆弧线",
+      "remarks": "`property.arcAngle` 合法域为 `0 < |arcAngle| < 360`，不支持 0° 或 ±360° 整圆：两点式圆弧无法表达整圆，传入将抛错",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | IPCB_PrimitiveArc",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "IPCB_PrimitiveArcModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveArc",
+        "description": "圆弧线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_ArcAngle",
+          "getState_LineWidth",
+          "getState_InteractiveMode",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_ArcAngle",
+          "setState_LineWidth",
+          "setState_InteractiveMode",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试圆弧（随机坐标避免与画布已有圆弧重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 读取修改前的线宽与圆心角\nconst beforeWidth = arc.getState_LineWidth();\nconst beforeAngle = arc.getState_ArcAngle();\n\n// 3. 批量修改：线宽 10 → 24，圆心角 90 → 120\nawait eda.pcb_PrimitiveArc.modify(arcId, { lineWidth: 24, arcAngle: 120 });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.pcb_PrimitiveArc.get(arcId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', arcId);\nconsole.log('lineWidth:', beforeWidth, '→', refreshed.getState_LineWidth());\nconsole.log('arcAngle:', beforeAngle, '→', refreshed.getState_ArcAngle());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取圆弧线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "圆弧线的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveArc",
+        "description": "圆弧线图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_ArcAngle",
+          "getState_LineWidth",
+          "getState_InteractiveMode",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_ArcAngle",
+          "setState_LineWidth",
+          "setState_InteractiveMode",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两段测试圆弧（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst arc1 = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\nconst arc2 = await eda.pcb_PrimitiveArc.create('', 1, x, y + 500, x + 500, y + 800, 60, 10, 1, false);\n\n// 2. 传单个 ID 字符串，返回单个圆弧对象\nconst single = await eda.pcb_PrimitiveArc.get(arc1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回圆弧对象数组\nconst arr = await eda.pcb_PrimitiveArc.get([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveArc.delete([arc1.getState_PrimitiveId(), arc2.getState_PrimitiveId()]);\n\nconsole.log('single arcAngle:', single.getState_ArcAngle());\nconsole.log('array length:', arr.length);\nconsole.log('arc2 lineWidth:', arr[1].getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有圆弧线的图元 ID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfLine",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<string>",
+        "description": "圆弧线的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一段顶层测试圆弧作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 获取全部圆弧的图元 ID\nconst allIds = await eda.pcb_PrimitiveArc.getAllPrimitiveId();\n\n// 3. 按层过滤：只取顶层（1）圆弧的图元 ID\nconst topLayerIds = await eda.pcb_PrimitiveArc.getAllPrimitiveId('', 1);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveArc.delete([arcId]);\n\nconsole.log('total arc ids:', allIds.length);\nconsole.log('top layer arc ids:', topLayerIds.length);\nconsole.log('marker id in top layer list:', topLayerIds.includes(arcId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有圆弧线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": false
+        },
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfLine",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveArc>",
+        "description": "圆弧线图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一段顶层测试圆弧作为过滤目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, x, y, x + 500, y + 300, 90, 10, 1, false);\nconst arcId = arc.getState_PrimitiveId();\n\n// 2. 不带参数：获取 PCB 上全部圆弧\nconst all = await eda.pcb_PrimitiveArc.getAll();\n\n// 3. 按层过滤：只取顶层（1）的圆弧\nconst topLayer = await eda.pcb_PrimitiveArc.getAll('', 1);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveArc.delete([arcId]);\n\nconsole.log('total arcs:', all.length);\nconsole.log('top layer arcs:', topLayer.length);\nconsole.log('marker arc found in top layer:', topLayer.some(a => a.getState_PrimitiveId() === arcId));\n```",
+      "isAsync": true
+    }
+  }
+}

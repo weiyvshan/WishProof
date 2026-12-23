@@ -1,0 +1,43 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentCbbCircuitResult",
+  "comment": "电路放置结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveIds",
+      "type": "Array<string>",
+      "comment": "本次铺入的全部图元 ID（符号、导线、网络标签等）",
+      "required": true
+    },
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "本次铺入图元的复用图块分组编号，可用于识别同一次放置生成的图元",
+      "required": true
+    },
+    {
+      "name": "groupName",
+      "type": "string",
+      "comment": "复用图块组合名，形如 `<模块名>_<序号>`；每次放置都分配新序号（与同名改名的序号相互独立），复用同一模块也各自成组",
+      "required": true
+    },
+    {
+      "name": "moduleName",
+      "type": "string",
+      "comment": "模块名（落库后的实际名）\n\n`RENAME` 时含新增的 `<序号>` 后缀；复用工程库已有模块时返回工程库中的名字",
+      "required": true
+    },
+    {
+      "name": "cbbUuid",
+      "type": "string",
+      "comment": "实际落库的模块工程 UUID",
+      "required": true
+    },
+    {
+      "name": "landingLibraryUuid",
+      "type": "string",
+      "comment": "模块实际落库的库 UUID（模块始终导入当前工程库，因此为工程 UUID）",
+      "required": true
+    }
+  ]
+}

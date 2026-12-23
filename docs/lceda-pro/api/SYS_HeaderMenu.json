@@ -1,0 +1,233 @@
+{
+  "title": "系统 / 顶部菜单类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "insertHeaderMenus",
+      "comment": "导入顶部菜单数据",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeHeaderMenus",
+      "comment": "移除顶部菜单数据",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "replaceHeaderMenus",
+      "comment": "替换顶部菜单数据",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeSystemHeaderMenuItem",
+      "comment": "移除系统顶部菜单项",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "insertSystemHeaderMenuItem",
+      "comment": "在指定位置插入系统顶部菜单项",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "insertSystemHeaderMenus",
+      "comment": "导入系统顶部菜单 **暂不开发**",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_HeaderMenu",
+  "methodDetails": {
+    "insertHeaderMenus": {
+      "title": "导入顶部菜单数据",
+      "remarks": "注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "headerMenus",
+          "type": "ISYS_HeaderMenus",
+          "description": "顶部菜单数据",
+          "required": true,
+          "typeFields": [
+            "home",
+            "blank",
+            "schematic",
+            "sch",
+            "symbol",
+            "pcb",
+            "footprint",
+            "pcbView",
+            "panel",
+            "panelLibrary",
+            "panelView",
+            "simulationSchematicNgspice",
+            "simulationSchematicNGspice",
+            "simulationSchematicSimulIDE"
+          ]
+        }
+      ],
+      "example": "```javascript\n// 1. 组装菜单数据：环境键 → 一级菜单数组（title / id / menuItems）\nconst headerMenus = {\n  blank: [\n    {\n      id: '嘉立创示例_菜单',\n      title: '嘉立创示例',\n      menuItems: [{ id: '嘉立创示例_子项', title: '打开示例面板' }],\n    },\n  ],\n};\n\n// 2. 导入顶部菜单数据（blank 环境的顶部菜单被替换为上述内容）\nawait eda.sys_HeaderMenu.insertHeaderMenus(headerMenus);\nconsole.log('已导入 blank 环境的顶部菜单数据');\n\n// 3. 还原：移除导入的数据，恢复系统默认菜单\neda.sys_HeaderMenu.removeHeaderMenus();\nconsole.log('已还原系统默认菜单');\n```",
+      "isAsync": true
+    },
+    "removeHeaderMenus": {
+      "title": "移除顶部菜单数据",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 先导入一份菜单数据，让移除操作有实际对象\nawait eda.sys_HeaderMenu.insertHeaderMenus({\n  blank: [{ id: '嘉立创示例_菜单', title: '嘉立创示例', menuItems: [{ id: '嘉立创示例_子项', title: '示例子项' }] }],\n});\nconsole.log('已导入菜单数据');\n\n// 2. 移除全部已导入的顶部菜单数据（同步方法，无需 await）\neda.sys_HeaderMenu.removeHeaderMenus();\nconsole.log('已移除导入的顶部菜单数据');\n```",
+      "isAsync": false
+    },
+    "replaceHeaderMenus": {
+      "title": "替换顶部菜单数据",
+      "remarks": "本接口相当于同时执行了 {@link SYS_HeaderMenu.removeHeaderMenus | 移除} 和 {@link SYS_HeaderMenu.insertHeaderMenus | 导入} 操作\n\n注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "headerMenus",
+          "type": "ISYS_HeaderMenus",
+          "description": "顶部菜单数据",
+          "required": true,
+          "typeFields": [
+            "home",
+            "blank",
+            "schematic",
+            "sch",
+            "symbol",
+            "pcb",
+            "footprint",
+            "pcbView",
+            "panel",
+            "panelLibrary",
+            "panelView",
+            "simulationSchematicNgspice",
+            "simulationSchematicNGspice",
+            "simulationSchematicSimulIDE"
+          ]
+        }
+      ],
+      "example": "```javascript\n// 1. 先导入一版菜单数据作为被替换对象（blank 空白页环境）\nawait eda.sys_HeaderMenu.insertHeaderMenus({\n  blank: [{ id: '嘉立创示例_菜单A', title: '菜单 A', menuItems: [{ id: '嘉立创示例_子A', title: '子项 A' }] }],\n});\nconsole.log('已导入第一版菜单');\n\n// 2. 整体替换为第二版菜单数据\nawait eda.sys_HeaderMenu.replaceHeaderMenus({\n  blank: [{ id: '嘉立创示例_菜单B', title: '菜单 B', menuItems: [{ id: '嘉立创示例_子B', title: '子项 B' }] }],\n});\nconsole.log('已替换为第二版菜单');\n\n// 3. 还原系统默认菜单\neda.sys_HeaderMenu.removeHeaderMenus();\nconsole.log('已还原系统默认菜单');\n```",
+      "isAsync": true
+    },
+    "removeSystemHeaderMenuItem": {
+      "title": "移除系统顶部菜单项",
+      "remarks": "一旦菜单被移除，需要重启嘉立创 EDA 软件才可以恢复\n\n本接口无法移除 {@link SYS_HeaderMenu.insertSystemHeaderMenus | 导入系统顶部菜单} 接口导入的系统顶部菜单项\n\n当 `id` 数组仅包含一个元素时，将移除对应的一级菜单；当 `id` 数组包含多个元素时，将按照数组顺序按层级匹配菜单项，并移除数组最后一位对应的子菜单项\n\n本接口无法移除 **高级** 菜单本身及其下的任何子菜单\n\n注意 1：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`\n\n注意 2：本接口 **移除一级菜单** 为私有化部署版本专用功能，如若在其它版本调用将始终 `throw Error`\n\n非公开接口使用提醒：本接口按原样提供，不提供参数的额外文档，参数可能在任何版本出现破坏性更改并不另行通知",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "Array<string>",
+          "description": "菜单项 ID 树，将会按照数组顺序按层级匹配菜单项，并移除数组最后一位对应的菜单项；仅传递一个元素时移除对应的一级菜单",
+          "required": true
+        },
+        {
+          "name": "props",
+          "type": "ISYS_HeaderMenuRemoveSystemMenuItemOptions",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "removeTheBeforeDivider": {
+                "type": "boolean",
+                "x-tsType": "boolean",
+                "x-itemType": "property",
+                "$comment": "是否移除前面的分隔线"
+              },
+              "removeTheAfterDivider": {
+                "type": "boolean",
+                "x-tsType": "boolean",
+                "x-itemType": "property",
+                "$comment": "是否移除后面的分隔线"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "移除系统顶部菜单项参数"
+          }
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "移除操作是否成功，菜单已移除但分隔线未找到也会返回 `true` 的结果"
+      },
+      "example": "```javascript\n// 1. 先插入一个待移除的子菜单项（id 树：[一级菜单 ID, 新项 ID]）\nconst menuId = await eda.sys_HeaderMenu.insertSystemHeaderMenuItem('pcb', ['Tools', '嘉立创示例_待移除项'], {\n  title: '嘉立创示例 待移除项',\n});\nconsole.log('待移除的菜单 ID：', menuId);\n\n// 2. 移除该菜单项（id 树：[一级菜单 ID, insert 返回的重写 ID]）\nconst removed = await eda.sys_HeaderMenu.removeSystemHeaderMenuItem(['Tools', menuId]);\nconsole.log('移除结果：', removed);\n```",
+      "isAsync": true
+    },
+    "insertSystemHeaderMenuItem": {
+      "title": "在指定位置插入系统顶部菜单项",
+      "remarks": "本接口需要在系统已有的系统一级菜单下新增子菜单，无法新增和修改一级菜单，`id` 数组请至少传递 `2` 个值\n\n本接口将会强制新建的系统顶部菜单的 ID 包含扩展 UUID，例如输入的 `id = 'example'`，将会被自动重写为 `e143d88179874e7f851cc890cd22fc71|example`，后续如需移除该菜单，请输入重写后的名称\n\n本接口不能在 **高级** 菜单下新增任何子菜单\n\n本接口新增的子菜单将默认排列在原菜单的结尾，除非指定了 `props.insertBefore` 参数\n\n注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`\n\n非公开接口使用提醒：本接口按原样提供，不提供参数的额外文档，参数可能在任何版本出现破坏性更改并不另行通知",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "env",
+          "type": "ESYS_HeaderMenuEnvironment",
+          "description": "环境",
+          "required": true,
+          "enumValues": {
+            "HOME": "home",
+            "BLANK": "blank",
+            "SCHEMATIC": "sch",
+            "SYMBOL": "symbol",
+            "PCB": "pcb",
+            "FOOTPRINT": "footprint",
+            "PCB_VIEW": "pcbView",
+            "PANEL": "panel",
+            "PANEL_LIBRARY": "panelLibrary",
+            "PANEL_VIEW": "panelView",
+            "SIMULATION_SCHEMATIC_NGSPICE": "simulationSchematicNgspice",
+            "SIMULATION_SCHEMATIC_SIMULIDE": "simulationSchematicSimulIDE"
+          },
+          "writeAs": "ESYS_HeaderMenuEnvironment.HOME"
+        },
+        {
+          "name": "id",
+          "type": "Array<string>",
+          "description": "菜单项 ID 树，将会按照数组顺序按层级匹配菜单项，并将数组最后一位作为插入的菜单项的 ID",
+          "required": true
+        },
+        {
+          "name": "props",
+          "type": "ISYS_HeaderMenuInsertSystemMenuItemOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "顶部菜单项的 ID，分隔线是否插入并不会影响操作结果的返回值，不包含 menuItems 中的子项的 ID"
+      },
+      "example": "```javascript\n// 1. 在 PCB 环境的 工具（Tools）菜单下插入子菜单项，并带上两个三级菜单项\nconst menuId = await eda.sys_HeaderMenu.insertSystemHeaderMenuItem('pcb', ['Tools', '嘉立创示例_扩展工具'], {\n  title: '嘉立创示例 扩展工具',\n  menuItems: [\n    { id: '嘉立创示例_打开面板', title: '打开扩展面板' },\n    { id: '嘉立创示例_扩展设置', title: '扩展设置' },\n  ],\n});\n\n// 2. 输出重写后的菜单 ID（真实扩展中通过 registerFn 指定点击回调）\nconsole.log('插入的菜单 ID：', menuId);\n\n// 3. 移除刚插入的菜单项还原菜单栏（同一 ID 重复插入会返回 undefined，\n//    自建自删保证案例可重复运行）\nconst removed = await eda.sys_HeaderMenu.removeSystemHeaderMenuItem(['Tools', menuId]);\nconsole.log('移除结果：', removed);\n```",
+      "isAsync": true
+    },
+    "insertSystemHeaderMenus": {
+      "title": "导入系统顶部菜单 **暂不开发**",
+      "remarks": "系统顶部菜单一旦新增无法有效删除，需要重启嘉立创 EDA 软件才可以恢复\n\n本接口需要在系统已有的系统一级菜单下新增子菜单，无法新增和修改一级菜单\n\n本接口不能在 **高级** 菜单下新增任何子菜单\n\n本接口新增的子菜单将默认排列在原菜单的结尾\n\n注意：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`\n\n非公开接口使用提醒：本接口按原样提供，不提供参数的额外文档，参数可能在任何版本出现破坏性更改并不另行通知",
+      "params": [
+        {
+          "name": "headerMenus",
+          "type": "ISYS_HeaderMenus",
+          "description": "顶部菜单数据",
+          "required": true,
+          "typeFields": [
+            "home",
+            "blank",
+            "schematic",
+            "sch",
+            "symbol",
+            "pcb",
+            "footprint",
+            "pcbView",
+            "panel",
+            "panelLibrary",
+            "panelView",
+            "simulationSchematicNgspice",
+            "simulationSchematicNGspice",
+            "simulationSchematicSimulIDE"
+          ]
+        }
+      ],
+      "example": "headerMenus:\n\n```typescript\nconst headerMenus = {\n\tsch: [\n\t\tnull,\n\t\t{\n\t\t\tid: 'eda|help',\n\t\t\ttitle: '扩展开发指南...',\n\t\t\tregisterFn: 'aboutExtension',\n\t\t},\n\t],\n};\n```",
+      "isAsync": false
+    }
+  }
+}

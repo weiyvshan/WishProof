@@ -1,0 +1,38 @@
+{
+  "name": "ISCH_SourcePrimitiveWireRemovePinWiresOptions",
+  "comment": "引脚走线删除选项",
+  "remarks": "`pinId` 形如 `<器件图元 ID>-<模板引脚 ID>`，须由同一器件构成：前缀必须等于本选项的\n{@link ISCH_SourcePrimitiveIdOptions.primitiveId | primitiveId}，否则返回\n{@link ESCH_SourceErrorCode.PIN_NOT_FOUND | PIN_NOT_FOUND}；模板引脚 ID 解析失败同样返回该错误码\n\n该 `pinId` 可直接取 {@link SCH_SourcePrimitiveComponent.get} 返回值中\n{@link ISCH_SourcePrimitiveComponentDetail.pins | pins} 的 {@link ISCH_SourcePrimitiveComponentPinItem.pinId | pinId}，\n两者编码一致，无需手工拼接",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    }
+  ]
+}

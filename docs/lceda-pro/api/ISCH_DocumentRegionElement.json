@@ -1,0 +1,92 @@
+{
+  "name": "ISCH_DocumentRegionElement",
+  "comment": "区域查询结果条目",
+  "remarks": "只返回粗粒度业务属性，不含字体、颜色、线型；图形元素返回 {@link ISCH_DocumentRegionGeometry | geometry}，文本元素返回 `text`。\n`NetLabel` 的 {@link ISCH_DocumentRegionElement.primitiveId | primitiveId} 可直接用于 `sch_SourcePrimitiveAttribute.updateNetLabel` / `removeNetLabel`；\n`NetFlag` 的 {@link ISCH_DocumentRegionElement.primitiveId | primitiveId} 可直接用于 `sch_SourcePrimitiveComponent.removeNetFlag`。",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "ESCH_SourceElementType",
+      "comment": "元素类型",
+      "required": true,
+      "enumValues": {
+        "COMPONENT": "Component",
+        "WIRE": "Wire",
+        "TEXT": "Text",
+        "RECTANGLE": "Rectangle",
+        "CIRCLE": "Circle",
+        "ARC": "Arc",
+        "POLYGON": "Polygon",
+        "NET_LABEL": "NetLabel",
+        "NET_FLAG": "NetFlag"
+      },
+      "writeAs": "ESCH_SourceElementType.COMPONENT"
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号（仅器件元素携带）",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "锚点 X 坐标（器件、网络符号、网络标签携带）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "锚点 Y 坐标（器件、网络符号、网络标签携带）",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度（器件、网络符号、网络标签携带）",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像（器件、网络符号携带）",
+      "required": false
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称（导线、网络标签、网络符号携带）\n\n- 导线：工程 AST 的组级规范名（AST 未就绪时退回导线组保存的网络名），可能包含跨页前缀 / I/N 显示改写；\n- 网络标签：该标签自身的源码原值（保留 `~...~` 上划线标记），与所属导线的组级名可能不同；\n- 网络符号：`Name` 优先，空时回退 `Global Net Name`。\n\n需要导线的组级规范名时，用挂在导线上的 NetLabel 的 `parentId` 关联对应的 `Wire` 条目。",
+      "required": false
+    },
+    {
+      "name": "line",
+      "type": "Array<Array<number>>",
+      "comment": "折线点序列（仅导线元素携带）",
+      "required": false
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "文本内容（文本、网络标签携带）",
+      "required": false
+    },
+    {
+      "name": "geometry",
+      "type": "ISCH_DocumentRegionGeometry",
+      "comment": "图形几何（仅矩形、圆形、圆弧、多边形元素携带）",
+      "required": false
+    },
+    {
+      "name": "parentId",
+      "type": "string",
+      "comment": "父图元 ID（仅挂在导线 / 总线上的网络标签携带，值为所属导线组 ID；悬浮标签省略该字段）",
+      "required": false
+    }
+  ]
+}

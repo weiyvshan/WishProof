@@ -1,0 +1,113 @@
+{
+  "name": "IPCB_PrimitiveSummary",
+  "comment": "图元摘要",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "EPCB_PrimitiveType",
+      "comment": "图元类型",
+      "required": true,
+      "enumValues": {
+        "ARC": "Arc",
+        "COMPONENT": "Component",
+        "PAD": "Pad",
+        "COMPONENT_PAD": "ComponentPad",
+        "POLYLINE": "Polyline",
+        "POUR": "Pour",
+        "FILL": "Fill",
+        "REGION": "Region",
+        "LINE": "Line",
+        "VIA": "Via",
+        "DIMENSION": "Dimension",
+        "IMAGE": "Image",
+        "OBJECT": "Object",
+        "POURED": "Poured",
+        "STRING": "String",
+        "ATTRIBUTE": "Attribute"
+      },
+      "writeAs": "EPCB_PrimitiveType.ARC"
+    },
+    {
+      "name": "layerId",
+      "type": "number",
+      "comment": "图层 ID",
+      "required": true
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "bbox",
+      "type": "IPCB_BBox",
+      "comment": "包围盒",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "right": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "top": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          },
+          "bottom": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          }
+        },
+        "required": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-privateRemarks": "坐标单位均为 mil",
+        "$comment": "包围盒"
+      }
+    },
+    {
+      "name": "locked",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": true
+    },
+    {
+      "name": "componentId",
+      "type": "string",
+      "comment": "所属器件 ID",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "所属器件位号",
+      "required": false
+    }
+  ]
+}

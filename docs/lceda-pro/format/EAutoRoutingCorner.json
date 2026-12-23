@@ -1,0 +1,24 @@
+{
+  "name": "EAutoRoutingCorner",
+  "comment": "自动布线 - 拐角",
+  "values": [
+    {
+      "name": "FORTY_FIVE",
+      "value": "L45",
+      "writeAs": "EAutoRoutingCorner.FORTY_FIVE",
+      "description": "45度"
+    },
+    {
+      "name": "NINETY",
+      "value": "L90",
+      "writeAs": "EAutoRoutingCorner.NINETY",
+      "description": "90度拐角"
+    },
+    {
+      "name": "NINETY_ARC",
+      "value": "A90",
+      "writeAs": "EAutoRoutingCorner.NINETY_ARC",
+      "description": "90度圆弧拐角"
+    }
+  ]
+}

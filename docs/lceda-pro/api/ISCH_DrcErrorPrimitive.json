@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_DrcErrorPrimitive",
+  "comment": "DRC 错误涉及的图元",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "图元名字（引脚号 / 网络名 / 器件名，依规则而定）",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号，如 `R1`",
+      "required": false
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID（可用于画布跳转定位）",
+      "required": true
+    },
+    {
+      "name": "sheet",
+      "type": "string",
+      "comment": "所在图页 ID",
+      "required": false
+    }
+  ]
+}

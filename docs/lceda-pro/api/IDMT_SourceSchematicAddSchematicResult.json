@@ -1,0 +1,13 @@
+{
+  "name": "IDMT_SourceSchematicAddSchematicResult",
+  "comment": "创建原理图结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称",
+      "required": true
+    }
+  ]
+}

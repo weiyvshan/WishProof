@@ -1,0 +1,386 @@
+{
+  "title": "系统 / 窗口类",
+  "remarks": "为了保证安全性，仅提供有限的窗口跳转与监听支持，更多操作请使用内联框架窗口 {@link SYS_IFrame}",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "open",
+      "comment": "打开资源窗口",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "addEventListener",
+      "comment": "新增事件监听",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "removeEventListener",
+      "comment": "移除事件监听",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "openUI",
+      "comment": "打开 UI 窗口",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getCurrentTheme",
+      "comment": "获取当前主题",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getUrlParam",
+      "comment": "获取 URL 参数",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getUrlAnchor",
+      "comment": "获取 URL 锚点",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "urlPushState",
+      "comment": "追加新的 URL 历史记录栈信息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "urlReplaceState",
+      "comment": "修改当前的 URL 历史记录栈信息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getViewportSize",
+      "comment": "获取页面当前视口大小",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "hideStartPageSupportFloatBarItems",
+      "comment": "隐藏开始页支持信息悬浮组件",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "hideStartPageQuickStartItems",
+      "comment": "隐藏开始页快速启动选项",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_Window",
+  "methodDetails": {
+    "open": {
+      "title": "打开资源窗口",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "欲加载资源的 URL 或路径",
+          "required": true
+        },
+        {
+          "name": "target",
+          "type": "ESYS_WindowOpenTarget",
+          "description": "上下文目标",
+          "required": false,
+          "enumValues": {
+            "BLANK": "_blank",
+            "SELF": "_self"
+          },
+          "writeAs": "ESYS_WindowOpenTarget.BLANK"
+        }
+      ],
+      "example": "```javascript\n// 1. 在新标签页打开目标地址（同步方法，无返回值）\neda.sys_Window.open('http://localhost:49620/health', '_blank');\n\n// 2. 打开的标签页由用户自行关闭\nconsole.log('已在新标签页打开资源窗口');\n```",
+      "isAsync": false
+    },
+    "addEventListener": {
+      "title": "新增事件监听",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "type",
+          "type": "ESYS_WindowEventType",
+          "description": "事件类型，当前支持 `blur` `focus`",
+          "required": true,
+          "enumValues": {
+            "BLUR": "blur",
+            "FOCUS": "focus"
+          },
+          "writeAs": "ESYS_WindowEventType.BLUR"
+        },
+        {
+          "name": "listener",
+          "type": "(ev: any) => any",
+          "description": "事件监听回调",
+          "required": true
+        },
+        {
+          "name": "options",
+          "type": "ISYS_WindowAddEventListenerOptions",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISYS_WindowEventListenerRemovableObject",
+        "description": "事件监听方法，用于移除事件监听，如若为 `undefined` 则表示创建事件监听失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/ESYS_WindowEventType",
+              "x-tsType": "ESYS_WindowEventType",
+              "x-itemType": "property"
+            },
+            "listener": {
+              "x-tsType": "(ev: any) => any",
+              "x-itemType": "property"
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "capture": {
+                  "type": "boolean",
+                  "x-tsType": "boolean",
+                  "x-itemType": "property"
+                }
+              },
+              "required": [],
+              "additionalProperties": false,
+              "x-tsType": "{ capture?: boolean }",
+              "x-itemType": "property"
+            }
+          },
+          "required": [
+            "type",
+            "listener"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "本对象从 {@link SYS_Window.addEventListener | addEventListener} 获取，并可用于移除创建的事件监听，仅需将其传入 {@link SYS_Window.removeEventListener | removeEventListener}",
+          "$comment": "窗口事件监听可移除对象"
+        }
+      },
+      "example": "```javascript\n// 示例 1：注册 focus 监听（真实场景由用户切换窗口焦点触发，这里用合成事件模拟）\nconst removable = eda.sys_Window.addEventListener('focus', () => {\n  console.log('窗口获得焦点');\n});\n\n// 检查返回的可移除对象，其中的 type 字段记录了监听的事件类型\nconsole.log('监听注册成功：', removable !== undefined, '，事件类型：', removable.type);\n\n// 模拟一次获得焦点事件，回调同步触发\nwindow.dispatchEvent(new Event('focus'));\n\n// 注销监听，恢复原状\neda.sys_Window.removeEventListener(removable);\nconsole.log('监听已注销');\n```",
+      "isAsync": false
+    },
+    "removeEventListener": {
+      "title": "移除事件监听",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "removableObject",
+          "type": "ISYS_WindowEventListenerRemovableObject",
+          "description": "窗口事件监听可移除对象",
+          "required": true,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/ESYS_WindowEventType",
+                "x-tsType": "ESYS_WindowEventType",
+                "x-itemType": "property"
+              },
+              "listener": {
+                "x-tsType": "(ev: any) => any",
+                "x-itemType": "property"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "capture": {
+                    "type": "boolean",
+                    "x-tsType": "boolean",
+                    "x-itemType": "property"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "x-tsType": "{ capture?: boolean }",
+                "x-itemType": "property"
+              }
+            },
+            "required": [
+              "type",
+              "listener"
+            ],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "x-remarks": "本对象从 {@link SYS_Window.addEventListener | addEventListener} 获取，并可用于移除创建的事件监听，仅需将其传入 {@link SYS_Window.removeEventListener | removeEventListener}",
+            "$comment": "窗口事件监听可移除对象"
+          }
+        }
+      ],
+      "example": "```javascript\n// 1. 先注册一个 blur 监听，拿到可移除对象（removeEventListener 的入参）\nlet fired = 0;\nconst removable = eda.sys_Window.addEventListener('blur', () => {\n  fired++;\n});\nconsole.log('已注册 blur 监听，事件类型：', removable.type);\n\n// 2. 移除监听\neda.sys_Window.removeEventListener(removable);\n\n// 3. 再触发一次失去焦点事件，验证回调不再执行\nwindow.dispatchEvent(new Event('blur'));\nconsole.log('移除后回调触发次数：', fired);\n```",
+      "isAsync": false
+    },
+    "openUI": {
+      "title": "打开 UI 窗口",
+      "remarks": "非公开接口使用提醒：本接口按原样提供，不提供参数的额外文档，参数可能在任何版本出现破坏性更改并不另行通知",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "uiName",
+          "type": "string",
+          "description": "UI 名称",
+          "required": true
+        },
+        {
+          "name": "args",
+          "type": "{ [key: string]: any }",
+          "description": "可选参数对象",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 打开指定名称的内置 UI 窗口（异步方法，需要 await；这里用占位名称演示调用方式）\nawait eda.sys_Window.openUI('嘉立创示例_UI窗口');\n\n// 2. 调用完成（未知 uiName 静默无效，不抛错）\nconsole.log('openUI 调用完成');\n```",
+      "isAsync": true
+    },
+    "getCurrentTheme": {
+      "title": "获取当前主题",
+      "remarks": "获取当前 EDA 主题，**浅色** 或 **深色**",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ESYS_Theme",
+        "description": "当前主题",
+        "enumValues": {
+          "LIGHT": "light",
+          "DARK": "dark"
+        },
+        "writeAs": "ESYS_Theme.LIGHT"
+      },
+      "example": "```javascript\n// 1. 获取当前主题（异步方法，需要 await）\nconst theme = await eda.sys_Window.getCurrentTheme();\n\n// 2. 展示结果\nconsole.log('当前主题：', theme === 'light' ? '浅色（light）' : '深色（dark）');\n```",
+      "isAsync": true
+    },
+    "getUrlParam": {
+      "title": "获取 URL 参数",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "参数名",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "string | null",
+        "description": "参数值"
+      },
+      "example": "```javascript\n// 1. 备份当前完整地址（用于演示后还原）\nconst originalHref = location.href;\n\n// 2. 用 URL 对象追加示例参数并写入地址栏\nconst url = new URL(location.href);\nurl.searchParams.set('嘉立创示例_参数', '演示值');\neda.sys_Window.urlPushState(url.href);\n\n// 3. 读取刚写入的参数，以及一个不存在的参数\nconsole.log('参数值：', eda.sys_Window.getUrlParam('嘉立创示例_参数'));\nconsole.log('不存在的参数返回：', eda.sys_Window.getUrlParam('嘉立创示例_不存在'));\n\n// 4. 还原原地址\neda.sys_Window.urlReplaceState(originalHref);\nconsole.log('地址已还原');\n```",
+      "isAsync": false
+    },
+    "getUrlAnchor": {
+      "title": "获取 URL 锚点",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "URL 锚点值"
+      },
+      "example": "```javascript\n// 1. 备份当前完整地址（用于演示后还原）\nconst originalHref = location.href;\n\n// 2. 写入一个示例锚点（地址栏会临时变成示例锚点）\neda.sys_Window.urlPushState(location.href.split('#')[0] + '#嘉立创示例_锚点');\n\n// 3. 读取锚点（返回的是编码后的字符串，解码后展示）\nconst anchor = decodeURIComponent(eda.sys_Window.getUrlAnchor());\nconsole.log('当前锚点：', anchor);\n\n// 4. 还原原地址，保证编辑器锚点状态不受影响\neda.sys_Window.urlReplaceState(originalHref);\nconsole.log('地址已还原');\n```",
+      "isAsync": false
+    },
+    "urlPushState": {
+      "title": "追加新的 URL 历史记录栈信息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "URL",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 备份当前完整地址\nconst originalHref = location.href;\n\n// 2. 追加一条带示例锚点的新历史记录\neda.sys_Window.urlPushState(location.href.split('#')[0] + '#嘉立创示例_新状态');\n\n// 3. 验证地址栏已更新为新的锚点\nconsole.log('追加后的锚点：', decodeURIComponent(eda.sys_Window.getUrlAnchor()));\n\n// 4. 还原地址栏\neda.sys_Window.urlReplaceState(originalHref);\nconsole.log('地址已还原');\n```",
+      "isAsync": false
+    },
+    "urlReplaceState": {
+      "title": "修改当前的 URL 历史记录栈信息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "URL",
+          "required": true
+        }
+      ],
+      "example": "```javascript\n// 1. 备份当前完整地址\nconst originalHref = location.href;\n\n// 2. 把当前历史记录的地址改写为带示例锚点的地址\neda.sys_Window.urlReplaceState(location.href.split('#')[0] + '#嘉立创示例_替换状态');\n\n// 3. 验证改写生效（getUrlAnchor 返回编码后的锚点，解码后展示）\nconsole.log('改写后的锚点：', decodeURIComponent(eda.sys_Window.getUrlAnchor()));\n\n// 4. 改回原地址（replaceState 不新增历史记录，此处完全还原）\neda.sys_Window.urlReplaceState(originalHref);\nconsole.log('地址已还原');\n```",
+      "isAsync": false
+    },
+    "getViewportSize": {
+      "title": "获取页面当前视口大小",
+      "remarks": "ADD since EDA v3.2.162",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISYS_ViewportSize",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "视口宽度（单位：像素）"
+            },
+            "height": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "视口高度（单位：像素）"
+            }
+          },
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "视口大小"
+        }
+      },
+      "example": "```javascript\n// 1. 获取视口大小（同步方法，直接取值）\nconst size = eda.sys_Window.getViewportSize();\n\n// 2. 展示宽高\nconsole.log('视口宽：', size.width, 'px，视口高：', size.height, 'px');\n```",
+      "isAsync": false
+    },
+    "hideStartPageSupportFloatBarItems": {
+      "title": "隐藏开始页支持信息悬浮组件",
+      "remarks": "隐藏开始页右侧悬浮组件（微信、客服、电话、反馈）\n\n注意 1：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`\n\n注意 2：本接口为私有化部署版本专用接口，如若在其它版本调用将始终 `throw Error`\n\nADD since EDA v3.2.162",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否隐藏成功"
+      },
+      "isAsync": true
+    },
+    "hideStartPageQuickStartItems": {
+      "title": "隐藏开始页快速启动选项",
+      "remarks": "隐藏开始页快速启动模块中的指定项\n\n注意 1：本接口需要使用者启用扩展的外部交互权限，如若未启用将始终 `throw Error`\n\n注意 2：本接口为私有化部署版本专用接口，如若在其它版本调用将始终 `throw Error`\n\nADD since EDA v3.2.162",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "items",
+          "type": "Array<ESYS_StartPageQuickStartItem>",
+          "description": "欲隐藏的快速启动项数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否全部隐藏成功（若存在未知项或已隐藏的项则返回 `false`）"
+      },
+      "isAsync": true
+    }
+  }
+}

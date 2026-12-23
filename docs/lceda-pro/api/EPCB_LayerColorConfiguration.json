@@ -1,0 +1,31 @@
+{
+  "name": "EPCB_LayerColorConfiguration",
+  "comment": "图层颜色配置",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "JLCEDA",
+      "value": 1,
+      "writeAs": "EPCB_LayerColorConfiguration.JLCEDA",
+      "description": "嘉立创 EDA"
+    },
+    {
+      "name": "ALTIUM_DESIGNER",
+      "value": 2,
+      "writeAs": "EPCB_LayerColorConfiguration.ALTIUM_DESIGNER",
+      "description": "Altium Designer"
+    },
+    {
+      "name": "PADS",
+      "value": 3,
+      "writeAs": "EPCB_LayerColorConfiguration.PADS",
+      "description": "PADS"
+    },
+    {
+      "name": "KICAD",
+      "value": 4,
+      "writeAs": "EPCB_LayerColorConfiguration.KICAD",
+      "description": "KiCAD"
+    }
+  ]
+}

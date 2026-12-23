@@ -1,0 +1,28 @@
+{
+  "oneOf": [
+    {
+      "type": "number",
+      "x-tsType": "number"
+    },
+    {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "x-tsType": "number"
+        },
+        {
+          "type": "number",
+          "x-tsType": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "x-tsType": "[number, number]"
+    }
+  ],
+  "x-tsType": "number | [number, number]",
+  "x-visibility": "public",
+  "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+  "$comment": "允许按最小值与最大值给出的尺寸"
+}

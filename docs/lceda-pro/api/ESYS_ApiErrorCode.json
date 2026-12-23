@@ -1,0 +1,74 @@
+{
+  "name": "ESYS_ApiErrorCode",
+  "comment": "扩展 API 错误码",
+  "remarks": "用于精确判别接口失败原因",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "UNSUPPORTED",
+      "value": "UNSUPPORTED",
+      "writeAs": "ESYS_ApiErrorCode.UNSUPPORTED",
+      "description": "当前版本不支持该接口，或接口尚未实现"
+    },
+    {
+      "name": "INVALID_PARAM",
+      "value": "INVALID_PARAM",
+      "writeAs": "ESYS_ApiErrorCode.INVALID_PARAM",
+      "description": "参数缺失或非法"
+    },
+    {
+      "name": "DOCUMENT_NOT_ACTIVE",
+      "value": "DOCUMENT_NOT_ACTIVE",
+      "writeAs": "ESYS_ApiErrorCode.DOCUMENT_NOT_ACTIVE",
+      "description": "当前文档未激活，或文档类型与接口不匹配"
+    },
+    {
+      "name": "DOCUMENT_NOT_READY",
+      "value": "DOCUMENT_NOT_READY",
+      "writeAs": "ESYS_ApiErrorCode.DOCUMENT_NOT_READY",
+      "description": "文档加载中或未就绪"
+    },
+    {
+      "name": "NOT_FOUND",
+      "value": "NOT_FOUND",
+      "writeAs": "ESYS_ApiErrorCode.NOT_FOUND",
+      "description": "目标对象或结果不存在"
+    },
+    {
+      "name": "CONFLICT",
+      "value": "CONFLICT",
+      "writeAs": "ESYS_ApiErrorCode.CONFLICT",
+      "description": "状态冲突，与当前已有状态互斥"
+    },
+    {
+      "name": "GROUP_NOT_FOUND",
+      "value": "GROUP_NOT_FOUND",
+      "writeAs": "ESYS_ApiErrorCode.GROUP_NOT_FOUND",
+      "description": "目标命令组不存在"
+    },
+    {
+      "name": "NOTHING_TO_UNDO",
+      "value": "NOTHING_TO_UNDO",
+      "writeAs": "ESYS_ApiErrorCode.NOTHING_TO_UNDO",
+      "description": "无可撤销的内容"
+    },
+    {
+      "name": "NOTHING_TO_REDO",
+      "value": "NOTHING_TO_REDO",
+      "writeAs": "ESYS_ApiErrorCode.NOTHING_TO_REDO",
+      "description": "无可重做的内容"
+    },
+    {
+      "name": "INCOMPLETE_RESULT",
+      "value": "INCOMPLETE_RESULT",
+      "writeAs": "ESYS_ApiErrorCode.INCOMPLETE_RESULT",
+      "description": "结果不完整，调用方必须按「未通过」处理"
+    },
+    {
+      "name": "INTERNAL_ERROR",
+      "value": "INTERNAL_ERROR",
+      "writeAs": "ESYS_ApiErrorCode.INTERNAL_ERROR",
+      "description": "未分类的内部异常"
+    }
+  ]
+}

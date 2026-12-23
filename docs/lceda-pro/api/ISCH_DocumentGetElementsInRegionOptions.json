@@ -1,0 +1,77 @@
+{
+  "name": "ISCH_DocumentGetElementsInRegionOptions",
+  "comment": "区域查询选项",
+  "remarks": "与区域有交集即算命中，不要求元素整体落入；`types` 省略时返回全部 9 类可查询元素\n（`Component` / `Wire` / `Text` / `Rectangle` / `Circle` / `Arc` / `Polygon` / `NetLabel` / `NetFlag`）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "region",
+      "type": "ISCH_SourceRegion",
+      "comment": "查询区域",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "轴对齐矩形，单位与源数据层一致（原理图为 10 mil）；`minX >= maxX` 或 `minY >= maxY` 时视为空区域",
+        "$comment": "源数据区域"
+      }
+    },
+    {
+      "name": "types",
+      "type": "Array<ESCH_SourceElementType>",
+      "comment": "需要查询的元素类型集合，省略时返回全部 9 类可查询元素",
+      "required": false
+    }
+  ]
+}

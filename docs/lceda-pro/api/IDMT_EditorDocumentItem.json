@@ -1,0 +1,63 @@
+{
+  "name": "IDMT_EditorDocumentItem",
+  "comment": "编辑器文档对象",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "documentType",
+      "type": "EDMT_EditorDocumentType",
+      "comment": "文档类型",
+      "required": true,
+      "enumValues": {
+        "HOME": -1,
+        "BLANK": 0,
+        "PROJECT": 5,
+        "SCHEMATIC_PAGE": 1,
+        "PCB": 3,
+        "PCB_2D_PREVIEW": 12,
+        "PCB_3D_PREVIEW": 15,
+        "PANEL": 26,
+        "PANEL_3D_PREVIEW": 27,
+        "SYMBOL_COMPONENT": 2,
+        "SYMBOL_NET_FLAG": 18,
+        "SYMBOL_NET_PORT": 19,
+        "SYMBOL_DRAWING": 20,
+        "SYMBOL_NON_ELECTRICAL": 21,
+        "SYMBOL_SHORT_CIRCUIT_FLAG": 22,
+        "SYMBOL_OFF_PAGE_CONNECTOR_FLAG": 25,
+        "SYMBOL_CBB": 17,
+        "FOOTPRINT": 4,
+        "PANEL_LIBRARY": 29,
+        "SIMULATION_SCHEMATIC_PAGE_NGSPICE": 8,
+        "SIMULATION_SCHEMATIC_PAGE_SIMULIDE": 9,
+        "SIMULATION_SYMBOL_COMPONENT_NGSPICE": 7,
+        "SIMULATION_SYMBOL_COMPONENT_SIMULIDE": 32
+      },
+      "writeAs": "EDMT_EditorDocumentType.HOME"
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "文档 UUID",
+      "required": true
+    },
+    {
+      "name": "tabId",
+      "type": "string",
+      "comment": "文档的标签页 ID",
+      "required": true
+    },
+    {
+      "name": "parentProjectUuid",
+      "type": "string",
+      "comment": "文档所属工程 UUID",
+      "required": false
+    },
+    {
+      "name": "parentLibraryUuid",
+      "type": "string",
+      "comment": "库文档所属库 UUID",
+      "required": false
+    }
+  ]
+}

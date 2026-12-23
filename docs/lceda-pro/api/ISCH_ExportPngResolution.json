@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_ExportPngResolution",
+  "comment": "导出 PNG 分辨率",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽度",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高度",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "ISCH_PrimitiveObjectModifyOptions",
+  "comment": "二进制内嵌对象图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "content",
+      "type": "File | string",
+      "comment": "对象内容，可传 `File` 对象或以 data URL 表示的字符串",
+      "required": false
+    },
+    {
+      "name": "startX",
+      "type": "number",
+      "comment": "起点坐标 X（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "startY",
+      "type": "number",
+      "comment": "起点坐标 Y（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度（单位：度）",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像",
+      "required": false
+    },
+    {
+      "name": "fileName",
+      "type": "string",
+      "comment": "文件名称",
+      "required": false
+    }
+  ]
+}

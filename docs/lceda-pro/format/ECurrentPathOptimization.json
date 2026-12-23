@@ -1,0 +1,24 @@
+{
+  "name": "ECurrentPathOptimization",
+  "comment": "当前导线路径优化",
+  "values": [
+    {
+      "name": "OPTIMIZA_STRONG",
+      "value": "OPTIMIZA_STRONG",
+      "writeAs": "ECurrentPathOptimization.OPTIMIZA_STRONG",
+      "description": "强优化"
+    },
+    {
+      "name": "OPTIMIZA_WEAK",
+      "value": "OPTIMIZA_WEAK",
+      "writeAs": "ECurrentPathOptimization.OPTIMIZA_WEAK",
+      "description": "弱优化"
+    },
+    {
+      "name": "OPTIMIZA_NONE",
+      "value": "OPTIMIZA_NONE",
+      "writeAs": "ECurrentPathOptimization.OPTIMIZA_NONE",
+      "description": "不优化"
+    }
+  ]
+}

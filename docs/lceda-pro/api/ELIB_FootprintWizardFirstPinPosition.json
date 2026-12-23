@@ -1,0 +1,19 @@
+{
+  "name": "ELIB_FootprintWizardFirstPinPosition",
+  "comment": "封装向导的第一引脚位置",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "UPPER_LEFT",
+      "value": 0,
+      "writeAs": "ELIB_FootprintWizardFirstPinPosition.UPPER_LEFT",
+      "description": "左上角"
+    },
+    {
+      "name": "LOWER_LEFT",
+      "value": 1,
+      "writeAs": "ELIB_FootprintWizardFirstPinPosition.LOWER_LEFT",
+      "description": "左下角"
+    }
+  ]
+}

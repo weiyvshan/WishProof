@@ -1,0 +1,89 @@
+{
+  "name": "IPCB_AutoRoutingProps",
+  "comment": "自动布线入参",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "RoutingNets",
+      "type": "\"selected\" | \"selectedComponents\" | Array<string>",
+      "comment": "布线网络",
+      "required": false
+    },
+    {
+      "name": "cornerStyle",
+      "type": "EPCB_AutoRoutingCornerStyle",
+      "comment": "布线拐角风格",
+      "required": false,
+      "enumValues": {
+        "DEGREE_45": 0,
+        "DEGREE_90": 1
+      },
+      "writeAs": "EPCB_AutoRoutingCornerStyle.DEGREE_45"
+    },
+    {
+      "name": "existingPrimitiveMode",
+      "type": "EPCB_AutoRoutingExistingPrimitiveMode",
+      "comment": "已有导线/过孔的处理方式",
+      "required": false,
+      "enumValues": {
+        "KEEP": "keep",
+        "REMOVE": "remove"
+      },
+      "writeAs": "EPCB_AutoRoutingExistingPrimitiveMode.KEEP"
+    },
+    {
+      "name": "optimization",
+      "type": "EPCB_AutoRoutingOptimization",
+      "comment": "效果优先级",
+      "required": false,
+      "enumValues": {
+        "COMPLETION": 1,
+        "FASTER": 0,
+        "ULTRA_FAST": 2
+      },
+      "writeAs": "EPCB_AutoRoutingOptimization.COMPLETION"
+    },
+    {
+      "name": "engineConfig",
+      "type": "IPCB_AutoRouteEngineConfig",
+      "comment": "极速模式布线配置",
+      "required": false,
+      "typeFields": [
+        "grid",
+        "rules",
+        "layers",
+        "pours",
+        "classes",
+        "pairClasses",
+        "extraPairs",
+        "pair",
+        "power",
+        "ground",
+        "cost",
+        "order",
+        "corner",
+        "fan",
+        "rounds",
+        "pfPasses",
+        "maxRip",
+        "cluster",
+        "clusterTries",
+        "skipPairs",
+        "skipNets",
+        "keepExisting"
+      ]
+    },
+    {
+      "name": "layers",
+      "type": "Array<TPCB_LayersOfCopper>",
+      "comment": "布线图层",
+      "required": false
+    },
+    {
+      "name": "ignoreNets",
+      "type": "Array<string>",
+      "comment": "忽略网络",
+      "required": false
+    }
+  ]
+}

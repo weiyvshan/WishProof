@@ -1,0 +1,18 @@
+{
+  "name": "EPanelizeVersion",
+  "comment": "拼板的版本字段",
+  "values": [
+    {
+      "name": "pro1",
+      "value": "1.0",
+      "writeAs": "EPanelizeVersion.pro1",
+      "description": "拼板版本 1.0"
+    },
+    {
+      "name": "pro2",
+      "value": "1.1",
+      "writeAs": "EPanelizeVersion.pro2",
+      "description": "拼板版本 1.1"
+    }
+  ]
+}

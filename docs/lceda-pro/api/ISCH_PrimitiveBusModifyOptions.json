@@ -1,0 +1,37 @@
+{
+  "name": "ISCH_PrimitiveBusModifyOptions",
+  "comment": "总线图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "busName",
+      "type": "string",
+      "comment": "总线名称，需为合法的总线切片格式，如 `DATA[0..7]`",
+      "required": false
+    },
+    {
+      "name": "line",
+      "type": "Array<number> | Array<Array<number>>",
+      "comment": "多段线坐标组（画布单位 10mil），每段由连续的一组 `[x1, y1, x2, y2, x3, y3]` 描述，各段之间必须相连",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "总线颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number | null",
+      "comment": "线宽，范围 `1-10`，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineType",
+      "type": "ESCH_PrimitiveLineType | null",
+      "comment": "线型，`null` 表示默认",
+      "required": false
+    }
+  ]
+}

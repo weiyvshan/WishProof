@@ -1,0 +1,50 @@
+{
+  "name": "IPCB_AutoRouteLayerOption",
+  "comment": "极速引擎单层策略",
+  "remarks": "作为数组元素配置在 {@link IPCB_AutoRouteEngineConfig.layers} 中，`id` 用于匹配 PCB 叠层里的实际铜层",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "id",
+      "type": "number",
+      "comment": "层 ID，必须与 PCB 叠层中的铜层 ID 一致；缺失或写错该层策略不生效",
+      "required": true
+    },
+    {
+      "name": "use",
+      "type": "\"signal\" | \"plane\" | \"none\"",
+      "comment": "层用途：走线 / 平面 / 不走线",
+      "required": false
+    },
+    {
+      "name": "nets",
+      "type": "Array<string>",
+      "comment": "平面网络名列表",
+      "required": false
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "单个平面网络名",
+      "required": false
+    },
+    {
+      "name": "cost",
+      "type": "number",
+      "comment": "层长度代价倍率",
+      "required": false
+    },
+    {
+      "name": "dir",
+      "type": "\"H\" | \"V\" | null",
+      "comment": "方向偏好",
+      "required": false
+    },
+    {
+      "name": "bias",
+      "type": "number",
+      "comment": "非偏好方向的附加代价",
+      "required": false
+    }
+  ]
+}

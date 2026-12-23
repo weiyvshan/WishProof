@@ -1,0 +1,14 @@
+{
+  "name": "ISCH_SourceNetlistRegionResult",
+  "comment": "网表查询结果",
+  "remarks": "只返回至少有一个连接点落在区域内的网络；网络内引脚可以落在区域外，网表按网络为单位返回，不按区域裁切",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "nets",
+      "type": "Array<ISCH_SourceNetlistNet>",
+      "comment": "网络列表",
+      "required": true
+    }
+  ]
+}

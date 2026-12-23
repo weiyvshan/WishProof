@@ -1,0 +1,108 @@
+{
+  "name": "IPCB_ManufactureDataPdfWatermarkStyleConfig",
+  "comment": "PDF 水印样式配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "颜色（RGB HEX 格式）",
+      "required": true
+    },
+    {
+      "name": "transparency",
+      "type": "\"Opaque\" | \"75%\" | \"50%\" | \"25%\"",
+      "comment": "透明度，取值 `'Opaque'`、`'75%'`、`'50%'`、`'25%'`",
+      "required": true
+    },
+    {
+      "name": "font",
+      "type": "string",
+      "comment": "字体名称",
+      "required": true
+    },
+    {
+      "name": "fontSize",
+      "type": "IPCB_ManufactureDataPdfWatermarkFontSize",
+      "comment": "字号（`IPCB_ManufactureDataPdfWatermarkFontSize`）",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "enum": [
+              "inch",
+              "mil",
+              "mm"
+            ],
+            "x-tsType": "ESYS_Unit.INCH | ESYS_Unit.MIL | ESYS_Unit.MILLIMETER",
+            "x-itemType": "property",
+            "$comment": "单位，取值 `ESYS_Unit.INCH`、`ESYS_Unit.MIL`、`ESYS_Unit.MILLIMETER`"
+          },
+          "value": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "数值"
+          }
+        },
+        "required": [
+          "unit",
+          "value"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "PDF 水印字号"
+      }
+    },
+    {
+      "name": "style",
+      "type": "IPCB_ManufactureDataPdfWatermarkFontStyle",
+      "comment": "字体样式（`IPCB_ManufactureDataPdfWatermarkFontStyle`）",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "bold": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否加粗"
+          },
+          "italic": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否斜体"
+          },
+          "underline": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否下划线"
+          }
+        },
+        "required": [
+          "bold",
+          "italic",
+          "underline"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "$comment": "PDF 水印字体样式"
+      }
+    },
+    {
+      "name": "slope",
+      "type": "0 | 45 | 90",
+      "comment": "倾斜角度，取值 `0`、`45`、`90`",
+      "required": true
+    },
+    {
+      "name": "denseness",
+      "type": "\"Single\" | \"Sparse\" | \"Std\" | \"Dense\"",
+      "comment": "疏密程度，取值 `'Single'`、`'Sparse'`、`'Std'`、`'Dense'`",
+      "required": true
+    }
+  ]
+}

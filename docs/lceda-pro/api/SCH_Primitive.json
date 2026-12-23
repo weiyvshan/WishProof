@@ -1,0 +1,98 @@
+{
+  "title": "原理图 & 符号 / 图元类",
+  "remarks": "图元的统一操作",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getPrimitiveTypeByPrimitiveId",
+      "comment": "获取指定 ID 的图元的图元类型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getPrimitiveByPrimitiveId",
+      "comment": "获取指定 ID 的图元的所有属性",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getPrimitivesBBox",
+      "comment": "获取图元的 BBox",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_Primitive",
+  "methodDetails": {
+    "getPrimitiveTypeByPrimitiveId": {
+      "title": "获取指定 ID 的图元的图元类型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "图元 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ESCH_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "BUS": "Bus",
+          "CIRCLE": "Circle",
+          "COMPONENT": "Component",
+          "COMPONENT_PIN": "ComponentPin",
+          "PIN": "Pin",
+          "POLYGON": "Polygon",
+          "RECTANGLE": "Rectangle",
+          "TEXT": "Text",
+          "WIRE": "Wire",
+          "OBJECT": "Object",
+          "BEZIER": "Bezier",
+          "ELLIPSE": "Ellipse",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "ESCH_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一条测试导线作为查询目标（SCH 坐标单位 10mil）\nconst wire = await eda.sch_PrimitiveWire.create([1000, 1000, 1400, 1000], 'SIG_A');\n\n// 2. 用图元 ID 查询类型\nconst type = await eda.sch_Primitive.getPrimitiveTypeByPrimitiveId(wire.getState_PrimitiveId());\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveWire.delete([wire.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', type);\n```",
+      "isAsync": true
+    },
+    "getPrimitiveByPrimitiveId": {
+      "title": "获取指定 ID 的图元的所有属性",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "图元 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_Primitive",
+        "description": "图元的所有属性"
+      },
+      "example": "```javascript\n// 1. 创建一个测试矩形作为查询目标（SCH 坐标单位 10mil）\nconst rect = await eda.sch_PrimitiveRectangle.create(1000, 1000, 200, 100);\nconst id = rect.getState_PrimitiveId();\n\n// 2. 用图元 ID 反查，返回该图元的完整属性对象（图元实例）\nconst primitive = await eda.sch_Primitive.getPrimitiveByPrimitiveId(id);\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveRectangle.delete([id]);\n\nconsole.log('primitiveType:', primitive.getState_PrimitiveType());\nconsole.log('width:', primitive.getState_Width());\nconsole.log('height:', primitive.getState_Height());\nconsole.log('id match:', primitive.getState_PrimitiveId() === id);\n```",
+      "isAsync": true
+    },
+    "getPrimitivesBBox": {
+      "title": "获取图元的 BBox",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "Array<string | ISCH_Primitive>",
+          "description": "图元 ID 数组或图元对象数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveBBox"
+      },
+      "example": "```javascript\n// 1. 创建两个测试矩形：左上角（1000,1000）尺寸 200x100，左上角（1600,1400）尺寸 150x80\nconst rect1 = await eda.sch_PrimitiveRectangle.create(1000, 1000, 200, 100);\nconst rect2 = await eda.sch_PrimitiveRectangle.create(1600, 1400, 150, 80);\n\n// 2. 计算两个矩形整体的 BBox（传图元 ID 数组，也支持直接传图元对象数组）\nconst bbox = await eda.sch_Primitive.getPrimitivesBBox([\n  rect1.getState_PrimitiveId(),\n  rect2.getState_PrimitiveId(),\n]);\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveRectangle.delete([\n  rect1.getState_PrimitiveId(),\n  rect2.getState_PrimitiveId(),\n]);\n\nconsole.log('minX:', bbox.minX);\nconsole.log('minY:', bbox.minY);\nconsole.log('maxX:', bbox.maxX);\nconsole.log('maxY:', bbox.maxY);\n```",
+      "isAsync": true
+    }
+  }
+}

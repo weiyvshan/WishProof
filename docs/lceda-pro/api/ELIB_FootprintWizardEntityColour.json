@@ -1,0 +1,55 @@
+{
+  "name": "ELIB_FootprintWizardEntityColour",
+  "comment": "封装向导的 3D 模型本体颜色",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "GREEN",
+      "value": "Green",
+      "writeAs": "ELIB_FootprintWizardEntityColour.GREEN",
+      "description": "绿色"
+    },
+    {
+      "name": "BLUE",
+      "value": "Blue",
+      "writeAs": "ELIB_FootprintWizardEntityColour.BLUE",
+      "description": "蓝色"
+    },
+    {
+      "name": "YELLOW",
+      "value": "Yellow",
+      "writeAs": "ELIB_FootprintWizardEntityColour.YELLOW",
+      "description": "黄色"
+    },
+    {
+      "name": "WHITE",
+      "value": "White",
+      "writeAs": "ELIB_FootprintWizardEntityColour.WHITE",
+      "description": "白色"
+    },
+    {
+      "name": "RED",
+      "value": "Red",
+      "writeAs": "ELIB_FootprintWizardEntityColour.RED",
+      "description": "红色"
+    },
+    {
+      "name": "AMBER",
+      "value": "Amber",
+      "writeAs": "ELIB_FootprintWizardEntityColour.AMBER",
+      "description": "琥珀色"
+    },
+    {
+      "name": "PURPLE",
+      "value": "Purple",
+      "writeAs": "ELIB_FootprintWizardEntityColour.PURPLE",
+      "description": "紫色"
+    },
+    {
+      "name": "BLACK",
+      "value": "Black",
+      "writeAs": "ELIB_FootprintWizardEntityColour.BLACK",
+      "description": "黑色"
+    }
+  ]
+}

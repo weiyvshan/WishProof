@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_FootprintModel3D",
+  "comment": "封装关联 3D 模型",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "3D 模型名称",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "3D 模型 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "3D 模型所属库 UUID",
+      "required": true
+    }
+  ]
+}

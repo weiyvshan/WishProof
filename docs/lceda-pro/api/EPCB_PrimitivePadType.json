@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitivePadType",
+  "comment": "焊盘类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NORMAL",
+      "value": 0,
+      "writeAs": "EPCB_PrimitivePadType.NORMAL",
+      "description": "焊盘"
+    },
+    {
+      "name": "TEST",
+      "value": 1,
+      "writeAs": "EPCB_PrimitivePadType.TEST",
+      "description": "测试点"
+    },
+    {
+      "name": "MARK_POINT",
+      "value": 2,
+      "writeAs": "EPCB_PrimitivePadType.MARK_POINT",
+      "description": "标识点"
+    }
+  ]
+}

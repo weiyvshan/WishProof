@@ -1,0 +1,103 @@
+{
+  "name": "IPCB_PrimitivePadModifyOptions",
+  "comment": "焊盘图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfPad",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "padNumber",
+      "type": "string",
+      "comment": "焊盘编号",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "位置 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "位置 Y",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "pad",
+      "type": "TPCB_PrimitivePadShape",
+      "comment": "焊盘外形",
+      "required": false
+    },
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": false
+    },
+    {
+      "name": "hole",
+      "type": "TPCB_PrimitivePadHole | null",
+      "comment": "孔，`null` 表示无孔",
+      "required": false
+    },
+    {
+      "name": "holeOffsetX",
+      "type": "number",
+      "comment": "孔偏移 X",
+      "required": false
+    },
+    {
+      "name": "holeOffsetY",
+      "type": "number",
+      "comment": "孔偏移 Y",
+      "required": false
+    },
+    {
+      "name": "holeRotation",
+      "type": "number",
+      "comment": "孔相对于焊盘的旋转角度",
+      "required": false
+    },
+    {
+      "name": "metallization",
+      "type": "boolean",
+      "comment": "是否金属化孔壁",
+      "required": false
+    },
+    {
+      "name": "specialPad",
+      "type": "TPCB_PrimitiveSpecialPadShape",
+      "comment": "特殊焊盘外形，当前暂未实现，请勿使用",
+      "required": false
+    },
+    {
+      "name": "solderMaskAndPasteMaskExpansion",
+      "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+      "comment": "阻焊/助焊扩展，`null` 表示遵循规则",
+      "required": false
+    },
+    {
+      "name": "heatWelding",
+      "type": "IPCB_PrimitivePadHeatWelding | null",
+      "comment": "热焊优化参数",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

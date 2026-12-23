@@ -1,0 +1,70 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "pourType": {
+          "const": "SOLID",
+          "x-tsType": "TPourType.SOLID",
+          "x-itemType": "property",
+          "$comment": "实心填充"
+        },
+        "fineness": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "最小覆铜细度"
+        }
+      },
+      "required": [
+        "pourType",
+        "fineness"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 实心填充 */ pourType: TPourType.SOLID;\n  /** 最小覆铜细度 */ fineness: number;\n}"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "pourType": {
+          "enum": [
+            "GRID_LINE",
+            "HORIZONTAL_LINE",
+            "VERTICAL_LINE"
+          ],
+          "x-tsType": "TPourType.GRID_LINE | TPourType.HORIZONTAL_LINE | TPourType.VERTICAL_LINE",
+          "x-itemType": "property",
+          "$comment": "线填充"
+        },
+        "angle": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "填充线的角度（**不是**可自由旋转的角度）：盘上只可能是 `0` 或 `45`\n （`45` = 45° 网格填充），写别的值会被判非法。"
+        },
+        "strokeWidth": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "线宽（mil）"
+        },
+        "strokeSpacing": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "线距（mil）"
+        }
+      },
+      "required": [
+        "pourType",
+        "angle",
+        "strokeWidth",
+        "strokeSpacing"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 线填充 */ pourType: TPourType.GRID_LINE | TPourType.HORIZONTAL_LINE | TPourType.VERTICAL_LINE;\n  /** 填充线的角度（**不是**可自由旋转的角度）：盘上只可能是 `0` 或 `45`\n\t\t\t *  （`45` = 45° 网格填充），写别的值会被判非法。\n\t\t\t */ angle: number;\n  /** 线宽（mil） */ strokeWidth: number;\n  /** 线距（mil） */ strokeSpacing: number;\n}"
+    }
+  ],
+  "x-tsType": "{\n  /** 实心填充 */ pourType: TPourType.SOLID;\n  /** 最小覆铜细度 */ fineness: number;\n} | {\n  /** 线填充 */ pourType: TPourType.GRID_LINE | TPourType.HORIZONTAL_LINE | TPourType.VERTICAL_LINE;\n  /** 填充线的角度（**不是**可自由旋转的角度）：盘上只可能是 `0` 或 `45`\n\t\t\t *  （`45` = 45° 网格填充），写别的值会被判非法。\n\t\t\t */ angle: number;\n  /** 线宽（mil） */ strokeWidth: number;\n  /** 线距（mil） */ strokeSpacing: number;\n}",
+  "$comment": "覆铜类型定义"
+}

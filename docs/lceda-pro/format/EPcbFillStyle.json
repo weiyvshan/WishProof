@@ -1,0 +1,24 @@
+{
+  "name": "EPcbFillStyle",
+  "comment": "PCB 填充类型",
+  "values": [
+    {
+      "name": "SOLID",
+      "value": "SOLID",
+      "writeAs": "EPcbFillStyle.SOLID",
+      "description": "实心填充"
+    },
+    {
+      "name": "GRID",
+      "value": "GRID",
+      "writeAs": "EPcbFillStyle.GRID",
+      "description": "网格填充"
+    },
+    {
+      "name": "PLANE",
+      "value": "PLANE",
+      "writeAs": "EPcbFillStyle.PLANE",
+      "description": "内电层填充"
+    }
+  ]
+}

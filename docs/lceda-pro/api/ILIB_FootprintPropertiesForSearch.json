@@ -1,0 +1,13 @@
+{
+  "name": "ILIB_FootprintPropertiesForSearch",
+  "comment": "可用于精确搜索的封装参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "封装名称",
+      "required": false
+    }
+  ]
+}

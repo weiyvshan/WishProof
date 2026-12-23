@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "x-visibility": "public",
+  "x-remarks": "单一语言的数据",
+  "$comment": "语言数据键值对"
+}

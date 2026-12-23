@@ -1,0 +1,37 @@
+{
+  "name": "ESYS_ToastMessageType",
+  "comment": "吐司消息类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ERROR",
+      "value": "error",
+      "writeAs": "ESYS_ToastMessageType.ERROR",
+      "description": "错误"
+    },
+    {
+      "name": "WARNING",
+      "value": "warn",
+      "writeAs": "ESYS_ToastMessageType.WARNING",
+      "description": "警告"
+    },
+    {
+      "name": "INFO",
+      "value": "info",
+      "writeAs": "ESYS_ToastMessageType.INFO",
+      "description": "信息"
+    },
+    {
+      "name": "SUCCESS",
+      "value": "success",
+      "writeAs": "ESYS_ToastMessageType.SUCCESS",
+      "description": "成功"
+    },
+    {
+      "name": "ASK",
+      "value": "question",
+      "writeAs": "ESYS_ToastMessageType.ASK",
+      "description": "问询"
+    }
+  ]
+}

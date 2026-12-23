@@ -1,0 +1,254 @@
+{
+  "title": "系统 / 面板控制类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "openLeftPanel",
+      "comment": "打开左侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeLeftPanel",
+      "comment": "关闭左侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleLeftPanelLockState",
+      "comment": "切换左侧面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isLeftPanelLocked",
+      "comment": "查询左侧面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "openRightPanel",
+      "comment": "打开右侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeRightPanel",
+      "comment": "关闭右侧面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleRightPanelLockState",
+      "comment": "切换右侧面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isRightPanelLocked",
+      "comment": "查询右侧面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "openBottomPanel",
+      "comment": "打开底部面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "closeBottomPanel",
+      "comment": "关闭底部面板",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toggleBottomPanelLockState",
+      "comment": "切换底部面板锁定状态",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isBottomPanelLocked",
+      "comment": "查询底部面板是否已锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_PanelControl",
+  "methodDetails": {
+    "openLeftPanel": {
+      "title": "打开左侧面板",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "tab",
+          "type": "ESYS_LeftPanelTab",
+          "description": "标签页，如若不指定则不切换标签页",
+          "required": false,
+          "enumValues": {
+            "PROJECT_LIST": "project_list",
+            "PROJECT_DESIGN": "projectDesign",
+            "LIB_DESIGN": "libDesign",
+            "BASIC_LIBRARY": "basicLibrary",
+            "DEVICE_STANDARDIZATION": "device-standardization"
+          },
+          "writeAs": "ESYS_LeftPanelTab.PROJECT_LIST"
+        }
+      ],
+      "example": "```javascript\n// 1. 打开左侧面板并切换到工程设计标签页\neda.sys_PanelControl.openLeftPanel('projectDesign');\nconsole.log('左侧面板已展开，并切换到工程设计标签页');\n\n// 2. 收起面板还原界面（自建自删，保证案例可重复运行）\neda.sys_PanelControl.closeLeftPanel();\nconsole.log('左侧面板已收起，界面还原');\n```",
+      "isAsync": false
+    },
+    "closeLeftPanel": {
+      "title": "关闭左侧面板",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 先展开左侧面板制造“已打开”状态（不传 tab 则保持当前标签页）\neda.sys_PanelControl.openLeftPanel();\nconsole.log('左侧面板已展开');\n\n// 2. 收起左侧面板（同步调用，无返回值）\neda.sys_PanelControl.closeLeftPanel();\nconsole.log('左侧面板已收起');\n```",
+      "isAsync": false
+    },
+    "toggleLeftPanelLockState": {
+      "title": "切换左侧面板锁定状态",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "state",
+          "type": "boolean",
+          "description": "是否锁定，如若不指定则反置当前状态",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 记录当前锁定状态（异步查询，需要 await）\nconst before = await eda.sys_PanelControl.isLeftPanelLocked();\n\n// 2. 切换到相反状态（显式传目标值；不传参数则直接反转当前状态）\neda.sys_PanelControl.toggleLeftPanelLockState(!before);\n\n// 3. 验证切换已生效\nconst after = await eda.sys_PanelControl.isLeftPanelLocked();\nconsole.log('切换前：', before, '切换后：', after);\n\n// 4. 恢复原始锁定状态（不留痕迹，保证案例可重复运行）\neda.sys_PanelControl.toggleLeftPanelLockState(before);\nconsole.log('已恢复原锁定状态：', before);\n```",
+      "isAsync": false
+    },
+    "isLeftPanelLocked": {
+      "title": "查询左侧面板是否已锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否已锁定"
+      },
+      "example": "```javascript\n// 1. 查询左侧面板当前锁定状态（异步方法，需要 await）\nconst locked = await eda.sys_PanelControl.isLeftPanelLocked();\n\n// 2. 输出查询结果（true 表示已锁定，false 表示未锁定）\nconsole.log('左侧面板锁定状态：', locked);\n```",
+      "isAsync": true
+    },
+    "openRightPanel": {
+      "title": "打开右侧面板",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "tab",
+          "type": "ESYS_RightPanelTab",
+          "description": "标签页，如若不指定则不切换标签页",
+          "required": false,
+          "enumValues": {
+            "SCH_ATTR": "sch-attr",
+            "SCH_FILTER": "sch-filter",
+            "PROJECT_ATTR": "project-attr",
+            "PANEL_LAYER": "panel-layer",
+            "PANEL_ATTR": "panel-attr",
+            "PANEL_FILTER": "panel-filter",
+            "PCB_LAYER": "pcb-layer",
+            "PCB_ATTR": "pcb-attr",
+            "PCB_SKETCHER_ATTR": "pcb-sketcher-attr",
+            "PCB_FILTER": "pcb-filter",
+            "PCB_2D_PREVIEW_ATTR": "pcb2d-attr",
+            "PCB_3D_PREVIEW_LAYER": "pcb3d-layer",
+            "PCB_3D_PREVIEW_ATTR": "pcb3d-attr",
+            "PANEL_3D_PREVIEW_LAYER": "panel3d-layer",
+            "PANEL_3D_PREVIEW_ATTR": "panel3d-attr",
+            "ANNOTATION": "annotation"
+          },
+          "writeAs": "ESYS_RightPanelTab.SCH_ATTR"
+        }
+      ],
+      "example": "```javascript\n// 1. 打开右侧面板并切换到批注标签页（'annotation' 不依赖文档类型）\neda.sys_PanelControl.openRightPanel('annotation');\nconsole.log('右侧面板已展开，并切换到批注标签页');\n\n// 2. 收起面板还原界面（自建自删，保证案例可重复运行）\neda.sys_PanelControl.closeRightPanel();\nconsole.log('右侧面板已收起，界面还原');\n```",
+      "isAsync": false
+    },
+    "closeRightPanel": {
+      "title": "关闭右侧面板",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 先展开右侧面板制造“已打开”状态（不传 tab 则保持当前标签页）\neda.sys_PanelControl.openRightPanel();\nconsole.log('右侧面板已展开');\n\n// 2. 收起右侧面板（同步调用，无返回值）\neda.sys_PanelControl.closeRightPanel();\nconsole.log('右侧面板已收起');\n```",
+      "isAsync": false
+    },
+    "toggleRightPanelLockState": {
+      "title": "切换右侧面板锁定状态",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "state",
+          "type": "boolean",
+          "description": "是否锁定，如若不指定则反置当前状态",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 记录当前锁定状态（异步查询，需要 await）\nconst before = await eda.sys_PanelControl.isRightPanelLocked();\n\n// 2. 切换到相反状态（显式传目标值；不传参数则直接反转当前状态）\neda.sys_PanelControl.toggleRightPanelLockState(!before);\n\n// 3. 验证切换已生效\nconst after = await eda.sys_PanelControl.isRightPanelLocked();\nconsole.log('切换前：', before, '切换后：', after);\n\n// 4. 恢复原始锁定状态（不留痕迹，保证案例可重复运行）\neda.sys_PanelControl.toggleRightPanelLockState(before);\nconsole.log('已恢复原锁定状态：', before);\n```",
+      "isAsync": false
+    },
+    "isRightPanelLocked": {
+      "title": "查询右侧面板是否已锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否已锁定"
+      },
+      "example": "```javascript\n// 1. 查询右侧面板当前锁定状态（异步方法，需要 await）\nconst locked = await eda.sys_PanelControl.isRightPanelLocked();\n\n// 2. 输出查询结果（true 表示已锁定，false 表示未锁定）\nconsole.log('右侧面板锁定状态：', locked);\n```",
+      "isAsync": true
+    },
+    "openBottomPanel": {
+      "title": "打开底部面板",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "tab",
+          "type": "ESYS_BottomPanelTab",
+          "description": "标签页，如若不指定则不切换标签页",
+          "required": false,
+          "enumValues": {
+            "LIBRARY": "library",
+            "LOG": "log",
+            "PCB_DRC": "drcResult",
+            "SCHEMATIC_DRC": "schDrcResult",
+            "FIND": "findResult"
+          },
+          "writeAs": "ESYS_BottomPanelTab.LIBRARY"
+        }
+      ],
+      "example": "```javascript\n// 1. 打开底部面板并切换到日志标签页（'log' 不依赖文档类型，最通用）\neda.sys_PanelControl.openBottomPanel('log');\nconsole.log('底部面板已展开，并切换到日志标签页');\n\n// 2. 收起面板还原界面（自建自删，保证案例可重复运行）\neda.sys_PanelControl.closeBottomPanel();\nconsole.log('底部面板已收起，界面还原');\n```",
+      "isAsync": false
+    },
+    "closeBottomPanel": {
+      "title": "关闭底部面板",
+      "visibility": "public",
+      "params": [],
+      "example": "```javascript\n// 1. 先展开底部面板制造“已打开”状态，便于观察关闭效果\neda.sys_PanelControl.openBottomPanel('log');\nconsole.log('底部面板已展开');\n\n// 2. 收起底部面板（同步调用，无返回值）\neda.sys_PanelControl.closeBottomPanel();\nconsole.log('底部面板已收起');\n```",
+      "isAsync": false
+    },
+    "toggleBottomPanelLockState": {
+      "title": "切换底部面板锁定状态",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "state",
+          "type": "boolean",
+          "description": "是否锁定，如若不指定则反置当前状态",
+          "required": false
+        }
+      ],
+      "example": "```javascript\n// 1. 记录当前锁定状态（异步查询，需要 await）\nconst before = await eda.sys_PanelControl.isBottomPanelLocked();\n\n// 2. 切换到相反状态（显式传目标值；不传参数则直接反转当前状态）\neda.sys_PanelControl.toggleBottomPanelLockState(!before);\n\n// 3. 验证切换已生效\nconst after = await eda.sys_PanelControl.isBottomPanelLocked();\nconsole.log('切换前：', before, '切换后：', after);\n\n// 4. 恢复原始锁定状态（不留痕迹，保证案例可重复运行）\neda.sys_PanelControl.toggleBottomPanelLockState(before);\nconsole.log('已恢复原锁定状态：', before);\n```",
+      "isAsync": false
+    },
+    "isBottomPanelLocked": {
+      "title": "查询底部面板是否已锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否已锁定"
+      },
+      "example": "```javascript\n// 1. 查询底部面板当前锁定状态（异步方法，需要 await）\nconst locked = await eda.sys_PanelControl.isBottomPanelLocked();\n\n// 2. 输出查询结果（true 表示已锁定，false 表示未锁定）\nconsole.log('底部面板锁定状态：', locked);\n```",
+      "isAsync": true
+    }
+  }
+}

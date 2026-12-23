@@ -1,0 +1,49 @@
+{
+  "name": "IPCB_RayTracerBackgroundConfig",
+  "comment": "光追背景配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "useColor",
+      "type": "boolean",
+      "comment": "是否使用纯色背景",
+      "required": false
+    },
+    {
+      "name": "intensity",
+      "type": "number",
+      "comment": "强度",
+      "required": false
+    },
+    {
+      "name": "texture",
+      "type": "string",
+      "comment": "HDR 贴图名",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "背景颜色",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "hide",
+      "type": "boolean",
+      "comment": "是否隐藏",
+      "required": false
+    },
+    {
+      "name": "hideColor",
+      "type": "string",
+      "comment": "隐藏时的颜色",
+      "required": false
+    }
+  ]
+}

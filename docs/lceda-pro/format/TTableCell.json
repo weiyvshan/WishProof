@@ -1,0 +1,112 @@
+{
+  "name": "TTableCell",
+  "comment": "表格单元格\n\n注意：这是**内嵌结构**，不是数据流里的独立图元（表格的原子类型 TABLE 由 `TSchTable` 描述），\n因此这里不声明 primitiveType 标签。",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "唯一编号",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "内容",
+      "required": true
+    },
+    {
+      "name": "rowIndex",
+      "type": "number",
+      "comment": "行",
+      "required": true
+    },
+    {
+      "name": "columnIndex",
+      "type": "number",
+      "comment": "列",
+      "required": true
+    },
+    {
+      "name": "rowSpan",
+      "type": "number",
+      "comment": "跨行数：本单元格纵向占多少行（其高度 = 连续 rowSpan 行的高度之和）",
+      "required": true
+    },
+    {
+      "name": "colSpan",
+      "type": "number",
+      "comment": "跨列数：本单元格横向占多少列（其宽度 = 连续 colSpan 列的宽度之和）",
+      "required": true
+    },
+    {
+      "name": "topStyle",
+      "type": "TLineStyle",
+      "comment": "边框线形样式（上）",
+      "required": true,
+      "typeFields": [
+        "strokeColor",
+        "strokeStyle",
+        "fillColor",
+        "strokeWidth",
+        "fillStyle"
+      ]
+    },
+    {
+      "name": "rightStyle",
+      "type": "TLineStyle",
+      "comment": "边框线形样式（右）",
+      "required": true,
+      "typeFields": [
+        "strokeColor",
+        "strokeStyle",
+        "fillColor",
+        "strokeWidth",
+        "fillStyle"
+      ]
+    },
+    {
+      "name": "bottomStyle",
+      "type": "TLineStyle",
+      "comment": "边框线形样式（下）",
+      "required": true,
+      "typeFields": [
+        "strokeColor",
+        "strokeStyle",
+        "fillColor",
+        "strokeWidth",
+        "fillStyle"
+      ]
+    },
+    {
+      "name": "leftStyle",
+      "type": "TLineStyle",
+      "comment": "边框线形样式（左）",
+      "required": true,
+      "typeFields": [
+        "strokeColor",
+        "strokeStyle",
+        "fillColor",
+        "strokeWidth",
+        "fillStyle"
+      ]
+    },
+    {
+      "name": "fontStyle",
+      "type": "TTableFontStyle",
+      "comment": "字体样式",
+      "required": true
+    },
+    {
+      "name": "lineHeight",
+      "type": "number | null",
+      "comment": "行高倍数：相对字号的倍数（默认 1.2），实际行高 = lineHeight × fontSize；null 表示用主题默认\n（**写入端未设置时即产出 `null`**，判空一律用 `== null`）\n⚠️ **它不是长度、没有单位**——别拿「0.01 inch」之类的口径去乘它。",
+      "required": true
+    },
+    {
+      "name": "zIndex",
+      "type": "number | null",
+      "comment": "单元格独立层序：控制同一表格内各单元格的叠放次序",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_SourceDrcViolation",
+  "comment": "业务层 DRC 违规项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "rule",
+      "type": "string",
+      "comment": "违规规则名称，如 `UNCONNECTED_PIN` / `NEAR_BUT_NOT_CONNECTED`",
+      "required": true
+    },
+    {
+      "name": "severity",
+      "type": "string",
+      "comment": "严重程度，如 `error` / `warning`",
+      "required": true
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "comment": "违规描述",
+      "required": true
+    },
+    {
+      "name": "elements",
+      "type": "Array<{ primitiveId: string; pinId?: string }>",
+      "comment": "涉及的图元与引脚",
+      "required": true
+    }
+  ]
+}

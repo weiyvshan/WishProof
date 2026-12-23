@@ -1,0 +1,44 @@
+{
+  "name": "ISCH_SourcePinNoConnectOptions",
+  "comment": "设置引脚 No-Connect 属性选项",
+  "remarks": "No-Connect 是引脚自身的属性，不是独立图元",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "器件图元 ID",
+      "required": true
+    },
+    {
+      "name": "pinId",
+      "type": "string",
+      "comment": "引脚 ID",
+      "required": true
+    },
+    {
+      "name": "noConnect",
+      "type": "boolean",
+      "comment": "是否设置 No-Connect 属性；缺省为 `true`",
+      "required": false
+    }
+  ]
+}

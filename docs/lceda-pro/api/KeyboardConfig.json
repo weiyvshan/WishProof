@@ -1,0 +1,12 @@
+{
+  "name": "KeyboardConfig",
+  "comment": "键盘导航配置",
+  "fields": [
+    {
+      "name": "useExcelDefaults",
+      "type": "boolean",
+      "comment": "是否启用 Excel 默认快捷键（↑↓/Home/End/Enter/F2/Ctrl+A/Escape 等），默认 true",
+      "required": false
+    }
+  ]
+}

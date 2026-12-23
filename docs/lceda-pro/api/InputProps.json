@@ -1,0 +1,120 @@
+{
+  "name": "InputProps",
+  "comment": "输入框组件：支持下拉、搜索、清除、前后缀等多种形态",
+  "fields": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用输入",
+      "required": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "comment": "是否只读",
+      "required": false
+    },
+    {
+      "name": "textAlign",
+      "type": "\"left\" | \"center\" | \"right\"",
+      "comment": "输入框内文字水平对齐（旧世界图片尺寸输入框数字居中用 textAlign: 'center'）",
+      "required": false
+    },
+    {
+      "name": "clearBtn",
+      "type": "boolean",
+      "comment": "是否显示清除按钮",
+      "required": false
+    },
+    {
+      "name": "clickBtn",
+      "type": "boolean",
+      "comment": "是否显示点击按钮",
+      "required": false
+    },
+    {
+      "name": "dropDownList",
+      "type": "Array<ListChildren>",
+      "comment": "下拉列表数据，提供时输入框可下拉选择",
+      "required": false
+    },
+    {
+      "name": "searchBtn",
+      "type": "boolean",
+      "comment": "是否显示搜索按钮",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "当前输入值",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "comment": "占位提示文本",
+      "required": false
+    },
+    {
+      "name": "preText",
+      "type": "string",
+      "comment": "前缀文本",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "\"text\" | \"telephone\" | \"number\" | \"password\" | \"color\" | \"email\"",
+      "comment": "输入框类型（必填）",
+      "required": true
+    },
+    {
+      "name": "otherAttr",
+      "type": "{ [key: string]: string }",
+      "comment": "附加到 input 元素的其他属性（键值对字符串）",
+      "required": false
+    },
+    {
+      "name": "testVal",
+      "type": "string",
+      "comment": "测试用校验值",
+      "required": false
+    },
+    {
+      "name": "onClick",
+      "type": "() => void",
+      "comment": "点击输入框时触发",
+      "required": false
+    },
+    {
+      "name": "onSearchClick",
+      "type": "(data: string) => void",
+      "comment": "点击搜索按钮时触发，参数为当前输入值",
+      "required": false
+    },
+    {
+      "name": "onFilterClick",
+      "type": "(data: string) => void",
+      "comment": "点击筛选按钮时触发，参数为当前输入值",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(data: string) => void",
+      "comment": "输入内容变化时触发，参数为最新值",
+      "required": false
+    },
+    {
+      "name": "onAddClick",
+      "type": "(data: string) => void",
+      "comment": "点击添加按钮时触发，参数为当前输入值",
+      "required": false
+    },
+    {
+      "name": "onBlur",
+      "type": "(data: string) => void",
+      "comment": "输入框失焦时触发，参数为当前输入值",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "name": "IPCB_PrimitiveArcModifyOptions",
+  "comment": "圆弧线图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": false
+    },
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfLine",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "startX",
+      "type": "number",
+      "comment": "起始位置 X",
+      "required": false
+    },
+    {
+      "name": "startY",
+      "type": "number",
+      "comment": "起始位置 Y",
+      "required": false
+    },
+    {
+      "name": "endX",
+      "type": "number",
+      "comment": "终止位置 X",
+      "required": false
+    },
+    {
+      "name": "endY",
+      "type": "number",
+      "comment": "终止位置 Y",
+      "required": false
+    },
+    {
+      "name": "arcAngle",
+      "type": "number",
+      "comment": "圆弧角度，合法域为 `0 < |arcAngle| < 360`，不支持 0° 或 ±360° 整圆",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number",
+      "comment": "线宽",
+      "required": false
+    },
+    {
+      "name": "interactiveMode",
+      "type": "EPCB_PrimitiveArcInteractiveMode",
+      "comment": "交互模式",
+      "required": false,
+      "enumValues": {
+        "TWO_POINT_ARC": 1,
+        "CENTER_ARC": 2
+      },
+      "writeAs": "EPCB_PrimitiveArcInteractiveMode.TWO_POINT_ARC"
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

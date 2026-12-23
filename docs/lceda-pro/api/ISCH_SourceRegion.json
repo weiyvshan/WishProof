@@ -1,0 +1,32 @@
+{
+  "name": "ISCH_SourceRegion",
+  "comment": "源数据区域",
+  "remarks": "轴对齐矩形，单位与源数据层一致（原理图为 10 mil）；`minX >= maxX` 或 `minY >= maxY` 时视为空区域",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "minX",
+      "type": "number",
+      "comment": "区域最小 X 坐标",
+      "required": true
+    },
+    {
+      "name": "minY",
+      "type": "number",
+      "comment": "区域最小 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "maxX",
+      "type": "number",
+      "comment": "区域最大 X 坐标",
+      "required": true
+    },
+    {
+      "name": "maxY",
+      "type": "number",
+      "comment": "区域最大 Y 坐标",
+      "required": true
+    }
+  ]
+}

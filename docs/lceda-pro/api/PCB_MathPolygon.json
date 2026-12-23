@@ -1,0 +1,283 @@
+{
+  "title": "PCB & 封装 / 多边形数学类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "createPolygon",
+      "comment": "创建单多边形",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "createComplexPolygon",
+      "comment": "创建复杂多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "splitPolygon",
+      "comment": "拆分单多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "discretize",
+      "comment": "将单多边形离散化为点数据",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "calculateWidth",
+      "comment": "计算复杂多边形 BBox 宽度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "calculateHeight",
+      "comment": "计算复杂多边形 BBox 高度",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "calculateBBoxHeight",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertImageToComplexPolygon",
+      "comment": "将图像转换为复杂多边形对象",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_MathPolygon",
+  "methodDetails": {
+    "createPolygon": {
+      "title": "创建单多边形",
+      "remarks": "使用 {@link TPCB_PolygonSourceArray | 带命令标记的一维源数组}，不接受点对数组或没有命令的纯数字数组\n例如折线路径 `[100, 200, 'L', 400, 200, 400, 50]`、矩形 `['R', 100, 200, 300, 150, 0, 0]`、圆形 `['CIRCLE', 100, 200, 25]`\n矩形必须提供旋转角和圆角半径，即使两者为零；不支持 `Z` 命令\n\n将上述无旋转、无圆角矩形用于 PCB 板框时，`(100, 200)` 是板上左上角。板坐标 Y 向上为正，\n路径范围为 `x=100..400`、`y=50..200`，下边是 `y-height`；图元包围盒还会计入半个线宽",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "TPCB_PolygonSourceArray",
+          "description": "单多边形数据",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_Polygon",
+        "description": "单多边形对象，`undefined` 表示数据不合法",
+        "typeFields": [
+          "getSource",
+          "getCenter",
+          "discretize"
+        ]
+      },
+      "example": "```javascript\n// 1. 用矩形模式源数组创建单多边形对象（x、y、宽、高、旋转、圆角）\nconst rectPolygon = eda.pcb_MathPolygon.createPolygon(['R', 1000, 1000, 500, 300, 0, 0]);\n\n// 2. 用圆形模式源数组再创建一个（圆心 x、y、半径）\nconst circlePolygon = eda.pcb_MathPolygon.createPolygon(['CIRCLE', 1250, 1150, 80]);\n\n// 3. 读取单多边形的源数据，确认数据被完整解析\nconsole.log('rectSource:', JSON.stringify(rectPolygon.getSource()));\nconsole.log('circleSource:', JSON.stringify(circlePolygon.getSource()));\n```",
+      "isAsync": false
+    },
+    "createComplexPolygon": {
+      "title": "创建复杂多边形",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "complexPolygon",
+          "type": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray> | IPCB_Polygon | Array<IPCB_Polygon>",
+          "description": "复杂多边形数据",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_ComplexPolygon",
+        "description": "复杂多边形对象，`undefined` 表示数据不合法",
+        "typeFields": [
+          "addSource",
+          "getSource",
+          "getSourceStrictComplex",
+          "getCenter",
+          "toPolygon"
+        ]
+      },
+      "example": "```javascript\n// 1. 传入两个源数组的数组，创建矩形外框加圆形第二块的复杂多边形（纯数据对象，画布上还看不到）\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([\n  ['R', 1000, 1000, 500, 300, 0, 0],\n  ['CIRCLE', 3000, 1150, 100],\n]);\n\n// 2. 读取复杂多边形的分块源数据，确认两块都被解析\nconst sources = complexPolygon.getSourceStrictComplex();\nsources.forEach((source, index) => {\n  console.log('source' + (index + 1) + ':', JSON.stringify(source));\n});\nconsole.log('count:', sources.length);\n```",
+      "isAsync": false
+    },
+    "splitPolygon": {
+      "title": "拆分单多边形",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "complexPolygons",
+          "type": "Array<IPCB_ComplexPolygon>",
+          "description": "复杂多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_Polygon>",
+        "description": "单多边形数组"
+      },
+      "example": "```javascript\n// 1. 构建一个两块的复杂多边形（矩形外框 + 圆形）\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([\n  ['R', 1000, 1000, 500, 300, 0, 0],\n  ['CIRCLE', 3000, 1150, 100],\n]);\n\n// 2. 拆分为单多边形对象数组\nconst polygons = eda.pcb_MathPolygon.splitPolygon(complexPolygon);\n\n// 3. 逐个读取单多边形的源数据\npolygons.forEach((polygon, index) => {\n  console.log('polygon' + (index + 1) + ':', JSON.stringify(polygon.getSource()));\n});\nconsole.log('count:', polygons.length);\n```",
+      "isAsync": false
+    },
+    "discretize": {
+      "title": "将单多边形离散化为点数据",
+      "remarks": "将单多边形的边界离散化为一系列点",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "polygon",
+          "type": "IPCB_Polygon | TPCB_PolygonSourceArray",
+          "description": "单多边形对象",
+          "required": true
+        },
+        {
+          "name": "options",
+          "type": "IPCB_DiscretizeOptions",
+          "description": "离散化选项",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "x-remarks": "步长越小，离散点越密集，精度越高；步长单位与多边形坐标单位一致",
+                "$comment": "离散步长，即相邻离散点之间的最大距离"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "离散化选项"
+          }
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_DiscretizedPoint>",
+        "description": "离散化点数据"
+      },
+      "isAsync": false
+    },
+    "calculateWidth": {
+      "title": "计算复杂多边形 BBox 宽度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "complexPolygon",
+          "type": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray> | IPCB_Polygon | IPCB_ComplexPolygon",
+          "description": "复杂多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "BBox 宽度"
+      },
+      "example": "```javascript\n// 1. 矩形源数组（宽 100、高 50），BBox 宽度为 100\nconsole.log('rectWidth:', eda.pcb_MathPolygon.calculateWidth(['R', 0, 0, 100, 50, 0, 0]));\n\n// 2. 圆心在原点、半径 50 的圆，BBox 宽度为直径 100\nconsole.log('circleWidth:', eda.pcb_MathPolygon.calculateWidth(['CIRCLE', 0, 0, 50]));\n\n// 3. 传复杂多边形对象：矩形 X 范围 0～100，圆 X 范围 170～230，整体跨度 230\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([\n  ['R', 0, 0, 100, 50, 0, 0],\n  ['CIRCLE', 200, 200, 30],\n]);\nconsole.log('complexWidth:', eda.pcb_MathPolygon.calculateWidth(complexPolygon));\n```",
+      "isAsync": false
+    },
+    "calculateHeight": {
+      "title": "计算复杂多边形 BBox 高度",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "complexPolygon",
+          "type": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray> | IPCB_Polygon | IPCB_ComplexPolygon",
+          "description": "复杂多边形",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number",
+        "description": "BBox 高度"
+      },
+      "example": "```javascript\n// 1. 矩形源数组（宽 100、高 50），BBox 高度为 50\nconsole.log('rectHeight:', eda.pcb_MathPolygon.calculateHeight(['R', 0, 0, 100, 50, 0, 0]));\n\n// 2. 圆心在原点、半径 50 的圆，BBox 高度为直径 100\nconsole.log('circleHeight:', eda.pcb_MathPolygon.calculateHeight(['CIRCLE', 0, 0, 50]));\n\n// 3. 传复杂多边形对象：矩形 Y 范围 0～50，圆 Y 范围 170～230，整体跨度 230\nconst complexPolygon = eda.pcb_MathPolygon.createComplexPolygon([\n  ['R', 0, 0, 100, 50, 0, 0],\n  ['CIRCLE', 200, 200, 30],\n]);\nconsole.log('complexHeight:', eda.pcb_MathPolygon.calculateHeight(complexPolygon));\n```",
+      "isAsync": false
+    },
+    "calculateBBoxHeight": {
+      "params": [
+        {
+          "name": "complexPolygon",
+          "type": "TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "number"
+      },
+      "isAsync": false
+    },
+    "convertImageToComplexPolygon": {
+      "title": "将图像转换为复杂多边形对象",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "imageBlob",
+          "type": "Blob",
+          "required": true
+        },
+        {
+          "name": "imageWidth",
+          "type": "number",
+          "description": "图像宽度",
+          "required": true
+        },
+        {
+          "name": "imageHeight",
+          "type": "number",
+          "description": "图像高度",
+          "required": true
+        },
+        {
+          "name": "tolerance",
+          "type": "number",
+          "description": "容差，取值范围 `0`-`1`",
+          "required": false
+        },
+        {
+          "name": "simplification",
+          "type": "number",
+          "description": "简化，取值范围 `0`-`1`",
+          "required": false
+        },
+        {
+          "name": "smoothing",
+          "type": "number",
+          "description": "平滑，取值范围 `0`-`1.33`",
+          "required": false
+        },
+        {
+          "name": "despeckling",
+          "type": "number",
+          "description": "去斑，取值范围 `0`-`5`",
+          "required": false
+        },
+        {
+          "name": "whiteAsBackgroundColor",
+          "type": "boolean",
+          "description": "是否白色作为背景色",
+          "required": false
+        },
+        {
+          "name": "inversion",
+          "type": "boolean",
+          "description": "是否反相",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "IPCB_ComplexPolygon",
+        "description": "复杂多边形对象",
+        "typeFields": [
+          "addSource",
+          "getSource",
+          "getSourceStrictComplex",
+          "getCenter",
+          "toPolygon"
+        ]
+      },
+      "example": "```javascript\n// 1. 用 canvas 画一张测试图：白色背景，中间 10×10 像素的黑色方块\nconst canvas = document.createElement('canvas');\ncanvas.width = 20;\ncanvas.height = 20;\nconst ctx = canvas.getContext('2d');\nctx.fillStyle = '#ffffff';\nctx.fillRect(0, 0, 20, 20);\nctx.fillStyle = '#000000';\nctx.fillRect(5, 5, 10, 10);\n\n// 2. 导出为 PNG Blob\nconst imageBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));\n\n// 3. 描摹为复杂多边形（全部可选参数走默认值）\nconst complexPolygon = await eda.pcb_MathPolygon.convertImageToComplexPolygon(imageBlob, 20, 20);\n\n// 4. 读取描摹结果：分块数量与第一块的源数据（描摹出的轮廓点，坐标由算法生成）\nconst sources = complexPolygon.getSourceStrictComplex();\nconsole.log('polygonCount:', sources.length);\nconsole.log('firstSource:', JSON.stringify(sources[0]).slice(0, 120));\n```",
+      "isAsync": true
+    }
+  }
+}

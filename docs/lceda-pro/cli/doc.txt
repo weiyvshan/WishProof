@@ -1,0 +1,10 @@
+doc
+
+Query the editor API reference (eda / external / format)
+
+Subcommands:
+  api               Query the eda namespace (static editor API) progressively (surface / class / method), or find them by keyword with --search
+  external          Query the external namespace (extension-injected API; requires a session) progressively (group / interface)
+  format            Query the format namespace (design format reference) progressively (surface / type), or find types by keyword with --search
+
+Global flags: see "lceda-pro --help"

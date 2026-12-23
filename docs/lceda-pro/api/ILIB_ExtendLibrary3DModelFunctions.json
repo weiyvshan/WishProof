@@ -1,0 +1,24 @@
+{
+  "name": "ILIB_ExtendLibrary3DModelFunctions",
+  "comment": "外部库 3D 模型方法",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "getDetail",
+      "type": "(uuid: string) => Promise<any>",
+      "comment": "获取详细信息",
+      "required": true
+    },
+    {
+      "name": "getClassificationTree",
+      "type": "() => Promise<Array<{ name: string; uuid?: string; children?: Array<{ name: string; uuid?: string }> | undefined }>>",
+      "comment": "获取分类树",
+      "required": true
+    },
+    {
+      "name": "getList",
+      "type": "(props: ILIB_ExtendLibrarySearchProperty<{}>) => Promise<ILIB_ExtendLibrarySearchResult<ILIB_ExtendLibraryItemIndex & ILIB_ExtendLibrarySearchResultDataLine & { modelType: \"step\" }>>",
+      "required": true
+    }
+  ]
+}

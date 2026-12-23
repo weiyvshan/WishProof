@@ -1,0 +1,38 @@
+{
+  "name": "IPCB_PrimitivePadHeatWelding",
+  "comment": "焊盘热焊优化参数",
+  "remarks": "当连接方式（{@link IPCB_PrimitivePadHeatWelding.connectionMethod | connectionMethod}）为直连（{@link EPCB_PrimitivePadHeatWeldingConnectionMethod.DIRECT_CONNECTED | DIRECT_CONNECTED}）、无连接（{@link EPCB_PrimitivePadHeatWeldingConnectionMethod.NON_CONNECTED | NON_CONNECTED}）时，发散间距、发散线宽、发散角度的设置将被忽略",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "connectionMethod",
+      "type": "EPCB_PrimitivePadHeatWeldingConnectionMethod",
+      "comment": "连接方式",
+      "required": true,
+      "enumValues": {
+        "DIVERGENT": "Divergent",
+        "DIRECT_CONNECTED": "Direct-connected",
+        "NON_CONNECTED": "Non-connected"
+      },
+      "writeAs": "EPCB_PrimitivePadHeatWeldingConnectionMethod.DIVERGENT"
+    },
+    {
+      "name": "divergenceSpacing",
+      "type": "number",
+      "comment": "发散间距",
+      "required": false
+    },
+    {
+      "name": "divergenceLineWidth",
+      "type": "number",
+      "comment": "发散线宽",
+      "required": false
+    },
+    {
+      "name": "divergenceAngle",
+      "type": "number",
+      "comment": "发散角度",
+      "required": false
+    }
+  ]
+}

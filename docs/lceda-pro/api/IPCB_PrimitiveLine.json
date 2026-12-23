@@ -1,0 +1,895 @@
+{
+  "title": "直线图元",
+  "remarks": "直线和圆弧线均为导线，对应画布的线条走线和圆弧走线",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Net",
+      "comment": "获取属性状态：网络名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_StartX",
+      "comment": "获取属性状态：起始位置 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_StartY",
+      "comment": "获取属性状态：起始位置 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_EndX",
+      "comment": "获取属性状态：终止位置 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_EndY",
+      "comment": "获取属性状态：终止位置 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Net",
+      "comment": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_StartX",
+      "comment": "设置属性状态：起始位置 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_StartY",
+      "comment": "设置属性状态：起始位置 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_EndX",
+      "comment": "设置属性状态：终止位置 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_EndY",
+      "comment": "设置属性状态：终止位置 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAdjacentPrimitives",
+      "comment": "获取相邻的图元对象",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getEntireTrack",
+      "comment": "获取整段导线",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取图元类型\nconst type = line.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('type:', type);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取图元 ID\nconst primitiveId = line.getState_PrimitiveId();\n\n// 3. 用该 ID 从画布重新取回直线，验证 ID 有效\nconst refetched = await eda.pcb_PrimitiveLine.get(primitiveId);\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\nconsole.log('refetched type:', refetched.getState_PrimitiveType());\n```",
+      "isAsync": false
+    },
+    "getState_Net": {
+      "title": "获取属性状态：网络名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "网络名称"
+      },
+      "example": "```javascript\n// 1. 创建一条指定网络的测试直线\nconst line = await eda.pcb_PrimitiveLine.create('嘉立创示例_NET', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取网络名称\nconst net = line.getState_Net();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('net:', net);\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfLine",
+        "description": "层"
+      },
+      "example": "```javascript\n// 1. 创建一条顶层（1）测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取所在层\nconst layer = line.getState_Layer();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_StartX": {
+      "title": "获取属性状态：起始位置 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "起始位置 X"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线，起点 (1000, 1000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取起点 X\nconst startX = line.getState_StartX();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('startX:', startX);\n```",
+      "isAsync": false
+    },
+    "getState_StartY": {
+      "title": "获取属性状态：起始位置 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "起始位置 Y"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线，起点 (1000, 1000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取起点 Y\nconst startY = line.getState_StartY();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('startY:', startY);\n```",
+      "isAsync": false
+    },
+    "getState_EndX": {
+      "title": "获取属性状态：终止位置 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "终止位置 X"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线，终点 (1600, 1000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取终点 X\nconst endX = line.getState_EndX();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('endX:', endX);\n```",
+      "isAsync": false
+    },
+    "getState_EndY": {
+      "title": "获取属性状态：终止位置 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "终止位置 Y"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线，终点 (1600, 1000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取终点 Y\nconst endY = line.getState_EndY();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('endY:', endY);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 创建一条 10mil 线宽的测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取线宽\nconst lineWidth = line.getState_LineWidth();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线（默认不锁定）\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\n\n// 2. 读取锁定状态\nconst locked = line.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('locked:', locked);\n```",
+      "isAsync": false
+    },
+    "setState_Net": {
+      "title": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 30000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条无网络的测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的网络名称\nconst before = line.getState_Net();\n\n// 4. 切换异步模式并指定网络（'' → '嘉立创示例_NET'）\nconst asyncLine = line.toAsync();\nasyncLine.setState_Net('嘉立创示例_NET');\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_Net();\n\nconsole.log('net:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfLine",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 22000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条顶层（1）测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的层\nconst before = line.getState_Layer();\n\n// 4. 切换异步模式并换层（顶层 1 → 底层 2）\nconst asyncLine = line.toAsync();\nasyncLine.setState_Layer(2);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_Layer();\n\nconsole.log('layer:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_StartX": {
+      "title": "设置属性状态：起始位置 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "startX",
+          "type": "number",
+          "description": "起始位置 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 6000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线，起点 (x, y)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的起点 X\nconst before = line.getState_StartX();\n\n// 4. 切换异步模式并平移起点 X（右移 300mil）\nconst asyncLine = line.toAsync();\nasyncLine.setState_StartX(x + 300);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_StartX();\n\nconsole.log('startX:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_StartY": {
+      "title": "设置属性状态：起始位置 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "startY",
+          "type": "number",
+          "description": "起始位置 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 10000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线，起点 (x, y)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的起点 Y\nconst before = line.getState_StartY();\n\n// 4. 切换异步模式并平移起点 Y（上移 300mil）\nconst asyncLine = line.toAsync();\nasyncLine.setState_StartY(y + 300);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_StartY();\n\nconsole.log('startY:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_EndX": {
+      "title": "设置属性状态：终止位置 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "endX",
+          "type": "number",
+          "description": "终止位置 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 14000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线，终点 (x + 600, y)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的终点 X\nconst before = line.getState_EndX();\n\n// 4. 切换异步模式并拉长终点（右移 300mil）\nconst asyncLine = line.toAsync();\nasyncLine.setState_EndX(x + 900);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_EndX();\n\nconsole.log('endX:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_EndY": {
+      "title": "设置属性状态：终止位置 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "endY",
+          "type": "number",
+          "description": "终止位置 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 18000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线，终点 (x + 600, y)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的终点 Y\nconst before = line.getState_EndY();\n\n// 4. 切换异步模式并抬高终点（上移 300mil）\nconst asyncLine = line.toAsync();\nasyncLine.setState_EndY(y + 300);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_EndY();\n\nconsole.log('endY:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 26000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条 10mil 线宽的测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的线宽\nconst before = line.getState_LineWidth();\n\n// 4. 切换异步模式并加宽（10 → 24）\nconst asyncLine = line.toAsync();\nasyncLine.setState_LineWidth(24);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_LineWidth();\n\nconsole.log('lineWidth:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 34000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线（默认不锁定）\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 读取修改前的锁定状态\nconst before = line.getState_PrimitiveLock();\n\n// 4. 切换异步模式并锁定（false → true）\nconst asyncLine = line.toAsync();\nasyncLine.setState_PrimitiveLock(true);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\nconst after = refetched.getState_PrimitiveLock();\n\nconsole.log('locked:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 52000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线，切换到同步模式，让模式变化可观察\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\nline.toSync();\n\n// 3. 转换为异步图元\nconst asyncLine = line.toAsync();\n\n// 4. 异步模式下累计修改并提交\nasyncLine.setState_LineWidth(24);\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认提交生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\n\nconsole.log('isAsync after toAsync:', line.isAsync());\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 56000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 转换为同步图元\nconst syncLine = line.toSync();\n\n// 4. 同步模式下修改线宽，立即生效（无需 done()）\nsyncLine.setState_LineWidth(40);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\n\nconsole.log('isSync after toSync:', !syncLine.isAsync());\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 创建一条测试直线，读出创建后的默认模式\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 1000, 1000, 1600, 1000, 10);\nconst asyncOnCreate = line.isAsync();\n\n// 2. 切换到同步模式再查询一次，对比两种模式\nline.toSync();\nconst asyncAfterToSync = line.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\n\nconsole.log('isAsync on create:', asyncOnCreate);\nconsole.log('isAsync after toSync:', asyncAfterToSync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 46000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条 10mil 线宽的测试直线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 切换异步模式，累计一处未提交的线宽修改（10 → 99）\nconst asyncLine = line.toAsync();\nasyncLine.setState_LineWidth(99);\n\n// 4. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncLine.reset();\n\n// 5. 从画布重新读取，线宽仍是 10（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\n\nconsole.log('lineWidth after reset:', refetched.getState_LineWidth());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveLine",
+        "description": "直线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_StartX",
+          "getState_StartY",
+          "getState_EndX",
+          "getState_EndY",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_StartX",
+          "setState_StartY",
+          "setState_EndX",
+          "setState_EndY",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives",
+          "getEntireTrack"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试走线重合\nconst x = 42000 + (Math.floor(Math.random() * 100000));\nconst y = 2000 + (Math.floor(Math.random() * 100000));\n\n// 2. 创建一条测试直线走线\nconst line = await eda.pcb_PrimitiveLine.create('', 1, x, y, x + 600, y, 10);\n\n// 3. 切换异步模式，连续累计两处修改（线宽 + 换层）\nconst asyncLine = line.toAsync();\nasyncLine.setState_LineWidth(24);\nasyncLine.setState_Layer(2);\n\n// 4. 一次性提交到画布\nawait asyncLine.done();\n\n// 5. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveLine.get(line.getState_PrimitiveId());\n\nconsole.log('lineWidth:', 10, '→', refetched.getState_LineWidth());\nconsole.log('layer:', 1, '→', refetched.getState_Layer());\n```",
+      "isAsync": true
+    },
+    "getAdjacentPrimitives": {
+      "title": "获取相邻的图元对象",
+      "remarks": "将会获取与直线两端直接相连的直线、过孔、圆弧线图元对象",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveLine | IPCB_PrimitiveArc | IPCB_PrimitiveVia>",
+        "description": "相邻的直线、过孔、圆弧线图元对象"
+      },
+      "example": "```javascript\n// 1. 创建一条直线走线，终点落在 (7500, 7000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 7000, 7000, 7500, 7000, 10);\n\n// 2. 创建一段圆弧，起点与直线终点重合，两段构成一整段导线\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, 7500, 7000, 7800, 7300, 90, 10, 1, false);\n\n// 3. 获取与直线直接相连的图元，并读出各自的类型\nconst adjacent = await line.getAdjacentPrimitives();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\nawait eda.pcb_PrimitiveArc.delete([arc.getState_PrimitiveId()]);\n\nconsole.log('adjacent count:', adjacent.length);\nadjacent.forEach((p, i) => {\n  console.log(`adjacent[${i}] type:`, p.getState_PrimitiveType());\n});\n```",
+      "isAsync": true
+    },
+    "getEntireTrack": {
+      "title": "获取整段导线",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "includeVias",
+          "type": "false",
+          "description": "是否包含导线两端的过孔",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveLine | IPCB_PrimitiveArc>",
+        "description": "整段导线内的所有直线和圆弧线"
+      },
+      "example": "```javascript\n// 1. 创建一条直线走线，终点落在 (7500, 7000)\nconst line = await eda.pcb_PrimitiveLine.create('', 1, 7000, 7000, 7500, 7000, 10);\n\n// 2. 创建一段圆弧，起点与直线终点重合，两段构成一整段导线\nconst arc = await eda.pcb_PrimitiveArc.create('', 1, 7500, 7000, 7800, 7300, 90, 10, 1, false);\n\n// 3. 只取导线内的直线和圆弧\nconst trackOnly = await line.getEntireTrack(false);\n\n// 4. 连两端过孔一起取（本例两端没有过孔，数量不变）\nconst trackWithVias = await line.getEntireTrack(true);\n\n// 5. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveLine.delete([line.getState_PrimitiveId()]);\nawait eda.pcb_PrimitiveArc.delete([arc.getState_PrimitiveId()]);\n\nconsole.log('track(false) count:', trackOnly.length);\ntrackOnly.forEach((p, i) => {\n  console.log(`track(false)[${i}] type:`, p.getState_PrimitiveType());\n});\nconsole.log('track(true) count:', trackWithVias.length);\n```",
+      "isAsync": true
+    }
+  }
+}

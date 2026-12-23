@@ -1,0 +1,127 @@
+{
+  "name": "TPCB_LayersOfInner",
+  "comment": "内层",
+  "visibility": "public",
+  "values": [
+    {
+      "value": 15,
+      "writeAs": 15
+    },
+    {
+      "value": 16,
+      "writeAs": 16
+    },
+    {
+      "value": 17,
+      "writeAs": 17
+    },
+    {
+      "value": 18,
+      "writeAs": 18
+    },
+    {
+      "value": 19,
+      "writeAs": 19
+    },
+    {
+      "value": 20,
+      "writeAs": 20
+    },
+    {
+      "value": 21,
+      "writeAs": 21
+    },
+    {
+      "value": 22,
+      "writeAs": 22
+    },
+    {
+      "value": 23,
+      "writeAs": 23
+    },
+    {
+      "value": 24,
+      "writeAs": 24
+    },
+    {
+      "value": 25,
+      "writeAs": 25
+    },
+    {
+      "value": 26,
+      "writeAs": 26
+    },
+    {
+      "value": 27,
+      "writeAs": 27
+    },
+    {
+      "value": 28,
+      "writeAs": 28
+    },
+    {
+      "value": 29,
+      "writeAs": 29
+    },
+    {
+      "value": 30,
+      "writeAs": 30
+    },
+    {
+      "value": 31,
+      "writeAs": 31
+    },
+    {
+      "value": 32,
+      "writeAs": 32
+    },
+    {
+      "value": 33,
+      "writeAs": 33
+    },
+    {
+      "value": 34,
+      "writeAs": 34
+    },
+    {
+      "value": 35,
+      "writeAs": 35
+    },
+    {
+      "value": 36,
+      "writeAs": 36
+    },
+    {
+      "value": 37,
+      "writeAs": 37
+    },
+    {
+      "value": 38,
+      "writeAs": 38
+    },
+    {
+      "value": 39,
+      "writeAs": 39
+    },
+    {
+      "value": 40,
+      "writeAs": 40
+    },
+    {
+      "value": 41,
+      "writeAs": 41
+    },
+    {
+      "value": 42,
+      "writeAs": 42
+    },
+    {
+      "value": 43,
+      "writeAs": 43
+    },
+    {
+      "value": 44,
+      "writeAs": 44
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentRemoveResult",
+  "comment": "器件删除结果",
+  "remarks": "仅返回图元 ID 的最小结果，供删除等无需回读细节的接口复用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "removedWires",
+      "type": "number",
+      "comment": "连带删除的走线数量",
+      "required": true
+    }
+  ]
+}

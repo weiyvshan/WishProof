@@ -1,0 +1,31 @@
+{
+  "name": "ISCH_DocumentComponentOverlapResult",
+  "comment": "原理图图页的器件重叠检查结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "pageUuid",
+      "type": "string",
+      "comment": "被检查的原理图图页 UUID",
+      "required": true
+    },
+    {
+      "name": "checkedCount",
+      "type": "number",
+      "comment": "取得有效包围盒并纳入比较的器件数",
+      "required": true
+    },
+    {
+      "name": "overlaps",
+      "type": "Array<ISCH_DocumentComponentOverlap>",
+      "comment": "疑似重叠的器件对，每对只返回一次",
+      "required": true
+    },
+    {
+      "name": "uncheckedComponents",
+      "type": "Array<ISCH_DocumentOverlapComponent>",
+      "comment": "未能取得有效包围盒的器件，非空表示检查未覆盖全部器件",
+      "required": true
+    }
+  ]
+}

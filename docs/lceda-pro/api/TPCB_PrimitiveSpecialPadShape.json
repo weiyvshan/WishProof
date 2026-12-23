@@ -1,0 +1,27 @@
+{
+  "type": "array",
+  "items": {
+    "type": "array",
+    "prefixItems": [
+      {
+        "type": "number",
+        "x-tsType": "number"
+      },
+      {
+        "type": "number",
+        "x-tsType": "number"
+      },
+      {
+        "$ref": "#/$defs/TPCB_PrimitivePadShape",
+        "x-tsType": "[EPCB_PrimitivePadShapeType.ELLIPSE | EPCB_PrimitivePadShapeType.OBLONG | EPCB_PrimitivePadShapeType.REGULAR_POLYGON, number, number] | [EPCB_PrimitivePadShapeType.RECTANGLE, number, number, number] | [EPCB_PrimitivePadShapeType.POLYLINE_COMPLEX_POLYGON, TPCB_PolygonSourceArray | Array<TPCB_PolygonSourceArray>]"
+      }
+    ],
+    "minItems": 3,
+    "maxItems": 3,
+    "x-tsType": "any"
+  },
+  "x-tsType": "Array<[number, number, TPCB_PrimitivePadShape]>",
+  "x-visibility": "public",
+  "x-remarks": "`Array<[startLayer, endLayer, TPCB_PrimitivePadShape]>`\n\n- `{number}` `startLayer` - 起始层\n\n- `{number}` `endLayer` - 结束层",
+  "$comment": "特殊焊盘外形"
+}

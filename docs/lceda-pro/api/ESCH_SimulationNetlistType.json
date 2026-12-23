@@ -1,0 +1,13 @@
+{
+  "name": "ESCH_SimulationNetlistType",
+  "comment": "仿真网表类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NGSPICE",
+      "value": "Ngspice",
+      "writeAs": "ESCH_SimulationNetlistType.NGSPICE",
+      "description": "Ngspice"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "title": "PCB & 封装 / 覆铜填充图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建覆铜填充",
+      "hasRemarks": true
+    },
+    {
+      "name": "delete",
+      "comment": "删除覆铜填充",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改覆铜填充",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取覆铜填充",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有覆铜填充的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有覆铜填充图元",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_PrimitivePoured",
+  "methodDetails": {
+    "create": {
+      "title": "创建覆铜填充",
+      "remarks": "覆铜填充图元不支持新建，本接口调用将不会有任何效果",
+      "params": [],
+      "isAsync": false
+    },
+    "delete": {
+      "title": "删除覆铜填充",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | IPCB_PrimitivePoured | Array<string> | Array<IPCB_PrimitivePoured>",
+          "description": "覆铜填充的图元 ID 或覆铜填充图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取画布上已有的覆铜填充图元\nconst pouredList = await eda.pcb_PrimitivePoured.getAll();\nif (!pouredList || pouredList.length === 0) {\n  console.log('说明：PCB 上没有覆铜填充，请先手动绘制覆铜并重建（设计 → 覆铜）');\n  return;\n}\n\n// 2. 记录删除前的覆铜填充数量\nconst beforeCount = (await eda.pcb_PrimitivePoured.getAll()).length;\n\n// 3. 以 ID 数组形式删除第一个覆铜填充（也可以传图元对象）\nconst deleted = await eda.pcb_PrimitivePoured.delete([pouredList[0].getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复），从画布确认数量变化\nconst afterCount = (await eda.pcb_PrimitivePoured.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改覆铜填充",
+      "remarks": "覆铜填充图元不支持修改，本接口调用将不会有任何效果",
+      "params": [],
+      "isAsync": false
+    },
+    "get": {
+      "title": "获取覆铜填充",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "覆铜填充的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePoured",
+        "description": "覆铜填充图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_PourPrimitiveId",
+          "getState_Layer",
+          "getState_PourFills",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToFill",
+          "addSolderMaskFill",
+          "deletePourFills"
+        ]
+      },
+      "example": "```javascript\n// 1. 获取画布上已有的覆铜填充图元\nconst pouredList = await eda.pcb_PrimitivePoured.getAll();\nif (!pouredList || pouredList.length === 0) {\n  console.log('说明：PCB 上没有覆铜填充，请先手动绘制覆铜并重建（设计 → 覆铜）');\n  return;\n}\nconst ids = pouredList.slice(0, 2).map(p => p.getState_PrimitiveId());\n\n// 2. 传单个 ID 字符串，返回单个覆铜填充对象\nconst single = await eda.pcb_PrimitivePoured.get(ids[0]);\n\n// 3. 传 ID 数组，返回覆铜填充对象数组（未匹配到的 ID 不影响其它项返回）\nconst arr = await eda.pcb_PrimitivePoured.get(ids);\nconst partial = await eda.pcb_PrimitivePoured.get([ids[0], 'unknown-id']);\n\nconsole.log('single primitiveType:', single.getState_PrimitiveType());\nconsole.log('array length:', arr.length);\nconsole.log('含未匹配 ID 时返回数量：', partial.length);\nconsole.log('关联覆铜边框 ID：', single.getState_PourPrimitiveId());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有覆铜填充的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "覆铜填充的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 获取画布上全部覆铜填充的图元 ID\nconst ids = await eda.pcb_PrimitivePoured.getAllPrimitiveId();\nif (!ids || ids.length === 0) {\n  console.log('说明：PCB 上没有覆铜填充，请先手动绘制覆铜并重建（设计 → 覆铜）');\n  return;\n}\n\n// 2. 任取一个 ID 反查覆铜填充对象，验证列表有效\nconst poured = await eda.pcb_PrimitivePoured.get(ids[0]);\n\nconsole.log('total poured ids:', ids.length);\nconsole.log('refetched primitiveType:', poured.getState_PrimitiveType());\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有覆铜填充图元",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_PrimitivePoured>",
+        "description": "覆铜填充图元对象数组"
+      },
+      "example": "```javascript\n// 1. 获取画布上全部覆铜填充图元\nconst pouredList = await eda.pcb_PrimitivePoured.getAll();\nif (!pouredList || pouredList.length === 0) {\n  console.log('说明：PCB 上没有覆铜填充，请先手动绘制覆铜并重建（设计 → 覆铜）');\n  return;\n}\n\n// 2. 读取第一个覆铜填充的关键状态\nconst first = pouredList[0];\n\nconsole.log('total poured:', pouredList.length);\nconsole.log('first primitiveType:', first.getState_PrimitiveType());\nconsole.log('first 关联覆铜边框 ID：', first.getState_PourPrimitiveId());\nconsole.log('first 子区域数量：', first.getState_PourFills().length);\n```",
+      "isAsync": true
+    }
+  }
+}

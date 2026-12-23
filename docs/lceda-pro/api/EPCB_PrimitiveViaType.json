@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitiveViaType",
+  "comment": "过孔类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "VIA",
+      "value": 0,
+      "writeAs": "EPCB_PrimitiveViaType.VIA",
+      "description": "通孔"
+    },
+    {
+      "name": "BLIND",
+      "value": 1,
+      "writeAs": "EPCB_PrimitiveViaType.BLIND",
+      "description": "盲埋孔"
+    },
+    {
+      "name": "SUTURE",
+      "value": 2,
+      "writeAs": "EPCB_PrimitiveViaType.SUTURE",
+      "description": "缝合孔"
+    }
+  ]
+}

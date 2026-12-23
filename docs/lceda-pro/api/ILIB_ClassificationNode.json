@@ -1,0 +1,20 @@
+{
+  "name": "ILIB_ClassificationNode",
+  "comment": "分类树节点（分类无 UUID，以名称为唯一标识）",
+  "remarks": "分类不限层级数，以名称字符串数组标识，如 `['一级', '二级', '三级']`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "分类名称",
+      "required": true
+    },
+    {
+      "name": "children",
+      "type": "Array<ILIB_ClassificationNode>",
+      "comment": "子分类节点数组",
+      "required": false
+    }
+  ]
+}

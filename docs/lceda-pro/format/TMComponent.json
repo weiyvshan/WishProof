@@ -1,0 +1,30 @@
+{
+  "name": "TMComponent",
+  "comment": "库的 META 基础类型\n\n**抽象基类，不单独成文档**；实际格式见 `TMFootprint` / `TMSymbol` / `TMPanelLib` 等。",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "名称",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "库描述",
+      "required": true
+    },
+    {
+      "name": "tags",
+      "type": "Array<string>",
+      "comment": "自定义分类",
+      "required": true
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "comment": "来源：`<来源条目 uuid>|<来源工程 uuid>` 两段式（工程库独有）\n\n第 2 段是**来源工程的 uuid**（不是库内路径），**工程内自建条目为空串**。\n\n读取端拿它去哪查：按 `|` 切开成 `[条目 uuid, 库标识]`，再用第 2 段当 **`path`（库标识）**\n去那个库里按第 1 段取条目。",
+      "required": true
+    }
+  ]
+}

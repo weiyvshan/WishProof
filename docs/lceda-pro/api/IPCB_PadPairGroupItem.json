@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_PadPairGroupItem",
+  "comment": "焊盘对组属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "焊盘对组名称",
+      "required": true
+    },
+    {
+      "name": "padPairs",
+      "type": "Array<any>",
+      "comment": "焊盘对数组",
+      "required": true
+    }
+  ]
+}

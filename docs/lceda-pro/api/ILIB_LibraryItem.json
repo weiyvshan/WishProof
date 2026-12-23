@@ -1,0 +1,36 @@
+{
+  "name": "ILIB_LibraryItem",
+  "comment": "库属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "UUID",
+      "required": true
+    },
+    {
+      "name": "libraryType",
+      "type": "ELIB_LibraryType",
+      "comment": "库类型",
+      "required": true,
+      "enumValues": {
+        "DEVICE": "3",
+        "SYMBOL": "2",
+        "FOOTPRINT": "4",
+        "CBB": "1",
+        "MODEL": "5",
+        "PANEL_LIBRARY": "29",
+        "SIMULATION_MODEL_NGSPICE": "32",
+        "SIMULATION_MODEL_SIMULIDE": "33"
+      },
+      "writeAs": "ELIB_LibraryType.DEVICE"
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": false
+    }
+  ]
+}

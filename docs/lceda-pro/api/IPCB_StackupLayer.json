@@ -1,0 +1,67 @@
+{
+  "name": "IPCB_StackupLayer",
+  "comment": "物理叠层单层数据",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layerId",
+      "type": "number",
+      "comment": "图层 ID",
+      "required": true
+    },
+    {
+      "name": "layerName",
+      "type": "string",
+      "comment": "图层名称",
+      "required": true
+    },
+    {
+      "name": "layerType",
+      "type": "string",
+      "comment": "图层类型",
+      "required": true
+    },
+    {
+      "name": "kind",
+      "type": "\"copper\" | \"dielectric\" | \"other\"",
+      "comment": "层类别",
+      "required": true
+    },
+    {
+      "name": "material",
+      "type": "string",
+      "comment": "材料",
+      "required": true
+    },
+    {
+      "name": "thickness",
+      "type": "number",
+      "comment": "厚度",
+      "required": true
+    },
+    {
+      "name": "permittivity",
+      "type": "number",
+      "comment": "介电常数",
+      "required": true
+    },
+    {
+      "name": "lossTangent",
+      "type": "number",
+      "comment": "介质损耗角正切",
+      "required": true
+    },
+    {
+      "name": "isKeepIsland",
+      "type": "boolean",
+      "comment": "是否保留孤岛",
+      "required": true
+    },
+    {
+      "name": "zIndex",
+      "type": "number",
+      "comment": "叠层顺序（从顶层到底层递增）",
+      "required": true
+    }
+  ]
+}

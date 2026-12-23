@@ -1,0 +1,34 @@
+{
+  "name": "SYS_ApiError",
+  "comment": "扩展 API 错误",
+  "remarks": "未实现、不支持或执行失败的接口统一抛出该错误，调用方可通过\n`error instanceof SYS_ApiError && error.code === ESYS_ApiErrorCode.XXX` 精确判别",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "code",
+      "type": "ESYS_ApiErrorCode",
+      "comment": "错误码",
+      "required": true,
+      "enumValues": {
+        "UNSUPPORTED": "UNSUPPORTED",
+        "INVALID_PARAM": "INVALID_PARAM",
+        "DOCUMENT_NOT_ACTIVE": "DOCUMENT_NOT_ACTIVE",
+        "DOCUMENT_NOT_READY": "DOCUMENT_NOT_READY",
+        "NOT_FOUND": "NOT_FOUND",
+        "CONFLICT": "CONFLICT",
+        "GROUP_NOT_FOUND": "GROUP_NOT_FOUND",
+        "NOTHING_TO_UNDO": "NOTHING_TO_UNDO",
+        "NOTHING_TO_REDO": "NOTHING_TO_REDO",
+        "INCOMPLETE_RESULT": "INCOMPLETE_RESULT",
+        "INTERNAL_ERROR": "INTERNAL_ERROR"
+      },
+      "writeAs": "ESYS_ApiErrorCode.UNSUPPORTED"
+    },
+    {
+      "name": "details",
+      "type": "Record<K, T>",
+      "comment": "错误上下文，用于补充失败时的判定依据",
+      "required": false
+    }
+  ]
+}

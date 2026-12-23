@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "x-visibility": "public",
+  "x-remarks": "键结构：extensionUuid -> namespace -> apiName -> 注册条目\n便于按扩展卸载时整组清理",
+  "$comment": "扩展注入的上层接口注册表（按扩展分组）"
+}

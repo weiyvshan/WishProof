@@ -1,0 +1,48 @@
+{
+  "name": "ListChildren",
+  "comment": "列表项：支持多级嵌套分组",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "列表项标题（必填）",
+      "required": true
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "列表项唯一标识",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "列表项关联值",
+      "required": false
+    },
+    {
+      "name": "clearBtn",
+      "type": "boolean",
+      "comment": "是否显示清除按钮",
+      "required": false
+    },
+    {
+      "name": "children",
+      "type": "Array<ListChildren>",
+      "comment": "子列表项，用于多级嵌套",
+      "required": false
+    },
+    {
+      "name": "selected",
+      "type": "boolean",
+      "comment": "是否选中",
+      "required": false
+    },
+    {
+      "name": "icons",
+      "type": "Array<IconProps>",
+      "comment": "列表项图标列表",
+      "required": false
+    }
+  ]
+}

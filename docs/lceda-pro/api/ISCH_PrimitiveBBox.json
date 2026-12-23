@@ -1,0 +1,32 @@
+{
+  "name": "ISCH_PrimitiveBBox",
+  "comment": "图元包围盒",
+  "remarks": "坐标系为笛卡尔坐标系（右上角为 XY 正方向），坐标单位为 **0.01inch**（即 10mil，与原理图图元坐标一致）\n\n与图页的 {@link ISCH_DocumentBBox} 结构相同但语义不同（后者描述整个图页的包围盒），两者不可混用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "minX",
+      "type": "number",
+      "comment": "左边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "minY",
+      "type": "number",
+      "comment": "下边界 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "maxX",
+      "type": "number",
+      "comment": "右边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "maxY",
+      "type": "number",
+      "comment": "上边界 Y 坐标",
+      "required": true
+    }
+  ]
+}

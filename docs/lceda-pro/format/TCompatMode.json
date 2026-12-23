@@ -1,0 +1,22 @@
+{
+  "name": "TCompatMode",
+  "comment": "ngspice 兼容模式：无(不传)/Hspice/LTspice/Pspice/LTspice+Pspice",
+  "values": [
+    {
+      "value": "hsa",
+      "writeAs": "hsa"
+    },
+    {
+      "value": "lta",
+      "writeAs": "lta"
+    },
+    {
+      "value": "psa",
+      "writeAs": "psa"
+    },
+    {
+      "value": "ltpsa",
+      "writeAs": "ltpsa"
+    }
+  ]
+}

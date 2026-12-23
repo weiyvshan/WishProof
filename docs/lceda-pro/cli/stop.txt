@@ -1,0 +1,10 @@
+stop
+
+Gracefully stop the server
+
+Usage:
+  lceda-pro stop 
+
+Options:
+
+Global flags: see "lceda-pro --help"

@@ -1,0 +1,38 @@
+{
+  "name": "ESYS_JobState",
+  "comment": "作业状态",
+  "remarks": "自动布线 / 自动布局等长任务作业的运行阶段，可轮询查询",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "QUEUED",
+      "value": "queued",
+      "writeAs": "ESYS_JobState.QUEUED",
+      "description": "排队等待执行"
+    },
+    {
+      "name": "RUNNING",
+      "value": "running",
+      "writeAs": "ESYS_JobState.RUNNING",
+      "description": "执行中"
+    },
+    {
+      "name": "COMPLETED",
+      "value": "completed",
+      "writeAs": "ESYS_JobState.COMPLETED",
+      "description": "已完成"
+    },
+    {
+      "name": "CANCELED",
+      "value": "canceled",
+      "writeAs": "ESYS_JobState.CANCELED",
+      "description": "已取消"
+    },
+    {
+      "name": "FAILED",
+      "value": "failed",
+      "writeAs": "ESYS_JobState.FAILED",
+      "description": "执行失败"
+    }
+  ]
+}

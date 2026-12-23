@@ -1,0 +1,246 @@
+{
+  "title": "文档树 / 面板管理类",
+  "remarks": "在当前打开的工程内进行面板管理的相关操作\n\n工程树异步刷新；写操作或读取列表后得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "createPanel",
+      "comment": "创建面板",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "modifyPanelName",
+      "comment": "修改面板名称",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "copyPanel",
+      "comment": "复制面板",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getPanelInfo",
+      "comment": "获取面板的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getAllPanelsInfo",
+      "comment": "获取工程内所有面板的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getCurrentPanelInfo",
+      "comment": "获取当前面板的详细属性",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "deletePanel",
+      "comment": "删除面板",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "dmt_Panel",
+  "methodDetails": {
+    "createPanel": {
+      "title": "创建面板",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "string | undefined",
+        "description": "面板 UUID，如若为 `undefined` 则创建失败"
+      },
+      "example": "```javascript\n// 1. 创建面板，返回新面板 UUID\nconst panelUuid = await eda.dmt_Panel.createPanel();\nconsole.log('panelUuid:', panelUuid);\n\n// 2. 等待工程树刷新，回读确认\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\nconst panelInfo = await eda.dmt_Panel.getPanelInfo(panelUuid);\nconsole.log('name:', panelInfo?.name);\n\n// 3. 删除本例创建的面板，保持工程整洁\nconst deleted = await eda.dmt_Panel.deletePanel(panelUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modifyPanelName": {
+      "title": "修改面板名称",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "panelUuid",
+          "type": "string",
+          "description": "面板 UUID",
+          "required": true
+        },
+        {
+          "name": "panelName",
+          "type": "string",
+          "description": "面板名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否修改成功"
+      },
+      "example": "```javascript\n// 1. 改名目标优先用当前面板（它必然已打开），其次用列表里的现有面板，都没有时创建一个\nlet target = await eda.dmt_Panel.getCurrentPanelInfo();\nif (!target) {\n  const panels = await eda.dmt_Panel.getAllPanelsInfo();\n  target = panels[0];\n}\nlet createdHere = false;\nif (!target) {\n  createdHere = true;\n  const uuid = await eda.dmt_Panel.createPanel();\n  if (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\n  target = await eda.dmt_Panel.getPanelInfo(uuid);\n}\n\n// 2. 打开目标面板（改名只对已打开的面板生效）\nconst tabId = await eda.dmt_EditorControl.openDocument(target.uuid);\nif (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId))) throw new Error('文档未就绪');\n\n// 3. 修改面板名称\nconst newName = '嘉立创示例_面板新名称';\nconst renamed = await eda.dmt_Panel.modifyPanelName(target.uuid, newName);\nconsole.log('renamed:', renamed);\n\n// 4. 等待工程树刷新，回读验证（英文名可能被归一化为小写，按不区分大小写比较）\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\nconst info = await eda.dmt_Panel.getPanelInfo(target.uuid);\nconsole.log('renamedTo:', info?.name);\nconsole.log('renameVerified:', (info?.name ?? '').toLowerCase() === newName.toLowerCase());\n\n// 5. 本例创建的测试面板验证后删除清理；现有面板保留改名现场，人工验收后可改回原名\nif (createdHere) {\n  await eda.dmt_Panel.deletePanel(target.uuid);\n}\n```",
+      "isAsync": true
+    },
+    "copyPanel": {
+      "title": "复制面板",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "panelUuid",
+          "type": "string",
+          "description": "源面板 UUID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "新面板 UUID，如若为 `undefined` 则复制失败"
+      },
+      "example": "```javascript\n// 1. 创建一个专用源面板并等待工程树刷新（复制前源面板必须已出现在工程树中）\nconst sourceUuid = await eda.dmt_Panel.createPanel();\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\n\n// 2. 复制源面板，返回副本 UUID\nconst copiedUuid = await eda.dmt_Panel.copyPanel(sourceUuid);\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\n\n// 3. 回读副本，确认名称与所属工程\nconst copyInfo = await eda.dmt_Panel.getPanelInfo(copiedUuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('copyName:', copyInfo?.name);\n\n// 4. 清理本例创建的两个面板（先删副本再删源），保持工程整洁\nconst deletedCopy = await eda.dmt_Panel.deletePanel(copiedUuid);\nconsole.log('deleted:', deletedCopy);\nconst deletedSource = await eda.dmt_Panel.deletePanel(sourceUuid);\nconsole.log('deleted:', deletedSource);\n```",
+      "isAsync": true
+    },
+    "getPanelInfo": {
+      "title": "获取面板的详细属性",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "panelUuid",
+          "type": "string",
+          "description": "面板 UUID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IDMT_PanelItem",
+        "description": "面板的详细属性，如若为 `undefined` 则获取失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "itemType": {
+              "const": "Panel",
+              "x-tsType": "EDMT_ItemType.PANEL",
+              "x-itemType": "property",
+              "$comment": "项目类型"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "面板 UUID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "面板名称"
+            },
+            "parentProjectUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "所属工程 UUID"
+            }
+          },
+          "required": [
+            "itemType",
+            "uuid",
+            "name",
+            "parentProjectUuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "面板属性"
+        }
+      },
+      "example": "```javascript\n// 1. 创建测试面板并等待工程树刷新\nconst panelUuid = await eda.dmt_Panel.createPanel();\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\n\n// 2. 按 UUID 查询面板详细属性\nconst panelInfo = await eda.dmt_Panel.getPanelInfo(panelUuid);\n\n// 3. 输出属性\nconsole.log('name:', panelInfo?.name);\nconsole.log('itemType:', panelInfo?.itemType);\nconsole.log('parentProjectUuid:', panelInfo?.parentProjectUuid);\n\n// 4. 清理测试面板（查询类案例不留测试对象）\nawait eda.dmt_Panel.deletePanel(panelUuid);\n```",
+      "isAsync": true
+    },
+    "getAllPanelsInfo": {
+      "title": "获取工程内所有面板的详细属性",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "Array<IDMT_PanelItem>",
+        "description": "所有面板的详细属性的数组"
+      },
+      "example": "```javascript\n// 1. 创建一个测试面板并等待工程树刷新，保证列表里有新近创建的对象\nconst panelUuid = await eda.dmt_Panel.createPanel();\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\n\n// 2. 获取所有面板的详细属性\nconst panels = await eda.dmt_Panel.getAllPanelsInfo();\n\n// 3. 输出每个面板的名称与 UUID，确认测试面板在列\npanels.forEach((p, i) => {\n  console.log(`panel[${i}]:`, p.name, p.uuid);\n});\nconsole.log('total:', panels.length);\nconsole.log('test panel included:', panels.some(p => p.uuid === panelUuid));\n\n// 4. 清理测试面板（查询类案例不留测试对象）\nawait eda.dmt_Panel.deletePanel(panelUuid);\n```",
+      "isAsync": true
+    },
+    "getCurrentPanelInfo": {
+      "title": "获取当前面板的详细属性",
+      "remarks": "将会获取当前打开且拥有最后输入焦点的面板的详细属性\n\n**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IDMT_PanelItem",
+        "description": "面板的详细属性，如若为 `undefined` 则获取失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "itemType": {
+              "const": "Panel",
+              "x-tsType": "EDMT_ItemType.PANEL",
+              "x-itemType": "property",
+              "$comment": "项目类型"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "面板 UUID"
+            },
+            "name": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "面板名称"
+            },
+            "parentProjectUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "所属工程 UUID"
+            }
+          },
+          "required": [
+            "itemType",
+            "uuid",
+            "name",
+            "parentProjectUuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "面板属性"
+        }
+      },
+      "example": "```javascript\n// 1. 创建测试面板并打开它，让焦点落到面板文档上（原理图/PCB 焦点下返回 undefined）\nconst panelUuid = await eda.dmt_Panel.createPanel();\nif (!(await eda.dmt_Project.waitForReady())) throw new Error('工程树未就绪');\nconst tabId = await eda.dmt_EditorControl.openDocument(panelUuid);\nif (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId))) throw new Error('文档未就绪');\n\n// 2. 获取当前焦点面板的详细属性\nconst panel = await eda.dmt_Panel.getCurrentPanelInfo();\n\n// 3. 输出面板的名称、UUID 与所属工程\nconsole.log('name:', panel?.name);\nconsole.log('panelUuid:', panel?.uuid);\nconsole.log('parentProjectUuid:', panel?.parentProjectUuid);\n\n// 4. 清理测试面板（面板处于打开状态也可以直接删除）\nawait eda.dmt_Panel.deletePanel(panelUuid);\n```",
+      "isAsync": true
+    },
+    "deletePanel": {
+      "title": "删除面板",
+      "remarks": "**工程树异步更新**：创建、修改、删除、复制或移动文档后读取得到旧数据时，先调用 {@link DMT_Project.waitForReady | waitForReady} 等待后重试",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "panelUuid",
+          "type": "string",
+          "description": "面板 UUID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建专用测试面板（避免误删工程里的现有面板），等待工程树刷新\nconst panelUuid = await eda.dmt_Panel.createPanel();\nif (!panelUuid) throw new Error('测试面板创建失败');\n// 等待失败也尝试删除，以删除接口的结果为准。\nawait eda.dmt_Project.waitForReady().catch(() => false);\n\n// 2. 删除该面板\nconst deleted = await eda.dmt_Panel.deletePanel(panelUuid);\nconsole.log('deleted:', deleted);\n\n// 3. 回读确认已删除（返回 undefined 说明面板已不存在）\nconst info = await eda.dmt_Panel.getPanelInfo(panelUuid);\nconsole.log('info after delete:', info === undefined ? '已不存在' : info.name);\n```",
+      "isAsync": true
+    }
+  }
+}

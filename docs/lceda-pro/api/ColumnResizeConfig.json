@@ -1,0 +1,30 @@
+{
+  "name": "ColumnResizeConfig",
+  "comment": "列宽拖拽配置",
+  "fields": [
+    {
+      "name": "minWidth",
+      "type": "number",
+      "comment": "最小列宽（px），默认 25",
+      "required": false
+    },
+    {
+      "name": "persist",
+      "type": "boolean",
+      "comment": "是否持久化列宽到 localStorage，默认 true",
+      "required": false
+    },
+    {
+      "name": "storageKey",
+      "type": "string",
+      "comment": "持久化存储 key",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(info: { colKey: string; width: number }) => void",
+      "comment": "列宽变更通知",
+      "required": false
+    }
+  ]
+}

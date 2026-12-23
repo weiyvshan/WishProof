@@ -1,0 +1,49 @@
+{
+  "name": "ISYS_HeaderMenuInsertSystemMenuItemOptions",
+  "comment": "插入系统顶部菜单项参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "菜单项的标题",
+      "required": true
+    },
+    {
+      "name": "registerFn",
+      "type": "string",
+      "comment": "注册方法名称",
+      "required": false
+    },
+    {
+      "name": "menuItems",
+      "type": "Array<null | ISYS_HeaderMenuSub2MenuItem | ISYS_HeaderMenuSub1MenuItem>",
+      "comment": "子菜单项",
+      "required": false
+    },
+    {
+      "name": "insertDividerBefore",
+      "type": "boolean",
+      "comment": "是否在前面插入分隔线",
+      "required": false
+    },
+    {
+      "name": "insertDividerAfter",
+      "type": "boolean",
+      "comment": "是否在后面插入分隔线",
+      "required": false
+    },
+    {
+      "name": "insertBefore",
+      "type": "string",
+      "comment": "在指定 ID 的菜单项的前面插入当前菜单项",
+      "required": false
+    },
+    {
+      "name": "crossDividerWhenInsert",
+      "type": "boolean",
+      "comment": "在插入时如若指定的菜单项前面存在分隔线，是否跨过该分隔线（即和 insertBefore 指定 ID 的菜单项之间是否可能存在分隔线，这和 insertDividerAfter 并不冲突，因为 insertDividerAfter 在菜单项插入完成后添加）",
+      "required": false
+    }
+  ]
+}

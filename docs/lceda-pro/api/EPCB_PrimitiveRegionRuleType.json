@@ -1,0 +1,44 @@
+{
+  "name": "EPCB_PrimitiveRegionRuleType",
+  "comment": "区域图元区域规则类型",
+  "remarks": "{@link EPCB_PrimitiveRegionRuleType.FOLLOW_REGION_RULE | FOLLOW_REGION_RULE} 即为约束区域",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NO_COMPONENTS",
+      "value": 2,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.NO_COMPONENTS",
+      "description": "禁止元件"
+    },
+    {
+      "name": "NO_WIRES",
+      "value": 5,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.NO_WIRES",
+      "description": "禁止布线"
+    },
+    {
+      "name": "NO_FILLS",
+      "value": 6,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.NO_FILLS",
+      "description": "禁止填充"
+    },
+    {
+      "name": "NO_POURS",
+      "value": 7,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.NO_POURS",
+      "description": "禁止覆铜"
+    },
+    {
+      "name": "NO_INNER_ELECTRICAL_LAYERS",
+      "value": 8,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.NO_INNER_ELECTRICAL_LAYERS",
+      "description": "禁止内电层"
+    },
+    {
+      "name": "FOLLOW_REGION_RULE",
+      "value": 9,
+      "writeAs": "EPCB_PrimitiveRegionRuleType.FOLLOW_REGION_RULE",
+      "description": "约束区域"
+    }
+  ]
+}

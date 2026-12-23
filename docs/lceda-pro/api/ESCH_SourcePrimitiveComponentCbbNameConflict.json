@@ -1,0 +1,20 @@
+{
+  "name": "ESCH_SourcePrimitiveComponentCbbNameConflict",
+  "comment": "同名复用模块处理策略",
+  "remarks": "此策略仅用于同名且未命中复用条件的模块；复用条件见 {@link ISCH_SourcePrimitiveComponentCbbFromFileOptions}",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "REJECT",
+      "value": "reject",
+      "writeAs": "ESCH_SourcePrimitiveComponentCbbNameConflict.REJECT",
+      "description": "返回 `CBB_NAME_CONFLICT`，由调用方决定改名或放弃"
+    },
+    {
+      "name": "RENAME",
+      "value": "rename",
+      "writeAs": "ESCH_SourcePrimitiveComponentCbbNameConflict.RENAME",
+      "description": "自动按 `<模块名>_<序号>` 改名新建，序号取工程内未占用的最小值"
+    }
+  ]
+}

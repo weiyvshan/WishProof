@@ -1,0 +1,26 @@
+{
+  "name": "EPCB_PrimitiveFillMode",
+  "comment": "填充图元填充模式",
+  "remarks": "网格填充和内电层填充为预留配置",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SOLID",
+      "value": 0,
+      "writeAs": "EPCB_PrimitiveFillMode.SOLID",
+      "description": "实心填充"
+    },
+    {
+      "name": "MESH",
+      "value": 1,
+      "writeAs": "EPCB_PrimitiveFillMode.MESH",
+      "description": "网格填充"
+    },
+    {
+      "name": "INNER_ELECTRICAL_LAYER",
+      "value": 2,
+      "writeAs": "EPCB_PrimitiveFillMode.INNER_ELECTRICAL_LAYER",
+      "description": "内电层填充"
+    }
+  ]
+}

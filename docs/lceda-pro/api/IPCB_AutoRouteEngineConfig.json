@@ -1,0 +1,140 @@
+{
+  "name": "IPCB_AutoRouteEngineConfig",
+  "comment": "极速引擎布线配置",
+  "remarks": "只包含规则与策略，不包含几何与网络连接关系\n\n全部字段均可省略：未写的字段走继承 / 引擎默认值，最小合法配置为 `{}`\n\n普通对象递归合并，**数组整体替换**；`null` 会替换默认值而非表示继承，需要继承时请删除该字段\n\n长度类字段单位为 **mil**（`1 mm = 39.37007874 mil`）；网格计数、搜索预算、代价与时间类字段为无量纲值",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "grid",
+      "type": "{ pitch?: number; maxNodes?: number; alignTo?: string | null }",
+      "comment": "网格参数",
+      "required": false
+    },
+    {
+      "name": "rules",
+      "type": "{ clearance?: number; padClearance?: number; edge?: number; holeToHole?: number; width?: number; via?: { d?: number; h?: number }; viaInPadMin?: number; viaPadGap?: number }",
+      "comment": "设计规则覆盖（mil）",
+      "required": false
+    },
+    {
+      "name": "layers",
+      "type": "Array<IPCB_AutoRouteLayerOption>",
+      "comment": "层策略",
+      "required": false
+    },
+    {
+      "name": "pours",
+      "type": "Array<{ layer: number; net: string }>",
+      "comment": "待写回的整板正片铺铜声明",
+      "required": false
+    },
+    {
+      "name": "classes",
+      "type": "Array<IPCB_AutoRouteNetClass>",
+      "comment": "单端网络类，首匹配生效",
+      "required": false
+    },
+    {
+      "name": "pairClasses",
+      "type": "Array<IPCB_AutoRoutePairClass>",
+      "comment": "差分对类，首匹配生效",
+      "required": false
+    },
+    {
+      "name": "extraPairs",
+      "type": "Array<{ name: string; p: string; n: string }>",
+      "comment": "追加或覆盖差分对定义（`p` / `n` 必须是真实且不同的网络名）",
+      "required": false
+    },
+    {
+      "name": "pair",
+      "type": "{ maxTermDist?: number; viaCost?: number; turn?: number; window?: number; direct?: number; lattice?: number; rounds?: number; order?: Array<string> | null; skew?: number; corridor?: number; twist?: boolean; maxStates?: number; bump?: { h?: number; flat?: number } }",
+      "comment": "差分引擎参数",
+      "required": false
+    },
+    {
+      "name": "power",
+      "type": "{ decouple?: boolean; capPattern?: string; icMinPads?: number; maxCapDist?: number; capShare?: number }",
+      "comment": "去耦策略",
+      "required": false
+    },
+    {
+      "name": "ground",
+      "type": "{ pattern?: string; epVias?: { pitch?: number; max?: number }; noDrop?: number; dropCost?: number; stitch?: { pairs?: { pitch?: number; offset?: number }; fill?: { pitch?: number }; net?: string | null; when?: string } }",
+      "comment": "地孔 / 缝合策略",
+      "required": false
+    },
+    {
+      "name": "cost",
+      "type": "{ via?: number; turn45?: number; shortRun?: number; neck?: number; guard?: number; rip?: number; corridor?: number; corridorVia?: number; hist?: number; histVia?: number; histRadius?: number }",
+      "comment": "代价参数（无量纲）",
+      "required": false
+    },
+    {
+      "name": "order",
+      "type": "{ localSpan?: number }",
+      "comment": "布线次序",
+      "required": false
+    },
+    {
+      "name": "corner",
+      "type": "{ chamfer?: number }",
+      "comment": "拐角平滑",
+      "required": false
+    },
+    {
+      "name": "fan",
+      "type": "{ exit?: number; icExit?: number; icPadMax?: number; apron?: number; apronCost?: number; pairExit?: number; reserveLen?: number; reserve?: boolean; bigPad?: number }",
+      "comment": "扇出与逃线",
+      "required": false
+    },
+    {
+      "name": "rounds",
+      "type": "number",
+      "comment": "剩余网络重布轮数",
+      "required": false
+    },
+    {
+      "name": "pfPasses",
+      "type": "number",
+      "comment": "主协商 pass 数",
+      "required": false
+    },
+    {
+      "name": "maxRip",
+      "type": "number",
+      "comment": "是否进入主协商分支的判据值",
+      "required": false
+    },
+    {
+      "name": "cluster",
+      "type": "Array<number>",
+      "comment": "局部重排半径列表（mil）",
+      "required": false
+    },
+    {
+      "name": "clusterTries",
+      "type": "number",
+      "comment": "局部重排尝试次数",
+      "required": false
+    },
+    {
+      "name": "skipPairs",
+      "type": "Array<string>",
+      "comment": "排除差分身份的模式数组（P/N 仍可能作为单端布线）",
+      "required": false
+    },
+    {
+      "name": "skipNets",
+      "type": "Array<string>",
+      "comment": "跳过网络名模式数组",
+      "required": false
+    },
+    {
+      "name": "keepExisting",
+      "type": "boolean",
+      "comment": "是否导入现有走线 / 过孔作为保留铜（只输出新增铜）",
+      "required": false
+    }
+  ]
+}

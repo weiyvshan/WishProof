@@ -1,0 +1,30 @@
+{
+  "name": "RowMetaConfig",
+  "comment": "行元数据配置，独立于业务数据（挂在 row.rowMeta 上）",
+  "fields": [
+    {
+      "name": "bgColor",
+      "type": "string",
+      "comment": "行背景色",
+      "required": false
+    },
+    {
+      "name": "noCheckbox",
+      "type": "boolean",
+      "comment": "该行不显示勾选框",
+      "required": false
+    },
+    {
+      "name": "disabledRow",
+      "type": "boolean",
+      "comment": "该行禁用（不可点击选中）",
+      "required": false
+    },
+    {
+      "name": "disabledCheckbox",
+      "type": "boolean",
+      "comment": "该行勾选框禁用",
+      "required": false
+    }
+  ]
+}

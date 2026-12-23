@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_ManufactureDataPdfContentConfig",
+  "comment": "PDF 内容配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "displayAttributesAsMenu",
+      "type": "boolean",
+      "comment": "是否以菜单形式显示属性",
+      "required": true
+    },
+    {
+      "name": "showOutlineOnly",
+      "type": "boolean",
+      "comment": "是否仅显示轮廓",
+      "required": true
+    }
+  ]
+}

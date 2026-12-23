@@ -1,0 +1,13 @@
+{
+  "name": "IPCB_DiscretizeOptions",
+  "comment": "离散化选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "step",
+      "type": "number",
+      "comment": "离散步长，即相邻离散点之间的最大距离",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_DocumentAutoRoutingOptions",
+  "comment": "自动布线参数",
+  "remarks": "不传入时对所有未布线的网络进行自动布线；网表键以 `getState_UniqueId()` 为准，新建元件在 `save()` 前可能返回空串，\n需要稳定键时请先 `save()` 或显式传入 `netlist` 自建网表源",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "uuids",
+      "type": "Array<string>",
+      "comment": "参与自动布线的对象 UUID 列表",
+      "required": false
+    },
+    {
+      "name": "netlist",
+      "type": "{ component: { [uniqueId: string]: { pinInfoMap: { [key: string]: { name: string; number: string; net: string; props: { \"Pin Number\": string } } } } } }",
+      "comment": "网表源\n\n结构为 `component` → 器件唯一 ID → 引脚信息 `pinInfoMap`：引脚名称、编号、所连网络与 `Pin Number` 属性",
+      "required": false
+    },
+    {
+      "name": "designatorDeviceTypeMap",
+      "type": "{ [designator: string]: \"resistor\" | \"capacitor\" | \"inductive\" | \"diode\" | \"triode\" | \"oscillator\" | \"chip\" | \"otherDevice\" }",
+      "comment": "位号到器件类型的映射",
+      "required": false
+    }
+  ]
+}

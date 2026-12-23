@@ -1,0 +1,38 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentGetOptions",
+  "comment": "器件查询选项",
+  "remarks": "`primitiveId` 与 `designator` 二选一，同时给出将返回 {@link ESCH_SourceErrorCode.PARAM_CONFLICT | PARAM_CONFLICT}，均未给出将返回 {@link ESCH_SourceErrorCode.PARAM_REQUIRED | PARAM_REQUIRED}",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": false
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号",
+      "required": false
+    }
+  ]
+}

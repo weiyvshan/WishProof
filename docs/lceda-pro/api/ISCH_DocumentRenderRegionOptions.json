@@ -1,0 +1,83 @@
+{
+  "name": "ISCH_DocumentRenderRegionOptions",
+  "comment": "区域渲染选项",
+  "remarks": "不写盘、不含路径参数，落盘由调用方自行组合 {@link SYS_FileSystem | 文件系统接口}；\n返回的 `value` 为 `File` 对象，不能穿过 JSON 边界，只能在同一进程内直接调用",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "region",
+      "type": "ISCH_SourceRegion",
+      "comment": "渲染区域",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最小 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "区域最大 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "轴对齐矩形，单位与源数据层一致（原理图为 10 mil）；`minX >= maxX` 或 `minY >= maxY` 时视为空区域",
+        "$comment": "源数据区域"
+      }
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "渲染宽度，省略时由内部按区域尺寸决定分辨率",
+      "required": false
+    },
+    {
+      "name": "format",
+      "type": "string",
+      "comment": "输出格式，支持 `png` / `svg`",
+      "required": false
+    }
+  ]
+}

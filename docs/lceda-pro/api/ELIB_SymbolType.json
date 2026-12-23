@@ -1,0 +1,61 @@
+{
+  "name": "ELIB_SymbolType",
+  "comment": "符号类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "COMPONENT",
+      "value": 2,
+      "writeAs": "ELIB_SymbolType.COMPONENT",
+      "description": "元件符号"
+    },
+    {
+      "name": "NET_FLAG",
+      "value": 18,
+      "writeAs": "ELIB_SymbolType.NET_FLAG",
+      "description": "网络标识"
+    },
+    {
+      "name": "NET_PORT",
+      "value": 19,
+      "writeAs": "ELIB_SymbolType.NET_PORT",
+      "description": "网络端口"
+    },
+    {
+      "name": "DRAWING",
+      "value": 20,
+      "writeAs": "ELIB_SymbolType.DRAWING",
+      "description": "图纸"
+    },
+    {
+      "name": "NON_ELECTRICAL",
+      "value": 21,
+      "writeAs": "ELIB_SymbolType.NON_ELECTRICAL",
+      "description": "无电气"
+    },
+    {
+      "name": "SHORT_CIRCUIT_FLAG",
+      "value": 22,
+      "writeAs": "ELIB_SymbolType.SHORT_CIRCUIT_FLAG",
+      "description": "短接标识"
+    },
+    {
+      "name": "OFF_PAGE_CONNECTOR",
+      "value": 25,
+      "writeAs": "ELIB_SymbolType.OFF_PAGE_CONNECTOR",
+      "description": "跨页连接标识"
+    },
+    {
+      "name": "DIFFERENTIAL_PAIRS_FLAG",
+      "value": 31,
+      "writeAs": "ELIB_SymbolType.DIFFERENTIAL_PAIRS_FLAG",
+      "description": "差分对标识"
+    },
+    {
+      "name": "CBB_SYMBOL",
+      "value": 17,
+      "writeAs": "ELIB_SymbolType.CBB_SYMBOL",
+      "description": "复用模块符号"
+    }
+  ]
+}

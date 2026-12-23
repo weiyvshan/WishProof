@@ -1,0 +1,32 @@
+{
+  "name": "ESCH_SourcePrimitiveComponentNetFlagType",
+  "comment": "网络符号类型",
+  "remarks": "沿用现有网络符号类型集合",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "POWER",
+      "value": "Power",
+      "writeAs": "ESCH_SourcePrimitiveComponentNetFlagType.POWER",
+      "description": "电源符号（如 VCC；`rotation = 0` 时朝上、引脚在下方）"
+    },
+    {
+      "name": "GROUND",
+      "value": "Ground",
+      "writeAs": "ESCH_SourcePrimitiveComponentNetFlagType.GROUND",
+      "description": "地符号（如 GND；`rotation = 0` 时朝下、引脚在上方）"
+    },
+    {
+      "name": "ANALOG_GROUND",
+      "value": "AnalogGround",
+      "writeAs": "ESCH_SourcePrimitiveComponentNetFlagType.ANALOG_GROUND",
+      "description": "模拟地符号（`rotation = 0` 时朝下、引脚在上方）"
+    },
+    {
+      "name": "PROTECT_GROUND",
+      "value": "ProtectGround",
+      "writeAs": "ESCH_SourcePrimitiveComponentNetFlagType.PROTECT_GROUND",
+      "description": "保护地符号（`rotation = 0` 时朝下、引脚在上方）"
+    }
+  ]
+}

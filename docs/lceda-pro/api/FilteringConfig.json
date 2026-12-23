@@ -1,0 +1,54 @@
+{
+  "name": "FilteringConfig",
+  "comment": "筛选配置",
+  "fields": [
+    {
+      "name": "position",
+      "type": "\"inline\" | \"popover\"",
+      "comment": "筛选位置：popover 弹窗 / inline 表头内联行，默认 'popover'",
+      "required": false
+    },
+    {
+      "name": "filters",
+      "type": "Record<K, T>",
+      "comment": "受控：外部维护的筛选值（key 为 colKey）",
+      "required": false
+    },
+    {
+      "name": "defaultFilters",
+      "type": "Record<K, T>",
+      "comment": "非受控：初始筛选值",
+      "required": false
+    },
+    {
+      "name": "debounce",
+      "type": "number",
+      "comment": "输入防抖毫秒数，默认 300",
+      "required": false
+    },
+    {
+      "name": "caseSensitive",
+      "type": "boolean",
+      "comment": "是否区分大小写，默认 false",
+      "required": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "comment": "筛选输入框占位符，默认 '筛选...'",
+      "required": false
+    },
+    {
+      "name": "onChange",
+      "type": "(filters: Record<string, string>) => void",
+      "comment": "筛选变更通知",
+      "required": false
+    },
+    {
+      "name": "onFilterCancel",
+      "type": "() => void",
+      "comment": "筛选取消通知",
+      "required": false
+    }
+  ]
+}

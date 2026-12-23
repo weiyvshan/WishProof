@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_InactiveLayerDisplayMode",
+  "comment": "非激活层展示模式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NORMAL_BRIGHTNESS",
+      "value": 0,
+      "writeAs": "EPCB_InactiveLayerDisplayMode.NORMAL_BRIGHTNESS",
+      "description": "正常亮度"
+    },
+    {
+      "name": "TURN_GRAY",
+      "value": 1,
+      "writeAs": "EPCB_InactiveLayerDisplayMode.TURN_GRAY",
+      "description": "置灰"
+    },
+    {
+      "name": "HIDE",
+      "value": 2,
+      "writeAs": "EPCB_InactiveLayerDisplayMode.HIDE",
+      "description": "隐藏"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_SourceDrcCheckResult",
+  "comment": "业务层 DRC 检查结果",
+  "remarks": "`passed` 等价于 `violations` 中无 `severity` 为 `error` 的项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "passed",
+      "type": "boolean",
+      "comment": "是否通过检查",
+      "required": true
+    },
+    {
+      "name": "violations",
+      "type": "Array<ISCH_SourceDrcViolation>",
+      "comment": "违规项列表",
+      "required": true
+    }
+  ]
+}

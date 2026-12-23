@@ -1,0 +1,91 @@
+{
+  "name": "ESCH_PrimitiveType",
+  "comment": "图元类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ARC",
+      "value": "Arc",
+      "writeAs": "ESCH_PrimitiveType.ARC",
+      "description": "圆弧"
+    },
+    {
+      "name": "BUS",
+      "value": "Bus",
+      "writeAs": "ESCH_PrimitiveType.BUS",
+      "description": "总线"
+    },
+    {
+      "name": "CIRCLE",
+      "value": "Circle",
+      "writeAs": "ESCH_PrimitiveType.CIRCLE",
+      "description": "圆"
+    },
+    {
+      "name": "COMPONENT",
+      "value": "Component",
+      "writeAs": "ESCH_PrimitiveType.COMPONENT",
+      "description": "器件"
+    },
+    {
+      "name": "COMPONENT_PIN",
+      "value": "ComponentPin",
+      "writeAs": "ESCH_PrimitiveType.COMPONENT_PIN",
+      "description": "器件引脚"
+    },
+    {
+      "name": "PIN",
+      "value": "Pin",
+      "writeAs": "ESCH_PrimitiveType.PIN",
+      "description": "引脚"
+    },
+    {
+      "name": "POLYGON",
+      "value": "Polygon",
+      "writeAs": "ESCH_PrimitiveType.POLYGON",
+      "description": "多边形"
+    },
+    {
+      "name": "RECTANGLE",
+      "value": "Rectangle",
+      "writeAs": "ESCH_PrimitiveType.RECTANGLE",
+      "description": "矩形"
+    },
+    {
+      "name": "TEXT",
+      "value": "Text",
+      "writeAs": "ESCH_PrimitiveType.TEXT",
+      "description": "文本"
+    },
+    {
+      "name": "WIRE",
+      "value": "Wire",
+      "writeAs": "ESCH_PrimitiveType.WIRE",
+      "description": "导线"
+    },
+    {
+      "name": "OBJECT",
+      "value": "Object",
+      "writeAs": "ESCH_PrimitiveType.OBJECT",
+      "description": "二进制内嵌对象"
+    },
+    {
+      "name": "BEZIER",
+      "value": "Bezier",
+      "writeAs": "ESCH_PrimitiveType.BEZIER",
+      "description": "三阶贝塞尔线条"
+    },
+    {
+      "name": "ELLIPSE",
+      "value": "Ellipse",
+      "writeAs": "ESCH_PrimitiveType.ELLIPSE",
+      "description": "椭圆"
+    },
+    {
+      "name": "ATTRIBUTE",
+      "value": "Attribute",
+      "writeAs": "ESCH_PrimitiveType.ATTRIBUTE",
+      "description": "属性"
+    }
+  ]
+}

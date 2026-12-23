@@ -1,0 +1,37 @@
+{
+  "name": "ISCH_PrimitivePolygonModifyOptions",
+  "comment": "多边形图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "line",
+      "type": "Array<number>",
+      "comment": "坐标组（画布单位 10mil），连续的一组 `[x1, y1, x2, y2, x3, y3]` 所描述的线",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色，`none` 表示无填充，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineWidth",
+      "type": "number | null",
+      "comment": "线宽，范围 `1-10`，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "lineType",
+      "type": "ESCH_PrimitiveLineType | null",
+      "comment": "线型，`null` 表示默认",
+      "required": false
+    }
+  ]
+}

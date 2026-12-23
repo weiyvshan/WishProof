@@ -1,0 +1,19 @@
+{
+  "name": "ELIB_SymbolWizardOrigin",
+  "comment": "符号向导的原点位置",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "CENTER",
+      "value": "center",
+      "writeAs": "ELIB_SymbolWizardOrigin.CENTER",
+      "description": "符号中心"
+    },
+    {
+      "name": "FIRST_PIN",
+      "value": "firstPin",
+      "writeAs": "ELIB_SymbolWizardOrigin.FIRST_PIN",
+      "description": "第一引脚"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "IPCB_3DPreviewEngineInfo",
+  "comment": "PCB 3D 预览场景引擎信息",
+  "remarks": "`engine` 标识当前 3D 预览实际生效的渲染引擎：\n`webgpu` 支持开启光追；`cpu` 为非 WebGPU 环境下的降级引擎。",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "engine",
+      "type": "\"webgpu\" | \"cpu\"",
+      "comment": "渲染引擎标识（webgpu / cpu）",
+      "required": true
+    },
+    {
+      "name": "fps",
+      "type": "number",
+      "comment": "当前渲染帧率（帧/秒）",
+      "required": true
+    },
+    {
+      "name": "ptNum",
+      "type": "number",
+      "comment": "场景图元总数",
+      "required": true
+    }
+  ]
+}

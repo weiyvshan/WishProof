@@ -1,0 +1,30 @@
+{
+  "name": "SelectOption",
+  "comment": "下拉选项",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "comment": "显示文本",
+      "required": true
+    },
+    {
+      "name": "value",
+      "type": "string | number",
+      "comment": "选项值",
+      "required": true
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "选项颜色（如状态色标）",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "comment": "是否禁用该选项",
+      "required": false
+    }
+  ]
+}

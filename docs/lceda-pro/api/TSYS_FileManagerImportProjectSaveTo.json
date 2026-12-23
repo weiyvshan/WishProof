@@ -1,0 +1,20 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToNewProject",
+      "x-tsType": "ISYS_FileManagerImportProjectSaveToNewProject"
+    },
+    {
+      "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToExistingProject",
+      "x-tsType": "ISYS_FileManagerImportProjectSaveToExistingProject"
+    },
+    {
+      "$ref": "#/$defs/ISYS_FileManagerImportProjectSaveToOfflineClient",
+      "x-tsType": "ISYS_FileManagerImportProjectSaveToOfflineClient"
+    }
+  ],
+  "x-tsType": "ISYS_FileManagerImportProjectSaveToNewProject | ISYS_FileManagerImportProjectSaveToExistingProject | ISYS_FileManagerImportProjectSaveToOfflineClient",
+  "x-visibility": "public",
+  "x-remarks": "支持新建工程、已有工程与离线客户端本地路径三种形态",
+  "$comment": "导入工程保存位置"
+}

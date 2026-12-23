@@ -1,0 +1,19 @@
+{
+  "name": "ESYS_ImportProjectSchematicObjectStyle",
+  "comment": "导入工程原理图图元样式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "USE_SYSTEM_THEME",
+      "value": "system",
+      "writeAs": "ESYS_ImportProjectSchematicObjectStyle.USE_SYSTEM_THEME",
+      "description": "使用系统主题"
+    },
+    {
+      "name": "USE_SOURCE_FILE_STYLE",
+      "value": "custom",
+      "writeAs": "ESYS_ImportProjectSchematicObjectStyle.USE_SOURCE_FILE_STYLE",
+      "description": "使用源文件样式"
+    }
+  ]
+}

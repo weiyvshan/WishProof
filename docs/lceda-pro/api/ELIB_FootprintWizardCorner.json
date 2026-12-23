@@ -1,0 +1,25 @@
+{
+  "name": "ELIB_FootprintWizardCorner",
+  "comment": "封装向导的自定义锡膏层拐角类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "RIGHT_ANGLE",
+      "value": 0,
+      "writeAs": "ELIB_FootprintWizardCorner.RIGHT_ANGLE",
+      "description": "直角"
+    },
+    {
+      "name": "FILLET",
+      "value": 1,
+      "writeAs": "ELIB_FootprintWizardCorner.FILLET",
+      "description": "圆角"
+    },
+    {
+      "name": "CHAMFER",
+      "value": 2,
+      "writeAs": "ELIB_FootprintWizardCorner.CHAMFER",
+      "description": "倒角"
+    }
+  ]
+}

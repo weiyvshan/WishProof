@@ -1,0 +1,32 @@
+{
+  "name": "IDMT_ViewportBounds",
+  "comment": "画布可视区域边界",
+  "remarks": "原理图、符号画布坐标单位跨度为 0.01inch，PCB、封装画布坐标单位跨度为 mil",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "left",
+      "type": "number",
+      "comment": "左边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "right",
+      "type": "number",
+      "comment": "右边界 X 坐标",
+      "required": true
+    },
+    {
+      "name": "top",
+      "type": "number",
+      "comment": "上边界 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "bottom",
+      "type": "number",
+      "comment": "下边界 Y 坐标",
+      "required": true
+    }
+  ]
+}

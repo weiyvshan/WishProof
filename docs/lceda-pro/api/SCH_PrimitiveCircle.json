@@ -1,0 +1,270 @@
+{
+  "title": "原理图 & 符号 / 圆图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建圆",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除圆",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改圆",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取圆",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有圆的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有圆",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sch_PrimitiveCircle",
+  "methodDetails": {
+    "create": {
+      "title": "创建圆",
+      "visibility": "beta",
+      "notRecommendedFor": [
+        {
+          "role": "cli",
+          "note": "画布图元创建需前端已打开对应图页；写盘场景请改用 {@link SCH_SourcePrimitiveCircle.add | add}"
+        }
+      ],
+      "params": [
+        {
+          "name": "centerX",
+          "type": "number",
+          "description": "圆心 X",
+          "required": true
+        },
+        {
+          "name": "centerY",
+          "type": "number",
+          "description": "圆心 Y",
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "description": "半径",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "string | null",
+          "description": "颜色，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "fillColor",
+          "type": "string | null",
+          "description": "填充颜色，`none` 表示无填充，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineWidth",
+          "type": "number | null",
+          "description": "线宽，范围 `1-10`，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "lineType",
+          "type": "ESCH_PrimitiveLineType | null",
+          "description": "线型，`null` 表示默认",
+          "required": false
+        },
+        {
+          "name": "fillStyle",
+          "type": "ESCH_PrimitiveFillStyle | null",
+          "description": "填充样式，`null` 表示默认",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机圆心坐标，避免与画布上已有的圆重合（SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\n\n// 2. 创建一个红色虚线边框、绿色网格填充的圆\nconst circle = await eda.sch_PrimitiveCircle.create(\n  x,            // 圆心 X\n  y,            // 圆心 Y\n  150,          // 半径\n  '#FF0000',    // 边框颜色\n  '#00FF00',    // 填充颜色（'none' 表示无填充）\n  6,            // 线宽（范围 1-10）\n  1,            // 线型：1 = DASHED（虚线）\n  'Grid'        // 填充样式（'Solid'/'Grid' 等字符串枚举）\n);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', circle.getState_PrimitiveId());\nconsole.log('primitiveType:', circle.getState_PrimitiveType());\nconsole.log('center:', circle.getState_CenterX(), ',', circle.getState_CenterY());\nconsole.log('radius:', circle.getState_Radius());\nconsole.log('color:', circle.getState_Color());\nconsole.log('fillStyle:', circle.getState_FillStyle());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除圆",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | ISCH_PrimitiveCircle | Array<string> | Array<ISCH_PrimitiveCircle>",
+          "description": "圆的图元 ID 或圆图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试圆（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst circle1 = await eda.sch_PrimitiveCircle.create(x, y, 100);\nconst circle2 = await eda.sch_PrimitiveCircle.create(x + 400, y, 150);\n\n// 2. 记录删除前的圆数量\nconst beforeCount = (await eda.sch_PrimitiveCircle.getAll()).length;\n\n// 3. 分别以 ID 字符串和图元对象两种形式删除两个圆\nconst deleted1 = await eda.sch_PrimitiveCircle.delete(circle1.getState_PrimitiveId());\nconst deleted2 = await eda.sch_PrimitiveCircle.delete(circle2);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.sch_PrimitiveCircle.getAll()).length;\n\nconsole.log('deleted by id:', deleted1);\nconsole.log('deleted by object:', deleted2);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改圆",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | ISCH_PrimitiveCircle",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "ISCH_PrimitiveCircleModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试圆（随机坐标避免与画布已有圆重合）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 100, '#FF0000', 'none', 6, 1);\nconst circleId = circle.getState_PrimitiveId();\n\n// 2. 读取修改前的半径、线宽与填充样式\nconst beforeRadius = circle.getState_Radius();\nconst beforeWidth = circle.getState_LineWidth();\nconst beforeFillStyle = circle.getState_FillStyle();\n\n// 3. 批量修改：半径 100 → 200、线宽 6 → 10、填充样式改为实心\nawait eda.sch_PrimitiveCircle.modify(circleId, { radius: 200, lineWidth: 10, fillStyle: 'Solid' });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.sch_PrimitiveCircle.get(circleId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', circleId);\nconsole.log('radius:', beforeRadius, '→', refreshed.getState_Radius());\nconsole.log('lineWidth:', beforeWidth, '→', refreshed.getState_LineWidth());\nconsole.log('fillStyle:', beforeFillStyle, '→', refreshed.getState_FillStyle());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取圆",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "圆的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISCH_PrimitiveCircle",
+        "description": "圆图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_CenterX",
+          "getState_CenterY",
+          "getState_Radius",
+          "getState_Color",
+          "getState_FillColor",
+          "getState_LineWidth",
+          "getState_LineType",
+          "getState_FillStyle",
+          "setState_CenterX",
+          "setState_CenterY",
+          "setState_Radius",
+          "setState_Color",
+          "setState_FillColor",
+          "setState_LineWidth",
+          "setState_LineType",
+          "setState_FillStyle",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两个测试圆（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst circle1 = await eda.sch_PrimitiveCircle.create(x, y, 100);\nconst circle2 = await eda.sch_PrimitiveCircle.create(x + 400, y, 150);\n\n// 2. 传单个 ID 字符串，返回单个圆对象\nconst single = await eda.sch_PrimitiveCircle.get(circle1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回圆对象数组（任一 ID 未匹配不影响其它图元的返回）\nconst arr = await eda.sch_PrimitiveCircle.get([circle1.getState_PrimitiveId(), circle2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveCircle.delete([circle1.getState_PrimitiveId(), circle2.getState_PrimitiveId()]);\n\nconsole.log('single radius:', single.getState_Radius());\nconsole.log('array length:', arr.length);\nconsole.log('circle2 radius:', arr[1].getState_Radius());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有圆的图元 ID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<string>",
+        "description": "圆的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆作为查找目标（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 120, '#FF0000');\nconst circleId = circle.getState_PrimitiveId();\n\n// 2. 获取全部圆的图元 ID\nconst allIds = await eda.sch_PrimitiveCircle.getAllPrimitiveId();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveCircle.delete([circleId]);\n\nconsole.log('total circle ids:', allIds.length);\nconsole.log('marker id in list:', allIds.includes(circleId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有圆",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<ISCH_PrimitiveCircle>",
+        "description": "圆图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个测试圆作为查找目标（随机坐标避免重合，SCH 坐标单位 10mil）\nconst x = 2000 + Math.floor(Math.random() * 8000);\nconst y = 2000 + Math.floor(Math.random() * 8000);\nconst circle = await eda.sch_PrimitiveCircle.create(x, y, 120, '#FF0000');\nconst circleId = circle.getState_PrimitiveId();\n\n// 2. 获取当前原理图页上的全部圆\nconst all = await eda.sch_PrimitiveCircle.getAll();\n\n// 3. 清理测试图元（查询类需要清理）\nawait eda.sch_PrimitiveCircle.delete([circleId]);\n\nconsole.log('total circles:', all.length);\nconsole.log('marker circle found:', all.some(c => c.getState_PrimitiveId() === circleId));\n```",
+      "isAsync": true
+    }
+  }
+}

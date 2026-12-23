@@ -1,0 +1,85 @@
+{
+  "name": "ISCH_PrimitiveTextModifyOptions",
+  "comment": "文本图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "comment": "文本内容",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，可选 `0` `90` `180` `270`",
+      "required": false
+    },
+    {
+      "name": "textColor",
+      "type": "string | null",
+      "comment": "文本颜色，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fontName",
+      "type": "string | null",
+      "comment": "字体名称，`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "fontSize",
+      "type": "number | null",
+      "comment": "字体大小，单位与画布单位相同（0.01inch，100 = 1inch），`null` 表示默认",
+      "required": false
+    },
+    {
+      "name": "bold",
+      "type": "boolean",
+      "comment": "是否加粗",
+      "required": false
+    },
+    {
+      "name": "italic",
+      "type": "boolean",
+      "comment": "是否斜体",
+      "required": false
+    },
+    {
+      "name": "underLine",
+      "type": "boolean",
+      "comment": "是否加下划线",
+      "required": false
+    },
+    {
+      "name": "alignMode",
+      "type": "ESCH_PrimitiveTextAlignMode",
+      "comment": "对齐模式，`1`-`9` 对应九宫格方位",
+      "required": false,
+      "enumValues": {
+        "LEFT_TOP": 1,
+        "LEFT_MIDDLE": 2,
+        "LEFT_BOTTOM": 3,
+        "CENTER_TOP": 4,
+        "CENTER": 5,
+        "CENTER_BOTTOM": 6,
+        "RIGHT_TOP": 7,
+        "RIGHT_MIDDLE": 8,
+        "RIGHT_BOTTOM": 9
+      },
+      "writeAs": "ESCH_PrimitiveTextAlignMode.LEFT_TOP"
+    }
+  ]
+}

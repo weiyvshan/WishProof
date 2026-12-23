@@ -1,0 +1,24 @@
+{
+  "name": "ILIB_ExtendLibraryCbbFunctions",
+  "comment": "外部库复用模块方法",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "getDetail",
+      "type": "(uuid: string) => Promise<any>",
+      "comment": "获取详细信息",
+      "required": true
+    },
+    {
+      "name": "getClassificationTree",
+      "type": "() => Promise<Array<{ name: string; uuid?: string; children?: Array<{ name: string; uuid?: string }> | undefined }>>",
+      "comment": "获取分类树",
+      "required": true
+    },
+    {
+      "name": "getList",
+      "type": "(props: any) => Promise<ILIB_ExtendLibrarySearchResult<ILIB_ExtendLibraryItem & ILIB_ExtendLibrarySearchResultDataLine & { schematics?: Array<{ uuid: string; name: string; updateTime: string; description?: string }>; pcbs?: Array<{ uuid: string; name: string; updateTime: number; thumb?: string; createTime?: number; creator?: ILIB_ExtendLibraryUserIndex; modifier?: ILIB_ExtendLibraryUserIndex; description?: string }>; boards?: Array<{ pcbUuid: string; schUuid: string; name: string }>; sheets?: Array<{ uuid: string; name: string; belongSchematicUuid: string; updateTime: number; thumb?: string; createTime?: number; creator?: ILIB_ExtendLibraryUserIndex; modifier?: ILIB_ExtendLibraryUserIndex; description?: string }> }>>",
+      "required": true
+    }
+  ]
+}

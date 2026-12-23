@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitivePadHeatWeldingConnectionMethod",
+  "comment": "焊盘热焊连接方式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DIVERGENT",
+      "value": "Divergent",
+      "writeAs": "EPCB_PrimitivePadHeatWeldingConnectionMethod.DIVERGENT",
+      "description": "发散"
+    },
+    {
+      "name": "DIRECT_CONNECTED",
+      "value": "Direct-connected",
+      "writeAs": "EPCB_PrimitivePadHeatWeldingConnectionMethod.DIRECT_CONNECTED",
+      "description": "直连"
+    },
+    {
+      "name": "NON_CONNECTED",
+      "value": "Non-connected",
+      "writeAs": "EPCB_PrimitivePadHeatWeldingConnectionMethod.NON_CONNECTED",
+      "description": "无连接"
+    }
+  ]
+}

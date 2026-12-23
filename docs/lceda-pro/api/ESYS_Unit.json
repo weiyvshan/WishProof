@@ -1,0 +1,49 @@
+{
+  "name": "ESYS_Unit",
+  "comment": "单位",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "MILLIMETER",
+      "value": "mm",
+      "writeAs": "ESYS_Unit.MILLIMETER",
+      "description": "毫米"
+    },
+    {
+      "name": "CENTIMETER",
+      "value": "cm",
+      "writeAs": "ESYS_Unit.CENTIMETER",
+      "description": "厘米"
+    },
+    {
+      "name": "DECIMETER",
+      "value": "dm",
+      "writeAs": "ESYS_Unit.DECIMETER",
+      "description": "分米"
+    },
+    {
+      "name": "METER",
+      "value": "m",
+      "writeAs": "ESYS_Unit.METER",
+      "description": "米"
+    },
+    {
+      "name": "INCH",
+      "value": "inch",
+      "writeAs": "ESYS_Unit.INCH",
+      "description": "英寸"
+    },
+    {
+      "name": "IN",
+      "value": "in",
+      "writeAs": "ESYS_Unit.IN",
+      "description": "英尺"
+    },
+    {
+      "name": "MIL",
+      "value": "mil",
+      "writeAs": "ESYS_Unit.MIL",
+      "description": "密尔"
+    }
+  ]
+}

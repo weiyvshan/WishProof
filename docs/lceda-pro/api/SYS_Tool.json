@@ -1,0 +1,221 @@
+{
+  "title": "系统 / 工具类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "netlistComparison",
+      "comment": "网表对比",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "schematicComparison",
+      "comment": "原理图对比",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "pcbComparison",
+      "comment": "PCB 对比",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_Tool",
+  "methodDetails": {
+    "netlistComparison": {
+      "title": "网表对比",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "netlist1",
+          "type": "string | ISYS_ToolNetlistSource | File",
+          "required": true
+        },
+        {
+          "name": "netlist2",
+          "type": "string | ISYS_ToolNetlistSource | File",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "Array<ISYS_ToolNetlistComparisonItem>"
+      },
+      "example": "```javascript\n// 1. 取工程内前两张 PCB 作为两份网表的来源\nconst pcbs = await eda.dmt_Pcb.getAllPcbsInfo();\nconst docA = pcbs[0];\nconst docB = pcbs[1];\n\n// 2. 同一文档与自身对比：网表完全一致，返回空数组（无差异）\nconst selfDiff = await eda.sys_Tool.netlistComparison(docA.uuid, docA.uuid);\nconsole.log('自身对比差异条数：', selfDiff.length);\n\n// 3. 两张不同 PCB 对比：返回差异清单\nconst diff = await eda.sys_Tool.netlistComparison(docA.uuid, docB.uuid);\nconsole.log('两文档对比差异条数：', diff.length);\n\n// 4. 展示差异结构：type 为差异类型，object 为差异对象，\n//    net1 / net2 分别是该对象在两份网表中的名称列表（运行时字段名）\nfor (const item of diff.slice(0, 5)) {\n  console.log('差异：', item.type, item.object, '网表 1：', item.net1.join('、') || '（无）', '网表 2：', item.net2.join('、') || '（无）');\n}\n```",
+      "isAsync": true
+    },
+    "schematicComparison": {
+      "title": "原理图对比",
+      "remarks": "ADD since EDA v3.2.205 / EDA v4.1.62",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "schematicUuid1",
+          "type": "string",
+          "description": "原理图 1 UUID",
+          "required": true
+        },
+        {
+          "name": "schematicUuid2",
+          "type": "string",
+          "description": "原理图 2 UUID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "ISYS_ComparisonResponse",
+        "description": "原理图对比结果",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "success": {
+              "type": "boolean",
+              "x-tsType": "boolean",
+              "x-itemType": "property",
+              "$comment": "是否成功"
+            },
+            "data": {
+              "x-tsType": "any",
+              "x-itemType": "property",
+              "$comment": "对比结果（`success = true` 时存在）"
+            },
+            "error": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "$ref": "#/$defs/TSYS_ComparisonErrorCode",
+                  "x-tsType": "TSYS_ComparisonErrorCode",
+                  "x-itemType": "property"
+                },
+                "message": {
+                  "type": "string",
+                  "x-tsType": "string",
+                  "x-itemType": "property"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "x-tsType": "{ code: TSYS_ComparisonErrorCode; message: string }",
+              "x-itemType": "property",
+              "$comment": "错误（`success = false` 时存在）"
+            }
+          },
+          "required": [
+            "success"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "对比响应返回结果"
+        }
+      },
+      "isAsync": true
+    },
+    "pcbComparison": {
+      "title": "PCB 对比",
+      "remarks": "ADD since EDA v3.2.205 / EDA v4.1.62",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pcb1",
+          "type": "string | ISYS_ToolPcbSource | File",
+          "required": true
+        },
+        {
+          "name": "pcb2",
+          "type": "string | ISYS_ToolPcbSource | File",
+          "required": true
+        },
+        {
+          "name": "options",
+          "type": "ISYS_ToolPcbComparisonOptions",
+          "required": false,
+          "inlineType": {
+            "type": "object",
+            "properties": {
+              "valUnit": {
+                "enum": [
+                  "mil",
+                  "mm",
+                  "inch",
+                  "cm"
+                ],
+                "x-tsType": "ESYS_Unit.MIL | ESYS_Unit.MILLIMETER | ESYS_Unit.INCH | ESYS_Unit.CENTIMETER",
+                "x-itemType": "property",
+                "$comment": "值单位名，默认为 `mil`"
+              },
+              "deviation": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "误差值（以 valUnit 为单位）"
+              },
+              "comparisonSize": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "对比尺寸（以 valUnit 为单位）"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "x-visibility": "public",
+            "$comment": "PCB 对比参数"
+          }
+        }
+      ],
+      "returns": {
+        "type": "ISYS_ComparisonResponse",
+        "description": "PCB 对比响应：`success = true` 时 `data` 为对比结果；`success = false` 时 `error` 包含错误码与信息",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "success": {
+              "type": "boolean",
+              "x-tsType": "boolean",
+              "x-itemType": "property",
+              "$comment": "是否成功"
+            },
+            "data": {
+              "x-tsType": "any",
+              "x-itemType": "property",
+              "$comment": "对比结果（`success = true` 时存在）"
+            },
+            "error": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "$ref": "#/$defs/TSYS_ComparisonErrorCode",
+                  "x-tsType": "TSYS_ComparisonErrorCode",
+                  "x-itemType": "property"
+                },
+                "message": {
+                  "type": "string",
+                  "x-tsType": "string",
+                  "x-itemType": "property"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "x-tsType": "{ code: TSYS_ComparisonErrorCode; message: string }",
+              "x-itemType": "property",
+              "$comment": "错误（`success = false` 时存在）"
+            }
+          },
+          "required": [
+            "success"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "对比响应返回结果"
+        }
+      },
+      "isAsync": true
+    }
+  }
+}

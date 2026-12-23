@@ -1,0 +1,21 @@
+{
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SerializablePrimitive",
+      "x-tsType": "SerializablePrimitive"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Serializable",
+        "x-tsType": "Serializable"
+      },
+      "x-tsType": "Serializable[]"
+    },
+    {
+      "type": "object",
+      "x-tsType": "{ [key: string]: Serializable }"
+    }
+  ],
+  "x-tsType": "SerializablePrimitive | Serializable[] | { [key: string]: Serializable }"
+}

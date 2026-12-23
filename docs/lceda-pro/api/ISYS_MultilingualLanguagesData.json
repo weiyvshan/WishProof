@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "x-visibility": "public",
+  "x-remarks": "包含同一命名空间下的多种语言的数据",
+  "$comment": "多语言数据"
+}

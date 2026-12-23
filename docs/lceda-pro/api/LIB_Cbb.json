@@ -1,0 +1,312 @@
+{
+  "title": "综合库 / 复用模块类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建复用模块",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除复用模块",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改复用模块",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取复用模块的所有属性",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "copy",
+      "comment": "复制复用模块",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "search",
+      "comment": "搜索复用模块",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "openProjectInEditor",
+      "comment": "在编辑器打开复用模块工程",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "openSymbolInEditor",
+      "comment": "在编辑器打开复用模块符号",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "lib_Cbb",
+  "methodDetails": {
+    "create": {
+      "title": "创建复用模块",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cbbName",
+          "type": "string",
+          "description": "复用模块名称",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "复用模块 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 在个人库创建复用模块（分类传空数组 = 不分类）\nconst cbbName = '嘉立创示例_新建模块_' + Date.now();\nconst cbbUuid = await eda.lib_Cbb.create(libraryUuid, cbbName, [], '示例描述');\n\n// 创建类保留现场\n\nconsole.log('libraryUuid:', libraryUuid);\nconsole.log('cbbName:', cbbName);\nconsole.log('cbbUuid:', cbbUuid);\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除复用模块",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取系统库与个人库 UUID\nconst systemLib = await eda.lib_LibrariesList.getSystemLibraryUuid();\nconst personalLib = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 复制一个系统库模块到个人库作为删除对象\nconst results = await eda.lib_Cbb.search('', systemLib, undefined, 1);\nconst source = results[0];\nconst cbbUuid = await eda.lib_Cbb.copy(source.uuid, systemLib, personalLib, [], '嘉立创示例_删除_' + Date.now());\n\n// 3. 删除复制品\nconst deleted = await eda.lib_Cbb.delete(cbbUuid, personalLib);\n\nconsole.log('cbbUuid:', cbbUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改复用模块",
+      "remarks": "如希望清除某些属性，则将其的值设置为 `null`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cbbName",
+          "type": "string",
+          "description": "复用模块名称",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string> | null",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取系统库与个人库 UUID\nconst systemLib = await eda.lib_LibrariesList.getSystemLibraryUuid();\nconst personalLib = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 复制一个系统库模块到个人库作为修改对象\nconst results = await eda.lib_Cbb.search('', systemLib, undefined, 1);\nconst source = results[0];\nconst cbbUuid = await eda.lib_Cbb.copy(source.uuid, systemLib, personalLib, [], '嘉立创示例_修改_' + Date.now());\n\n// 3. 修改名称和描述（分类保持不变传 []）\nconst newName = '嘉立创示例_重命名_' + Date.now();\nconst modified = await eda.lib_Cbb.modify(cbbUuid, personalLib, newName, [], '修改后的描述');\n\n// 修改类保留现场\n\nconsole.log('cbbUuid:', cbbUuid);\nconsole.log('modified:', modified);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取复用模块的所有属性",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_CbbItem",
+        "description": "复用模块属性"
+      },
+      "isAsync": true
+    },
+    "copy": {
+      "title": "复制复用模块",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetLibraryUuid",
+          "type": "string",
+          "description": "目标库 UUID",
+          "required": true
+        },
+        {
+          "name": "targetClassification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "目标库内的分类",
+          "required": false
+        },
+        {
+          "name": "newCbbName",
+          "type": "string",
+          "description": "新复用模块名称，如若目标库内存在重名复用模块将导致复制失败",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "目标库内新复用模块的 UUID"
+      },
+      "example": "```javascript\n// 1. 获取系统库与个人库 UUID\nconst systemLib = await eda.lib_LibrariesList.getSystemLibraryUuid();\nconst personalLib = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 从系统库找一个复用模块作为复制来源\nconst results = await eda.lib_Cbb.search('', systemLib, undefined, 1);\nconst source = results[0];\n\n// 3. 复制到个人库，指定新名称避免同名冲突（分类传 [] = 不分类）\nconst newName = '嘉立创示例_复制_' + Date.now();\nconst copiedUuid = await eda.lib_Cbb.copy(source.uuid, systemLib, personalLib, [], newName);\n\n// 创建类保留现场（复制品留在个人库中供观察）\n\nconsole.log('source:', source.name, source.uuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "search": {
+      "title": "搜索复用模块",
+      "remarks": "客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`；请稍后重试",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "搜索关键字",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类，默认为全部",
+          "required": false
+        },
+        {
+          "name": "itemsOfPage",
+          "type": "number",
+          "description": "一页搜索结果的数量",
+          "required": false
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "页数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_CbbSearchItem>",
+        "description": "搜索到的复用模块属性列表"
+      },
+      "example": "```javascript\n// 1. 空关键字列出系统库全部复用模块，每页 5 条\nconst results = await eda.lib_Cbb.search('', undefined, undefined, 5);\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid);\n});\n```",
+      "isAsync": true
+    },
+    "openProjectInEditor": {
+      "title": "在编辑器打开复用模块工程",
+      "remarks": "本操作将会在 EDA 前端打开模块工程，如若原先已打开其它工程且有未保存的变更，执行本操作将直接丢失所有未保存的数据",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean"
+      },
+      "example": "```javascript\n// 1. 记录当前工程，便于演示结束后恢复\nconst projectInfo = await eda.dmt_Project.getCurrentProjectInfo();\n\n// 2. 复制一个系统库模块到个人库作为打开对象\nconst systemLib = await eda.lib_LibrariesList.getSystemLibraryUuid();\nconst personalLib = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst results = await eda.lib_Cbb.search('', systemLib, undefined, 1);\nconst source = results[0];\nconst cbbUuid = await eda.lib_Cbb.copy(source.uuid, systemLib, personalLib, [], '嘉立创示例_打开工程_' + Date.now());\n\n// 3. 在编辑器打开模块工程\nconst opened = await eda.lib_Cbb.openProjectInEditor(cbbUuid, personalLib);\n\n// 4. 恢复原来打开的工程\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 1000, resolve));\nawait eda.dmt_Project.openProject(projectInfo.uuid);\n\nconsole.log('source:', source.name, source.uuid);\nconsole.log('opened:', opened);\nconsole.log('restored:', projectInfo.uuid);\n```",
+      "isAsync": true
+    },
+    "openSymbolInEditor": {
+      "title": "在编辑器打开复用模块符号",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "cbbUuid",
+          "type": "string",
+          "description": "复用模块 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "splitScreenId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined"
+      },
+      "example": "```javascript\n// 1. 记录当前工程，便于演示结束后恢复\nconst projectInfo = await eda.dmt_Project.getCurrentProjectInfo();\n\n// 2. 复制一个系统库模块到个人库作为演示对象\nconst systemLib = await eda.lib_LibrariesList.getSystemLibraryUuid();\nconst personalLib = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst results = await eda.lib_Cbb.search('', systemLib, undefined, 1);\nconst source = results[0];\nconst cbbUuid = await eda.lib_Cbb.copy(source.uuid, systemLib, personalLib, [], '嘉立创示例_打开符号_' + Date.now());\n\n// 3. 先打开模块工程（openSymbolInEditor 的前置条件）\nawait eda.lib_Cbb.openProjectInEditor(cbbUuid, personalLib);\nawait new Promise(resolve => eda.sys_Timer.setTimeoutTimer('example-delay-' + Math.random(), 1000, resolve));\n\n// 4. 在编辑器打开模块符号，返回标签页 ID\nconst tabId = await eda.lib_Cbb.openSymbolInEditor(cbbUuid, personalLib);\n\n// 5. 恢复原来打开的工程\nawait eda.dmt_Project.openProject(projectInfo.uuid);\n\nconsole.log('source:', source.name, source.uuid);\nconsole.log('tabId:', tabId);\n```",
+      "isAsync": true
+    }
+  }
+}

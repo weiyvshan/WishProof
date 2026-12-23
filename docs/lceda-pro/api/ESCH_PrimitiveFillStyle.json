@@ -1,0 +1,55 @@
+{
+  "name": "ESCH_PrimitiveFillStyle",
+  "comment": "填充样式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "None",
+      "writeAs": "ESCH_PrimitiveFillStyle.NONE",
+      "description": "无"
+    },
+    {
+      "name": "SOLID",
+      "value": "Solid",
+      "writeAs": "ESCH_PrimitiveFillStyle.SOLID",
+      "description": "实心"
+    },
+    {
+      "name": "GRID",
+      "value": "Grid",
+      "writeAs": "ESCH_PrimitiveFillStyle.GRID",
+      "description": "网格"
+    },
+    {
+      "name": "HORIZONTAL_LINE",
+      "value": "Horizontal Line",
+      "writeAs": "ESCH_PrimitiveFillStyle.HORIZONTAL_LINE",
+      "description": "横线"
+    },
+    {
+      "name": "VERTICAL_LINE",
+      "value": "Vertical Line",
+      "writeAs": "ESCH_PrimitiveFillStyle.VERTICAL_LINE",
+      "description": "竖线"
+    },
+    {
+      "name": "RHOMBIC_GRID",
+      "value": "Rhombic Grid",
+      "writeAs": "ESCH_PrimitiveFillStyle.RHOMBIC_GRID",
+      "description": "菱形网格"
+    },
+    {
+      "name": "LEFT_SLASH_LINE",
+      "value": "Left Slash Line",
+      "writeAs": "ESCH_PrimitiveFillStyle.LEFT_SLASH_LINE",
+      "description": "左斜线"
+    },
+    {
+      "name": "RIGHT_SLASH_LINE",
+      "value": "Right Slash Line",
+      "writeAs": "ESCH_PrimitiveFillStyle.RIGHT_SLASH_LINE",
+      "description": "右斜线"
+    }
+  ]
+}

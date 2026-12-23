@@ -1,0 +1,20 @@
+{
+  "name": "ISCH_CanvasPoint",
+  "comment": "画布坐标点",
+  "remarks": "坐标系为笛卡尔坐标系（右上角为 XY 正方向），坐标单位为 **0.01inch**（即 10mil，与原理图源码数据单位一致）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "Y 坐标",
+      "required": true
+    }
+  ]
+}

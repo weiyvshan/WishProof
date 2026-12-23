@@ -1,0 +1,25 @@
+{
+  "name": "ILIB_DeviceBatchSearchQuery",
+  "comment": "批量搜索的单个查询",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "wd",
+      "type": "string",
+      "comment": "搜索关键字，去首尾空白后长度不超过 256",
+      "required": true
+    },
+    {
+      "name": "limit",
+      "type": "number",
+      "comment": "该词返回条数，范围 `1-10`，默认 `3`",
+      "required": false
+    },
+    {
+      "name": "offset",
+      "type": "number",
+      "comment": "该词的起始偏移，范围 `0-1000`，默认 `0`，配合 `limit` 翻页",
+      "required": false
+    }
+  ]
+}

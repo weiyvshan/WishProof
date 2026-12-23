@@ -1,0 +1,18 @@
+{
+  "name": "CellCoord",
+  "comment": "单元格坐标（rowKey + colKey 定位一个单元格）",
+  "fields": [
+    {
+      "name": "rowKey",
+      "type": "string",
+      "comment": "行唯一标识（由 rowKey 提取）",
+      "required": true
+    },
+    {
+      "name": "colKey",
+      "type": "string",
+      "comment": "列 key（ColumnDef.key）",
+      "required": true
+    }
+  ]
+}

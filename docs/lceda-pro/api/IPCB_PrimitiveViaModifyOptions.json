@@ -1,0 +1,67 @@
+{
+  "name": "IPCB_PrimitiveViaModifyOptions",
+  "comment": "过孔图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "坐标 X",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "坐标 Y",
+      "required": false
+    },
+    {
+      "name": "holeDiameter",
+      "type": "number",
+      "comment": "孔径",
+      "required": false
+    },
+    {
+      "name": "diameter",
+      "type": "number",
+      "comment": "外径",
+      "required": false
+    },
+    {
+      "name": "viaType",
+      "type": "EPCB_PrimitiveViaType",
+      "comment": "过孔类型",
+      "required": false,
+      "enumValues": {
+        "VIA": 0,
+        "BLIND": 1,
+        "SUTURE": 2
+      },
+      "writeAs": "EPCB_PrimitiveViaType.VIA"
+    },
+    {
+      "name": "designRuleBlindViaName",
+      "type": "string | null",
+      "comment": "盲埋孔设计规则项名称，定义过孔的开始层与结束层，`null` 表示非盲埋孔",
+      "required": false
+    },
+    {
+      "name": "solderMaskExpansion",
+      "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+      "comment": "阻焊/助焊扩展，`null` 表示跟随规则",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}

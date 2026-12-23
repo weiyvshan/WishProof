@@ -1,0 +1,66 @@
+{
+  "name": "EPanelLayer",
+  "comment": "面板图元的所在层（面板图元 `layer` 字段的取值）\n\n⚠️ **取值不在本仓定义** —— 它来自 pro-panel 的层枚举，本类型只是搬进来单独成页，\n方便查「第几号是哪一层」。本仓字段声明为 **`number | EPanelLayer`**：实际数据里它就是\n普通数字，收紧成枚举会让消费方的构造点编译不过。\n\n⚠️ **`99` 是虚构层**：它不代表某一层，而是「**适应所有**」——属于此层的一律导出。",
+  "values": [
+    {
+      "name": "BOUNDARY_LAYER",
+      "value": -1,
+      "writeAs": "EPanelLayer.BOUNDARY_LAYER",
+      "description": "图页-边界层"
+    },
+    {
+      "name": "PRINT_LAYER",
+      "value": 1,
+      "writeAs": "EPanelLayer.PRINT_LAYER",
+      "description": "打印层"
+    },
+    {
+      "name": "OPACITY_LAYER",
+      "value": 2,
+      "writeAs": "EPanelLayer.OPACITY_LAYER",
+      "description": "透明控制"
+    },
+    {
+      "name": "BOARD_LAYER",
+      "value": 3,
+      "writeAs": "EPanelLayer.BOARD_LAYER",
+      "description": "板框层"
+    },
+    {
+      "name": "BOARD_HOLE",
+      "value": 4,
+      "writeAs": "EPanelLayer.BOARD_HOLE",
+      "description": "板框挖空（挖孔层）"
+    },
+    {
+      "name": "GLUE_HOLE",
+      "value": 5,
+      "writeAs": "EPanelLayer.GLUE_HOLE",
+      "description": "背胶挖空"
+    },
+    {
+      "name": "LIGHT_LAYER",
+      "value": 6,
+      "writeAs": "EPanelLayer.LIGHT_LAYER",
+      "description": "灯光层"
+    },
+    {
+      "name": "BUN",
+      "value": 7,
+      "writeAs": "EPanelLayer.BUN",
+      "description": "鼓包层"
+    },
+    {
+      "name": "ASSIST",
+      "value": 8,
+      "writeAs": "EPanelLayer.ASSIST",
+      "description": "辅助绘制层"
+    },
+    {
+      "name": "APPLY_ALL",
+      "value": 99,
+      "writeAs": "EPanelLayer.APPLY_ALL",
+      "description": "适应所有（虚构层）：属于此层的一律导出"
+    }
+  ]
+}

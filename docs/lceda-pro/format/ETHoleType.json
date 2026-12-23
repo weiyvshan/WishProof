@@ -1,0 +1,30 @@
+{
+  "name": "ETHoleType",
+  "comment": "孔类型",
+  "values": [
+    {
+      "name": "ROUND",
+      "value": "ROUND",
+      "writeAs": "ETHoleType.ROUND",
+      "description": "圆形孔"
+    },
+    {
+      "name": "RECT",
+      "value": "RECT",
+      "writeAs": "ETHoleType.RECT",
+      "description": "方孔"
+    },
+    {
+      "name": "SLOT",
+      "value": "SLOT",
+      "writeAs": "ETHoleType.SLOT",
+      "description": "挖槽"
+    },
+    {
+      "name": "ROUND_RECT",
+      "value": "ROUND_RECT",
+      "writeAs": "ETHoleType.ROUND_RECT",
+      "description": "圆角矩形"
+    }
+  ]
+}

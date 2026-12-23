@@ -1,0 +1,78 @@
+{
+  "title": "系统 / 吐司消息类",
+  "remarks": "在屏幕的边缘弹出简短的消息提醒，会在一定时间后自动消除",
+  "visibility": "public",
+  "deprecated": "即将移除吐司消息类，合并入 {@link SYS_Message | 消息通知类}",
+  "methods": [
+    {
+      "name": "showMessage",
+      "comment": "显示吐司消息",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "sys_ToastMessage",
+  "methodDetails": {
+    "showMessage": {
+      "title": "显示吐司消息",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "消息内容",
+          "required": true
+        },
+        {
+          "name": "messageType",
+          "type": "ESYS_ToastMessageType",
+          "description": "消息类型",
+          "required": false,
+          "enumValues": {
+            "ERROR": "error",
+            "WARNING": "warn",
+            "INFO": "info",
+            "SUCCESS": "success",
+            "ASK": "question"
+          },
+          "writeAs": "ESYS_ToastMessageType.ERROR"
+        },
+        {
+          "name": "timer",
+          "type": "number",
+          "description": "自动关闭倒计时秒数，`0` 为不自动关闭",
+          "required": false
+        },
+        {
+          "name": "bottomPanel",
+          "type": "ESYS_BottomPanelTab",
+          "description": "展开底部信息面板",
+          "required": false,
+          "enumValues": {
+            "LIBRARY": "library",
+            "LOG": "log",
+            "PCB_DRC": "drcResult",
+            "SCHEMATIC_DRC": "schDrcResult",
+            "FIND": "findResult"
+          },
+          "writeAs": "ESYS_BottomPanelTab.LIBRARY"
+        },
+        {
+          "name": "buttonTitle",
+          "type": "string",
+          "description": "回调按钮标题",
+          "required": false
+        },
+        {
+          "name": "buttonCallbackFn",
+          "type": "string",
+          "description": "回调函数内容，字符串形式，会被自动解析并执行",
+          "required": false
+        }
+      ],
+      "deprecated": "请使用 {@link SYS_Message.showToastMessage} 方法替代",
+      "example": "```javascript\n// 1. 最简调用：默认信息类型，倒计时结束后自动消失\neda.sys_ToastMessage.showMessage('嘉立创示例 工程已自动保存');\nconsole.log('信息吐司已显示');\n\n// 2. 指定消息类型与倒计时秒数：成功图标，2 秒后自动关闭\neda.sys_ToastMessage.showMessage('嘉立创示例 导出完成', 'success', 2);\nconsole.log('成功吐司已显示，2 秒后自动关闭');\n\n// 3. 带回调按钮与底部面板联动：点击按钮执行回调并展开日志面板\neda.sys_ToastMessage.showMessage(\n  '嘉立创示例 检查完成，详见日志面板',\n  'warn',\n  5,\n  'log',\n  '查看日志',\n  'console.log(\"嘉立创示例 按钮回调被执行\")'\n);\nconsole.log('警告吐司已显示，附带查看日志按钮，5 秒后自动关闭');\n```",
+      "isAsync": false
+    }
+  }
+}

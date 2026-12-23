@@ -1,0 +1,80 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentAddOptions",
+  "comment": "器件放置选项",
+  "remarks": "`x` / `y` 是器件锚点，不是外形中心，也不含引脚长度与引线；\n放置前应先用 {@link LIB_Symbol.getGeometry} 读取符号外形包围盒与引脚连接点相对坐标，\n再据此计算锚点、避让与引出线方向",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "schematicName",
+      "type": "string",
+      "comment": "原理图名称，在工程内唯一",
+      "required": true
+    },
+    {
+      "name": "pageName",
+      "type": "string",
+      "comment": "图页名称，在其所属原理图内唯一",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "器件所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "器件名称，在库内唯一",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "器件锚点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "器件锚点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号，省略则由内部按现有规则分配",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度，缺省为 `0`",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像，缺省为 `false`",
+      "required": false
+    },
+    {
+      "name": "subPartName",
+      "type": "string",
+      "comment": "多 Part 器件的部件标识",
+      "required": false
+    },
+    {
+      "name": "properties",
+      "type": "{ [key: string]: string }",
+      "comment": "业务属性键值表，整表覆盖式写入",
+      "required": false
+    }
+  ]
+}

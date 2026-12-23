@@ -1,0 +1,100 @@
+{
+  "title": "PCB 3D 预览管理类",
+  "remarks": "提供光栅化与光线追踪模式共用的引擎信息和相机控制接口",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getEngineInfo",
+      "comment": "读取 3D 预览场景引擎信息",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "getCamera",
+      "comment": "读取 3D 预览相机姿态",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "setCamera",
+      "comment": "设置 3D 预览相机姿态",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "pcb_3DPreview",
+  "methodDetails": {
+    "getEngineInfo": {
+      "title": "读取 3D 预览场景引擎信息",
+      "remarks": "`fps` 为最近 1 秒内的渲染帧数\n\n无法获取有效引擎信息时，抛出 {@link SYS_ApiError}，错误码为 `UNSUPPORTED`\n\nADD since EDA v4.1.118",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_3DPreviewEngineInfo",
+        "description": "引擎类型（webgpu / cpu）、当前渲染帧率、场景图元总数",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "enum": [
+                "webgpu",
+                "cpu"
+              ],
+              "x-tsType": "\"webgpu\" | \"cpu\"",
+              "x-itemType": "property",
+              "$comment": "渲染引擎标识（webgpu / cpu）"
+            },
+            "fps": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "当前渲染帧率（帧/秒）"
+            },
+            "ptNum": {
+              "type": "number",
+              "x-tsType": "number",
+              "x-itemType": "property",
+              "$comment": "场景图元总数"
+            }
+          },
+          "required": [
+            "engine",
+            "fps",
+            "ptNum"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "`engine` 标识当前 3D 预览实际生效的渲染引擎：\n`webgpu` 支持开启光追；`cpu` 为非 WebGPU 环境下的降级引擎。",
+          "$comment": "PCB 3D 预览场景引擎信息"
+        }
+      },
+      "example": "```javascript\nconst info = await eda.pcb_3DPreview.getEngineInfo();\nconsole.log('engine:', info.engine); // 'webgpu' | 'cpu'\nif (info.engine !== 'webgpu') {\n  console.log('当前环境不支持开启光追');\n}\n```",
+      "isAsync": true
+    },
+    "getCamera": {
+      "title": "读取 3D 预览相机姿态",
+      "remarks": "无 3D 预览视图 / 无头环境可能返回 `null`\n\nADD since EDA v4.1.118",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_3DPreviewCameraPose | null",
+        "description": "相机姿态；无法读取时返回 `null`"
+      },
+      "isAsync": true
+    },
+    "setCamera": {
+      "title": "设置 3D 预览相机姿态",
+      "remarks": "按字段部分更新，只传需要修改的字段\n\nADD since EDA v4.1.118",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "config",
+          "type": "IPCB_3DPreviewCameraPose",
+          "description": "相机姿态",
+          "required": true
+        }
+      ],
+      "isAsync": true
+    }
+  }
+}

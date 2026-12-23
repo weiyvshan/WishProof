@@ -1,0 +1,73 @@
+{
+  "name": "ESYS_ShortcutKeyEffectiveEditorDocumentType",
+  "comment": "快捷键生效页面范围",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "BLANK",
+      "value": 0,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.BLANK",
+      "description": "空白页"
+    },
+    {
+      "name": "HOME",
+      "value": 1,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.HOME",
+      "description": "开始页"
+    },
+    {
+      "name": "SCHEMATIC_PAGE",
+      "value": 2,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.SCHEMATIC_PAGE",
+      "description": "原理图图页"
+    },
+    {
+      "name": "SYMBOL",
+      "value": 3,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.SYMBOL",
+      "description": "符号"
+    },
+    {
+      "name": "PCB",
+      "value": 4,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PCB",
+      "description": "PCB"
+    },
+    {
+      "name": "FOOTPRINT",
+      "value": 5,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.FOOTPRINT",
+      "description": "封装"
+    },
+    {
+      "name": "PANEL",
+      "value": 6,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PANEL",
+      "description": "面板"
+    },
+    {
+      "name": "PCB_3D_PREVIEW",
+      "value": 7,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PCB_3D_PREVIEW",
+      "description": "PCB 3D 预览"
+    },
+    {
+      "name": "PCB_2D_PREVIEW",
+      "value": 8,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PCB_2D_PREVIEW",
+      "description": "PCB 2D 预览"
+    },
+    {
+      "name": "PANEL_3D_PREVIEW",
+      "value": 9,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PANEL_3D_PREVIEW",
+      "description": "面板 3D 预览"
+    },
+    {
+      "name": "PANEL_LIBRARY",
+      "value": 10,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorDocumentType.PANEL_LIBRARY",
+      "description": "面板库"
+    }
+  ]
+}

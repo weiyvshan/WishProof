@@ -1,0 +1,13 @@
+{
+  "name": "IPCB_CommandGroupResult",
+  "comment": "命令组开启结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "命令组 ID",
+      "required": true
+    }
+  ]
+}

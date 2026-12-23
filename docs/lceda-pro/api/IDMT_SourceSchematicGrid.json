@@ -1,0 +1,20 @@
+{
+  "name": "IDMT_SourceSchematicGrid",
+  "comment": "图页格栅属性",
+  "remarks": "单位与源数据层一致（原理图为 10 mil）",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "X 方向格栅间距",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "Y 方向格栅间距",
+      "required": true
+    }
+  ]
+}

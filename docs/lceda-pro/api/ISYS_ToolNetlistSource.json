@@ -1,0 +1,20 @@
+{
+  "name": "ISYS_ToolNetlistSource",
+  "comment": "网表来源（其它工程）",
+  "remarks": "用于指定其它工程内的原理图或 PCB 文档",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectUuid",
+      "type": "string",
+      "comment": "其它工程的工程 UUID",
+      "required": true
+    },
+    {
+      "name": "documentUuid",
+      "type": "string",
+      "comment": "原理图或 PCB 的文档 UUID",
+      "required": true
+    }
+  ]
+}

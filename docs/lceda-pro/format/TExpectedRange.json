@@ -1,0 +1,16 @@
+{
+  "name": "TExpectedRange",
+  "comment": "预期范围（电压/电流/增益）",
+  "fields": [
+    {
+      "name": "min",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "max",
+      "type": "string",
+      "required": false
+    }
+  ]
+}

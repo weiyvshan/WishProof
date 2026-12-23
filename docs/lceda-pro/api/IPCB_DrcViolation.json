@@ -1,0 +1,80 @@
+{
+  "name": "IPCB_DrcViolation",
+  "comment": "DRC 违规项",
+  "remarks": "DRC 与 DFM 的违规项均包含此处声明的字段，各自在此基础上扩展专有字段",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "ruleName",
+      "type": "string",
+      "comment": "规则名称",
+      "required": true
+    },
+    {
+      "name": "errorType",
+      "type": "string",
+      "comment": "错误类型",
+      "required": true
+    },
+    {
+      "name": "layerIds",
+      "type": "Array<number>",
+      "comment": "关联图层 ID 数组",
+      "required": true
+    },
+    {
+      "name": "position",
+      "type": "{ x: number; y: number }",
+      "comment": "违规位置，坐标单位为 `mil`（与 PCB 其它坐标接口一致）",
+      "required": true
+    },
+    {
+      "name": "obj1",
+      "type": "string",
+      "comment": "第一个关联对象",
+      "required": true
+    },
+    {
+      "name": "obj1Type",
+      "type": "string",
+      "comment": "第一个关联对象类型",
+      "required": true
+    },
+    {
+      "name": "obj2",
+      "type": "string",
+      "comment": "第二个关联对象",
+      "required": false
+    },
+    {
+      "name": "obj2Type",
+      "type": "string",
+      "comment": "第二个关联对象类型",
+      "required": false
+    },
+    {
+      "name": "explanation",
+      "type": "string",
+      "comment": "违规说明",
+      "required": true
+    },
+    {
+      "name": "minDistance",
+      "type": "number",
+      "comment": "最小距离，单位为 10 mil（与 DRC 原始数据一致，换算为 mil 需乘以 `10`）",
+      "required": false
+    },
+    {
+      "name": "clearance",
+      "type": "number",
+      "comment": "间距要求，单位为 10 mil（与 DRC 原始数据一致，换算为 mil 需乘以 `10`）",
+      "required": false
+    },
+    {
+      "name": "globalIndex",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    }
+  ]
+}

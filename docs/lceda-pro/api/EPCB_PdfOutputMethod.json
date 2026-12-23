@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PdfOutputMethod",
+  "comment": "PDF 输出方式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "MULTI_PAGE_PDF",
+      "value": "paged",
+      "writeAs": "EPCB_PdfOutputMethod.MULTI_PAGE_PDF",
+      "description": "单个多页 PDF"
+    },
+    {
+      "name": "MULTIPLE_SINGLE_PAGE_PDF",
+      "value": "separated",
+      "writeAs": "EPCB_PdfOutputMethod.MULTIPLE_SINGLE_PAGE_PDF",
+      "description": "多个单页 PDF（将会输出包含所有分解图层 PDF 文件的压缩包）"
+    },
+    {
+      "name": "SINGLE_PAGE_PDF",
+      "value": "merged",
+      "writeAs": "EPCB_PdfOutputMethod.SINGLE_PAGE_PDF",
+      "description": "单个单页 PDF（将会输出包含每层一个 PDF 文件的压缩包）"
+    }
+  ]
+}

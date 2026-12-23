@@ -1,0 +1,19 @@
+mode.switch
+
+Switch the run mode between offline and half-offline (takes effect immediately: no restart, no window reload, and in-flight invocations keep running; the new mode is persisted to config.json and kept after restart). The switch is global: every open window changes at once (per-window switching is not supported). Online mode cannot be switched (neither as target nor while it is the current mode)
+
+Target is offline or half_offline (case-insensitive at entry; the process value is strictly OFFLINE or HALF_OFFLINE). The new mode is written to config.json (a restart keeps the switched mode); when already in the target mode nothing is rewritten. The system library follows the mode (its queries go online in half-offline). The switch is global (no per-window mode): every open window and session follows the new mode at once; windows and sessions themselves are not touched: nothing is reloaded and in-flight invocations keep running. Returns {previous, mode, changed} (changed:false when already in the target mode). See `mode query` to read the current effective mode.
+
+Usage:
+  lceda-pro mode switch [--target <value>]
+
+Options:
+  --target  Target run mode: offline or half_offline (case-insensitive at entry, uppercase in the process)
+
+Examples:
+  # switch to half-offline
+  lceda-pro mode switch --target half_offline
+  # switch to offline
+  lceda-pro mode switch --target offline
+
+Global flags: see "lceda-pro --help"

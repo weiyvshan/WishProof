@@ -1,0 +1,12 @@
+{
+  "name": "IDMT_SourceProjectCloseVirtualOptions",
+  "comment": "关闭虚拟打开工程的选项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "required": true
+    }
+  ]
+}

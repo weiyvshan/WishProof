@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_FileManagerDocumentFootprintSourceItem",
+  "comment": "文档封装源码项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "footprintUuid",
+      "type": "string",
+      "comment": "封装 UUID，取自文档内 `.efoo` 文件名（去扩展名）",
+      "required": true
+    },
+    {
+      "name": "documentSource",
+      "type": "string",
+      "comment": "封装源码数据",
+      "required": true
+    }
+  ]
+}

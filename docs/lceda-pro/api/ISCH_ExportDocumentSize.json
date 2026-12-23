@@ -1,0 +1,25 @@
+{
+  "name": "ISCH_ExportDocumentSize",
+  "comment": "导出文档尺寸",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽度",
+      "required": true
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高度",
+      "required": true
+    },
+    {
+      "name": "unit",
+      "type": "\"inch\" | \"mm\"",
+      "comment": "单位",
+      "required": true
+    }
+  ]
+}

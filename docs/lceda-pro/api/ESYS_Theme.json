@@ -1,0 +1,19 @@
+{
+  "name": "ESYS_Theme",
+  "comment": "主题",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "LIGHT",
+      "value": "light",
+      "writeAs": "ESYS_Theme.LIGHT",
+      "description": "浅色"
+    },
+    {
+      "name": "DARK",
+      "value": "dark",
+      "writeAs": "ESYS_Theme.DARK",
+      "description": "深色"
+    }
+  ]
+}

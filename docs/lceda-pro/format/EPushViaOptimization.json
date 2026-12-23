@@ -1,0 +1,18 @@
+{
+  "name": "EPushViaOptimization",
+  "comment": "推挤过孔",
+  "values": [
+    {
+      "name": "OPTIMIZA_OPEN",
+      "value": "OPTIMIZA_OPEN",
+      "writeAs": "EPushViaOptimization.OPTIMIZA_OPEN",
+      "description": "开启"
+    },
+    {
+      "name": "OPTIMIZA_NONE",
+      "value": "OPTIMIZA_NONE",
+      "writeAs": "EPushViaOptimization.OPTIMIZA_NONE",
+      "description": "关闭"
+    }
+  ]
+}

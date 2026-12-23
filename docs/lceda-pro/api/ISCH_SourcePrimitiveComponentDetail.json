@@ -1,0 +1,61 @@
+{
+  "name": "ISCH_SourcePrimitiveComponentDetail",
+  "comment": "器件详细属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "primitiveId",
+      "type": "string",
+      "comment": "图元 ID",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号",
+      "required": true
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "锚点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "锚点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": true
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否镜像",
+      "required": true
+    },
+    {
+      "name": "subPartName",
+      "type": "string",
+      "comment": "多 Part 器件的部件标识",
+      "required": true
+    },
+    {
+      "name": "properties",
+      "type": "{ [key: string]: string }",
+      "comment": "业务属性键值表",
+      "required": true
+    },
+    {
+      "name": "pins",
+      "type": "Array<ISCH_SourcePrimitiveComponentPinItem>",
+      "comment": "引脚属性列表",
+      "required": true
+    }
+  ]
+}

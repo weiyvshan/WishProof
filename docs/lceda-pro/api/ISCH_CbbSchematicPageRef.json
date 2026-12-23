@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_CbbSchematicPageRef",
+  "comment": "复用模块原理图图页标识",
+  "remarks": "`libraryUuid` 是 CBB 工程所在库的 UUID，`cbbUuid` 是 CBB 工程的 UUID，`uuid` 是 CBB 工程内图页的 UUID",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "CBB 工程所在库的 UUID",
+      "required": true
+    },
+    {
+      "name": "cbbUuid",
+      "type": "string",
+      "comment": "CBB 工程的 UUID",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "CBB 工程内图页的 UUID",
+      "required": true
+    }
+  ]
+}

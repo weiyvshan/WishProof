@@ -1,0 +1,98 @@
+{
+  "title": "系统 / 事件类",
+  "remarks": "注册系统级事件回调",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "addProgressBarEventListener",
+      "comment": "新增进度条事件监听",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeEventListener",
+      "comment": "移除事件监听",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "isEventListenerAlreadyExist",
+      "comment": "查询事件监听是否存在",
+      "visibility": "public",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_Event",
+  "methodDetails": {
+    "addProgressBarEventListener": {
+      "title": "新增进度条事件监听",
+      "remarks": "在进度条整个生命周期的各阶段触发回调，同一个进度条会依次产生多个事件\n\n单条进度条的典型触发序列为 `start` → 若干次 `update` → `complete`，或 `start` → 若干次 `update` → `close` / `destroy`，即回调会被多次调用；不需要全部阶段时请用 `actions` 过滤\n\n编辑器内任意进度条都会触发本事件，包括扩展通过 {@link SYS_LoadingAndProgressBar.showProgressBar} 创建的，以及编辑器内部功能（如打开工程、导出等）创建的；可依据 `progressBarId` / `title` 自行过滤\n\n本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n同一 `id` 重复注册会覆盖此前的监听\n\nADD since EDA v4.1.103",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID，用以防止重复注册事件",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(props: ISYS_ProgressBarEventProps) => void | Promise<void>",
+          "required": true
+        },
+        {
+          "name": "onlyOnce",
+          "type": "boolean",
+          "description": "是否仅监听一次",
+          "required": false
+        },
+        {
+          "name": "actions",
+          "type": "Array<ESYS_ProgressBarAction>",
+          "description": "可选，仅监听指定操作类型的事件；不传时监听全部操作",
+          "required": false
+        }
+      ],
+      "example": "```javascript\nconst listenerId = '嘉立创示例_进度条事件';\n\n// 1. 先注册监听，再显示进度条\n// 回调会在 start / update / complete（或 close、destroy）各阶段被多次调用，按 action 分发处理\neda.sys_Event.addProgressBarEventListener(listenerId, props => {\n  switch (props.action) {\n    case 'start':\n      console.log('进度条开始：', props.progressBarId, props.title);\n      break;\n    case 'update':\n      console.log('进度更新：', props.progress);\n      break;\n    case 'complete':\n      console.log('任务完成');\n      break;\n    case 'close':\n      console.log('用户关闭，此时进度：', props.progress);\n      break;\n    case 'destroy':\n      console.log('进度条被主动销毁');\n      break;\n  }\n});\neda.sys_LoadingAndProgressBar.showProgressBar(30, '嘉立创示例 正在处理');\n\n// 2. 只关心用户关闭时用 actions 过滤，此时回调只会被触发一次\n// eda.sys_Event.addProgressBarEventListener(listenerId, props => {}, false, ['close']);\n\n// 3. 监听会持续存在；任务结束或不再需要时再移除\n// eda.sys_Event.removeEventListener(listenerId);\n```",
+      "isAsync": false
+    },
+    "removeEventListener": {
+      "title": "移除事件监听",
+      "remarks": "ADD since EDA v4.1.99",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否移除指定事件监听"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_进度条事件移除';\n\n// 1. 先注册一个监听作为移除目标\neda.sys_Event.addProgressBarEventListener(listenerId, () => {});\nconsole.log('注册后存在：', eda.sys_Event.isEventListenerAlreadyExist(listenerId));\n\n// 2. 移除该监听\nconsole.log('移除结果：', eda.sys_Event.removeEventListener(listenerId));\n\n// 3. 重复移除同一 id：返回 false（本就未注册）\nconsole.log('重复移除：', eda.sys_Event.removeEventListener(listenerId));\n```",
+      "isAsync": false
+    },
+    "isEventListenerAlreadyExist": {
+      "title": "查询事件监听是否存在",
+      "remarks": "ADD since EDA v4.1.99",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "事件监听是否存在"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_进度条事件查询';\n\n// 1. 注册前查询：应为 false\nconsole.log('注册前：', eda.sys_Event.isEventListenerAlreadyExist(listenerId));\n\n// 2. 注册后查询：应为 true\neda.sys_Event.addProgressBarEventListener(listenerId, () => {});\nconsole.log('注册后：', eda.sys_Event.isEventListenerAlreadyExist(listenerId));\n\n// 3. 清理监听\neda.sys_Event.removeEventListener(listenerId);\n```",
+      "isAsync": false
+    }
+  }
+}

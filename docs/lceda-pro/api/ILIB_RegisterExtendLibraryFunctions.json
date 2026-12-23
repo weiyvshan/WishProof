@@ -1,0 +1,87 @@
+{
+  "name": "ILIB_RegisterExtendLibraryFunctions",
+  "comment": "外部库注册的方法集合",
+  "remarks": "按资源类型提供外部库方法，未提供的资源类型不会注册",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "device",
+      "type": "ILIB_ExtendLibraryDeviceFunctions",
+      "comment": "器件方法",
+      "required": false,
+      "typeFields": [
+        "getDetail",
+        "getClassificationTree",
+        "getList",
+        "getSupportedSymbolTypes",
+        "getSupportedPreviewTypes"
+      ]
+    },
+    {
+      "name": "symbol",
+      "type": "ILIB_ExtendLibrarySymbolFunctions",
+      "comment": "符号方法",
+      "required": false
+    },
+    {
+      "name": "footprint",
+      "type": "ILIB_ExtendLibraryFootprintFunctions",
+      "comment": "封装方法",
+      "required": false,
+      "inlineType": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ILIB_ExtendLibraryFunctions"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "getList": {
+                "x-tsType": "(props: ILIB_ExtendLibrarySearchProperty<{}>) => Promise<ILIB_ExtendLibrarySearchResult<ILIB_ExtendLibraryItem & ILIB_ExtendLibrarySearchResultDataLine>>",
+                "x-itemType": "property"
+              }
+            },
+            "required": [
+              "getList"
+            ]
+          }
+        ],
+        "x-visibility": "public",
+        "$comment": "外部库封装方法"
+      }
+    },
+    {
+      "name": "cbb",
+      "type": "ILIB_ExtendLibraryCbbFunctions",
+      "comment": "复用模块方法",
+      "required": false
+    },
+    {
+      "name": "model3d",
+      "type": "ILIB_ExtendLibrary3DModelFunctions",
+      "comment": "3D 模型方法",
+      "required": false,
+      "inlineType": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ILIB_ExtendLibraryFunctions"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "getList": {
+                "x-tsType": "(props: ILIB_ExtendLibrarySearchProperty<{}>) => Promise<ILIB_ExtendLibrarySearchResult<ILIB_ExtendLibraryItemIndex & ILIB_ExtendLibrarySearchResultDataLine & { modelType: \"step\" }>>",
+                "x-itemType": "property"
+              }
+            },
+            "required": [
+              "getList"
+            ]
+          }
+        ],
+        "x-visibility": "public",
+        "$comment": "外部库 3D 模型方法"
+      }
+    }
+  ]
+}

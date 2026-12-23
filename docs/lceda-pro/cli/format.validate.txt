@@ -1,0 +1,24 @@
+format.validate
+
+Validate a complete eprj3 source text file (any extension, e.g. .esch2/.epcb2/.epan2) after generating or editing it: structure, JSON, document headers, required fields, cross-atom references and grouping; run this before opening/saving so write-time defects surface with line/field/hint
+
+Use this whenever you write or modify eprj3 source files, including AI-generated ones: it checks the whole record stream (one file may contain multiple DOCHEAD documents) and reports each problem with its record, file line, field and a fix hint. Exit-semantics in the JSON result: ok=false when any ERROR remains. Use lenient to downgrade missing required fields to warnings (legacy editor files).
+
+Usage:
+  lceda-pro format validate --file <value> [--lenient <boolean>] [--no-schema <boolean>] [--max-problems <number>]
+
+Options:
+  --file  Complete eprj3 source text file path (any extension; content must be a complete record stream)
+  --lenient  Downgrade missing required fields to warnings (use for legacy editor files) (default: false)
+  --no-schema  Skip per-atom JSON Schema field checks (structure/reference checks only) (default: false)
+  --max-problems  Return at most N problems (summary counts stay complete)
+
+Examples:
+  # validate a page you just generated
+  lceda-pro format validate --file path/to/page.esch2
+  # gate a script on validation errors
+  lceda-pro format validate --file path/to/page.esch2 --fail-on-problem
+  # inspect a legacy file without failing on missing newer fields
+  lceda-pro format validate --file path/to/file.esch2 --lenient
+
+Global flags: see "lceda-pro --help"

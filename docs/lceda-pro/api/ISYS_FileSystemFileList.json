@@ -1,0 +1,37 @@
+{
+  "name": "ISYS_FileSystemFileList",
+  "comment": "文件系统文件路径",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "文件名（前后均无斜杠）",
+      "required": true
+    },
+    {
+      "name": "isDirectory",
+      "type": "boolean",
+      "comment": "是否为目录",
+      "required": true
+    },
+    {
+      "name": "subFiles",
+      "type": "Array<ISYS_FileSystemFileList>",
+      "comment": "目录子文件",
+      "required": false
+    },
+    {
+      "name": "relativePath",
+      "type": "string",
+      "comment": "相对路径，不包含前面的传入路径和文件名（当没有传入路径时，不存在相对路径），且前后均无斜杠",
+      "required": false
+    },
+    {
+      "name": "fullPath",
+      "type": "string",
+      "comment": "完整路径，包含文件名的绝对路径",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "name": "ILIB_FootprintWizardChipArrayParams",
+  "comment": "片式阵列元件封装的向导参数",
+  "remarks": "所有尺寸的单位为毫米",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "footprintOrigin",
+      "type": "ELIB_FootprintWizardOrigin",
+      "required": false,
+      "enumValues": {
+        "PADS_CENTER": 0,
+        "FIRST_PIN": 1
+      },
+      "writeAs": "ELIB_FootprintWizardOrigin.PADS_CENTER"
+    },
+    {
+      "name": "footprintName",
+      "type": "string",
+      "comment": "封装名称，传入后写入封装的 `Footprint` 属性，缺省不修改该属性",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "器件高度",
+      "required": false
+    },
+    {
+      "name": "generate3D",
+      "type": "boolean",
+      "comment": "是否在生成封装后生成 3D 模型并关联到封装属性，缺省为 `false`",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "\"ChipArray\"",
+      "comment": "封装向导类型",
+      "required": true
+    },
+    {
+      "name": "componentType",
+      "type": "ELIB_FootprintWizardComponentType",
+      "comment": "器件类型",
+      "required": false,
+      "enumValues": {
+        "RESISTANCE": "Resistance",
+        "CAPACITANCE": "Capacitance",
+        "POLAR_CAPACITANCE": "Polar Capacitance",
+        "INDUCTANCE": "Inductance",
+        "DIODE": "Diode",
+        "BIDIRECTIONAL_DIODE": "Bidirectional Diode",
+        "LED": "LED",
+        "CRYSTAL_OSCILLATOR": "Crystal Oscillator",
+        "FUSE": "Fuse"
+      },
+      "writeAs": "ELIB_FootprintWizardComponentType.RESISTANCE"
+    },
+    {
+      "name": "pins",
+      "type": "number",
+      "comment": "引脚总数",
+      "required": false
+    },
+    {
+      "name": "bodyLength",
+      "type": "TLIB_FootprintWizardDimension",
+      "comment": "本体长度",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "type": "number",
+            "x-tsType": "number"
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "x-tsType": "number"
+              },
+              {
+                "type": "number",
+                "x-tsType": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "x-tsType": "[number, number]"
+          }
+        ],
+        "x-tsType": "number | [number, number]",
+        "x-visibility": "public",
+        "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+        "$comment": "允许按最小值与最大值给出的尺寸"
+      }
+    },
+    {
+      "name": "bodyWidth",
+      "type": "TLIB_FootprintWizardDimension",
+      "comment": "本体宽度",
+      "required": false,
+      "inlineType": {
+        "oneOf": [
+          {
+            "type": "number",
+            "x-tsType": "number"
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "x-tsType": "number"
+              },
+              {
+                "type": "number",
+                "x-tsType": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "x-tsType": "[number, number]"
+          }
+        ],
+        "x-tsType": "number | [number, number]",
+        "x-visibility": "public",
+        "x-remarks": "传入单个数字时，最小值与最大值取同一值；传入两个元素的数组时，按 `[最小值, 最大值]` 理解",
+        "$comment": "允许按最小值与最大值给出的尺寸"
+      }
+    },
+    {
+      "name": "pinLength",
+      "type": "number",
+      "comment": "引脚长度",
+      "required": false
+    },
+    {
+      "name": "pinWidth",
+      "type": "number",
+      "comment": "引脚宽度",
+      "required": false
+    },
+    {
+      "name": "pinPitch",
+      "type": "number",
+      "comment": "引脚间距",
+      "required": false
+    },
+    {
+      "name": "customPasteMask",
+      "type": "false | ILIB_FootprintWizardCustomPasteMask",
+      "comment": "自定义锡膏层，`false` 表示不自定义",
+      "required": false
+    },
+    {
+      "name": "firstPinAt",
+      "type": "ELIB_FootprintWizardFirstPinPosition",
+      "comment": "第一引脚位置",
+      "required": false,
+      "enumValues": {
+        "UPPER_LEFT": 0,
+        "LOWER_LEFT": 1
+      },
+      "writeAs": "ELIB_FootprintWizardFirstPinPosition.UPPER_LEFT"
+    }
+  ]
+}

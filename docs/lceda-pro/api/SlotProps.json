@@ -1,0 +1,18 @@
+{
+  "name": "SlotProps",
+  "comment": "插槽组件：为父组件提供具名内容占位",
+  "fields": [
+    {
+      "name": "children",
+      "type": "any",
+      "comment": "插槽内容子节点",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "插槽名称（必填）",
+      "required": true
+    }
+  ]
+}

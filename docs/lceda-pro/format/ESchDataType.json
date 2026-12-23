@@ -1,0 +1,144 @@
+{
+  "name": "ESchDataType",
+  "comment": "原理图数据类型枚举",
+  "values": [
+    {
+      "name": "META",
+      "value": "META",
+      "writeAs": "ESchDataType.META",
+      "description": "基本配置"
+    },
+    {
+      "name": "CANVAS",
+      "value": "CANVAS",
+      "writeAs": "ESchDataType.CANVAS",
+      "description": "画布配置"
+    },
+    {
+      "name": "GROUP",
+      "value": "GROUP",
+      "writeAs": "ESchDataType.GROUP",
+      "description": "分组控制"
+    },
+    {
+      "name": "ATTR",
+      "value": "ATTR",
+      "writeAs": "ESchDataType.ATTR",
+      "description": "属性"
+    },
+    {
+      "name": "LINE",
+      "value": "LINE",
+      "writeAs": "ESchDataType.LINE",
+      "description": "(导线/总线)线段（原理图专有）"
+    },
+    {
+      "name": "WIRE",
+      "value": "WIRE",
+      "writeAs": "ESchDataType.WIRE",
+      "description": "导线组 （原理图专有）"
+    },
+    {
+      "name": "BUS",
+      "value": "BUS",
+      "writeAs": "ESchDataType.BUS",
+      "description": "总线组（原理图专有）"
+    },
+    {
+      "name": "TEXT",
+      "value": "TEXT",
+      "writeAs": "ESchDataType.TEXT",
+      "description": "文本"
+    },
+    {
+      "name": "POLY",
+      "value": "POLY",
+      "writeAs": "ESchDataType.POLY",
+      "description": "多边形"
+    },
+    {
+      "name": "CIRCLE",
+      "value": "CIRCLE",
+      "writeAs": "ESchDataType.CIRCLE",
+      "description": "圆"
+    },
+    {
+      "name": "ARC",
+      "value": "ARC",
+      "writeAs": "ESchDataType.ARC",
+      "description": "圆弧"
+    },
+    {
+      "name": "BUSENTRY",
+      "value": "BUSENTRY",
+      "writeAs": "ESchDataType.BUSENTRY",
+      "description": "总线接入标识"
+    },
+    {
+      "name": "RECT",
+      "value": "RECT",
+      "writeAs": "ESchDataType.RECT",
+      "description": "矩形"
+    },
+    {
+      "name": "MASK_REGION",
+      "value": "MASK_REGION",
+      "writeAs": "ESchDataType.MASK_REGION",
+      "description": "屏蔽区域"
+    },
+    {
+      "name": "PIN",
+      "value": "PIN",
+      "writeAs": "ESchDataType.PIN",
+      "description": "标号（对应 TSchPin；显示名沿用客户端中文口径「标号」）"
+    },
+    {
+      "name": "OBJ",
+      "value": "OBJ",
+      "writeAs": "ESchDataType.OBJ",
+      "description": "二进制内嵌对象"
+    },
+    {
+      "name": "COMPONENT",
+      "value": "COMPONENT",
+      "writeAs": "ESchDataType.COMPONENT",
+      "description": "元件（原理图专有）"
+    },
+    {
+      "name": "PART",
+      "value": "PART",
+      "writeAs": "ESchDataType.PART",
+      "description": "部件（符号专有）"
+    },
+    {
+      "name": "ELLIPSE",
+      "value": "ELLIPSE",
+      "writeAs": "ESchDataType.ELLIPSE",
+      "description": "椭圆"
+    },
+    {
+      "name": "BEZIER",
+      "value": "BEZIER",
+      "writeAs": "ESchDataType.BEZIER",
+      "description": "贝塞尔"
+    },
+    {
+      "name": "TABLE",
+      "value": "TABLE",
+      "writeAs": "ESchDataType.TABLE",
+      "description": "表格"
+    },
+    {
+      "name": "ELE_PLACEHOLDER",
+      "value": "ELE_PLACEHOLDER",
+      "writeAs": "ESchDataType.ELE_PLACEHOLDER",
+      "description": "占位符"
+    },
+    {
+      "name": "NG_SETTING",
+      "value": "NG_SETTING",
+      "writeAs": "ESchDataType.NG_SETTING",
+      "description": "仿真图页 - 仿真设置"
+    }
+  ]
+}

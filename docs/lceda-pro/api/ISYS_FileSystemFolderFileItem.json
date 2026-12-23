@@ -1,0 +1,19 @@
+{
+  "name": "ISYS_FileSystemFolderFileItem",
+  "comment": "文件夹读取结果项",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "relativePath",
+      "type": "string",
+      "comment": "文件相对路径",
+      "required": true
+    },
+    {
+      "name": "file",
+      "type": "File",
+      "comment": "文件数据（`File` 对象）",
+      "required": true
+    }
+  ]
+}

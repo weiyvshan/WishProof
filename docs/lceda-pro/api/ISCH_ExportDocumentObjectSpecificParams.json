@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_ExportDocumentObjectSpecificParams",
+  "comment": "导出文档对象特定参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "range",
+      "type": "\"All\" | [number, number]",
+      "comment": "导出范围，`'All'` 表示全部，或传入起止页码组成的元组",
+      "required": false
+    },
+    {
+      "name": "outputMethod",
+      "type": "\"Merged sheet\" | \"Separated sheet\"",
+      "comment": "输出方式，`'Separated sheet'` 表示多图页时逐页分张输出",
+      "required": false
+    }
+  ]
+}

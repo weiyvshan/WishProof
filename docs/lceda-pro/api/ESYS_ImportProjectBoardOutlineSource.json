@@ -1,0 +1,20 @@
+{
+  "name": "ESYS_ImportProjectBoardOutlineSource",
+  "comment": "导入工程板边框来源",
+  "remarks": "仅 `fileType` 为 `Altium Designer` 或 `Protel` 时才可以指定该属性，否则将被忽略",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "FROM_KEEPOUT_LAYER",
+      "value": "keepout",
+      "writeAs": "ESYS_ImportProjectBoardOutlineSource.FROM_KEEPOUT_LAYER",
+      "description": "从 Keepout 层"
+    },
+    {
+      "name": "FROM_MECHANICAL_LAYER_1",
+      "value": "mechanical",
+      "writeAs": "ESYS_ImportProjectBoardOutlineSource.FROM_MECHANICAL_LAYER_1",
+      "description": "从机械层 1"
+    }
+  ]
+}

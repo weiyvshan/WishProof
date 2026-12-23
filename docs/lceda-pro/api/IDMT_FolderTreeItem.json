@@ -1,0 +1,54 @@
+{
+  "name": "IDMT_FolderTreeItem",
+  "comment": "文件夹树节点属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Folder\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "文件夹 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "文件夹名称",
+      "required": true
+    },
+    {
+      "name": "teamUuid",
+      "type": "string",
+      "comment": "所属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "文件夹描述",
+      "required": false
+    },
+    {
+      "name": "parentFolderUuid",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "childrenFolders",
+      "type": "Array<IDMT_FolderTreeItem>",
+      "comment": "子文件夹列表",
+      "required": true
+    },
+    {
+      "name": "projects",
+      "type": "Array<{ name: string; lastModifiedAt?: string; itemType: \"Project\" | \"CBB Project\"; uuid: string; friendlyName: string; teamUuid: string; folderUuid?: string }>",
+      "comment": "直接挂在当前文件夹下的工程列表",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "padType": {
+          "const": "ELLIPSE",
+          "x-tsType": "EPadShapeType.ELLIPSE",
+          "x-itemType": "property",
+          "$comment": "圆焊盘（椭圆形状，width/height 相等即为正圆）"
+        },
+        "width": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "宽（mil）"
+        },
+        "height": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "高（mil）"
+        }
+      },
+      "required": [
+        "padType",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 圆焊盘（椭圆形状，width/height 相等即为正圆） */ padType: EPadShapeType.ELLIPSE;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n}"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "padType": {
+          "const": "RECT",
+          "x-tsType": "EPadShapeType.RECT",
+          "x-itemType": "property",
+          "$comment": "矩形焊盘（radius 为圆角半径，0 表示直角）"
+        },
+        "width": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "宽（mil）"
+        },
+        "height": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "高（mil）"
+        },
+        "radius": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "圆角半径（mil）"
+        }
+      },
+      "required": [
+        "padType",
+        "width",
+        "height",
+        "radius"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 矩形焊盘（radius 为圆角半径，0 表示直角） */ padType: EPadShapeType.RECT;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n  /** 圆角半径（mil） */ radius: number;\n}"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "padType": {
+          "const": "OVAL",
+          "x-tsType": "EPadShapeType.OVAL",
+          "x-itemType": "property",
+          "$comment": "长圆焊盘（胶囊形：两端半圆、中间矩形）"
+        },
+        "width": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "宽（mil）"
+        },
+        "height": {
+          "type": "number",
+          "x-tsType": "number",
+          "x-itemType": "property",
+          "$comment": "高（mil）"
+        }
+      },
+      "required": [
+        "padType",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 长圆焊盘（胶囊形：两端半圆、中间矩形） */ padType: EPadShapeType.OVAL;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n}"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "padType": {
+          "const": "POLYGON",
+          "x-tsType": "EPadShapeType.POLYGON",
+          "x-itemType": "property",
+          "$comment": "多边形焊盘"
+        },
+        "path": {
+          "$ref": "#/$defs/TPcbSinglePolygon",
+          "x-tsType": "TPcbSinglePolygon",
+          "x-itemType": "property",
+          "$comment": "焊盘外形：**本身就是一个单多边形**（`TPcbSinglePolygon`，首尾自动闭合的一条不间断线），\n 不是多边形的数组。\n\n ⚠️ 本字段**不支持** `[\"R\", ...]` 矩形形态，仅支持 `[\"CIRCLE\", cx, cy, r]`\n 整圆与上述指令序列。"
+        }
+      },
+      "required": [
+        "padType",
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-tsType": "{\n  /** 多边形焊盘 */ padType: EPadShapeType.POLYGON;\n  /** 焊盘外形：**本身就是一个单多边形**（`TPcbSinglePolygon`，首尾自动闭合的一条不间断线），\n\t\t\t *  不是多边形的数组。\n\t\t\t *\n\t\t\t *  ⚠️ 本字段**不支持** `[\"R\", ...]` 矩形形态，仅支持 `[\"CIRCLE\", cx, cy, r]`\n\t\t\t *  整圆与上述指令序列。\n\t\t\t *\n\t\t\t *  @see TPcbSinglePolygon\n\t\t\t */ path: TPcbSinglePolygon;\n}"
+    }
+  ],
+  "x-tsType": "{\n  /** 圆焊盘（椭圆形状，width/height 相等即为正圆） */ padType: EPadShapeType.ELLIPSE;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n} | {\n  /** 矩形焊盘（radius 为圆角半径，0 表示直角） */ padType: EPadShapeType.RECT;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n  /** 圆角半径（mil） */ radius: number;\n} | {\n  /** 长圆焊盘（胶囊形：两端半圆、中间矩形） */ padType: EPadShapeType.OVAL;\n  /** 宽（mil） */ width: number;\n  /** 高（mil） */ height: number;\n} | {\n  /** 多边形焊盘 */ padType: EPadShapeType.POLYGON;\n  /** 焊盘外形：**本身就是一个单多边形**（`TPcbSinglePolygon`，首尾自动闭合的一条不间断线），\n\t\t\t *  不是多边形的数组。\n\t\t\t *\n\t\t\t *  ⚠️ 本字段**不支持** `[\"R\", ...]` 矩形形态，仅支持 `[\"CIRCLE\", cx, cy, r]`\n\t\t\t *  整圆与上述指令序列。\n\t\t\t *\n\t\t\t *  @see TPcbSinglePolygon\n\t\t\t */ path: TPcbSinglePolygon;\n}",
+  "$comment": "焊盘定义"
+}

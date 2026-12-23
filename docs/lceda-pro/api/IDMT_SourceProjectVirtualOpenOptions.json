@@ -1,0 +1,20 @@
+{
+  "name": "IDMT_SourceProjectVirtualOpenOptions",
+  "comment": "虚拟打开工程选项",
+  "remarks": "虚拟打开绕过前端界面相关模块与校验，直接载入工程数据并返回其文档树，不切换当前工程；\n虚拟打开的工程与前端打开的工程共享同一份工程数据，对其所做的修改最终同样落盘",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID，与 `cPath` 二选一；在线模式下使用，客户端半离线 / 全离线模式下无 UUID 可省略",
+      "required": false
+    },
+    {
+      "name": "cPath",
+      "type": "string",
+      "comment": "本地工程路径，与 `projectId` 二选一；客户端半离线 / 全离线模式下使用",
+      "required": false
+    }
+  ]
+}

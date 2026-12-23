@@ -1,0 +1,42 @@
+{
+  "name": "EProhibitType",
+  "comment": "区域禁止类型",
+  "values": [
+    {
+      "name": "COMPONENT",
+      "value": "COMPONENT",
+      "writeAs": "EProhibitType.COMPONENT",
+      "description": "禁止元件"
+    },
+    {
+      "name": "VIA",
+      "value": "VIA",
+      "writeAs": "EProhibitType.VIA",
+      "description": "禁止过孔"
+    },
+    {
+      "name": "TRACK",
+      "value": "TRACK",
+      "writeAs": "EProhibitType.TRACK",
+      "description": "禁止布线"
+    },
+    {
+      "name": "FILL",
+      "value": "FILL",
+      "writeAs": "EProhibitType.FILL",
+      "description": "禁止放置填充区域"
+    },
+    {
+      "name": "COPPER",
+      "value": "COPPER",
+      "writeAs": "EProhibitType.COPPER",
+      "description": "禁止覆铜"
+    },
+    {
+      "name": "PLANE",
+      "value": "PLANE",
+      "writeAs": "EProhibitType.PLANE",
+      "description": "禁止内电层"
+    }
+  ]
+}

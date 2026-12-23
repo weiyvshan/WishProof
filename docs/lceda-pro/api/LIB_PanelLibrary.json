@@ -1,0 +1,283 @@
+{
+  "title": "综合库 / 面板库类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建面板库",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除面板库",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改面板库",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "get",
+      "comment": "获取面板库的所有属性",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "copy",
+      "comment": "复制面板库",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "search",
+      "comment": "搜索面板库",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "openInEditor",
+      "comment": "在编辑器打开文档",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "lib_PanelLibrary",
+  "methodDetails": {
+    "create": {
+      "title": "创建面板库",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "panelLibraryName",
+          "type": "string",
+          "description": "面板库名称",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "面板库 UUID"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 2. 创建面板库（分类传 [] = 不分类）\nconst panelLibraryName = '嘉立创示例_新面板库_' + Date.now();\nconst panelLibraryUuid = await eda.lib_PanelLibrary.create(libraryUuid, panelLibraryName, [], '示例面板库描述');\n\n// 创建类保留现场（新面板库留在个人库中供观察）\n\nconsole.log('panelLibraryUuid:', panelLibraryUuid);\nconsole.log('panelLibraryName:', panelLibraryName);\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除面板库",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string",
+          "description": "面板库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建删除对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst panelLibraryUuid = await eda.lib_PanelLibrary.create(\n  libraryUuid,\n  '嘉立创示例_待删除面板库_' + Date.now(),\n  []\n);\n\n// 2. 删除该面板库\nconst deleted = await eda.lib_PanelLibrary.delete(panelLibraryUuid, libraryUuid);\n\nconsole.log('panelLibraryUuid:', panelLibraryUuid);\nconsole.log('deleted:', deleted);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改面板库",
+      "remarks": "如希望清除某些属性，则将其的值设置为 `null`",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string",
+          "description": "面板库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "panelLibraryName",
+          "type": "string",
+          "description": "面板库名称",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string> | null",
+          "description": "分类",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "description": "描述",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "操作是否成功"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建修改对象\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst panelLibraryUuid = await eda.lib_PanelLibrary.create(\n  libraryUuid,\n  '嘉立创示例_面板库修改前_' + Date.now(),\n  [],\n  '修改前的描述'\n);\n\n// 2. 修改名称和描述（分类保持不变传 []）\nconst newName = '嘉立创示例_面板库修改后_' + Date.now();\nconst modified = await eda.lib_PanelLibrary.modify(panelLibraryUuid, libraryUuid, newName, [], '修改后的描述');\n\n// 修改类保留现场\n\nconsole.log('panelLibraryUuid:', panelLibraryUuid);\nconsole.log('modified:', modified);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取面板库的所有属性",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string",
+          "description": "面板库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "ILIB_PanelLibraryItem",
+        "description": "面板库属性"
+      },
+      "isAsync": true
+    },
+    "copy": {
+      "title": "复制面板库",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string",
+          "description": "面板库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetLibraryUuid",
+          "type": "string",
+          "description": "目标库 UUID",
+          "required": true
+        },
+        {
+          "name": "targetClassification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "目标库内的分类",
+          "required": false
+        },
+        {
+          "name": "newPanelLibraryName",
+          "type": "string",
+          "description": "新面板库名称，如若目标库内存在重名面板库将导致复制失败",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined",
+        "description": "目标库内新面板库的 UUID"
+      },
+      "example": "```javascript\n// 1. 搜索系统库，取一个面板库作为复制来源\nconst [source] = await eda.lib_PanelLibrary.search('', undefined, undefined, 1, 1);\n\n// 2. 获取个人库 UUID\nconst targetLibraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\n\n// 3. 从系统库复制到个人库，指定新名称避免同名冲突（分类传 [] = 不分类）\nconst newName = '嘉立创示例_面板库副本_' + Date.now();\nconst copiedUuid = await eda.lib_PanelLibrary.copy(\n  source.uuid,\n  source.libraryUuid,\n  targetLibraryUuid,\n  [],\n  newName\n);\n\n// 创建类保留现场（副本留在个人库中供观察）\n\nconsole.log('sourceUuid:', source.uuid);\nconsole.log('copiedUuid:', copiedUuid);\nconsole.log('newName:', newName);\n```",
+      "isAsync": true
+    },
+    "search": {
+      "title": "搜索面板库",
+      "remarks": "客户端冷启动后约 2 秒内库列表仍在初始化，此时本接口抛 `DOCUMENT_NOT_READY`；请稍后重试",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "搜索关键字",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "type": "ILIB_ClassificationIndex | Array<string>",
+          "description": "分类，默认为全部",
+          "required": false
+        },
+        {
+          "name": "itemsOfPage",
+          "type": "number",
+          "description": "一页搜索结果的数量",
+          "required": false
+        },
+        {
+          "name": "page",
+          "type": "number",
+          "description": "页数",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<ILIB_PanelLibrarySearchItem>",
+        "description": "搜索到的面板库属性列表"
+      },
+      "example": "```javascript\n// 1. 按空关键字列出系统库中的面板库，每页 5 条（换成 '三角' 等关键字即为按名称过滤）\nconst results = await eda.lib_PanelLibrary.search('', undefined, undefined, 5, 1);\n\n// 2. 输出搜索结果\nconsole.log('count:', results.length);\nresults.forEach((item, i) => {\n  console.log('[' + i + '] name:', item.name, 'uuid:', item.uuid, 'libraryUuid:', item.libraryUuid);\n});\n```",
+      "isAsync": true
+    },
+    "openInEditor": {
+      "title": "在编辑器打开文档",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "panelLibraryUuid",
+          "type": "string",
+          "description": "面板库 UUID",
+          "required": true
+        },
+        {
+          "name": "libraryUuid",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "splitScreenId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string | undefined"
+      },
+      "example": "```javascript\n// 1. 获取个人库 UUID 并新建面板库\nconst libraryUuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();\nconst panelLibraryUuid = await eda.lib_PanelLibrary.create(\n  libraryUuid,\n  '嘉立创示例_编辑面板库_' + Date.now(),\n  []\n);\n\n// 2. 在编辑器中打开该面板库，返回标签页 ID（uuid@libraryUuid 格式）\nconst tabId = await eda.lib_PanelLibrary.openInEditor(panelLibraryUuid, libraryUuid);\n\n// 打开后保留现场（编辑器停留在新面板库页供观察；不需要时可传 tabId 给\n// dmt_EditorControl.closeDocument 关闭）\n\nconsole.log('panelLibraryUuid:', panelLibraryUuid);\nconsole.log('tabId:', tabId);\n```",
+      "isAsync": true
+    }
+  }
+}

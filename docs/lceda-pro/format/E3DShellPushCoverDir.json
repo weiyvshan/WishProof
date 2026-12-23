@@ -1,0 +1,30 @@
+{
+  "name": "E3DShellPushCoverDir",
+  "comment": "3D 外壳推盖时的方向",
+  "values": [
+    {
+      "name": "X_AXIS_POSITIVE",
+      "value": "X_AXIS_POSITIVE",
+      "writeAs": "E3DShellPushCoverDir.X_AXIS_POSITIVE",
+      "description": "X轴正向"
+    },
+    {
+      "name": "X_AXIS_NEGATIVE",
+      "value": "X_AXIS_NEGATIVE",
+      "writeAs": "E3DShellPushCoverDir.X_AXIS_NEGATIVE",
+      "description": "X轴负向"
+    },
+    {
+      "name": "Y_AXIS_POSITIVE",
+      "value": "Y_AXIS_POSITIVE",
+      "writeAs": "E3DShellPushCoverDir.Y_AXIS_POSITIVE",
+      "description": "Y轴正向"
+    },
+    {
+      "name": "Y_AXIS_NEGATIVE",
+      "value": "Y_AXIS_NEGATIVE",
+      "writeAs": "E3DShellPushCoverDir.Y_AXIS_NEGATIVE",
+      "description": "Y轴负向"
+    }
+  ]
+}

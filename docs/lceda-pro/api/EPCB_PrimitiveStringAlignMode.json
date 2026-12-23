@@ -1,0 +1,61 @@
+{
+  "name": "EPCB_PrimitiveStringAlignMode",
+  "comment": "文本对齐模式",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "LEFT_TOP",
+      "value": 1,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_TOP",
+      "description": "左上"
+    },
+    {
+      "name": "LEFT_MIDDLE",
+      "value": 2,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_MIDDLE",
+      "description": "左中"
+    },
+    {
+      "name": "LEFT_BOTTOM",
+      "value": 3,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_BOTTOM",
+      "description": "左下"
+    },
+    {
+      "name": "CENTER_TOP",
+      "value": 4,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.CENTER_TOP",
+      "description": "中上"
+    },
+    {
+      "name": "CENTER",
+      "value": 5,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.CENTER",
+      "description": "中心"
+    },
+    {
+      "name": "CENTER_BOTTOM",
+      "value": 6,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.CENTER_BOTTOM",
+      "description": "中下"
+    },
+    {
+      "name": "RIGHT_TOP",
+      "value": 7,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.RIGHT_TOP",
+      "description": "右上"
+    },
+    {
+      "name": "RIGHT_MIDDLE",
+      "value": 8,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.RIGHT_MIDDLE",
+      "description": "右中"
+    },
+    {
+      "name": "RIGHT_BOTTOM",
+      "value": 9,
+      "writeAs": "EPCB_PrimitiveStringAlignMode.RIGHT_BOTTOM",
+      "description": "右下"
+    }
+  ]
+}

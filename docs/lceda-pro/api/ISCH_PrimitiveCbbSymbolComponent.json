@@ -1,0 +1,134 @@
+{
+  "title": "复用模块符号图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在原理图画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Cbb",
+      "comment": "获取属性状态：关联复用模块",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_CbbSymbol",
+      "comment": "获取属性状态：关联复用模块符号",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在原理图画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCbbSymbolComponent",
+        "description": "器件图元对象",
+        "typeFields": [
+          "create",
+          "getState_Cbb",
+          "getState_CbbSymbol",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_Cbb": {
+      "title": "获取属性状态：关联复用模块",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_CbbInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "libraryUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "CBB 工程所在库的 UUID"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "CBB 工程的 UUID"
+            }
+          },
+          "required": [
+            "libraryUuid",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "x-remarks": "`uuid` 存放的是 CBB 工程的 UUID（构造时由 `cbbUuid` 转入），不是符号 UUID",
+          "$comment": "关联复用模块信息"
+        }
+      },
+      "example": "```javascript\n// 1. 从系统库搜索一个复用模块\nconst cbbList = await eda.lib_Cbb.search('');\nconst cbb = cbbList[0];\n\n// 2. 在画布上放置该模块的符号（SCH 坐标单位 10mil）\nconst symbol = await eda.sch_PrimitiveComponent.createCbbSymbol(\n  { libraryUuid: cbb.libraryUuid, cbbUuid: cbb.uuid },\n  1000, 1000\n);\n\n// 3. 读取符号关联的复用模块（libraryUuid + 模块 uuid，与放置时传入的一致）\nconst cbbInfo = symbol.getState_Cbb();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveComponent.delete([symbol.getState_PrimitiveId()]);\n\nconsole.log('cbbInfo:', cbbInfo);\n```",
+      "isAsync": false
+    },
+    "getState_CbbSymbol": {
+      "title": "获取属性状态：关联复用模块符号",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISCH_CbbSymbolInfo"
+      },
+      "example": "```javascript\n// 1. 从系统库搜索一个复用模块\nconst cbbList = await eda.lib_Cbb.search('');\nconst cbb = cbbList[0];\n\n// 2. 在画布上放置该模块的符号（未指定具体符号 uuid，使用模块默认符号）\nconst symbol = await eda.sch_PrimitiveComponent.createCbbSymbol(\n  { libraryUuid: cbb.libraryUuid, cbbUuid: cbb.uuid },\n  1000, 1000\n);\n\n// 3. 读取符号定义信息（libraryUuid + cbbUuid 必有，uuid/name 未指定时为空）\nconst cbbSymbol = symbol.getState_CbbSymbol();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.sch_PrimitiveComponent.delete([symbol.getState_PrimitiveId()]);\n\nconsole.log('cbbSymbol:', cbbSymbol);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCbbSymbolComponent",
+        "description": "复用模块符号图元对象",
+        "typeFields": [
+          "create",
+          "getState_Cbb",
+          "getState_CbbSymbol",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试符号重合\nconst x = 2000 + Math.floor(Math.random() * 6000);\nconst y = 2000 + Math.floor(Math.random() * 6000);\n\n// 2. 放置一个测试复用模块符号（SCH 坐标单位 10mil）\nconst cbbList = await eda.lib_Cbb.search('');\nconst cbb = cbbList[0];\nconst symbol = await eda.sch_PrimitiveComponent.createCbbSymbol(\n  { libraryUuid: cbb.libraryUuid, cbbUuid: cbb.uuid },\n  x, y\n);\n\n// 3. 异步模式下改一个错误坐标，但不提交，直接 reset() 丢弃\nconst asyncSymbol = symbol.toAsync();\nasyncSymbol.setState_X(x + 9999);\nawait asyncSymbol.reset();\n\n// 4. 从画布重新读取，确认位置仍是放置时的值（保留现场供观察）\nconst refetched = await eda.sch_Primitive.getPrimitiveByPrimitiveId(symbol.getState_PrimitiveId());\n\nconsole.log('x:', refetched.getState_X(), '(修改已丢弃)');\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ISCH_PrimitiveCbbSymbolComponent",
+        "description": "复用模块符号图元对象",
+        "typeFields": [
+          "create",
+          "getState_Cbb",
+          "getState_CbbSymbol",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试符号重合\nconst x = 2000 + Math.floor(Math.random() * 6000);\nconst y = 2000 + Math.floor(Math.random() * 6000);\n\n// 2. 放置一个测试复用模块符号（SCH 坐标单位 10mil）\nconst cbbList = await eda.lib_Cbb.search('');\nconst cbb = cbbList[0];\nconst symbol = await eda.sch_PrimitiveComponent.createCbbSymbol(\n  { libraryUuid: cbb.libraryUuid, cbbUuid: cbb.uuid },\n  x, y\n);\n\n// 3. 切换异步模式，把符号向右移动 200（约 5mm）\nconst asyncSymbol = symbol.toAsync();\nasyncSymbol.setState_X(x + 200);\n\n// 4. 一次性提交到画布\nawait asyncSymbol.done();\n\n// 5. 从画布重新读取，确认位置修改已生效（保留现场供观察）\nconst refetched = await eda.sch_Primitive.getPrimitiveByPrimitiveId(symbol.getState_PrimitiveId());\n\nconsole.log('x:', x, '→', refetched.getState_X());\n```",
+      "isAsync": true
+    }
+  }
+}

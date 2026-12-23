@@ -1,0 +1,59 @@
+{
+  "name": "TPCB_FanoutType",
+  "comment": "扇出方式",
+  "visibility": "public",
+  "values": [
+    {
+      "value": "BGA",
+      "writeAs": "BGA"
+    },
+    {
+      "value": "ViaInPad",
+      "writeAs": "ViaInPad"
+    },
+    {
+      "value": "Top",
+      "writeAs": "Top"
+    },
+    {
+      "value": "Bottom",
+      "writeAs": "Bottom"
+    },
+    {
+      "value": "Left",
+      "writeAs": "Left"
+    },
+    {
+      "value": "Right",
+      "writeAs": "Right"
+    },
+    {
+      "value": "UpperLeft",
+      "writeAs": "UpperLeft"
+    },
+    {
+      "value": "LowerLeft",
+      "writeAs": "LowerLeft"
+    },
+    {
+      "value": "UpperRight",
+      "writeAs": "UpperRight"
+    },
+    {
+      "value": "LowerRight",
+      "writeAs": "LowerRight"
+    },
+    {
+      "value": "Outward",
+      "writeAs": "Outward"
+    },
+    {
+      "value": "Inward",
+      "writeAs": "Inward"
+    },
+    {
+      "value": "OutOrIn",
+      "writeAs": "OutOrIn"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "name": "IPCB_RayTracerLightConfig",
+  "comment": "光追光源配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "color",
+      "type": "string",
+      "comment": "颜色",
+      "required": false
+    },
+    {
+      "name": "power",
+      "type": "number",
+      "comment": "功率",
+      "required": false
+    },
+    {
+      "name": "size",
+      "type": "{ width?: number; height?: number }",
+      "comment": "尺寸",
+      "required": false
+    },
+    {
+      "name": "position",
+      "type": "{ x?: number; y?: number; z?: number }",
+      "comment": "位置",
+      "required": false
+    },
+    {
+      "name": "rotate",
+      "type": "{ x?: number; y?: number; z?: number }",
+      "comment": "旋转",
+      "required": false
+    },
+    {
+      "name": "normalize",
+      "type": "boolean",
+      "comment": "是否归一化",
+      "required": false
+    },
+    {
+      "name": "rayVisibilityDiffuse",
+      "type": "boolean",
+      "comment": "光线可见性-漫反射",
+      "required": false
+    },
+    {
+      "name": "rayVisibilityGlossy",
+      "type": "boolean",
+      "comment": "光线可见性-光泽",
+      "required": false
+    },
+    {
+      "name": "castShadow",
+      "type": "boolean",
+      "comment": "是否投射阴影",
+      "required": false
+    },
+    {
+      "name": "hideRender",
+      "type": "boolean",
+      "comment": "渲染时隐藏",
+      "required": false
+    },
+    {
+      "name": "cameraVisible",
+      "type": "boolean",
+      "comment": "相机可见",
+      "required": false
+    },
+    {
+      "name": "spread",
+      "type": "number",
+      "comment": "扩散角",
+      "required": false
+    },
+    {
+      "name": "colorMap",
+      "type": "string",
+      "comment": "颜色贴图名",
+      "required": false
+    },
+    {
+      "name": "file",
+      "type": "File",
+      "comment": "光源贴图文件",
+      "required": false
+    }
+  ]
+}

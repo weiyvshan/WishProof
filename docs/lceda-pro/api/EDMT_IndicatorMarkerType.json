@@ -1,0 +1,37 @@
+{
+  "name": "EDMT_IndicatorMarkerType",
+  "comment": "指示标记类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "POINT",
+      "value": "point",
+      "writeAs": "EDMT_IndicatorMarkerType.POINT",
+      "description": "点"
+    },
+    {
+      "name": "CIRCLE",
+      "value": "circle",
+      "writeAs": "EDMT_IndicatorMarkerType.CIRCLE",
+      "description": "圆形"
+    },
+    {
+      "name": "LINE",
+      "value": "line",
+      "writeAs": "EDMT_IndicatorMarkerType.LINE",
+      "description": "线段"
+    },
+    {
+      "name": "ARC",
+      "value": "arc",
+      "writeAs": "EDMT_IndicatorMarkerType.ARC",
+      "description": "圆弧"
+    },
+    {
+      "name": "RECTANGLE",
+      "value": "rectangle",
+      "writeAs": "EDMT_IndicatorMarkerType.RECTANGLE",
+      "description": "矩形"
+    }
+  ]
+}

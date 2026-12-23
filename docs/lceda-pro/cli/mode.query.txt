@@ -1,0 +1,12 @@
+mode.query
+
+Report the current run mode (offline / half_offline / online)
+
+Returns {mode}: the effective run mode (ONLINE / OFFLINE / HALF_OFFLINE) that request routing follows. It is read from the running app and may differ from config.json (for example a start without network falls back to OFFLINE). Use `mode switch` to change it (applies immediately and is written to config.json).
+
+Usage:
+  lceda-pro mode query 
+
+Options:
+
+Global flags: see "lceda-pro --help"

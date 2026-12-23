@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "$ref": "#/$defs/IDMT_SchematicItem",
+        "x-tsType": "IDMT_SchematicItem"
+      },
+      {
+        "$ref": "#/$defs/IDMT_PcbItem",
+        "x-tsType": "IDMT_PcbItem"
+      },
+      {
+        "$ref": "#/$defs/IDMT_BoardItem",
+        "x-tsType": "IDMT_BoardItem"
+      },
+      {
+        "$ref": "#/$defs/IDMT_PanelItem",
+        "x-tsType": "IDMT_PanelItem"
+      }
+    ],
+    "x-tsType": "IDMT_SchematicItem | IDMT_PcbItem | IDMT_BoardItem | IDMT_PanelItem"
+  },
+  "x-tsType": "Array<IDMT_BoardItem | IDMT_SchematicItem | IDMT_PcbItem | IDMT_PanelItem>",
+  "x-visibility": "public",
+  "x-remarks": "与工程内文档数据同构，供按 `schematicName` / `pageName` 进一步定位具体文档",
+  "$comment": "源数据工程文档树"
+}

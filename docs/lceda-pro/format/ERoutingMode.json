@@ -1,0 +1,36 @@
+{
+  "name": "ERoutingMode",
+  "comment": "布线模式",
+  "values": [
+    {
+      "name": "NONE",
+      "value": "NONE",
+      "writeAs": "ERoutingMode.NONE",
+      "description": "无"
+    },
+    {
+      "name": "PUSH",
+      "value": "PUSH",
+      "writeAs": "ERoutingMode.PUSH",
+      "description": "推挤"
+    },
+    {
+      "name": "SURROUND",
+      "value": "SURROUND",
+      "writeAs": "ERoutingMode.SURROUND",
+      "description": "环绕"
+    },
+    {
+      "name": "OBSTRUCT",
+      "value": "OBSTRUCT",
+      "writeAs": "ERoutingMode.OBSTRUCT",
+      "description": "阻挡"
+    },
+    {
+      "name": "SURROUND_AND_PUSH",
+      "value": "SURROUND&PUSH",
+      "writeAs": "ERoutingMode.SURROUND_AND_PUSH",
+      "description": "环绕并推挤"
+    }
+  ]
+}

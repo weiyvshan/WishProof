@@ -1,0 +1,19 @@
+{
+  "name": "ELIB_FootprintWizardOrigin",
+  "comment": "封装向导的封装原点位置",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "PADS_CENTER",
+      "value": 0,
+      "writeAs": "ELIB_FootprintWizardOrigin.PADS_CENTER",
+      "description": "焊盘中央"
+    },
+    {
+      "name": "FIRST_PIN",
+      "value": 1,
+      "writeAs": "ELIB_FootprintWizardOrigin.FIRST_PIN",
+      "description": "第一引脚"
+    }
+  ]
+}

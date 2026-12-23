@@ -1,0 +1,55 @@
+{
+  "name": "ILIB_DevicePropertiesForSearch",
+  "comment": "可用于精确搜索的器件参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "器件名称",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "值",
+      "required": false
+    },
+    {
+      "name": "symbolName",
+      "type": "string",
+      "comment": "关联符号名称",
+      "required": false
+    },
+    {
+      "name": "footprintName",
+      "type": "string",
+      "comment": "关联封装名称",
+      "required": false
+    },
+    {
+      "name": "supplierFootprint",
+      "type": "string",
+      "comment": "供应商封装名称",
+      "required": false
+    },
+    {
+      "name": "supplierId",
+      "type": "string",
+      "comment": "供应商编号",
+      "required": false
+    },
+    {
+      "name": "partNumber",
+      "type": "string",
+      "comment": "料号",
+      "required": false
+    },
+    {
+      "name": "partCode",
+      "type": "string",
+      "comment": "元件编码",
+      "required": false
+    }
+  ]
+}

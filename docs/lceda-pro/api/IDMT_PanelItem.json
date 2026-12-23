@@ -1,0 +1,31 @@
+{
+  "name": "IDMT_PanelItem",
+  "comment": "面板属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "itemType",
+      "type": "\"Panel\"",
+      "comment": "项目类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "面板 UUID",
+      "required": true
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "面板名称",
+      "required": true
+    },
+    {
+      "name": "parentProjectUuid",
+      "type": "string",
+      "comment": "所属工程 UUID",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "name": "ComponentPropsMap",
+  "comment": "组件名 → Props 类型映射\n作为 createComponent 泛型约束的唯一来源\n新增组件：在此加一行（其余环节自动从本映射派生）",
+  "fields": [
+    {
+      "name": "Button",
+      "type": "ButtonProps",
+      "required": true
+    },
+    {
+      "name": "Input",
+      "type": "InputProps",
+      "required": true,
+      "typeFields": [
+        "disabled",
+        "readonly",
+        "textAlign",
+        "clearBtn",
+        "clickBtn",
+        "dropDownList",
+        "searchBtn",
+        "value",
+        "placeholder",
+        "preText",
+        "type",
+        "otherAttr",
+        "testVal",
+        "onClick",
+        "onSearchClick",
+        "onFilterClick",
+        "onChange",
+        "onAddClick",
+        "onBlur"
+      ]
+    },
+    {
+      "name": "Text",
+      "type": "TextProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "文本内容（必填）"
+          },
+          "fontFamily": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "字体族"
+          },
+          "textAlign": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "x-tsType": "\"left\" | \"center\" | \"right\"",
+            "x-itemType": "property",
+            "$comment": "水平对齐方式"
+          },
+          "fontSize": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "字号（像素）"
+          },
+          "color": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "文本颜色"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false,
+        "$comment": "文本组件：静态文本展示"
+      }
+    },
+    {
+      "name": "Flex",
+      "type": "FlexProps",
+      "required": true
+    },
+    {
+      "name": "FlexItem",
+      "type": "FlexItemProps",
+      "required": true,
+      "inlineType": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/StyleProps"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "children": {
+                "x-tsType": "any",
+                "x-itemType": "property",
+                "$comment": "子节点"
+              },
+              "flexRatio": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "弹性占比（flex 生长因子）"
+              },
+              "onClick": {
+                "x-tsType": "() => void",
+                "x-itemType": "property",
+                "$comment": "点击子项时触发"
+              }
+            },
+            "required": []
+          }
+        ],
+        "$comment": "Flex 子项：Flex 布局中的单个子元素"
+      }
+    },
+    {
+      "name": "Grid",
+      "type": "GridProps",
+      "required": true
+    },
+    {
+      "name": "GridItem",
+      "type": "GridItemProps",
+      "required": true,
+      "inlineType": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/StyleProps"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "children": {
+                "x-tsType": "any",
+                "x-itemType": "property",
+                "$comment": "子节点"
+              },
+              "colSpan": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "跨列数"
+              },
+              "rowSpan": {
+                "type": "number",
+                "x-tsType": "number",
+                "x-itemType": "property",
+                "$comment": "跨行数"
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "x-tsType": "\"start\" | \"center\" | \"end\" | \"stretch\"",
+                "x-itemType": "property",
+                "$comment": "单元格内对齐方式"
+              }
+            },
+            "required": []
+          }
+        ],
+        "$comment": "Grid 子项：网格中的单个子元素"
+      }
+    },
+    {
+      "name": "List",
+      "type": "ListProps",
+      "required": true
+    },
+    {
+      "name": "CheckBox",
+      "type": "CheckBoxProps",
+      "required": true
+    },
+    {
+      "name": "RadioGroup",
+      "type": "RadioGroupProps",
+      "required": true
+    },
+    {
+      "name": "TextArea",
+      "type": "TextAreaProps",
+      "required": true
+    },
+    {
+      "name": "Slider",
+      "type": "SliderProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "当前值（受控）"
+          },
+          "min": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "最小值（默认 0）"
+          },
+          "max": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "最大值（默认 1）"
+          },
+          "onChange": {
+            "x-tsType": "(value: number) => void",
+            "x-itemType": "property",
+            "$comment": "值变化时触发，参数为最新值"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$comment": "滑杆组件：基于浏览器原生 range 输入"
+      }
+    },
+    {
+      "name": "Modal",
+      "type": "ModalProps",
+      "required": true
+    },
+    {
+      "name": "Dialog",
+      "type": "DialogProps",
+      "required": true
+    },
+    {
+      "name": "Slot",
+      "type": "SlotProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "x-tsType": "any",
+            "x-itemType": "property",
+            "$comment": "插槽内容子节点"
+          },
+          "name": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "插槽名称（必填）"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "$comment": "插槽组件：为父组件提供具名内容占位"
+      }
+    },
+    {
+      "name": "Select",
+      "type": "SelectProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "disabled": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否禁用"
+          },
+          "readonly": {
+            "type": "boolean",
+            "x-tsType": "boolean",
+            "x-itemType": "property",
+            "$comment": "是否只读"
+          },
+          "dropDownList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/SelectListItem",
+              "x-tsType": "SelectListItem"
+            },
+            "x-tsType": "SelectListItem[]",
+            "x-itemType": "property",
+            "$comment": "下拉选项列表"
+          },
+          "value": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "当前选中值"
+          },
+          "onChange": {
+            "x-tsType": "(value: string) => void",
+            "x-itemType": "property",
+            "$comment": "选中值变化时触发，参数为选中项的值"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$comment": "下拉选择器：基于输入框的下拉选择控件"
+      }
+    },
+    {
+      "name": "Board",
+      "type": "BoardProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "x-tsType": "any",
+            "x-itemType": "property",
+            "$comment": "面板内容子节点"
+          },
+          "padding": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "x-tsType": "number"
+            },
+            "x-tsType": "number[]",
+            "x-itemType": "property",
+            "$comment": "内边距（CSS 简写数组）"
+          },
+          "bgColor": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "背景颜色，接受任意 CSS 颜色值"
+          },
+          "title": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "标题文本（必填）"
+          },
+          "onClick": {
+            "x-tsType": "() => void",
+            "x-itemType": "property",
+            "$comment": "点击面板时触发"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "$comment": "分组面板：带标题的可折叠/分组容器"
+      }
+    },
+    {
+      "name": "Image",
+      "type": "ImageProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "图片地址（必填）"
+          },
+          "title": {
+            "type": "string",
+            "x-tsType": "string",
+            "x-itemType": "property",
+            "$comment": "图片标题（alt/text）"
+          },
+          "onClick": {
+            "x-tsType": "() => void",
+            "x-itemType": "property",
+            "$comment": "点击图片时触发"
+          }
+        },
+        "required": [
+          "src"
+        ],
+        "additionalProperties": false,
+        "$comment": "图片组件：展示单张图片"
+      }
+    },
+    {
+      "name": "Scroller",
+      "type": "ScrollerProps",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "x-tsType": "any",
+            "x-itemType": "property",
+            "$comment": "子节点"
+          },
+          "itemCount": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "总行数（必填）"
+          },
+          "itemHeight": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "每行高度（像素，必填）"
+          },
+          "buffer": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "额外缓冲渲染的行数"
+          },
+          "onVisibleRowsChange": {
+            "x-tsType": "(visibleRows: { index: number; slotName: string }[]) => void",
+            "x-itemType": "property",
+            "$comment": "可见行变化时触发，参数为可见行索引与对应插槽名列表"
+          }
+        },
+        "required": [
+          "itemCount",
+          "itemHeight"
+        ],
+        "additionalProperties": false,
+        "$comment": "滚动组件：虚拟滚动列表，仅渲染可见行"
+      }
+    },
+    {
+      "name": "ColorPicker",
+      "type": "ColorPickerProps",
+      "required": true
+    },
+    {
+      "name": "RichTable",
+      "type": "{ columns: Array<ColumnDef<T> | ColumnGroupDef<T>>; data: Array<Record<K, T>>; rowKey?: string | (row: Record<string, any>, index: number) => string; height?: string | number; width?: string | number; rowHeight?: number; headHeight?: number; showHeader?: false | true; fixedHeader?: false | true; striped?: false | true; border?: false | true | BorderConfig; textAlign?: \"left\" | \"center\" | \"right\"; showRowNumber?: false | true; rowHighlightOnHover?: false | true; selection?: true | SelectionConfig; sorting?: true | SortingConfig; filtering?: true | FilteringConfig; editing?: EditingConfig; clipboard?: true | ClipboardConfig; keyboard?: true | KeyboardConfig; virtualScroll?: true | VirtualScrollConfig; columnResize?: true | ColumnResizeConfig; dragSort?: true | DragSortConfig; fixedColumns?: FixedColumnConfig; customHeader?: CustomHeaderConfig; searchHighlight?: string; onRowClick?: (info: { row: Record<string, any>; index: number }) => void; onRowDoubleClick?: (info: { row: Record<string, any>; index: number }) => void; onCellClick?: (info: CellClickInfo) => void; onRowMouseEnter?: (info: { row: Record<string, any>; index: number }) => void; onRowMouseLeave?: (info: { row: Record<string, any>; index: number }) => void; onRowContextMenu?: (info: { row: Record<string, any>; index: number }) => void; onHeaderContextMenu?: (colKey: string) => void; onDataChange?: (info: { data: Record<string, any>[]; changedRow?: undefined | Record<string, any>; type?: undefined | \"NORMAL\" | \"CHECKED\" | \"ASC_SORT\" | \"DESC_SORT\" }) => void; onCheckChange?: (info: { checkedRows: Record<string, any>[]; checkedKeys: string[]; detail: CheckChangeDetail }) => void; onAllChecked?: (info: { data: Record<string, any>[]; checked: boolean }) => void; onSortChange?: (sort: SortState[]) => void; onFilterChange?: (filters: Record<string, string>) => void; onSelectionChange?: (info: { selectedKeys: string[]; selectedRows: Record<string, any>[] }) => void; onEditCommit?: (info: { row: Record<string, any>; colKey: string; value: any; oldValue: any }) => void; onEditStateChange?: (cell: null | CellCoord) => void; onDragMoveEnd?: (info: { fromIndices: number | number[]; toIndex: number; currentIndices: number | number[] }) => void; onColSizeChange?: (info: { colKey: string; width: number }) => void; onError?: (info: { message: string }) => void; emptyText?: string; loading?: false | true; className?: string; style?: Record<K, T>; tableBodyStyle?: Record<K, T> }",
+      "required": true
+    }
+  ]
+}

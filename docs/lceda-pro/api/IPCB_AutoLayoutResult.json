@@ -1,0 +1,37 @@
+{
+  "name": "IPCB_AutoLayoutResult",
+  "comment": "自动布局结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "success",
+      "type": "boolean",
+      "comment": "自动布局是否成功启动",
+      "required": true
+    },
+    {
+      "name": "totalComponentsCount",
+      "type": "number",
+      "comment": "参与自动布局的器件总数",
+      "required": true
+    },
+    {
+      "name": "successComponentsCount",
+      "type": "number",
+      "comment": "成功完成布局的器件数量",
+      "required": true
+    },
+    {
+      "name": "failedComponents",
+      "type": "Array<string>",
+      "comment": "未能完成布局的器件图元 ID 列表",
+      "required": true
+    },
+    {
+      "name": "duration",
+      "type": "number",
+      "comment": "自动布局耗时（毫秒）",
+      "required": true
+    }
+  ]
+}

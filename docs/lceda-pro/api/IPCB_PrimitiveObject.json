@@ -1,0 +1,1022 @@
+{
+  "title": "二进制内嵌对象图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TopLeftX",
+      "comment": "获取属性状态：左上点 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_TopLeftY",
+      "comment": "获取属性状态：左上点 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_BinaryData",
+      "comment": "获取属性状态：二进制数据",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getState_Width",
+      "comment": "获取属性状态：宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Height",
+      "comment": "获取属性状态：高",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Rotation",
+      "comment": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Mirror",
+      "comment": "获取属性状态：是否水平镜像",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_FileName",
+      "comment": "获取属性状态：文件名",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_TopLeftX",
+      "comment": "设置属性状态：左上点 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_TopLeftY",
+      "comment": "设置属性状态：左上点 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_BinaryData",
+      "comment": "设置属性状态：二进制数据",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "setState_Width",
+      "comment": "设置属性状态：宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Height",
+      "comment": "设置属性状态：高",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Rotation",
+      "comment": "设置属性状态：旋转角度",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Mirror",
+      "comment": "设置属性状态：是否水平镜像",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_FileName",
+      "comment": "设置属性状态：文件名",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取图元类型（内嵌图片固定返回 'Object'）\nconst primitiveType = obj.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取图元 ID\nconst primitiveId = obj.getState_PrimitiveId();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfObject",
+        "description": "层"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取图片所在层（3=顶层丝印）\nconst layer = obj.getState_Layer();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_TopLeftX": {
+      "title": "获取属性状态：左上点 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | undefined",
+        "description": "左上点 X"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取左上角 X 坐标\nconst topLeftX = obj.getState_TopLeftX();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('topLeftX:', topLeftX);\n```",
+      "isAsync": false
+    },
+    "getState_TopLeftY": {
+      "title": "获取属性状态：左上点 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number | undefined",
+        "description": "左上点 Y"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取左上角 Y 坐标\nconst topLeftY = obj.getState_TopLeftY();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('topLeftY:', topLeftY);\n```",
+      "isAsync": false
+    },
+    "getState_BinaryData": {
+      "title": "获取属性状态：二进制数据",
+      "remarks": "从画布取回的 `binaryData` 数据可能为 `hashId`，这是由于我们后端存储二进制内嵌对象数据的是对象存储，\n\n对象存储以 `hashId` 作为索引，需要完整取回数据将会造成额外请求消耗性能",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "二进制数据"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取内嵌的二进制数据\nconst binaryData = obj.getState_BinaryData();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('binaryData 长度：', binaryData.length);\nconsole.log('binaryData 前缀：', binaryData.substring(0, 30));\n```",
+      "isAsync": false
+    },
+    "getState_Width": {
+      "title": "获取属性状态：宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "宽"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取图片宽度\nconst width = obj.getState_Width();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('width:', width);\n```",
+      "isAsync": false
+    },
+    "getState_Height": {
+      "title": "获取属性状态：高",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "高"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取图片高度\nconst height = obj.getState_Height();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('height:', height);\n```",
+      "isAsync": false
+    },
+    "getState_Rotation": {
+      "title": "获取属性状态：旋转角度",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "旋转角度"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未旋转的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 读取旋转角度\nconst rotation = obj.getState_Rotation();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('rotation:', rotation);\n```",
+      "isAsync": false
+    },
+    "getState_Mirror": {
+      "title": "获取属性状态：是否水平镜像",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否水平镜像"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个未镜像的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 查询是否水平镜像\nconst mirror = obj.getState_Mirror();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('mirror:', mirror);\n```",
+      "isAsync": false
+    },
+    "getState_FileName": {
+      "title": "获取属性状态：文件名",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "文件名"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'company-logo.png', false);\n\n// 2. 读取图片文件名\nconst fileName = obj.getState_FileName();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('fileName:', fileName);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未锁定的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 查询是否锁定\nconst primitiveLock = obj.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', primitiveLock);\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfObject",
+          "description": "层",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在顶层丝印层放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Layer();\n\n// 2. 异步模式把图片从顶层丝印（3）挪到底层丝印（4）\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Layer(4);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认层已切换（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_TopLeftX": {
+      "title": "设置属性状态：左上点 X",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topLeftX",
+          "type": "number",
+          "description": "左上点 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_TopLeftX();\n\n// 2. 异步模式水平右移 500mil\nconst asyncObj = obj.toAsync();\nasyncObj.setState_TopLeftX(before + 500);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认 X 已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('topLeftX:', before, '→', refetched.getState_TopLeftX());\n```",
+      "isAsync": false
+    },
+    "setState_TopLeftY": {
+      "title": "设置属性状态：左上点 Y",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "topLeftY",
+          "type": "number",
+          "description": "左上点 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_TopLeftY();\n\n// 2. 异步模式垂直上移 500mil\nconst asyncObj = obj.toAsync();\nasyncObj.setState_TopLeftY(before - 500);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认 Y 已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('topLeftY:', before, '→', refetched.getState_TopLeftY());\n```",
+      "isAsync": false
+    },
+    "setState_BinaryData": {
+      "title": "设置属性状态：二进制数据",
+      "remarks": "从画布重新取回的 `binaryData` 数据可能为 `hashId`，这是由于我们后端存储二进制内嵌对象数据的是对象存储，\n\n对象存储以 `hashId` 作为索引，需要完整取回数据将会造成额外请求消耗性能",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "binaryData",
+          "type": "string",
+          "description": "二进制数据",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个 4x4 图片的内嵌对象\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst oldImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\n// 8x8 纯色 PNG 的 data URI，作为替换用的新图\nconst newImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGOQi7rzHx9mGBkKAFPclMHPGdtKAAAAAElFTkSuQmCC';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, oldImage, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_BinaryData().length;\n\n// 2. 异步模式替换为新图片数据\nconst asyncObj = obj.toAsync();\nasyncObj.setState_BinaryData(newImage);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认数据已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('binaryData 长度：', before, '→', refetched.getState_BinaryData().length);\n```",
+      "isAsync": false
+    },
+    "setState_Width": {
+      "title": "设置属性状态：宽",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "width",
+          "type": "number",
+          "description": "宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Width();\n\n// 2. 异步模式把宽度从 400 调到 600\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Width(600);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认宽度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('width:', before, '→', refetched.getState_Width());\n```",
+      "isAsync": false
+    },
+    "setState_Height": {
+      "title": "设置属性状态：高",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "height",
+          "type": "number",
+          "description": "高",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Height();\n\n// 2. 异步模式把高度从 300 调到 450\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Height(450);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认高度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('height:', before, '→', refetched.getState_Height());\n```",
+      "isAsync": false
+    },
+    "setState_Rotation": {
+      "title": "设置属性状态：旋转角度",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未旋转的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Rotation();\n\n// 2. 异步模式旋转 90 度\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Rotation(90);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认角度已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": false
+    },
+    "setState_Mirror": {
+      "title": "设置属性状态：是否水平镜像",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否水平镜像",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，在底层丝印层（4）放置一个未镜像的图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(4, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Mirror();\n\n// 2. 异步模式打开水平镜像\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Mirror(true);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认镜像已开启（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('mirror:', before, '→', refetched.getState_Mirror());\n```",
+      "isAsync": false
+    },
+    "setState_FileName": {
+      "title": "设置属性状态：文件名",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "description": "文件名",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'old-name.png', false);\nconst before = obj.getState_FileName();\n\n// 2. 异步模式重命名文件\nconst asyncObj = obj.toAsync();\nasyncObj.setState_FileName('company-logo.png');\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认文件名已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('fileName:', before, '→', refetched.getState_FileName());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未锁定的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_PrimitiveLock();\n\n// 2. 异步模式锁定图元\nconst asyncObj = obj.toAsync();\nasyncObj.setState_PrimitiveLock(true);\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认已锁定（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', refetched.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个 400 x 300 的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 切换异步模式后批量修改：放大到 600 x 450 并重命名\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Width(600);\nasyncObj.setState_Height(450);\nasyncObj.setState_FileName('logo-large.png');\nawait asyncObj.done();\n\n// 3. 从画布重新读取，确认批量修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('width:', refetched.getState_Width());\nconsole.log('height:', refetched.getState_Height());\nconsole.log('fileName:', refetched.getState_FileName());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.isAsync();\n\n// 2. 转换为同步图元（保留现场供观察）\nconst syncObj = obj.toSync();\nconst after = syncObj.isAsync();\n\n// 3. 同步图元直接读取属性，无需提交\nconsole.log('isAsync:', before, '→', after);\nconsole.log('primitiveType:', syncObj.getState_PrimitiveType());\nconsole.log('layer:', syncObj.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\n\n// 2. 查询异步模式\nconst isAsync = obj.isAsync();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveObject.delete([obj.getState_PrimitiveId()]);\n\nconsole.log('isAsync:', isAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未旋转的内嵌图片\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Rotation();\n\n// 2. 异步模式下把图片旋转 90 度，随后反悔\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Rotation(90);\n\n// 3. reset 丢弃未提交的修改（保留现场供观察）\nawait asyncObj.reset();\n\n// 4. 从画布重新读取，确认旋转没有变\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveObject",
+        "description": "二进制内嵌对象图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_TopLeftX",
+          "getState_TopLeftY",
+          "getState_BinaryData",
+          "getState_Width",
+          "getState_Height",
+          "getState_Rotation",
+          "getState_Mirror",
+          "getState_FileName",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_TopLeftX",
+          "setState_TopLeftY",
+          "setState_BinaryData",
+          "setState_Width",
+          "setState_Height",
+          "setState_Rotation",
+          "setState_Mirror",
+          "setState_FileName",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n// 4x4 纯色 PNG 的 data URI（binaryData 必须是 data URI 格式，裸 base64 会创建失败）\nconst imageData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==';\n\n// 2. 放置一个未旋转的内嵌图片\nconst obj = await eda.pcb_PrimitiveObject.create(3, x, y, imageData, 400, 300, 0, false, 'demo.png', false);\nconst before = obj.getState_Rotation();\n\n// 3. 异步模式下旋转 90 度（此时画布还没变）\nconst asyncObj = obj.toAsync();\nasyncObj.setState_Rotation(90);\nawait asyncObj.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveObject.get(obj.getState_PrimitiveId());\n\nconsole.log('rotation:', before, '→', refetched.getState_Rotation());\n```",
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "TPourType",
+  "comment": "覆铜类型",
+  "values": [
+    {
+      "name": "SOLID",
+      "value": "SOLID",
+      "writeAs": "TPourType.SOLID",
+      "description": "实心填充"
+    },
+    {
+      "name": "GRID_LINE",
+      "value": "GRID_LINE",
+      "writeAs": "TPourType.GRID_LINE",
+      "description": "网格线填充"
+    },
+    {
+      "name": "HORIZONTAL_LINE",
+      "value": "HORIZONTAL_LINE",
+      "writeAs": "TPourType.HORIZONTAL_LINE",
+      "description": "水平线填充"
+    },
+    {
+      "name": "VERTICAL_LINE",
+      "value": "VERTICAL_LINE",
+      "writeAs": "TPourType.VERTICAL_LINE",
+      "description": "垂直线填充"
+    }
+  ]
+}

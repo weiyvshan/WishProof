@@ -1,0 +1,20 @@
+{
+  "name": "IDMT_SourceBoardRemoveOptions",
+  "comment": "删除板子选项",
+  "remarks": "连带删除该板子及其关联的原理图与 PCB 文档",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "string",
+      "comment": "工程 UUID",
+      "required": true
+    },
+    {
+      "name": "boardName",
+      "type": "string",
+      "comment": "板子名称",
+      "required": true
+    }
+  ]
+}

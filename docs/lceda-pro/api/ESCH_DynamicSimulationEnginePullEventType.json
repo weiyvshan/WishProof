@@ -1,0 +1,49 @@
+{
+  "name": "ESCH_DynamicSimulationEnginePullEventType",
+  "comment": "动态仿真引擎拉取事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "SESSION_START",
+      "value": "SESSION_START",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SESSION_START",
+      "description": "开始动态仿真会话"
+    },
+    {
+      "name": "SESSION_PAUSE",
+      "value": "SESSION_PAUSE",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SESSION_PAUSE",
+      "description": "暂停"
+    },
+    {
+      "name": "SESSION_RESUME",
+      "value": "SESSION_RESUME",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SESSION_RESUME",
+      "description": "恢复"
+    },
+    {
+      "name": "SESSION_STOP",
+      "value": "SESSION_STOP",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SESSION_STOP",
+      "description": "停止并释放资源"
+    },
+    {
+      "name": "SESSION_STATE_QUERY",
+      "value": "SESSION_STATE_QUERY",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SESSION_STATE_QUERY",
+      "description": "查询动态仿真状态"
+    },
+    {
+      "name": "SPEED_SET",
+      "value": "SPEED_SET",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.SPEED_SET",
+      "description": "设置速度"
+    },
+    {
+      "name": "COMPONENT_UPDATE",
+      "value": "COMPONENT_UPDATE",
+      "writeAs": "ESCH_DynamicSimulationEnginePullEventType.COMPONENT_UPDATE",
+      "description": "更新元件属性"
+    }
+  ]
+}

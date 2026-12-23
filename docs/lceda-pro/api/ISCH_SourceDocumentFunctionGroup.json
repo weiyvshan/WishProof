@@ -1,0 +1,26 @@
+{
+  "name": "ISCH_SourceDocumentFunctionGroup",
+  "comment": "功能分组信息",
+  "remarks": "{@link ISCH_SourceDocumentFunctionGroup.groupId | groupId} 为不透明字符串，调用方只能透传，不能解析；同一工程打开期间重复查询同一页得到相同 {@link ISCH_SourceDocumentFunctionGroup.groupId | groupId}，工程重开后可能变化",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "groupId",
+      "type": "string",
+      "comment": "功能分组编号",
+      "required": true
+    },
+    {
+      "name": "members",
+      "type": "Array<string>",
+      "comment": "分组内成员图元 ID 列表",
+      "required": true
+    },
+    {
+      "name": "nets",
+      "type": "Array<string>",
+      "comment": "分组涉及的网络名称列表",
+      "required": true
+    }
+  ]
+}

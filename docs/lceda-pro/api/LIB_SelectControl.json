@@ -1,0 +1,57 @@
+{
+  "title": "综合库 / 选择控制类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "getSelectedLibraryRowInfo",
+      "comment": "获取当前底部库选中行的信息",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "lib_SelectControl",
+  "methodDetails": {
+    "getSelectedLibraryRowInfo": {
+      "title": "获取当前底部库选中行的信息",
+      "remarks": "将会获取当前底部库选中行的库类型、UUID、所属库 UUID",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "ILIB_LibraryItem",
+        "description": "库属性对象，如若为 `undefined` 则获取失败",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "UUID"
+            },
+            "libraryType": {
+              "$ref": "#/$defs/ELIB_LibraryType",
+              "x-tsType": "ELIB_LibraryType",
+              "x-itemType": "property",
+              "$comment": "库类型"
+            },
+            "libraryUuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "所属库 UUID"
+            }
+          },
+          "required": [
+            "uuid",
+            "libraryType"
+          ],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "库属性"
+        }
+      },
+      "example": "```javascript\n// 1. 读取当前选中行\nconst row = await eda.lib_SelectControl.getSelectedLibraryRowInfo();\n\n// 2. 库类型对照（ELIB_LibraryType）\nconst typeNames = {\n  '1': '复用模块', '2': '符号', '3': '器件', '4': '封装', '5': '3D 模型',\n  '29': '面板库', '32': '仿真模型（Ngspice）', '33': '仿真模型（SimulIDE）',\n};\n\n// 3. 输出选中行的关键信息（uuid + libraryUuid 可直接传给库管理接口）\nconsole.log('libraryType:', row.libraryType, '(' + (typeNames[row.libraryType] || '未知类型') + ')');\nconsole.log('uuid:', row.uuid);\nconsole.log('libraryUuid:', row.libraryUuid);\n```",
+      "isAsync": true
+    }
+  }
+}

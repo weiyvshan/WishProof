@@ -1,0 +1,25 @@
+{
+  "name": "IPCB_DfmCheckResult",
+  "comment": "DFM 检查结果",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "issues",
+      "type": "Array<IPCB_DfmIssue>",
+      "comment": "问题列表",
+      "required": true
+    },
+    {
+      "name": "failedItems",
+      "type": "number",
+      "comment": "检查失败的规则数量，大于 `0` 表示结果不完整",
+      "required": true
+    },
+    {
+      "name": "warnings",
+      "type": "Array<string>",
+      "comment": "检查过程警告，如 `DFM_NOT_CONFIGURED` 表示未配置任何规则",
+      "required": true
+    }
+  ]
+}

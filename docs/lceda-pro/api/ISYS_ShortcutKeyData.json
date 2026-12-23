@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_ShortcutKeyData",
+  "comment": "快捷键数据",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "shortcutKey",
+      "type": "TSYS_ShortcutKeys",
+      "comment": "快捷键，数组中包含多个元素则表示组合快捷键",
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "快捷键标题（友好名称）",
+      "required": true
+    },
+    {
+      "name": "documentType",
+      "type": "Array<ESYS_ShortcutKeyEffectiveEditorDocumentType>",
+      "comment": "生效的编辑器文档类型",
+      "required": true
+    },
+    {
+      "name": "scene",
+      "type": "Array<ESYS_ShortcutKeyEffectiveEditorScene>",
+      "comment": "生效场景",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "title": "PCB & 封装 / 文本图元类",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "创建文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "delete",
+      "comment": "删除文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "modify",
+      "comment": "修改文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "get",
+      "comment": "获取文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAllPrimitiveId",
+      "comment": "获取所有文本的图元 ID",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAll",
+      "comment": "获取所有文本",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "pcb_PrimitiveString",
+  "methodDetails": {
+    "create": {
+      "title": "创建文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfImage",
+          "description": "层",
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "文本内容",
+          "required": true
+        },
+        {
+          "name": "fontFamily",
+          "type": "string",
+          "description": "字体，需要预先导入嘉立创 EDA",
+          "required": true
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "description": "字号",
+          "required": true
+        },
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": true
+        },
+        {
+          "name": "alignMode",
+          "type": "EPCB_PrimitiveStringAlignMode",
+          "description": "对齐模式",
+          "required": true,
+          "enumValues": {
+            "LEFT_TOP": 1,
+            "LEFT_MIDDLE": 2,
+            "LEFT_BOTTOM": 3,
+            "CENTER_TOP": 4,
+            "CENTER": 5,
+            "CENTER_BOTTOM": 6,
+            "RIGHT_TOP": 7,
+            "RIGHT_MIDDLE": 8,
+            "RIGHT_BOTTOM": 9
+          },
+          "writeAs": "EPCB_PrimitiveStringAlignMode.LEFT_TOP"
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "description": "旋转角度",
+          "required": true
+        },
+        {
+          "name": "reverse",
+          "type": "boolean",
+          "description": "是否反相",
+          "required": true
+        },
+        {
+          "name": "expansion",
+          "type": "number",
+          "description": "反相扩展",
+          "required": true
+        },
+        {
+          "name": "mirror",
+          "type": "boolean",
+          "description": "是否镜像",
+          "required": true
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成随机放置坐标，避免与画布上已有的文本重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 在顶层丝印层（3）创建文本：默认字体、字号 45、线宽 6、左下对齐（3）、不旋转、不反相、不镜像、不锁定\nconst text = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_版本V1.0', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 3. 创建类保留现场，不删除图元\nconsole.log('primitiveId:', text.getState_PrimitiveId());\nconsole.log('primitiveType:', text.getState_PrimitiveType());\nconsole.log('layer:', text.getState_Layer());\nconsole.log('text:', text.getState_Text());\nconsole.log('fontSize:', text.getState_FontSize());\n```",
+      "isAsync": true
+    },
+    "delete": {
+      "title": "删除文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string | IPCB_PrimitiveString | Array<string> | Array<IPCB_PrimitiveString>",
+          "description": "文本的图元 ID 或文本图元对象",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "删除操作是否成功"
+      },
+      "example": "```javascript\n// 1. 创建两个待删除的测试文本（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst text1 = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_删除A', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst text2 = await eda.pcb_PrimitiveString.create(3, x, y + 500, '嘉立创示例_删除B', 'default', 45, 6, 3, 0, false, 0, false, false);\n\n// 2. 记录删除前的文本数量\nconst beforeCount = (await eda.pcb_PrimitiveString.getAll()).length;\n\n// 3. 以 ID 数组形式批量删除两个文本\nconst deleted = await eda.pcb_PrimitiveString.delete([text1.getState_PrimitiveId(), text2.getState_PrimitiveId()]);\n\n// 4. 删除类保留现场（图元已删除，不恢复）\nconst afterCount = (await eda.pcb_PrimitiveString.getAll()).length;\n\nconsole.log('deleted:', deleted);\nconsole.log('beforeCount:', beforeCount, '→ afterCount:', afterCount);\n```",
+      "isAsync": true
+    },
+    "modify": {
+      "title": "修改文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveId",
+          "type": "string | IPCB_PrimitiveString",
+          "description": "图元 ID",
+          "required": true
+        },
+        {
+          "name": "property",
+          "type": "IPCB_PrimitiveStringModifyOptions",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建待修改的测试文本：顶层丝印（3），字号 45（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst text = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_待修改', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst textId = text.getState_PrimitiveId();\n\n// 2. 读取修改前的内容与字号\nconst beforeText = text.getState_Text();\nconst beforeSize = text.getState_FontSize();\n\n// 3. 批量修改：更换文字内容并把字号从 45 调大到 60\nawait eda.pcb_PrimitiveString.modify(textId, { text: '嘉立创示例_已更新', fontSize: 60 });\n\n// 4. modify 返回后需要重新 get() 才能读到画布上的最新值\nconst refreshed = await eda.pcb_PrimitiveString.get(textId);\n\n// 5. 修改类保留现场，供观察修改结果\nconsole.log('primitiveId:', textId);\nconsole.log('text:', beforeText, '→', refreshed.getState_Text());\nconsole.log('fontSize:', beforeSize, '→', refreshed.getState_FontSize());\n```",
+      "isAsync": true
+    },
+    "get": {
+      "title": "获取文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveIds",
+          "type": "string",
+          "description": "文本的图元 ID，可以为字符串或字符串数组，如若为数组，则返回的也是数组",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveString",
+        "description": "文本图元对象，`undefined` 表示获取失败",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_X",
+          "getState_Y",
+          "getState_Text",
+          "getState_FontFamily",
+          "getState_FontSize",
+          "getState_LineWidth",
+          "getState_AlignMode",
+          "getState_Rotation",
+          "getState_Reverse",
+          "getState_Expansion",
+          "getState_Mirror",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_X",
+          "setState_Y",
+          "setState_Text",
+          "setState_FontFamily",
+          "setState_FontSize",
+          "setState_LineWidth",
+          "setState_AlignMode",
+          "setState_Rotation",
+          "setState_Reverse",
+          "setState_Expansion",
+          "setState_Mirror",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done"
+        ]
+      },
+      "example": "```javascript\n// 1. 创建两个测试文本（随机坐标避免重合），内容不同便于区分\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst text1 = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_文本A', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst text2 = await eda.pcb_PrimitiveString.create(3, x, y + 500, '嘉立创示例_文本B', 'default', 60, 6, 3, 0, false, 0, false, false);\n\n// 2. 传单个 ID 字符串，返回单个文本对象\nconst single = await eda.pcb_PrimitiveString.get(text1.getState_PrimitiveId());\n\n// 3. 传 ID 数组，返回文本对象数组\nconst arr = await eda.pcb_PrimitiveString.get([text1.getState_PrimitiveId(), text2.getState_PrimitiveId()]);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveString.delete([text1.getState_PrimitiveId(), text2.getState_PrimitiveId()]);\n\nconsole.log('single text:', single.getState_Text());\nconsole.log('array length:', arr.length);\nconsole.log('text2 fontSize:', arr[1].getState_FontSize());\n```",
+      "isAsync": true
+    },
+    "getAllPrimitiveId": {
+      "title": "获取所有文本的图元 ID",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfImage",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<string>",
+        "description": "文本的图元 ID 数组"
+      },
+      "example": "```javascript\n// 1. 创建一个顶层丝印（3）测试文本作为查找目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst text = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_ID查找目标', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst textId = text.getState_PrimitiveId();\n\n// 2. 获取全部文本的图元 ID\nconst allIds = await eda.pcb_PrimitiveString.getAllPrimitiveId();\n\n// 3. 按层过滤：只取顶层丝印（3）文本的图元 ID\nconst silkIds = await eda.pcb_PrimitiveString.getAllPrimitiveId(3);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveString.delete([textId]);\n\nconsole.log('total string ids:', allIds.length);\nconsole.log('top silkscreen string ids:', silkIds.length);\nconsole.log('marker id in filtered list:', silkIds.includes(textId));\n```",
+      "isAsync": true
+    },
+    "getAll": {
+      "title": "获取所有文本",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfImage",
+          "description": "层",
+          "required": false
+        },
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveString>",
+        "description": "文本图元对象数组"
+      },
+      "example": "```javascript\n// 1. 创建一个顶层丝印（3）测试文本作为过滤目标（随机坐标避免重合）\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\nconst text = await eda.pcb_PrimitiveString.create(3, x, y, '嘉立创示例_过滤目标', 'default', 45, 6, 3, 0, false, 0, false, false);\nconst textId = text.getState_PrimitiveId();\n\n// 2. 不带参数：获取 PCB 上全部文本\nconst all = await eda.pcb_PrimitiveString.getAll();\n\n// 3. 按层过滤：只取顶层丝印（3）的文本\nconst topSilk = await eda.pcb_PrimitiveString.getAll(3);\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitiveString.delete([textId]);\n\nconsole.log('total strings:', all.length);\nconsole.log('top silkscreen strings:', topSilk.length);\nconsole.log('marker string found:', topSilk.some(s => s.getState_PrimitiveId() === textId));\n```",
+      "isAsync": true
+    }
+  }
+}

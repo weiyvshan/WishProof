@@ -1,0 +1,25 @@
+{
+  "name": "ISYS_ToolPcbComparisonOptions",
+  "comment": "PCB 对比参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "valUnit",
+      "type": "\"mil\" | \"mm\" | \"inch\" | \"cm\"",
+      "comment": "值单位名，默认为 `mil`",
+      "required": false
+    },
+    {
+      "name": "deviation",
+      "type": "number",
+      "comment": "误差值（以 valUnit 为单位）",
+      "required": false
+    },
+    {
+      "name": "comparisonSize",
+      "type": "number",
+      "comment": "对比尺寸（以 valUnit 为单位）",
+      "required": false
+    }
+  ]
+}

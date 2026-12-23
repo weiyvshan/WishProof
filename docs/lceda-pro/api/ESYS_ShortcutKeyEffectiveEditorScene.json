@@ -1,0 +1,43 @@
+{
+  "name": "ESYS_ShortcutKeyEffectiveEditorScene",
+  "comment": "快捷键生效场景范围",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "EDITOR",
+      "value": 1,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.EDITOR",
+      "description": "非画布"
+    },
+    {
+      "name": "SELECT_CANVAS",
+      "value": 2,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.SELECT_CANVAS",
+      "description": "画布选中"
+    },
+    {
+      "name": "NOT_SELECT_CANVAS",
+      "value": 3,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.NOT_SELECT_CANVAS",
+      "description": "画布未选中"
+    },
+    {
+      "name": "DRAW",
+      "value": 4,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.DRAW",
+      "description": "画布绘制"
+    },
+    {
+      "name": "PLACE",
+      "value": 5,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.PLACE",
+      "description": "画布放置"
+    },
+    {
+      "name": "LOCAL",
+      "value": 6,
+      "writeAs": "ESYS_ShortcutKeyEffectiveEditorScene.LOCAL",
+      "description": "局部快捷键"
+    }
+  ]
+}

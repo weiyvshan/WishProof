@@ -1,0 +1,31 @@
+{
+  "name": "ISYS_FileManagerImportProjectSaveToOfflineClient",
+  "comment": "导入工程保存位置：离线客户端本地路径",
+  "remarks": "仅离线客户端可用；该形态在 `folderPath` 下创建客户端本地工程，同名工程已存在时报错不覆盖；需要启用扩展的外部交互权限",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "operation",
+      "type": "\"Offline Client Local Path\"",
+      "comment": "保存方式：离线客户端本地路径",
+      "required": true
+    },
+    {
+      "name": "folderPath",
+      "type": "string",
+      "comment": "客户端本地工程的存放文件夹路径",
+      "required": true
+    },
+    {
+      "name": "fileFormat",
+      "type": "EDMT_ProjectFileFormat",
+      "comment": "工程落盘格式，省略时默认 `EPRJ3`（`EPRJ2` 为单文件数据库格式，`EPRJ3` 为文件夹 + 多文件格式）",
+      "required": false,
+      "enumValues": {
+        "EPRJ2": "eprj2",
+        "EPRJ3": "eprj3"
+      },
+      "writeAs": "EDMT_ProjectFileFormat.EPRJ2"
+    }
+  ]
+}

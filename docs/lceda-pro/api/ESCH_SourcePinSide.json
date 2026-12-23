@@ -1,0 +1,38 @@
+{
+  "name": "ESCH_SourcePinSide",
+  "comment": "引脚所在边",
+  "remarks": "表示引脚从器件本体的哪一侧引出，坐标系与源数据一致（Y 轴向上）；\n无法判定时返回 `unknown`",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "LEFT",
+      "value": "left",
+      "writeAs": "ESCH_SourcePinSide.LEFT",
+      "description": "从本体左侧引出"
+    },
+    {
+      "name": "RIGHT",
+      "value": "right",
+      "writeAs": "ESCH_SourcePinSide.RIGHT",
+      "description": "从本体右侧引出"
+    },
+    {
+      "name": "TOP",
+      "value": "top",
+      "writeAs": "ESCH_SourcePinSide.TOP",
+      "description": "从本体上侧引出"
+    },
+    {
+      "name": "BOTTOM",
+      "value": "bottom",
+      "writeAs": "ESCH_SourcePinSide.BOTTOM",
+      "description": "从本体下侧引出"
+    },
+    {
+      "name": "UNKNOWN",
+      "value": "unknown",
+      "writeAs": "ESCH_SourcePinSide.UNKNOWN",
+      "description": "无法判定（如引脚嵌套在图形内部）"
+    }
+  ]
+}

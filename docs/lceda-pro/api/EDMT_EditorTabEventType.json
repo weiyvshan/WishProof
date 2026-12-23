@@ -1,0 +1,26 @@
+{
+  "name": "EDMT_EditorTabEventType",
+  "comment": "编辑器标签页事件类型",
+  "remarks": "在类型为 {@link EDMT_EditorTabEventType.CLOSE | 关闭} 或 {@link EDMT_EditorTabEventType.OPEN | 打开} 时，均会同时触发 {@link EDMT_EditorTabEventType.TOGGLE | 切换} 事件",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "TOGGLE",
+      "value": "toggle",
+      "writeAs": "EDMT_EditorTabEventType.TOGGLE",
+      "description": "切换"
+    },
+    {
+      "name": "CLOSE",
+      "value": "close",
+      "writeAs": "EDMT_EditorTabEventType.CLOSE",
+      "description": "关闭"
+    },
+    {
+      "name": "OPEN",
+      "value": "open",
+      "writeAs": "EDMT_EditorTabEventType.OPEN",
+      "description": "打开"
+    }
+  ]
+}

@@ -1,0 +1,1237 @@
+{
+  "title": "覆铜边框图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Net",
+      "comment": "获取属性状态：网络名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Layer",
+      "comment": "获取属性状态：层",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_ComplexPolygon",
+      "comment": "获取属性状态：复杂多边形",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PourFillMethod",
+      "comment": "获取属性状态：覆铜填充方法",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PreserveSilos",
+      "comment": "获取属性状态：是否保留孤岛",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PourName",
+      "comment": "获取属性状态：覆铜边框名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PourPriority",
+      "comment": "获取属性状态：覆铜优先级",
+      "visibility": "public",
+      "hasRemarks": true
+    },
+    {
+      "name": "getState_LineWidth",
+      "comment": "获取属性状态：线宽",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Net",
+      "comment": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Layer",
+      "comment": "设置属性状态：层",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_ComplexPolygon",
+      "comment": "设置属性状态：复杂多边形",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PourFillMethod",
+      "comment": "设置属性状态：覆铜填充方法",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PreserveSilos",
+      "comment": "设置属性状态：是否保留孤岛",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PourName",
+      "comment": "设置属性状态：覆铜边框名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PourPriority",
+      "comment": "设置属性状态：覆铜优先级",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_LineWidth",
+      "comment": "设置属性状态：线宽",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getCopperRegion",
+      "comment": "获取铺铜区域覆铜填充图元",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "rebuildCopperRegion",
+      "comment": "重建铺铜区域覆铜填充",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertToFill",
+      "comment": "转换到：填充图元(默认是填充区域)",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertToPolyline",
+      "comment": "转换到：折线图元(默认是线条)",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "convertToRegion",
+      "comment": "转换到：区域图元(默认是禁止区域)",
+      "visibility": "beta",
+      "hasRemarks": false
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读类型', 5, 10, false);\n\n// 3. 读取图元类型\nconst primitiveType = pour.getState_PrimitiveType();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读ID', 5, 10, false);\n\n// 3. 读取图元 ID\nconst primitiveId = pour.getState_PrimitiveId();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('primitiveId:', primitiveId);\n```",
+      "isAsync": false
+    },
+    "getState_Net": {
+      "title": "获取属性状态：网络名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "网络名称"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个挂 GND 网络的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('GND', 1, polygon, 'solid', false, '嘉立创示例_读网络', 5, 10, false);\n\n// 3. 读取网络名称\nconst net = pour.getState_Net();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('net:', net);\n```",
+      "isAsync": false
+    },
+    "getState_Layer": {
+      "title": "获取属性状态：层",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "TPCB_LayersOfCopper",
+        "description": "层",
+        "inlineType": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TPCB_LayersOfInner",
+              "x-tsType": "TPCB_LayersOfInner"
+            },
+            {
+              "const": 1,
+              "x-tsType": "EPCB_LayerId.TOP"
+            },
+            {
+              "const": 2,
+              "x-tsType": "EPCB_LayerId.BOTTOM"
+            }
+          ],
+          "x-tsType": "TPCB_LayersOfInner | EPCB_LayerId.TOP | EPCB_LayerId.BOTTOM",
+          "x-visibility": "public",
+          "x-remarks": "此处为方便单层铜箔层设计，不包含 {@link EPCB_LayerId.MULTI}",
+          "$comment": "铜箔所属层"
+        }
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层（1）的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读层', 5, 10, false);\n\n// 3. 读取层号\nconst layer = pour.getState_Layer();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('layer:', layer);\n```",
+      "isAsync": false
+    },
+    "getState_ComplexPolygon": {
+      "title": "获取属性状态：复杂多边形",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_Polygon",
+        "description": "复杂多边形",
+        "typeFields": [
+          "getSource",
+          "getCenter",
+          "discretize"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个矩形轮廓的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读轮廓', 5, 10, false);\n\n// 3. 读取轮廓多边形并取源数组\nconst complexPolygon = pour.getState_ComplexPolygon();\nconst source = complexPolygon.getSource();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('source:', JSON.stringify(source));\n```",
+      "isAsync": false
+    },
+    "getState_PourFillMethod": {
+      "title": "获取属性状态：覆铜填充方法",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "any",
+        "description": "覆铜填充方法"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个实心填充的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读填充法', 5, 10, false);\n\n// 3. 读取填充方法\nconst fillMethod = pour.getState_PourFillMethod();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('pourFillMethod:', fillMethod);\n```",
+      "isAsync": false
+    },
+    "getState_PreserveSilos": {
+      "title": "获取属性状态：是否保留孤岛",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否保留孤岛"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个保留孤岛的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', true, '嘉立创示例_读孤岛', 5, 10, false);\n\n// 3. 读取是否保留孤岛\nconst preserveSilos = pour.getState_PreserveSilos();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('preserveSilos:', preserveSilos);\n```",
+      "isAsync": false
+    },
+    "getState_PourName": {
+      "title": "获取属性状态：覆铜边框名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "覆铜边框名称"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个带名称的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_地平面', 5, 10, false);\n\n// 3. 读取名称\nconst pourName = pour.getState_PourName();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('pourName:', pourName);\n```",
+      "isAsync": false
+    },
+    "getState_PourPriority": {
+      "title": "获取属性状态：覆铜优先级",
+      "remarks": "优先级为同层铺铜顺序，`0` 表示最先铺铜（同层置顶），数值越大越靠后",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "覆铜优先级，该值为画布实际生效值，可能与创建时传入的值不同"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个优先级为 5 的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读优先级', 5, 10, false);\n\n// 3. 读取优先级\nconst priority = pour.getState_PourPriority();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('pourPriority:', priority);\n```",
+      "isAsync": false
+    },
+    "getState_LineWidth": {
+      "title": "获取属性状态：线宽",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "线宽"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 10mil 线宽的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读线宽', 5, 10, false);\n\n// 3. 读取线宽\nconst lineWidth = pour.getState_LineWidth();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('lineWidth:', lineWidth);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个锁定状态的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_读锁定', 5, 10, true);\n\n// 3. 读取锁定状态\nconst locked = pour.getState_PrimitiveLock();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('primitiveLock:', locked);\n```",
+      "isAsync": false
+    },
+    "setState_Net": {
+      "title": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个无网络的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改网络', 5, 10, false);\nconst before = pour.getState_Net();\n\n// 3. 异步模式把覆铜挂到 GND 网络\nconst asyncPour = pour.toAsync();\nasyncPour.setState_Net('GND');\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认网络已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('net:', before, '→', refetched.getState_Net());\n```",
+      "isAsync": false
+    },
+    "setState_Layer": {
+      "title": "设置属性状态：层",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "layer",
+          "type": "TPCB_LayersOfCopper",
+          "description": "层",
+          "required": true,
+          "inlineType": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TPCB_LayersOfInner",
+                "x-tsType": "TPCB_LayersOfInner"
+              },
+              {
+                "const": 1,
+                "x-tsType": "EPCB_LayerId.TOP"
+              },
+              {
+                "const": 2,
+                "x-tsType": "EPCB_LayerId.BOTTOM"
+              }
+            ],
+            "x-tsType": "TPCB_LayersOfInner | EPCB_LayerId.TOP | EPCB_LayerId.BOTTOM",
+            "x-visibility": "public",
+            "x-remarks": "此处为方便单层铜箔层设计，不包含 {@link EPCB_LayerId.MULTI}",
+            "$comment": "铜箔所属层"
+          }
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层（1）的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改层', 5, 10, false);\nconst before = pour.getState_Layer();\n\n// 3. 异步模式把覆铜挪到底层铜层（2）\nconst asyncPour = pour.toAsync();\nasyncPour.setState_Layer(2);\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认层已切换（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "setState_ComplexPolygon": {
+      "title": "设置属性状态：复杂多边形",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "complexPolygon",
+          "type": "IPCB_Polygon",
+          "description": "复杂多边形",
+          "required": true,
+          "typeFields": [
+            "getSource",
+            "getCenter",
+            "discretize"
+          ]
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 500x300 的矩形覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改轮廓', 5, 10, false);\nconst before = pour.getState_ComplexPolygon().getSource();\n\n// 3. 异步模式下换成更大的 800x500 轮廓并提交\nconst asyncPour = pour.toAsync();\nasyncPour.setState_ComplexPolygon(eda.pcb_MathPolygon.createPolygon(['R', x, y, 800, 500, 0, 0]));\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认轮廓已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\nconst after = refetched.getState_ComplexPolygon().getSource();\n\nconsole.log('before:', JSON.stringify(before));\nconsole.log('after:', JSON.stringify(after));\n```",
+      "isAsync": false
+    },
+    "setState_PourFillMethod": {
+      "title": "设置属性状态：覆铜填充方法",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pourFillMethod",
+          "type": "EPCB_PrimitivePourFillMethod",
+          "description": "覆铜填充方法",
+          "required": true,
+          "enumValues": {
+            "GRID45": "45grid",
+            "GRID": "90grid",
+            "SOLID": "solid"
+          },
+          "writeAs": "EPCB_PrimitivePourFillMethod.GRID45"
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个实心填充的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改填充法', 5, 10, false);\nconst before = pour.getState_PourFillMethod();\n\n// 3. 异步模式把填充方法改成 90 度网格\nconst asyncPour = pour.toAsync();\nasyncPour.setState_PourFillMethod('90grid');\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认填充方法已切换（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('pourFillMethod:', before, '→', refetched.getState_PourFillMethod());\n```",
+      "isAsync": false
+    },
+    "setState_PreserveSilos": {
+      "title": "设置属性状态：是否保留孤岛",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "preserveSilos",
+          "type": "boolean",
+          "description": "是否保留孤岛",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个不保留孤岛的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改孤岛', 5, 10, false);\nconst before = pour.getState_PreserveSilos();\n\n// 3. 异步模式开启保留孤岛\nconst asyncPour = pour.toAsync();\nasyncPour.setState_PreserveSilos(true);\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认设置已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('preserveSilos:', before, '→', refetched.getState_PreserveSilos());\n```",
+      "isAsync": false
+    },
+    "setState_PourName": {
+      "title": "设置属性状态：覆铜边框名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pourName",
+          "type": "string",
+          "description": "覆铜边框名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_原名', 5, 10, false);\nconst before = pour.getState_PourName();\n\n// 3. 异步模式改名为电源区\nconst asyncPour = pour.toAsync();\nasyncPour.setState_PourName('嘉立创示例_电源区');\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认名称已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('pourName:', before, '→', refetched.getState_PourName());\n```",
+      "isAsync": false
+    },
+    "setState_PourPriority": {
+      "title": "设置属性状态：覆铜优先级",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "pourPriority",
+          "type": "number",
+          "description": "覆铜优先级，同层铺铜顺序，`0` 表示最先铺铜（置顶），数值越小越先铺",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个优先级为 5 的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改优先级', 5, 10, false);\nconst before = pour.getState_PourPriority();\n\n// 3. 异步模式把优先级提到 3（更早铺铜）\nconst asyncPour = pour.toAsync();\nasyncPour.setState_PourPriority(3);\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认优先级已更新（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('pourPriority:', before, '→', refetched.getState_PourPriority());\n```",
+      "isAsync": false
+    },
+    "setState_LineWidth": {
+      "title": "设置属性状态：线宽",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "lineWidth",
+          "type": "number",
+          "description": "线宽",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个 10mil 线宽的矩形覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改线宽', 5, 10, false);\nconst before = pour.getState_LineWidth();\n\n// 3. 切换异步模式，线宽加粗到 20mil\nconst asyncPour = pour.toAsync();\nasyncPour.setState_LineWidth(20);\nawait asyncPour.done();\n\n// 4. 从图元对象读回新值（保留现场供观察）\n// 注：当前版本画布侧渲染线宽保持默认值，修改在图元对象上生效\nconst after = pour.getState_LineWidth();\n\nconsole.log('lineWidth:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个未锁定的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_改锁定', 5, 10, false);\nconst before = pour.getState_PrimitiveLock();\n\n// 3. 异步模式锁定图元\nconst asyncPour = pour.toAsync();\nasyncPour.setState_PrimitiveLock(true);\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认已锁定（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', refetched.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_转异步', 5, 10, false);\n\n// 3. 转换为异步图元\nconst asyncPour = pour.toAsync();\n\n// 4. 异步模式下连续改两个属性，一次提交\nasyncPour.setState_Layer(2);\nasyncPour.setState_PourName('嘉立创示例_批量改名');\nawait asyncPour.done();\n\n// 5. 从画布重新读取，确认批量修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('isAsync:', asyncPour.isAsync());\nconsole.log('layer:', pour.getState_Layer(), '→', refetched.getState_Layer());\nconsole.log('pourName:', pour.getState_PourName(), '→', refetched.getState_PourName());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_转同步', 5, 10, false);\nconst before = pour.getState_Layer();\n\n// 3. 转换为同步图元（isAsync 变为 false）\nconst syncPour = pour.toSync();\n\n// 4. 同步模式下直接改层，无需 done()\nsyncPour.setState_Layer(2);\n\n// 5. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('isAsync:', syncPour.isAsync());\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_查异步', 5, 10, false);\n\n// 3. 查询异步状态（create 返回的即异步图元，修改需 toAsync + done）\nconst asyncMode = pour.isAsync();\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('isAsync:', asyncMode);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_重置', 5, 10, false);\nconst before = pour.getState_Layer();\n\n// 3. 异步模式下把层改到底层（2），随后反悔\nconst asyncPour = pour.toAsync();\nasyncPour.setState_Layer(2);\n\n// 4. reset 丢弃未提交的修改（保留现场供观察）\nawait asyncPour.reset();\n\n// 5. 从画布重新读取，确认层没有变\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePour",
+        "description": "覆铜边框图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_PourFillMethod",
+          "getState_PreserveSilos",
+          "getState_PourName",
+          "getState_PourPriority",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_PourFillMethod",
+          "setState_PreserveSilos",
+          "setState_PourName",
+          "setState_PourPriority",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getCopperRegion",
+          "rebuildCopperRegion",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个顶层铜层的覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_提交', 5, 10, false);\nconst before = pour.getState_Layer();\n\n// 3. 异步模式下把覆铜边框挪到底层铜层（此时画布还没变）\nconst asyncPour = pour.toAsync();\nasyncPour.setState_Layer(2);\nawait asyncPour.done();\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitivePour.get(pour.getState_PrimitiveId());\n\nconsole.log('layer:', before, '→', refetched.getState_Layer());\n```",
+      "isAsync": true
+    },
+    "getCopperRegion": {
+      "title": "获取铺铜区域覆铜填充图元",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePoured",
+        "description": "覆铜填充图元，如若不存在关联的覆铜填充图元则返回 `undefined`",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_PourPrimitiveId",
+          "getState_Layer",
+          "getState_PourFills",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToFill",
+          "addSolderMaskFill",
+          "deletePourFills"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个覆铜边框（刚创建还没有生成填充）\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_查填充', 5, 10, false);\n\n// 3. 查询关联的覆铜填充图元\nconst copperRegion = await pour.getCopperRegion();\nconst hasFill = copperRegion !== undefined;\n\n// 4. 清理测试图元（查询类需要清理）\nawait eda.pcb_PrimitivePour.delete([pour.getState_PrimitiveId()]);\n\nconsole.log('hasCopperRegion:', hasFill);\n```",
+      "isAsync": true
+    },
+    "rebuildCopperRegion": {
+      "title": "重建铺铜区域覆铜填充",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePoured",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_PourPrimitiveId",
+          "getState_Layer",
+          "getState_PourFills",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToFill",
+          "addSolderMaskFill",
+          "deletePourFills"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个挂 GND 网络的覆铜边框（保留现场供观察）\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('GND', 1, polygon, 'solid', false, '嘉立创示例_重建覆铜', 5, 10, false);\n\n// 3. 重建覆铜填充（成功时返回生成的覆铜填充图元）\nlet rebuilt = false;\nlet result = undefined;\ntry {\n  result = await pour.rebuildCopperRegion();\n  rebuilt = result !== undefined;\n} catch (e) {\n  // 当前版本在纯 API 创建的覆铜上重建会报内部错误，捕获后继续\n  console.log('说明：当前环境 rebuildCopperRegion 报错：', e.message);\n}\n\nconsole.log('rebuildRequested:', true);\nconsole.log('hasCopperRegion:', rebuilt);\n```",
+      "isAsync": true
+    },
+    "convertToFill": {
+      "title": "转换到：填充图元(默认是填充区域)",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveFill",
+        "description": "填充图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_FillMode",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_Net",
+          "setState_FillMode",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToPolyline",
+          "convertToPour",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个实心覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_转填充', 5, 10, false);\n\n// 3. 转换为填充图元（原覆铜边框被替换，填充保留现场供观察）\nconst fill = await pour.convertToFill();\n\nconsole.log('primitiveType:', pour.getState_PrimitiveType() + ' → ' + fill.getState_PrimitiveType());\nconsole.log('primitiveId:', fill.getState_PrimitiveId());\n```",
+      "isAsync": true
+    },
+    "convertToPolyline": {
+      "title": "转换到：折线图元(默认是线条)",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitivePolyline",
+        "description": "折线图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_Layer",
+          "getState_Polygon",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_Layer",
+          "setState_Polygon",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToFill",
+          "convertToPour",
+          "convertToRegion"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个实心覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_转折线', 5, 10, false);\n\n// 3. 转换为折线图元（原覆铜边框被替换，折线保留现场供观察）\nconst polyline = await pour.convertToPolyline();\n\nconsole.log('primitiveType:', pour.getState_PrimitiveType() + ' → ' + polyline.getState_PrimitiveType());\nconsole.log('primitiveId:', polyline.getState_PrimitiveId());\n```",
+      "isAsync": true
+    },
+    "convertToRegion": {
+      "title": "转换到：区域图元(默认是禁止区域)",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveRegion",
+        "description": "区域图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Layer",
+          "getState_ComplexPolygon",
+          "getState_RuleType",
+          "getState_RegionName",
+          "getState_LineWidth",
+          "getState_PrimitiveLock",
+          "setState_Layer",
+          "setState_ComplexPolygon",
+          "setState_RuleType",
+          "setState_RegionName",
+          "setState_LineWidth",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "convertToFill",
+          "convertToPolyline",
+          "convertToPour"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试图元重合\nconst x = 2000 + Math.floor(Math.random() * 100000);\nconst y = 2000 + Math.floor(Math.random() * 100000);\n\n// 2. 创建一个实心覆铜边框\nconst polygon = eda.pcb_MathPolygon.createPolygon(['R', x, y, 500, 300, 0, 0]);\nconst pour = await eda.pcb_PrimitivePour.create('', 1, polygon, 'solid', false, '嘉立创示例_转区域', 5, 10, false);\n\n// 3. 转换为区域图元（默认是禁止区域，原覆铜边框被替换，区域保留现场供观察）\nconst region = await pour.convertToRegion();\n\nconsole.log('primitiveType:', pour.getState_PrimitiveType() + ' → ' + region.getState_PrimitiveType());\nconsole.log('primitiveId:', region.getState_PrimitiveId());\n```",
+      "isAsync": true
+    }
+  }
+}

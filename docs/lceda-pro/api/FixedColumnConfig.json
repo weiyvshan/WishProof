@@ -1,0 +1,18 @@
+{
+  "name": "FixedColumnConfig",
+  "comment": "固定列配置（也可通过 ColumnDef.fixed 逐列声明）",
+  "fields": [
+    {
+      "name": "left",
+      "type": "number",
+      "comment": "左侧固定列数",
+      "required": false
+    },
+    {
+      "name": "right",
+      "type": "number",
+      "comment": "右侧固定列数",
+      "required": false
+    }
+  ]
+}

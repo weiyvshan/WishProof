@@ -1,0 +1,308 @@
+{
+  "title": "系统 / 运行环境类",
+  "remarks": "获取嘉立创 EDA 专业版运行环境参数",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "isWeb",
+      "comment": "是否处于浏览器环境",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isClient",
+      "comment": "是否处于客户端环境",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isEasyEDAProEdition",
+      "comment": "是否为 EasyEDA Pro 版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isJLCEDAProEdition",
+      "comment": "是否为 嘉立创EDA 专业版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isProPrivateEdition",
+      "comment": "是否为私有化部署版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isOnlineMode",
+      "comment": "是否为在线模式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isHalfOfflineMode",
+      "comment": "是否为半离线模式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isOfflineMode",
+      "comment": "是否为全离线模式",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getEditorCurrentVersion",
+      "comment": "获取编辑器当前版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isEditorCurrentVersionGreaterThanOrEqual",
+      "comment": "判断传入版本是否高于或等于编辑器当前版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isEditorCurrentVersionLessThanOrEqual",
+      "comment": "判断传入版本是否低于或等于编辑器当前版本",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getEditorCompliedDate",
+      "comment": "获取编辑器编译日期",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getUserInfo",
+      "comment": "获取用户信息",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setKeepProjectHasOnlyOneBoard",
+      "comment": "设置环境：保持工程仅拥有一个板子",
+      "hasRemarks": true
+    }
+  ],
+  "callPath": "sys_Environment",
+  "methodDetails": {
+    "isWeb": {
+      "title": "是否处于浏览器环境",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否处于浏览器环境"
+      },
+      "example": "```javascript\n// 1. 判断当前是否为浏览器环境（同步返回布尔值）\nconst isWeb = eda.sys_Environment.isWeb();\n\n// 2. 输出判断结果（网页版为 true，桌面客户端为 false）\nconsole.log('是否浏览器环境：', isWeb);\n```",
+      "isAsync": false
+    },
+    "isClient": {
+      "title": "是否处于客户端环境",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否处于客户端环境"
+      },
+      "example": "```javascript\n// 1. 判断当前是否为客户端环境（同步返回布尔值）\nconst isClient = eda.sys_Environment.isClient();\n\n// 2. 输出判断结果（桌面客户端为 true，网页版为 false）\nconsole.log('是否客户端环境：', isClient);\n```",
+      "isAsync": false
+    },
+    "isEasyEDAProEdition": {
+      "title": "是否为 EasyEDA Pro 版本",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为 EasyEDA Pro 版本"
+      },
+      "example": "```javascript\n// 1. 判断是否为 EasyEDA Pro 国际版（同步返回布尔值）\nconst isEasyEDAPro = eda.sys_Environment.isEasyEDAProEdition();\n\n// 2. 输出判断结果（国际版为 true，嘉立创 EDA 专业版为 false）\nconsole.log('是否 EasyEDA Pro 国际版：', isEasyEDAPro);\n```",
+      "isAsync": false
+    },
+    "isJLCEDAProEdition": {
+      "title": "是否为 嘉立创EDA 专业版本",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为嘉立创EDA 专业版本"
+      },
+      "example": "```javascript\n// 1. 判断是否为嘉立创 EDA 专业版（同步返回布尔值）\nconst isJLCEDAPro = eda.sys_Environment.isJLCEDAProEdition();\n\n// 2. 输出判断结果（嘉立创 EDA 专业版为 true）\nconsole.log('是否嘉立创 EDA 专业版：', isJLCEDAPro);\n```",
+      "isAsync": false
+    },
+    "isProPrivateEdition": {
+      "title": "是否为私有化部署版本",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为私有化部署版本"
+      },
+      "example": "```javascript\n// 1. 判断是否为私有化部署版本（同步返回布尔值）\nconst isPrivateEdition = eda.sys_Environment.isProPrivateEdition();\n\n// 2. 输出判断结果（私有化部署版为 true）\nconsole.log('是否私有化部署版本：', isPrivateEdition);\n```",
+      "isAsync": false
+    },
+    "isOnlineMode": {
+      "title": "是否为在线模式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为在线模式"
+      },
+      "example": "```javascript\n// 1. 判断是否为在线模式（同步返回布尔值）\nconst isOnline = eda.sys_Environment.isOnlineMode();\n\n// 2. 输出判断结果（在线模式为 true）\nconsole.log('是否在线模式：', isOnline);\n```",
+      "isAsync": false
+    },
+    "isHalfOfflineMode": {
+      "title": "是否为半离线模式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为半离线模式"
+      },
+      "example": "```javascript\n// 1. 判断是否为半离线模式（同步返回布尔值）\nconst isHalfOffline = eda.sys_Environment.isHalfOfflineMode();\n\n// 2. 输出判断结果（半离线模式为 true）\nconsole.log('是否半离线模式：', isHalfOffline);\n```",
+      "isAsync": false
+    },
+    "isOfflineMode": {
+      "title": "是否为全离线模式",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为全离线模式"
+      },
+      "example": "```javascript\n// 1. 判断是否为全离线模式（同步返回布尔值）\nconst isOffline = eda.sys_Environment.isOfflineMode();\n\n// 2. 输出判断结果（全离线模式为 true）\nconsole.log('是否全离线模式：', isOffline);\n```",
+      "isAsync": false
+    },
+    "getEditorCurrentVersion": {
+      "title": "获取编辑器当前版本",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "onlySemantic",
+          "type": "boolean",
+          "description": "是否仅返回语义化版本号\n\nADD since EDA v3.2.176\n\nADD since EDA v4.1.13",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "string",
+        "description": "编辑器当前版本"
+      },
+      "example": "```javascript\n// 1. 读取编辑器版本号（同步返回字符串）\nconst version = eda.sys_Environment.getEditorCurrentVersion();\n\n// 2. 输出版本号（如 2.2.36，具体以当前环境为准）\nconsole.log('编辑器当前版本：', version);\n```",
+      "isAsync": false
+    },
+    "isEditorCurrentVersionGreaterThanOrEqual": {
+      "title": "判断传入版本是否高于或等于编辑器当前版本",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "description": "传入的版本",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "传入版本是否高于或等于编辑器当前版本"
+      },
+      "example": "```javascript\n// 1. 判断传入版本是否高于或等于当前编辑器版本（同步返回布尔值）\nconst isGe = eda.sys_Environment.isEditorCurrentVersionGreaterThanOrEqual('4.1.13');\n\n// 2. 输出判断结果\nconsole.log('传入版本是否高于或等于当前版本：', isGe);\n```",
+      "isAsync": false
+    },
+    "isEditorCurrentVersionLessThanOrEqual": {
+      "title": "判断传入版本是否低于或等于编辑器当前版本",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "version",
+          "type": "string",
+          "description": "传入的版本",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "传入版本是否低于或等于编辑器当前版本"
+      },
+      "example": "```javascript\n// 1. 判断传入版本是否低于或等于当前编辑器版本（同步返回布尔值）\nconst isLe = eda.sys_Environment.isEditorCurrentVersionLessThanOrEqual('4.1.13');\n\n// 2. 输出判断结果\nconsole.log('传入版本是否低于或等于当前版本：', isLe);\n```",
+      "isAsync": false
+    },
+    "getEditorCompliedDate": {
+      "title": "获取编辑器编译日期",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "编辑器编译日期"
+      },
+      "example": "```javascript\n// 1. 读取编辑器编译日期（同步返回字符串）\nconst compliedDate = eda.sys_Environment.getEditorCompliedDate();\n\n// 2. 输出编译日期（如 2024-06-01，具体以当前环境为准）\nconsole.log('编辑器编译日期：', compliedDate);\n```",
+      "isAsync": false
+    },
+    "getUserInfo": {
+      "title": "获取用户信息",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "ISYS_UserInfo",
+        "inlineType": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "用户名"
+            },
+            "nickname": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "昵称"
+            },
+            "avatar": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "头像"
+            },
+            "uuid": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "用户 UUID（账号唯一标识）"
+            },
+            "customerCode": {
+              "type": "string",
+              "x-tsType": "string",
+              "x-itemType": "property",
+              "$comment": "客户编号"
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "x-visibility": "public",
+          "$comment": "用户信息"
+        }
+      },
+      "example": "```javascript\n// 1. 读取当前用户信息（同步返回对象）\nconst userInfo = eda.sys_Environment.getUserInfo();\n\n// 2. 输出用户信息（uuid 是账号的唯一标识，可作为业务数据的关联键）\nconsole.log('用户名：', userInfo?.username);\nconsole.log('昵称：', userInfo?.nickname);\nconsole.log('用户 uuid：', userInfo?.uuid);\nconsole.log('客户编号：', userInfo?.customerCode);\n```",
+      "isAsync": false
+    },
+    "setKeepProjectHasOnlyOneBoard": {
+      "title": "设置环境：保持工程仅拥有一个板子",
+      "remarks": "Board、Schematic、PCB 均保持唯一",
+      "params": [
+        {
+          "name": "status",
+          "type": "boolean",
+          "description": "环境变量状态",
+          "required": false
+        }
+      ],
+      "isAsync": true
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "title": "文档树 / 事件类",
+  "remarks": "注册事件回调",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "addEditorTabEventListener",
+      "comment": "新增编辑器标签页事件监听",
+      "visibility": "beta",
+      "hasRemarks": true
+    },
+    {
+      "name": "removeEventListener",
+      "comment": "移除事件监听",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isEventListenerAlreadyExist",
+      "comment": "查询事件监听是否存在",
+      "visibility": "public",
+      "hasRemarks": false
+    }
+  ],
+  "callPath": "dmt_Event",
+  "methodDetails": {
+    "addEditorTabEventListener": {
+      "title": "新增编辑器标签页事件监听",
+      "remarks": "注意：本接口仅扩展有效，在独立脚本环境内调用将始终 `throw Error`\n\n在 {@link EDMT_EditorTabEventType | 标签页事件类型} 为 {@link EDMT_EditorTabEventType.CLOSE | 关闭} 或 {@link EDMT_EditorTabEventType.OPEN | 打开} 时，均会同时触发 {@link EDMT_EditorTabEventType.TOGGLE | 切换} 事件",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID，用以防止重复注册事件",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "type": "\"all\" | EDMT_EditorTabEventType",
+          "description": "事件类型",
+          "required": true
+        },
+        {
+          "name": "callFn",
+          "type": "(eventType: EDMT_EditorTabEventType, props: { documentType: EDMT_EditorDocumentType; title: string; tabId: string }) => void | Promise<void>",
+          "description": "事件触发时的回调函数",
+          "required": true
+        },
+        {
+          "name": "onlyOnce",
+          "type": "boolean",
+          "description": "是否仅监听一次",
+          "required": false
+        }
+      ],
+      "example": "```javascript\nconst listenerId = '嘉立创示例_tab_add';\n\n// 1. 打开一个原理图页，保证编辑器里存在可切换的标签页\nconst pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();\nif (pages.length < 2) throw new Error('本示例需要至少两个原理图页');\nconst firstTabId = await eda.dmt_EditorControl.openDocument(pages[0].uuid);\nif (!firstTabId || !(await eda.dmt_EditorControl.waitForDocumentReady(firstTabId))) throw new Error('文档未就绪');\n\n// 2. 注册 toggle 事件监听（回调里拿到事件类型与标签页属性）\nlet onToggle;\nconst toggled = new Promise(resolve => { onToggle = resolve; });\neda.dmt_Event.addEditorTabEventListener(\n  listenerId,\n  'toggle',\n  (eventType, props) => {\n    onToggle({ eventType, title: props?.title, tabId: props?.tabId });\n  }\n);\n\n// 3. 回读确认注册成功（同 id 再次注册会覆盖此前注册的监听）\nconst registered = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 4. 切换标签页，等待回调；计时器只作为未收到事件时的上限\nconst timerId = listenerId + '_timeout';\ntry {\n  await eda.dmt_EditorControl.openDocument(pages[1].uuid);\n  const deadline = new Promise(resolve => { eda.sys_Timer.setTimeoutTimer(timerId, 5000, () => resolve(null)); });\n  const fired = await Promise.race([toggled, deadline]);\n  console.log('fired:', fired ? JSON.stringify(fired) : '未收到切换事件');\n} finally {\n  eda.sys_Timer.clearTimeoutTimer(timerId);\n  eda.dmt_Event.removeEventListener(listenerId);\n  await eda.dmt_EditorControl.openDocument(pages[0].uuid);\n}\n```",
+      "isAsync": false
+    },
+    "removeEventListener": {
+      "title": "移除事件监听",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "是否移除指定事件监听"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_tab_remove';\n\n// 1. 先注册一个监听作为移除目标\neda.dmt_Event.addEditorTabEventListener(\n  listenerId,\n  'toggle',\n  () => {}\n);\nconst registered = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('registered:', registered);\n\n// 2. 移除该监听\nconst removed = eda.dmt_Event.removeEventListener(listenerId);\nconsole.log('removed:', removed);\n\n// 3. 回读确认已不存在\nconst existAfter = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('existAfter:', existAfter);\n\n// 4. 重复移除同一 id：返回 false（本就未注册）\nconst removedAgain = eda.dmt_Event.removeEventListener(listenerId);\nconsole.log('removedAgain:', removedAgain);\n```",
+      "isAsync": false
+    },
+    "isEventListenerAlreadyExist": {
+      "title": "查询事件监听是否存在",
+      "visibility": "public",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "事件 ID",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "boolean",
+        "description": "事件监听是否存在"
+      },
+      "example": "```javascript\nconst listenerId = '嘉立创示例_tab_exist';\n\n// 1. 注册前查询：应为 false\nconst before = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('before:', before);\n\n// 2. 注册一个监听使 id 生效\neda.dmt_Event.addEditorTabEventListener(\n  listenerId,\n  'toggle',\n  () => {}\n);\n\n// 3. 注册后查询：应为 true\nconst after = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('after:', after);\n\n// 4. 移除后查询：应回到 false\neda.dmt_Event.removeEventListener(listenerId);\nconst afterRemove = eda.dmt_Event.isEventListenerAlreadyExist(listenerId);\nconsole.log('afterRemove:', afterRemove);\n```",
+      "isAsync": false
+    }
+  }
+}

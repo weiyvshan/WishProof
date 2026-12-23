@@ -1,0 +1,33 @@
+{
+  "name": "TStatisticalBaseAnalysis",
+  "comment": "MC/WC 内部的基础分析",
+  "fields": [
+    {
+      "name": "type",
+      "type": "\"transient\" | \"ac\" | \"dc\"",
+      "comment": "基础分析类型",
+      "required": true
+    },
+    {
+      "name": "transient",
+      "type": "{ timeStep: string; stopTime: string; startTime: string; maxTimeStep: string; calcDcBiasPoint: boolean }",
+      "required": false
+    },
+    {
+      "name": "ac",
+      "type": "{ acAnalysisType: TAcAnalysisType; freMult: string; startFrequency: string; stopFrequency: string }",
+      "required": false
+    },
+    {
+      "name": "dc",
+      "type": "{ sourceName1: string; startValue1: string; stopValue1: string; increment1: string; sourceStatus: boolean; sourceName2: string; startValue2: string; stopValue2: string; increment2: string }",
+      "required": false
+    },
+    {
+      "name": "compatMode",
+      "type": "TCompatMode",
+      "comment": "兼容模式",
+      "required": false
+    }
+  ]
+}

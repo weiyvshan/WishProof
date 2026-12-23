@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_NetEventType",
+  "comment": "网络事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "ADD",
+      "value": "add",
+      "writeAs": "EPCB_NetEventType.ADD",
+      "description": "新增"
+    },
+    {
+      "name": "REMOVE",
+      "value": "remove",
+      "writeAs": "EPCB_NetEventType.REMOVE",
+      "description": "移除"
+    },
+    {
+      "name": "SELECTED",
+      "value": "selected",
+      "writeAs": "EPCB_NetEventType.SELECTED",
+      "description": "选中（仅当选中整个网络时触发）"
+    }
+  ]
+}

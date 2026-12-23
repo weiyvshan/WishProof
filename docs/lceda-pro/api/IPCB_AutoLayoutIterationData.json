@@ -1,0 +1,50 @@
+{
+  "name": "IPCB_AutoLayoutIterationData",
+  "comment": "自动布局引擎当前迭代阶段的最优解",
+  "remarks": "透传布局引擎每次迭代上报的最优解格式化数据",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "boardOutline",
+      "type": "unknown",
+      "comment": "边框数据",
+      "required": false
+    },
+    {
+      "name": "components",
+      "type": "unknown",
+      "comment": "元件数据（designator → 位置/角度映射）",
+      "required": false
+    },
+    {
+      "name": "finish",
+      "type": "boolean",
+      "comment": "是否完成",
+      "required": false
+    },
+    {
+      "name": "progress",
+      "type": "number",
+      "comment": "当前进度 [0, 1]",
+      "required": false
+    },
+    {
+      "name": "fitness",
+      "type": "number",
+      "comment": "GA 适应度",
+      "required": false
+    },
+    {
+      "name": "generation",
+      "type": "number",
+      "comment": "当前代数",
+      "required": false
+    },
+    {
+      "name": "generationsNum",
+      "type": "number",
+      "comment": "总代数",
+      "required": false
+    }
+  ]
+}

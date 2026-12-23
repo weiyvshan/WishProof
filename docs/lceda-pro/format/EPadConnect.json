@@ -1,0 +1,24 @@
+{
+  "name": "EPadConnect",
+  "comment": "焊盘 - 连接方式",
+  "values": [
+    {
+      "name": "DIVERGENCE",
+      "value": "DIVERGENCE",
+      "writeAs": "EPadConnect.DIVERGENCE",
+      "description": "热焊（发散）"
+    },
+    {
+      "name": "DIRECT",
+      "value": "DIRECT",
+      "writeAs": "EPadConnect.DIRECT",
+      "description": "直连"
+    },
+    {
+      "name": "NON_CONNECT",
+      "value": "NON_CONNECT",
+      "writeAs": "EPadConnect.NON_CONNECT",
+      "description": "无连接"
+    }
+  ]
+}

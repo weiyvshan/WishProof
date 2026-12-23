@@ -1,0 +1,150 @@
+{
+  "name": "ILIB_FootprintPadGeometry",
+  "comment": "封装焊盘几何",
+  "remarks": "坐标为封装自身坐标系，单位为 mil，原点位于封装锚点；\n旋转与尺寸均为焊盘自身参数，未叠加封装旋转",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "padId",
+      "type": "string",
+      "comment": "焊盘 ID（封装内唯一）",
+      "required": true
+    },
+    {
+      "name": "padNumber",
+      "type": "string",
+      "comment": "焊盘编号，如 `1` / `A1`",
+      "required": true
+    },
+    {
+      "name": "shape",
+      "type": "ELIB_FootprintPadShape",
+      "comment": "焊盘形状",
+      "required": true,
+      "enumValues": {
+        "ELLIPSE": "ELLIPSE",
+        "RECT": "RECT",
+        "OVAL": "OVAL",
+        "POLYGON": "POLYGON"
+      },
+      "writeAs": "ELIB_FootprintPadShape.ELLIPSE"
+    },
+    {
+      "name": "type",
+      "type": "ELIB_FootprintPadType",
+      "comment": "焊盘功能",
+      "required": true,
+      "enumValues": {
+        "NORMAL": "NORMAL",
+        "TEST": "TEST",
+        "MARKER": "MARKER"
+      },
+      "writeAs": "ELIB_FootprintPadType.NORMAL"
+    },
+    {
+      "name": "plated",
+      "type": "boolean",
+      "comment": "是否金属化孔",
+      "required": true
+    },
+    {
+      "name": "holeType",
+      "type": "\"ROUND\" | \"RECT\" | \"SLOT\" | \"ROUND_RECT\" | \"HEXAGON\" | \"OCTAGON\"",
+      "comment": "孔类型，无孔时省略",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "中心点 X 坐标",
+      "required": true
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "中心点 Y 坐标",
+      "required": true
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": true
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽度（圆形的直径同样记录在此字段）",
+      "required": true
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高度",
+      "required": true
+    },
+    {
+      "name": "layerIds",
+      "type": "Array<number>",
+      "comment": "层标识列表",
+      "required": true
+    },
+    {
+      "name": "bbox",
+      "type": "IPCB_DocumentBBox",
+      "comment": "焊盘自身包围盒",
+      "required": true,
+      "inlineType": {
+        "type": "object",
+        "properties": {
+          "minX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "左边界 X 坐标"
+          },
+          "minY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "下边界 Y 坐标"
+          },
+          "maxX": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "右边界 X 坐标"
+          },
+          "maxY": {
+            "type": "number",
+            "x-tsType": "number",
+            "x-itemType": "property",
+            "$comment": "上边界 Y 坐标"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY"
+        ],
+        "additionalProperties": false,
+        "x-visibility": "public",
+        "x-remarks": "坐标系为 PCB 自身坐标系，坐标单位为 **mil**；\n`minX <= maxX`、`minY <= maxY`\n\n与原理图侧的 {@link ISCH_DocumentBBox} 结构相同但单位不同，两者不可混用",
+        "$comment": "轴对齐包围盒"
+      }
+    },
+    {
+      "name": "holeDiameter",
+      "type": "number",
+      "comment": "钻孔直径",
+      "required": false
+    },
+    {
+      "name": "slotSize",
+      "type": "{ length: number; width: number }",
+      "comment": "槽孔尺寸",
+      "required": false
+    }
+  ]
+}

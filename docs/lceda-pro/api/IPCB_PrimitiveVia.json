@@ -1,0 +1,965 @@
+{
+  "title": "过孔图元",
+  "visibility": "public",
+  "methods": [
+    {
+      "name": "create",
+      "comment": "在 PCB 画布中创建图元",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveType",
+      "comment": "获取属性状态：图元类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveId",
+      "comment": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Net",
+      "comment": "获取属性状态：网络名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_X",
+      "comment": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Y",
+      "comment": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_HoleDiameter",
+      "comment": "获取属性状态：孔径",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_Diameter",
+      "comment": "获取属性状态：外径",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_ViaType",
+      "comment": "获取属性状态：过孔类型",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_DesignRuleBlindViaName",
+      "comment": "获取属性状态：盲埋孔设计规则项名称",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_SolderMaskExpansion",
+      "comment": "获取属性状态：阻焊/助焊扩展",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "getState_PrimitiveLock",
+      "comment": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Net",
+      "comment": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_X",
+      "comment": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Y",
+      "comment": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_HoleDiameter",
+      "comment": "设置属性状态：孔径",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_Diameter",
+      "comment": "设置属性状态：外径",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_ViaType",
+      "comment": "设置属性状态：过孔类型",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_DesignRuleBlindViaName",
+      "comment": "设置属性状态：盲埋孔设计规则项名称",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_SolderMaskExpansion",
+      "comment": "设置属性状态：阻焊/助焊扩展",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "setState_PrimitiveLock",
+      "comment": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "toAsync",
+      "comment": "将图元转换为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "toSync",
+      "comment": "将图元转换为同步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "isAsync",
+      "comment": "查询图元是否为异步图元",
+      "visibility": "public",
+      "hasRemarks": false
+    },
+    {
+      "name": "reset",
+      "comment": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "done",
+      "comment": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "hasRemarks": false
+    },
+    {
+      "name": "getAdjacentPrimitives",
+      "comment": "获取相邻的图元对象",
+      "visibility": "beta",
+      "hasRemarks": true
+    }
+  ],
+  "methodDetails": {
+    "create": {
+      "title": "在 PCB 画布中创建图元",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "isAsync": true
+    },
+    "getState_PrimitiveType": {
+      "title": "获取属性状态：图元类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveType",
+        "description": "图元类型",
+        "enumValues": {
+          "ARC": "Arc",
+          "COMPONENT": "Component",
+          "PAD": "Pad",
+          "COMPONENT_PAD": "ComponentPad",
+          "POLYLINE": "Polyline",
+          "POUR": "Pour",
+          "FILL": "Fill",
+          "REGION": "Region",
+          "LINE": "Line",
+          "VIA": "Via",
+          "DIMENSION": "Dimension",
+          "IMAGE": "Image",
+          "OBJECT": "Object",
+          "POURED": "Poured",
+          "STRING": "String",
+          "ATTRIBUTE": "Attribute"
+        },
+        "writeAs": "EPCB_PrimitiveType.ARC"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取图元类型\nconst primitiveType = via.getState_PrimitiveType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('primitiveType:', primitiveType);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveId": {
+      "title": "获取属性状态：图元 ID",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "图元 ID"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取图元 ID\nconst primitiveId = via.getState_PrimitiveId();\n\n// 3. 用该 ID 从画布重新读取过孔，验证 ID 有效\nconst refetched = await eda.pcb_PrimitiveVia.get(primitiveId);\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([primitiveId]);\n\nconsole.log('primitiveId:', primitiveId);\nconsole.log('refetched type:', refetched.getState_PrimitiveType());\n```",
+      "isAsync": false
+    },
+    "getState_Net": {
+      "title": "获取属性状态：网络名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string",
+        "description": "网络名称"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个挂在 GND 网络的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('GND', x, 3000, 20, 40);\n\n// 2. 读取网络名称\nconst net = via.getState_Net();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('net:', net);\n```",
+      "isAsync": false
+    },
+    "getState_X": {
+      "title": "获取属性状态：坐标 X",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 X"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取中心点横坐标\nconst viaX = via.getState_X();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('x:', viaX);\n```",
+      "isAsync": false
+    },
+    "getState_Y": {
+      "title": "获取属性状态：坐标 Y",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "坐标 Y"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 5000, 20, 40);\n\n// 2. 读取中心点纵坐标\nconst viaY = via.getState_Y();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('y:', viaY);\n```",
+      "isAsync": false
+    },
+    "getState_HoleDiameter": {
+      "title": "获取属性状态：孔径",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "孔径"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个孔径 20mil 的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取孔径属性\nconst holeDiameter = via.getState_HoleDiameter();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('holeDiameter:', holeDiameter);\n```",
+      "isAsync": false
+    },
+    "getState_Diameter": {
+      "title": "获取属性状态：外径",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "number",
+        "description": "外径"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个外径 40mil 的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取外径属性\nconst diameter = via.getState_Diameter();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('diameter:', diameter);\n```",
+      "isAsync": false
+    },
+    "getState_ViaType": {
+      "title": "获取属性状态：过孔类型",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "EPCB_PrimitiveViaType",
+        "description": "过孔类型",
+        "enumValues": {
+          "VIA": 0,
+          "BLIND": 1,
+          "SUTURE": 2
+        },
+        "writeAs": "EPCB_PrimitiveViaType.VIA"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个通孔类型的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_ViaType();\n\n// 2. 把第二个过孔切换为缝合孔类型后读取对比\nconst suture = await eda.pcb_PrimitiveVia.create('', x + 500, 3000, 20, 40);\nconst a = suture.toAsync();\na.setState_ViaType(2);\nawait a.done();\nconst sutureType = suture.getState_ViaType();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId(), suture.getState_PrimitiveId()]);\n\nconsole.log('viaType:', before, '→', sutureType);\n```",
+      "isAsync": false
+    },
+    "getState_DesignRuleBlindViaName": {
+      "title": "获取属性状态：盲埋孔设计规则项名称",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "string | null",
+        "description": "盲埋孔设计规则项名称"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个普通通孔（无设计规则项）\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_DesignRuleBlindViaName();\n\n// 2. 异步模式下设置一个规则项名称并提交\nconst a = via.toAsync();\na.setState_DesignRuleBlindViaName('嘉立创示例_盲孔');\nawait a.done();\n\n// 3. 名称需与设计规则中的盲埋孔项匹配才落画布，未匹配时从图元对象本地读取\nconst after = via.getState_DesignRuleBlindViaName();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('designRuleBlindViaName:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "getState_SolderMaskExpansion": {
+      "title": "获取属性状态：阻焊/助焊扩展",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+        "description": "阻焊/助焊扩展"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个默认扩展（遵循规则）的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst plain = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst plainExpansion = plain.getState_SolderMaskExpansion();\n\n// 2. 异步模式下给第二个过孔自定义顶层阻焊扩展并提交\nconst customized = await eda.pcb_PrimitiveVia.create('', x + 500, 3000, 20, 40);\nconst a = customized.toAsync();\na.setState_SolderMaskExpansion({ topSolderMask: 4 });\nawait a.done();\n\n// 3. 从画布重新读取自定义扩展（未设置的底层项返回 null）\nconst customizedExpansion = customized.getState_SolderMaskExpansion();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([plain.getState_PrimitiveId(), customized.getState_PrimitiveId()]);\n\nconsole.log('plainExpansion:', plainExpansion);\nconsole.log('customizedExpansion:', customizedExpansion);\n```",
+      "isAsync": false
+    },
+    "getState_PrimitiveLock": {
+      "title": "获取属性状态：是否锁定",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否锁定"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，分别放置未锁定和已锁定的两个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst normal = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40, 0, null, null, false);\nconst locked = await eda.pcb_PrimitiveVia.create('', x + 500, 3000, 20, 40, 0, null, null, true);\n\n// 2. 分别读取锁定状态\nconst normalLock = normal.getState_PrimitiveLock();\nconst lockedLock = locked.getState_PrimitiveLock();\n\n// 3. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([normal.getState_PrimitiveId(), locked.getState_PrimitiveId()]);\n\nconsole.log('normalLock:', normalLock);\nconsole.log('lockedLock:', lockedLock);\n```",
+      "isAsync": false
+    },
+    "setState_Net": {
+      "title": "设置属性状态：网络名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "net",
+          "type": "string",
+          "description": "网络名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个无网络的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_Net();\n\n// 2. 异步模式下挂到 GND 网络并提交\nconst a = via.toAsync();\na.setState_Net('GND');\nawait a.done();\n\n// 3. 从画布重新读取，确认网络已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('net:', before, '→', ref.getState_Net());\n```",
+      "isAsync": false
+    },
+    "setState_X": {
+      "title": "设置属性状态：坐标 X",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "坐标 X",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 异步模式下向右平移 300mil 并提交\nconst a = via.toAsync();\na.setState_X(x + 300);\nawait a.done();\n\n// 3. 从画布重新读取，确认位置已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('x:', x, '→', ref.getState_X());\n```",
+      "isAsync": false
+    },
+    "setState_Y": {
+      "title": "设置属性状态：坐标 Y",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "y",
+          "type": "number",
+          "description": "坐标 Y",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 异步模式下向上平移 300mil 并提交\nconst a = via.toAsync();\na.setState_Y(3300);\nawait a.done();\n\n// 3. 从画布重新读取，确认位置已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('y:', 3000, '→', ref.getState_Y());\n```",
+      "isAsync": false
+    },
+    "setState_HoleDiameter": {
+      "title": "设置属性状态：孔径",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "holeDiameter",
+          "type": "number",
+          "description": "孔径",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个孔径 20mil 的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_HoleDiameter();\n\n// 2. 异步模式下加大孔径并提交\nconst a = via.toAsync();\na.setState_HoleDiameter(28);\nawait a.done();\n\n// 3. 从画布重新读取，确认孔径已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('holeDiameter:', before, '→', ref.getState_HoleDiameter());\n```",
+      "isAsync": false
+    },
+    "setState_Diameter": {
+      "title": "设置属性状态：外径",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "diameter",
+          "type": "number",
+          "description": "外径",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个外径 40mil 的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_Diameter();\n\n// 2. 异步模式下加大外径并提交\nconst a = via.toAsync();\na.setState_Diameter(60);\nawait a.done();\n\n// 3. 从画布重新读取，确认外径已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('diameter:', before, '→', ref.getState_Diameter());\n```",
+      "isAsync": false
+    },
+    "setState_ViaType": {
+      "title": "设置属性状态：过孔类型",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "viaType",
+          "type": "EPCB_PrimitiveViaType",
+          "description": "过孔类型",
+          "required": true,
+          "enumValues": {
+            "VIA": 0,
+            "BLIND": 1,
+            "SUTURE": 2
+          },
+          "writeAs": "EPCB_PrimitiveViaType.VIA"
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个通孔类型的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_ViaType();\n\n// 2. 异步模式下切换为缝合孔并提交\nconst a = via.toAsync();\na.setState_ViaType(2);\nawait a.done();\n\n// 3. 从画布重新读取，确认类型已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('viaType:', before, '→', ref.getState_ViaType());\n```",
+      "isAsync": false
+    },
+    "setState_DesignRuleBlindViaName": {
+      "title": "设置属性状态：盲埋孔设计规则项名称",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "designRuleBlindViaName",
+          "type": "string | null",
+          "description": "盲埋孔设计规则项名称",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个普通通孔（无规则项名称）\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_DesignRuleBlindViaName();\n\n// 2. 异步模式下关联规则项名称并提交\nconst a = via.toAsync();\na.setState_DesignRuleBlindViaName('嘉立创示例_盲孔');\nawait a.done();\n\n// 3. 名称需与设计规则中的盲埋孔项匹配才落画布，未匹配时从图元对象本地读取\nconst after = via.getState_DesignRuleBlindViaName();\n\n// 4. 保留现场供观察\nconsole.log('designRuleBlindViaName:', before, '→', after);\n```",
+      "isAsync": false
+    },
+    "setState_SolderMaskExpansion": {
+      "title": "设置属性状态：阻焊/助焊扩展",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "solderMaskExpansion",
+          "type": "IPCB_PrimitiveSolderMaskAndPasteMaskExpansion | null",
+          "description": "阻焊/助焊扩展",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个默认扩展（遵循规则）的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_SolderMaskExpansion();\n\n// 2. 异步模式下自定义顶层阻焊扩展并提交\nconst a = via.toAsync();\na.setState_SolderMaskExpansion({ topSolderMask: 4 });\nawait a.done();\n\n// 3. 从画布重新读取，确认扩展已生效（未设置的底层项返回 null）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('expansion:', before, '→', ref.getState_SolderMaskExpansion());\n```",
+      "isAsync": false
+    },
+    "setState_PrimitiveLock": {
+      "title": "设置属性状态：是否锁定",
+      "visibility": "beta",
+      "params": [
+        {
+          "name": "primitiveLock",
+          "type": "boolean",
+          "description": "是否锁定",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个未锁定的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\nconst before = via.getState_PrimitiveLock();\n\n// 2. 异步模式下锁定并提交\nconst a = via.toAsync();\na.setState_PrimitiveLock(true);\nawait a.done();\n\n// 3. 从画布重新读取，确认锁定已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('primitiveLock:', before, '→', ref.getState_PrimitiveLock());\n```",
+      "isAsync": false
+    },
+    "toAsync": {
+      "title": "将图元转换为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 切换为异步图元（返回同一图元的异步形态）\nconst asyncVia = via.toAsync();\n\n// 3. 在异步模式下平移位置并提交\nasyncVia.setState_X(x + 200);\nawait asyncVia.done();\n\n// 4. 从画布重新读取，确认修改已落画布（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('isAsync:', asyncVia.isAsync());\nconsole.log('x:', x, '→', ref.getState_X());\n```",
+      "isAsync": false
+    },
+    "toSync": {
+      "title": "将图元转换为同步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试过孔重合\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 转换为同步图元\nconst syncVia = via.toSync();\n\n// 3. 同步模式下加大外径，立即生效（无需 done()）\nsyncVia.setState_Diameter(55);\n\n// 4. 从画布重新读取，确认修改已生效（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('isSync after toSync:', !syncVia.isAsync());\nconsole.log('diameter:', 40, '→', refetched.getState_Diameter());\n```",
+      "isAsync": false
+    },
+    "isAsync": {
+      "title": "查询图元是否为异步图元",
+      "visibility": "public",
+      "params": [],
+      "returns": {
+        "type": "boolean",
+        "description": "是否为异步图元"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 读取创建后的模式\nconst afterCreate = via.isAsync();\n\n// 3. 切换模式再各读一次\nconst afterToSync = via.toSync().isAsync();\nconst afterToAsync = via.toAsync().isAsync();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\n\nconsole.log('afterCreate:', afterCreate);\nconsole.log('afterToSync:', afterToSync);\nconsole.log('afterToAsync:', afterToAsync);\n```",
+      "isAsync": false
+    },
+    "reset": {
+      "title": "将异步图元重置为当前画布状态",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，避免与之前保留的测试过孔重合\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 切换异步模式，累计一处未提交的外径修改（40 → 99）\nconst asyncVia = via.toAsync();\nasyncVia.setState_Diameter(99);\n\n// 3. 重置：丢弃未提交的修改，回到画布当前状态\nawait asyncVia.reset();\n\n// 4. 从画布重新读取，外径仍是 40（保留现场供观察）\nconst refetched = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('diameter after reset:', refetched.getState_Diameter());\n```",
+      "isAsync": true
+    },
+    "done": {
+      "title": "将对图元的更改应用到画布",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "IPCB_PrimitiveVia",
+        "description": "过孔图元对象",
+        "typeFields": [
+          "create",
+          "getState_PrimitiveType",
+          "getState_PrimitiveId",
+          "getState_Net",
+          "getState_X",
+          "getState_Y",
+          "getState_HoleDiameter",
+          "getState_Diameter",
+          "getState_ViaType",
+          "getState_DesignRuleBlindViaName",
+          "getState_SolderMaskExpansion",
+          "getState_PrimitiveLock",
+          "setState_Net",
+          "setState_X",
+          "setState_Y",
+          "setState_HoleDiameter",
+          "setState_Diameter",
+          "setState_ViaType",
+          "setState_DesignRuleBlindViaName",
+          "setState_SolderMaskExpansion",
+          "setState_PrimitiveLock",
+          "toAsync",
+          "toSync",
+          "isAsync",
+          "reset",
+          "done",
+          "getAdjacentPrimitives"
+        ]
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个孔径 20mil、外径 40mil 的测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 异步模式下连续修改外径和挂网络（此时画布尚未变化）\nconst a = via.toAsync();\na.setState_Diameter(60);\na.setState_Net('GND');\n\n// 3. 一次性提交到画布\nawait a.done();\n\n// 4. 从画布重新读取，确认两处修改都已生效（保留现场供观察）\nconst ref = await eda.pcb_PrimitiveVia.get(via.getState_PrimitiveId());\n\nconsole.log('diameter:', 40, '→', ref.getState_Diameter());\nconsole.log('net:', '', '→', ref.getState_Net());\n```",
+      "isAsync": true
+    },
+    "getAdjacentPrimitives": {
+      "title": "获取相邻的图元对象",
+      "remarks": "将会获取与过孔直接相连的导线、圆弧线图元对象",
+      "visibility": "beta",
+      "params": [],
+      "returns": {
+        "type": "Array<IPCB_PrimitiveLine | IPCB_PrimitiveArc>",
+        "description": "相邻的导线、圆弧线图元对象"
+      },
+      "example": "```javascript\n// 1. 生成本次运行专用的坐标，放置一个测试过孔\nconst x = 3000 + Math.floor(Math.random() * 100000);\nconst via = await eda.pcb_PrimitiveVia.create('', x, 3000, 20, 40);\n\n// 2. 在过孔两侧各拉一条顶层导线，端点落在过孔中心构成连接\nconst line1 = await eda.pcb_PrimitiveLine.create('', 1, x - 600, 3000, x, 3000, 10);\nconst line2 = await eda.pcb_PrimitiveLine.create('', 1, x, 3000, x + 600, 3000, 10);\n\n// 3. 获取与过孔直接相连的图元，并读出各自的类型\nconst adjacent = await via.getAdjacentPrimitives();\n\n// 4. 清理测试图元（查询类案例不留测试对象）\nawait eda.pcb_PrimitiveVia.delete([via.getState_PrimitiveId()]);\nawait eda.pcb_PrimitiveLine.delete([line1.getState_PrimitiveId(), line2.getState_PrimitiveId()]);\n\nconsole.log('adjacent count:', adjacent.length);\nadjacent.forEach((p, i) => {\n  console.log(`adjacent[${i}] type:`, p.getState_PrimitiveType());\n});\n```",
+      "isAsync": true
+    }
+  }
+}

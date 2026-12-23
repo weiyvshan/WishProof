@@ -1,0 +1,79 @@
+{
+  "name": "ILIB_SymbolItem",
+  "comment": "符号属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "libraryType",
+      "type": "\"2\"",
+      "comment": "库类型",
+      "required": true
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "comment": "符号 UUID",
+      "required": true
+    },
+    {
+      "name": "libraryUuid",
+      "type": "string",
+      "comment": "所属库 UUID",
+      "required": true
+    },
+    {
+      "name": "cbbUuid",
+      "type": "string",
+      "comment": "所属复用模块 UUID，仅复用模块符号存在该属性",
+      "required": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "comment": "符号名称",
+      "required": true
+    },
+    {
+      "name": "classification",
+      "type": "ILIB_ClassificationIndex | Array<string>",
+      "comment": "分类",
+      "required": false
+    },
+    {
+      "name": "type",
+      "type": "ELIB_SymbolType",
+      "comment": "符号类型",
+      "required": true,
+      "enumValues": {
+        "COMPONENT": 2,
+        "NET_FLAG": 18,
+        "NET_PORT": 19,
+        "DRAWING": 20,
+        "NON_ELECTRICAL": 21,
+        "SHORT_CIRCUIT_FLAG": 22,
+        "OFF_PAGE_CONNECTOR": 25,
+        "DIFFERENTIAL_PAIRS_FLAG": 31,
+        "CBB_SYMBOL": 17
+      },
+      "writeAs": "ELIB_SymbolType.COMPONENT"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "描述",
+      "required": false
+    },
+    {
+      "name": "subPartNames",
+      "type": "Array<string>",
+      "comment": "子部件名称数组（多子部件符号会真实填充，如 `['A', 'B']`；单子部件符号为空数组）",
+      "required": true
+    },
+    {
+      "name": "otherProperty",
+      "type": "Record<K, T>",
+      "comment": "其它属性",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ISCH_NetInfo",
+  "comment": "网络属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "net",
+      "type": "string",
+      "comment": "网络名称",
+      "required": true
+    },
+    {
+      "name": "wires",
+      "type": "Array<ISCH_WireInfo>",
+      "comment": "导线",
+      "required": true
+    }
+  ]
+}

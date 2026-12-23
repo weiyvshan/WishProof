@@ -1,0 +1,13 @@
+{
+  "name": "ILIB_RegisterExtendLibraryProps",
+  "comment": "注册外部库的附加配置",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "saveAs",
+      "type": "{ device?: boolean; symbol?: boolean; footprint?: boolean; cbb?: boolean; model3d?: boolean }",
+      "comment": "各资源类型是否允许另存为",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "name": "ELIB_FootprintWizardType",
+  "comment": "\n/**\n 封装向导类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "AXIAL",
+      "value": "Axial",
+      "writeAs": "ELIB_FootprintWizardType.AXIAL",
+      "description": "轴向引线封装"
+    },
+    {
+      "name": "BGA",
+      "value": "BGA",
+      "writeAs": "ELIB_FootprintWizardType.BGA",
+      "description": "球栅阵列封装"
+    },
+    {
+      "name": "CHIP",
+      "value": "Chip",
+      "writeAs": "ELIB_FootprintWizardType.CHIP",
+      "description": "片式元件封装"
+    },
+    {
+      "name": "CHIP_ARRAY",
+      "value": "ChipArray",
+      "writeAs": "ELIB_FootprintWizardType.CHIP_ARRAY",
+      "description": "片式阵列元件封装"
+    },
+    {
+      "name": "RADIAL",
+      "value": "Radial",
+      "writeAs": "ELIB_FootprintWizardType.RADIAL",
+      "description": "径向引线封装"
+    },
+    {
+      "name": "DFN_4",
+      "value": "DFN-4",
+      "writeAs": "ELIB_FootprintWizardType.DFN_4",
+      "description": "双扁平无引脚封装（4 引脚）"
+    },
+    {
+      "name": "DIP",
+      "value": "DIP",
+      "writeAs": "ELIB_FootprintWizardType.DIP",
+      "description": "双列直插封装"
+    },
+    {
+      "name": "E_CAP",
+      "value": "E-Cap",
+      "writeAs": "ELIB_FootprintWizardType.E_CAP",
+      "description": "电解电容封装"
+    },
+    {
+      "name": "HEADER_H",
+      "value": "Header-H",
+      "writeAs": "ELIB_FootprintWizardType.HEADER_H",
+      "description": "卧式排针封装"
+    },
+    {
+      "name": "HEADER_V",
+      "value": "Header-V",
+      "writeAs": "ELIB_FootprintWizardType.HEADER_V",
+      "description": "立式排针封装"
+    },
+    {
+      "name": "QFN",
+      "value": "QFN",
+      "writeAs": "ELIB_FootprintWizardType.QFN",
+      "description": "方形扁平无引脚封装"
+    },
+    {
+      "name": "QFP",
+      "value": "QFP",
+      "writeAs": "ELIB_FootprintWizardType.QFP",
+      "description": "方形扁平封装"
+    },
+    {
+      "name": "SOD",
+      "value": "SOD",
+      "writeAs": "ELIB_FootprintWizardType.SOD",
+      "description": "小外形二极管封装"
+    },
+    {
+      "name": "SOIC_SOP",
+      "value": "SOIC_SOP",
+      "writeAs": "ELIB_FootprintWizardType.SOIC_SOP",
+      "description": "小外形集成电路封装"
+    },
+    {
+      "name": "SOT23",
+      "value": "SOT23",
+      "writeAs": "ELIB_FootprintWizardType.SOT23",
+      "description": "小外形晶体管封装"
+    },
+    {
+      "name": "SOT223",
+      "value": "SOT223",
+      "writeAs": "ELIB_FootprintWizardType.SOT223",
+      "description": "小外形功率晶体管封装"
+    },
+    {
+      "name": "TO_DPAK",
+      "value": "TO-DPAK",
+      "writeAs": "ELIB_FootprintWizardType.TO_DPAK",
+      "description": "TO-DPAK 功率封装"
+    }
+  ]
+}

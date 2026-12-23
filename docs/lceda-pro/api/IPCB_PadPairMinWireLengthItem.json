@@ -1,0 +1,19 @@
+{
+  "name": "IPCB_PadPairMinWireLengthItem",
+  "comment": "焊盘对最短导线长度属性",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "padPair",
+      "type": "[string, string]",
+      "comment": "焊盘对数组",
+      "required": true
+    },
+    {
+      "name": "minWireLength",
+      "type": "number",
+      "comment": "最短导线长度",
+      "required": true
+    }
+  ]
+}

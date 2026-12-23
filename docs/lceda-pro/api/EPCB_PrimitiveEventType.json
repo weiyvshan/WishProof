@@ -1,0 +1,25 @@
+{
+  "name": "EPCB_PrimitiveEventType",
+  "comment": "图元事件类型",
+  "visibility": "public",
+  "values": [
+    {
+      "name": "DELETE",
+      "value": "delete",
+      "writeAs": "EPCB_PrimitiveEventType.DELETE",
+      "description": "删除"
+    },
+    {
+      "name": "CREATE",
+      "value": "add",
+      "writeAs": "EPCB_PrimitiveEventType.CREATE",
+      "description": "创建"
+    },
+    {
+      "name": "MODIFY",
+      "value": "modify",
+      "writeAs": "EPCB_PrimitiveEventType.MODIFY",
+      "description": "属性变更"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "ISYS_FileManagerImportProjectSaveToNewProject",
+  "comment": "导入工程保存位置：新建工程",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "operation",
+      "type": "\"New Project\"",
+      "comment": "保存方式：新建工程",
+      "required": true
+    },
+    {
+      "name": "newProjectOwnerTeamUuid",
+      "type": "string",
+      "comment": "新建工程所属团队 UUID",
+      "required": true
+    },
+    {
+      "name": "newProjectOwnerFolderUuid",
+      "type": "string",
+      "comment": "新建工程所属文件夹 UUID",
+      "required": false
+    },
+    {
+      "name": "newProjectName",
+      "type": "string",
+      "comment": "新建工程名称",
+      "required": false
+    },
+    {
+      "name": "newProjectFriendlyName",
+      "type": "string",
+      "comment": "新建工程友好名称",
+      "required": false
+    },
+    {
+      "name": "newProjectDescription",
+      "type": "string",
+      "comment": "新建工程描述",
+      "required": false
+    },
+    {
+      "name": "newProjectCollaborationMode",
+      "type": "EDMT_ProjectCollaborationMode",
+      "comment": "新建工程协作模式",
+      "required": false,
+      "enumValues": {
+        "STRICT": 3,
+        "FREE": 1
+      },
+      "writeAs": "EDMT_ProjectCollaborationMode.STRICT"
+    }
+  ]
+}

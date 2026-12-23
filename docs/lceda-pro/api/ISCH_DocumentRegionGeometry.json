@@ -1,0 +1,56 @@
+{
+  "name": "ISCH_DocumentRegionGeometry",
+  "comment": "区域查询图形几何",
+  "remarks": "仅图形元素携带，各图元只填其对应字段：矩形填 `x` / `y` / `width` / `height`，圆形填 `cx` / `cy` / `radius`，圆弧与多边形填 `points`",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "矩形 X 坐标（仅矩形携带）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "矩形 Y 坐标（仅矩形携带）",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "矩形宽度（仅矩形携带）",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "矩形高度（仅矩形携带）",
+      "required": false
+    },
+    {
+      "name": "cx",
+      "type": "number",
+      "comment": "圆心 X 坐标（仅圆形携带）",
+      "required": false
+    },
+    {
+      "name": "cy",
+      "type": "number",
+      "comment": "圆心 Y 坐标（仅圆形携带）",
+      "required": false
+    },
+    {
+      "name": "radius",
+      "type": "number",
+      "comment": "半径（仅圆形携带）",
+      "required": false
+    },
+    {
+      "name": "points",
+      "type": "Array<Array<number>>",
+      "comment": "点序列（仅圆弧与多边形携带）",
+      "required": false
+    }
+  ]
+}

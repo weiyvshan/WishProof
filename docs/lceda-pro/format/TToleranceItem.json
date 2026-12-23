@@ -1,0 +1,84 @@
+{
+  "name": "TToleranceItem",
+  "comment": "容差列表条目（MC/WC 共用结构）",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "comment": "行唯一 id",
+      "required": true
+    },
+    {
+      "name": "parameterType",
+      "type": "\"device\" | \"model\"",
+      "comment": "参数类型：器件参数|模型参数",
+      "required": true
+    },
+    {
+      "name": "targetId",
+      "type": "string",
+      "comment": "器件实例 id",
+      "required": true
+    },
+    {
+      "name": "designator",
+      "type": "string",
+      "comment": "位号",
+      "required": true
+    },
+    {
+      "name": "deviceKind",
+      "type": "string",
+      "comment": "器件/模型类型副标题",
+      "required": true
+    },
+    {
+      "name": "parameter",
+      "type": "string",
+      "comment": "参数名",
+      "required": true
+    },
+    {
+      "name": "field",
+      "type": "string",
+      "comment": "spice 侧字段标识，模型参数行=参数键",
+      "required": false
+    },
+    {
+      "name": "currentValue",
+      "type": "string",
+      "comment": "当前值",
+      "required": true
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "comment": "单位",
+      "required": false
+    },
+    {
+      "name": "toleranceType",
+      "type": "TToleranceType",
+      "comment": "容差类别",
+      "required": true
+    },
+    {
+      "name": "toleranceValue",
+      "type": "string",
+      "comment": "容差值",
+      "required": true
+    },
+    {
+      "name": "distribution",
+      "type": "TToleranceDistribution",
+      "comment": "分布，仅蒙特卡洛",
+      "required": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "comment": "参数描述",
+      "required": false
+    }
+  ]
+}

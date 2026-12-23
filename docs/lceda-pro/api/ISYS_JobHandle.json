@@ -1,0 +1,14 @@
+{
+  "name": "ISYS_JobHandle",
+  "comment": "作业句柄",
+  "remarks": "启动长任务作业后立即返回的标识，后续凭此查询状态、取消作业与读取日志",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "jobId",
+      "type": "string",
+      "comment": "作业 ID",
+      "required": true
+    }
+  ]
+}

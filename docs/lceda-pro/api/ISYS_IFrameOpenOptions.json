@@ -1,0 +1,61 @@
+{
+  "name": "ISYS_IFrameOpenOptions",
+  "comment": "内联框架窗口打开参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "maximizeButton",
+      "type": "boolean",
+      "comment": "是否显示最大化按钮",
+      "required": false
+    },
+    {
+      "name": "minimizeButton",
+      "type": "boolean",
+      "comment": "是否显示最小化按钮",
+      "required": false
+    },
+    {
+      "name": "minimizeStyle",
+      "type": "\"collapsed\" | \"constricted\"",
+      "comment": "最小化风格：折叠（`collapsed`）或收缩（`constricted`）",
+      "required": false
+    },
+    {
+      "name": "buttonCallbackFn",
+      "type": "(button: \"close\" | \"minimize\" | \"maximize\") => void | Promise<void>",
+      "comment": "按钮点击回调",
+      "required": false
+    },
+    {
+      "name": "onBeforeCloseCallFn",
+      "type": "() => boolean | undefined | Promise<boolean | undefined>",
+      "comment": "关闭前回调：回调返回 `false` 时阻止按钮触发",
+      "required": false
+    },
+    {
+      "name": "grayscaleMask",
+      "type": "boolean",
+      "comment": "是否背景置灰",
+      "required": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "comment": "IFrame 标题",
+      "required": false
+    },
+    {
+      "name": "x",
+      "type": "number",
+      "comment": "窗口左上点所处页面视口 SVG 坐标 X（单位：像素）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number",
+      "comment": "窗口左上点所处页面视口 SVG 坐标 Y（单位：像素）",
+      "required": false
+    }
+  ]
+}

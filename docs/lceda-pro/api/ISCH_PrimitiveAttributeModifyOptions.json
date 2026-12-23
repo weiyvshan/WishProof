@@ -1,0 +1,97 @@
+{
+  "name": "ISCH_PrimitiveAttributeModifyOptions",
+  "comment": "属性图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "x",
+      "type": "number | null",
+      "comment": "坐标 X（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "y",
+      "type": "number | null",
+      "comment": "坐标 Y（画布单位 10mil）",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number | null",
+      "comment": "旋转角度（单位：度）",
+      "required": false
+    },
+    {
+      "name": "color",
+      "type": "string | null",
+      "comment": "文本颜色，`null` 表示跟随默认颜色",
+      "required": false
+    },
+    {
+      "name": "fontName",
+      "type": "string | null",
+      "comment": "字体名称，`null` 表示跟随默认字体",
+      "required": false
+    },
+    {
+      "name": "fontSize",
+      "type": "number | null",
+      "comment": "字体大小，单位与画布单位相同（0.01inch，100 = 1inch），`null` 表示跟随默认字号",
+      "required": false
+    },
+    {
+      "name": "bold",
+      "type": "boolean | null",
+      "comment": "是否加粗",
+      "required": false
+    },
+    {
+      "name": "italic",
+      "type": "boolean | null",
+      "comment": "是否斜体",
+      "required": false
+    },
+    {
+      "name": "underLine",
+      "type": "boolean | null",
+      "comment": "是否加下划线",
+      "required": false
+    },
+    {
+      "name": "alignMode",
+      "type": "ESCH_PrimitiveTextAlignMode | null",
+      "comment": "对齐模式，`null` 表示跟随默认样式",
+      "required": false
+    },
+    {
+      "name": "fillColor",
+      "type": "string | null",
+      "comment": "填充颜色（底色），`null` 表示无底色",
+      "required": false
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "comment": "属性键",
+      "required": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "comment": "属性值",
+      "required": false
+    },
+    {
+      "name": "keyVisible",
+      "type": "boolean | null",
+      "comment": "键是否显示",
+      "required": false
+    },
+    {
+      "name": "valueVisible",
+      "type": "boolean | null",
+      "comment": "值是否显示",
+      "required": false
+    }
+  ]
+}

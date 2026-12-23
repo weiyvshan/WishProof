@@ -1,0 +1,67 @@
+{
+  "name": "IPCB_PrimitiveObjectModifyOptions",
+  "comment": "二进制内嵌对象图元修改参数",
+  "visibility": "public",
+  "fields": [
+    {
+      "name": "layer",
+      "type": "TPCB_LayersOfObject",
+      "comment": "层",
+      "required": false
+    },
+    {
+      "name": "topLeftX",
+      "type": "number",
+      "comment": "左上点 X",
+      "required": false
+    },
+    {
+      "name": "topLeftY",
+      "type": "number",
+      "comment": "左上点 Y",
+      "required": false
+    },
+    {
+      "name": "binaryData",
+      "type": "string",
+      "comment": "二进制数据",
+      "required": false
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "comment": "宽",
+      "required": false
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "comment": "高",
+      "required": false
+    },
+    {
+      "name": "rotation",
+      "type": "number",
+      "comment": "旋转角度",
+      "required": false
+    },
+    {
+      "name": "mirror",
+      "type": "boolean",
+      "comment": "是否水平镜像",
+      "required": false
+    },
+    {
+      "name": "fileName",
+      "type": "string",
+      "comment": "文件名",
+      "required": false
+    },
+    {
+      "name": "primitiveLock",
+      "type": "boolean",
+      "comment": "是否锁定",
+      "required": false
+    }
+  ]
+}
