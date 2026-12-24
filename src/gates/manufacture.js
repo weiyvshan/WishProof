@@ -14,6 +14,7 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { PCB_RULES, resolvePlan } from '../pcb-check.js'
 import { heightLimits } from '../sides.js'
+import { userSchematic } from '../user-schematic.js'
 import { layerCount } from './pcb.js'
 
 async function readJson(projectDir, relative) {
@@ -119,13 +120,36 @@ export function selectedParts(selection) {
   return parts
 }
 
+/**
+ * 设计里该有哪些器件：components 是该进 BOM 的，refs 是板上全部的位号，source 是写在说明里的出处。
+ * 原理图由用户提供时按它的 C 编号核对，没有选型表；aside 是要用户自己处理的：没有 C 编号的，和设成不进 BOM 的。
+ */
 async function designed(projectDir) {
+  const user = await userSchematic(projectDir)
+  if (user !== undefined) {
+    if (!user.ready) return { blocked: user.reason }
+    const all = user.circuit.components
+    const aside = all.flatMap(item => (item.no_bom ? [{ ...item, why: '原理图里设成不进 BOM，不贴' }] : item.lcsc === '' ? [{ ...item, why: '没有立创 C 编号，自备或不贴' }] : []))
+    return { user: true, components: all.filter(item => !item.no_bom).map(({ ref, lcsc, mpn }) => ({ ref, lcsc, mpn })), refs: all.map(item => item.ref), aside, offBoard: user.confirmed.filter(item => item.kind === 'not_on_board').flatMap(item => item.refs), source: '用户的原理图', from: 'wish/schematic.json' }
+  }
   const schematic = await readJson(projectDir, 'wish/schematic.json')
   const selection = await readJson(projectDir, 'wish/selection.json')
   if (schematic?.circuit === undefined) return { blocked: '缺 wish/schematic.json，先过 erc 闸门' }
   if (selection?.parts === undefined) return { blocked: '缺 wish/selection.json，先过 selection 闸门' }
-  return { components: schematic.circuit.components.map(component => ({ ref: component.ref, lcsc: component.lcsc })), parts: selectedParts(selection) }
+  const components = schematic.circuit.components.map(component => ({ ref: component.ref, lcsc: component.lcsc }))
+  return { components, refs: components.map(component => component.ref), parts: selectedParts(selection), aside: [], offBoard: [], source: '原理图、选型表', from: 'wish/selection.json' }
 }
+
+/** 要用户自己处理的器件，说明里的一句话。坐标文件里仍有它们（V4.1.140 实测）。 */
+function asideNote({ aside, offBoard }) {
+  const off = offBoard.length > 0 ? `。原理图里设成不转到 PCB 的 ${offBoard.join('、')} 不在板上，BOM 和贴片坐标里都没有，要用的话用户自己备` : ''
+  if (aside.length === 0) return off
+  const list = (match, text) => { const refs = aside.filter(match).map(item => item.ref); return refs.length > 0 ? [`${refs.slice(0, 20).join('、')}${refs.length > 20 ? ` 等 ${refs.length} 个` : ''}${text}`] : [] }
+  return `。另外告诉用户：${[...list(item => !item.no_bom, ' 没有立创 C 编号，自备或不贴'), ...list(item => item.no_bom, ' 在原理图里设成不进 BOM，不贴')].join('；')}。贴片坐标里仍有它们的位置，下单时核对${off}`
+}
+
+/** 同一份清单存成表格，和制造文件放在一起。开头的 BOM 标记让 Excel 按 UTF-8 打开。 */
+const asideTable = aside => `\uFEFF${[['位号', '数值', '型号', '封装', '说明'], ...aside.map(item => [item.ref, item.value, item.mpn, item.footprint, item.why])].map(row => row.map(cell => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')}\r\n`
 
 const listed = (messages, limit = 6) => `${messages.slice(0, limit).join('；')}${messages.length > limit ? `；另有 ${messages.length - limit} 项见证据文件` : ''}`
 
@@ -176,13 +200,13 @@ export function createBomRunner({ editor }) {
     const fetched = await fetchFiles(editor, projectDir, ['bom'])
     if (fetched.blocked) return { blocked: fetched.blocked }
     const evidence = `wish/bom-r${revision}.json`
-    if (fetched.failed) return { status: 'fail', evidence: 'wish/selection.json', note: fetched.failed }
+    if (fetched.failed) return { status: 'fail', evidence: design.from, note: fetched.failed }
     const file = `wish/bom-r${revision}.csv`
     await writeOut(projectDir, file, fetched.files.bom)
     const { lines, problems } = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
-    await writeOut(projectDir, evidence, { revision, file, sha256: sha256(fetched.files.bom), components: design.components.length, lines, problems })
+    await writeOut(projectDir, evidence, { revision, file, sha256: sha256(fetched.files.bom), components: design.components.length, lines, ...(design.aside.length > 0 ? { aside: design.aside } : {}), problems })
     if (problems.length > 0) return { status: 'fail', evidence, note: `BOM 和设计对不上，有 ${problems.length} 项：${listed(problems)}` }
-    return { status: 'pass', evidence, note: `BOM 有 ${lines.length} 行、${design.components.length} 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对` }
+    return { status: 'pass', evidence, note: `BOM 有 ${lines.length} 行、${design.components.length} 个器件，${design.user ? '每个位号的 C 编号、型号都和用户的原理图一致，料选得合不合适没有检查' : '每个位号的 C 编号和原理图一致，型号和数量与选型表一致'}。库存和价格程序查不到，下单前在板厂页面核对${asideNote(design)}` }
   }
 }
 
@@ -211,9 +235,14 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
       await writeOut(projectDir, `${dir}/${name}`, fetched.files[key])
       files[key] = { file: `${dir}/${name}`, bytes: fetched.files[key].length, sha256: sha256(fetched.files[key]) }
     }
+    if (design.aside.length > 0) {
+      const table = Buffer.from(asideTable(design.aside), 'utf8')
+      files.aside = { file: `${dir}/self-supplied.csv`, bytes: table.length, sha256: sha256(table) }
+      await writeOut(projectDir, files.aside.file, table)
+    }
     const gerber = inspectGerber(fetched.files.gerber, board, rules)
     const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
-    const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.components.map(component => component.ref), gerber.pack?.layers.GKO?.box, board.planned)
+    const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.refs, gerber.pack?.layers.GKO?.box, board.planned)
     const limits = heightLimits(contract)
     const problems = [...gerber.issues.map(issue => issue.message), ...bom.problems, ...placement.problems]
     await writeOut(projectDir, evidence, {
@@ -228,7 +257,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
     }
   }
 }

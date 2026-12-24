@@ -20,7 +20,7 @@ const zh = {
   noProjects: '这个工作区里还没有 WishProof 工程', noFiles: '还没有导出工程文件，过了 erc 或 drc 闸门才有',
   partial: '工作区文件太多，宿主的搜索没有找完，可能有工程没列出来',
   workspaceRoot: '工作区根目录', thisSession: '本会话', justNow: '刚刚',
-  progressNone: '还没过闸门', progressPassed: '已过 {gate}', progressDone: '闸门全部通过',
+  progressNone: '还没过闸门', progressPassed: '已过 {gate}', progressDone: '闸门全部通过', progressDoneProvided: '已走完，其中 {count} 项没有检查（原理图由用户提供）',
   revision: '第 {revision} 版', stageSchematic: '原理图', stagePcb: '原理图和 PCB',
 }
 const en = {
@@ -30,7 +30,7 @@ const en = {
   noProjects: 'This workspace has no WishProof project yet', noFiles: 'No project file exported yet. One is saved when the erc or drc gate passes',
   partial: 'The workspace has too many files for the host search to finish, so some projects may be missing',
   workspaceRoot: 'Workspace root', thisSession: 'This session', justNow: 'just now',
-  progressNone: 'No gate passed yet', progressPassed: 'Passed {gate}', progressDone: 'All gates passed',
+  progressNone: 'No gate passed yet', progressPassed: 'Passed {gate}', progressDone: 'All gates passed', progressDoneProvided: 'Finished; {count} gates not checked (schematic supplied by the user)',
   revision: 'Rev {revision}', stageSchematic: 'Schematic', stagePcb: 'Schematic and PCB',
 }
 

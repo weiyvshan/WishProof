@@ -333,7 +333,8 @@ export function componentRows(board, rules = PCB_RULES) {
 
 // ---------- 计划 → 板 ----------
 
-const PAD_REF = /^([A-Z]{1,6}\d{1,3})\.([A-Za-z0-9_+-]+)$/u
+// 用户自己的原理图里位号不一定是字母加数字（如 LED_1），只要求中间一个点。
+const PAD_REF = /^[^\s.]+\.[^\s.]+$/u
 const finite = value => typeof value === 'number' && Number.isFinite(value)
 const at = (x, y) => `(${round(x)}, ${round(y)})`
 
@@ -653,6 +654,10 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
       const amps = board.currents?.[track.net]
       const need = Math.max(rules.powerWidth, amps ? Math.ceil(widthForCurrent(amps)) : 0)
       if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}${amps ? `，${amps} A` : ''}）线宽 ${track.width} mil，电源线至少 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
+    } else if (nets?.[track.net]?.kind === 'signal' && board.currents?.[track.net] > 0) {
+      // 名字看不出是电源（5V_USB、电机输出），但写明了电流：照电流核对。
+      const need = Math.ceil(widthForCurrent(board.currents[track.net]))
+      if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}，${board.currents[track.net]} A）线宽 ${track.width} mil，这个电流至少要 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
     }
   }
   if (nets !== undefined) {

@@ -36,7 +36,7 @@ return p ? { uuid: p.uuid } : null;`
  */
 const OP_TIMEOUT_MS = 30000
 const SLOW_OP_TIMEOUT_MS = 120000
-const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject', 'getProjectFile', 'importProjectByProjectFile', 'checkDetailed']
+const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExportDocumentFile', 'getNetlist', 'getByLcscIds', 'openProject', 'waitForReady', 'createProject', 'getProjectFile', 'getProjectFileByProjectUuid', 'importProjectByProjectFile', 'checkDetailed']
 export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
   return `const __eda = eda;
 let __aborted;
@@ -94,11 +94,17 @@ const OPEN_CODE = `for (let i = 0; i < 15; i++) {
 }
 throw new Error('打开工程 ' + ARGS.uuid + ' 失败');`
 
+// 绑定了用户工程里的某块板子时（ARGS.board，见 layout-bind.js），原理图和 PCB 都只认这一块：两份文档的 UUID 要同时对上。
+// 程序自建的工程没有这一项，照旧取第一块。
+export const BOUND_BOARD = `d => d.pcb && d.schematic && d.schematic.uuid === ARGS.board.schematic && d.pcb.uuid === ARGS.board.pcb`
+export const LOST_BOARD = `'绑定的板子“' + ARGS.board.name + '”在副本里找不到了：它的原理图或 PCB 被删了，或者换了搭配'`
+
 // 公共前缀：核对当前工程，取原理图页的上下文，打开页面（DRC、网表只在打开的页面上可用）。
-const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
+export const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
 if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
-const board = p.data.find(d => d.itemType === 'Board' && d.schematic && d.schematic.page && d.schematic.page.length);
-if (!board) throw new Error('工程里没有带原理图的板子');
+const boards = p.data.filter(d => d.itemType === 'Board' && d.schematic && d.schematic.page && d.schematic.page.length);
+const board = ARGS.board ? boards.find(${BOUND_BOARD}) : boards[0];
+if (!board) throw new Error(ARGS.board ? ${LOST_BOARD} : '工程里没有带原理图的板子');
 const page = board.schematic.page[0];
 const ctx = { projectId: p.uuid, schematicName: board.schematic.name, pageName: page.name };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -382,28 +388,49 @@ return {
   frames: await eda.sch_PrimitiveRectangle.getAllPrimitiveId(),
 };`
 
-const NETLIST_CODE = `${CONTEXT}
+export const NETLIST_CODE = `${CONTEXT}
 await settle();
 await eda.sch_Document.waitForAllDocsConsistent();
 return await readNetlist();`
 
-function slug(text) {
+export function slug(text) {
   const ascii = String(text).toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '').slice(0, 30)
   return `wishproof-${ascii || 'board'}-${Date.now().toString(36)}`
 }
 
-async function readRecord(projectDir) {
+export async function readRecord(projectDir) {
   const raw = await readFile(join(projectDir, 'wish', 'eda.json'), 'utf8').catch(() => undefined)
   return raw === undefined ? undefined : JSON.parse(raw)
 }
 
+export async function writeRecord(projectDir, record) {
+  await mkdir(join(projectDir, 'wish'), { recursive: true })
+  await writeFile(join(projectDir, 'wish', 'eda.json'), `${JSON.stringify(record, null, 2)}\n`, 'utf8')
+}
+
 /**
- * 找到或建好这个许愿工程对应的编辑器工程，返回 {sessionId, projectUuid, projectName}。
+ * 原理图是用户的（见 layout-bind.js）时，开工程之前先核对记录。
+ * 副本里文档的 UUID 和原工程的一样，只有工程的 UUID 能分清：记录要是指着原工程，绝不能往下走。
+ */
+export function checkBinding(record, { selecting = false } = {}) {
+  if (record?.schematic !== 'user') return
+  if (!record.projectUuid || !record.source?.uuid || record.projectUuid === record.source.uuid) throw new EdaError('wish/eda.json 里的绑定记录不对：分不清哪个是原工程、哪个是副本。程序不碰原工程，请用 wishproof layout 重新绑定')
+  if (!selecting && record.board === undefined) throw new EdaError('还没选好要画哪块板子：用 wishproof layout --board <板名> 选定后再继续')
+}
+
+/** 原理图是用户的：程序只读，不画、不改。 */
+async function refuseUserSchematic(projectDir) {
+  if ((await readRecord(projectDir))?.schematic === 'user') throw new EdaError('这个工程的原理图是用户的，程序不改它。要改就由用户在原工程里改')
+}
+
+/**
+ * 找到或建好这个许愿工程对应的编辑器工程，返回 {sessionId, projectUuid, projectName, board?}。
  * 全程只用程序专用的一个窗口（见 programWindow），换工程在这个窗口里切换，不为每个工程新开窗口。
  * 同一个云端工程开在两个窗口里时图页激活不了，所以这个工程开在用户自己的窗口里时不画，报出来请用户关掉。
  */
-export async function ensureProject(projectDir, { description = '' } = {}) {
+export async function ensureProject(projectDir, { description = '', selecting = false } = {}) {
   const record = await readRecord(projectDir)
+  checkBinding(record, { selecting })
   const showing = sessions => sessions.filter(s => s.status === 'alive' && record?.projectName && String(s.title ?? '').startsWith(`${record.projectName} |`))
   const mine = showing(await listSessions()).find(s => s.origin === 'user')
   if (mine) throw new EdaError(`工程 ${record.projectName} 开在你自己的编辑器窗口里，同一个工程开在两个窗口里时程序画不了：请先关掉那个窗口（或在那个窗口里切到别的工程）再运行`)
@@ -421,9 +448,7 @@ export async function ensureProject(projectDir, { description = '' } = {}) {
     next = { projectUuid: uuid, projectName: name, sessionId, createdAt: new Date().toISOString() }
   }
   if (next.sessionId !== record?.sessionId || record?.projectUuid === undefined) {
-    await mkdir(join(projectDir, 'wish'), { recursive: true })
-    await writeFile(join(projectDir, 'wish', 'eda.json'), `${JSON.stringify(next, null, 2)}
-`, 'utf8')
+    await writeRecord(projectDir, next)
   }
   return next
 }
@@ -446,6 +471,7 @@ export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
     },
     /** 图页上现有图元的 ID：{components（含电源、地符号）, wires, texts, frames}。 */
     async snapshot(projectDir, { description } = {}) {
+      await refuseUserSchematic(projectDir)
       const project = await ensureProject(projectDir, { description })
       try {
         return await invoke(guarded(SNAPSHOT_CODE), { projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 120000 })
@@ -456,6 +482,7 @@ export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
     },
     /** 按 plan 画图，返回 {project, created, drc, netlist, png?} 或带 error。 */
     async draw(projectDir, plan, { description } = {}) {
+      await refuseUserSchematic(projectDir)
       const project = await ensureProject(projectDir, { description })
       let value
       try {
@@ -474,7 +501,7 @@ export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
       if (record?.projectUuid === undefined) throw new EdaError('还没有画过原理图（缺 wish/eda.json）')
       const project = await ensureProject(projectDir)
       try {
-        return await invoke(guarded(NETLIST_CODE), { projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 120000 })
+        return await invoke(guarded(NETLIST_CODE), { projectUuid: project.projectUuid, board: project.board }, { session: project.sessionId, timeoutMs: 120000 })
       } catch (error) {
         if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
         throw error

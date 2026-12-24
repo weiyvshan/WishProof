@@ -601,7 +601,8 @@ export function compareNetlist(circuit, actual) {
   return diffs
 }
 
-const AUTO_NET = /^\$/u
+// 自动命名的网络：$ 开头。子图里的网络前面带着子图的编号（$1I5\VCC），看最后一段是不是人起的。
+const AUTO_NET = { test: name => name.split(/[\\/]/u).pop().startsWith('$') }
 const pinOrder = (a, b) => a.localeCompare(b, 'en', { numeric: true })
 
 /**
@@ -707,6 +708,20 @@ async function previousNetlist(projectDir, revision) {
 }
 
 /**
+ * 改版：和上一版留下的网表逐引脚对比，改了什么、没改什么写进 wish/netlist-diff-r<版本>，评审时给用户看。
+ * 返回接在 note 后面的一句话，没有上一版时是空的。
+ */
+export async function netlistDiffNote(projectDir, revision, actual) {
+  const previous = await previousNetlist(projectDir, revision)
+  if (previous === undefined) return ''
+  const diff = diffNetlist(previous.components, actual)
+  await writeWish(projectDir, `netlist-diff-r${revision}.json`, { revision, from: previous.revision, ...diff })
+  await writeWish(projectDir, `netlist-diff-r${revision}.md`, renderNetlistDiff(diff, previous.revision, revision))
+  const { components, nets, pins } = diff
+  return `。和第 ${previous.revision} 版的网表逐引脚对比：器件新增 ${components.added.length} 个、删除 ${components.removed.length} 个、换料 ${components.changed.length} 个，${nets.length} 个网络有变化，${pins.changed.length} 个引脚的连接变了、${pins.same} 个没变，见 wish/netlist-diff-r${revision}.md。对照这次改版的原因看：改到的是不是都该改，不该动的有没有被动到`
+}
+
+/**
  * 构造 netlist 闸门的执行器。
  * @param {{editor: {netlist: Function}}} options
  */
@@ -738,16 +753,6 @@ export function createNetlistRunner({ editor }) {
       '',
     ].join('\n'))
     if (diffs.length > 0) return { status: 'fail', evidence, note: `网表有 ${diffs.length} 处与连接关系不一致：${diffs.slice(0, 5).join('；')}` }
-    // 改版：和上一版留下的网表逐引脚对比，改了什么、没改什么都落在文件里，评审时给用户看。
-    const previous = await previousNetlist(projectDir, revision)
-    let changes = ''
-    if (previous !== undefined) {
-      const diff = diffNetlist(previous.components, actual)
-      await writeWish(projectDir, `netlist-diff-r${revision}.json`, { revision, from: previous.revision, ...diff })
-      await writeWish(projectDir, `netlist-diff-r${revision}.md`, renderNetlistDiff(diff, previous.revision, revision))
-      const { components, nets, pins } = diff
-      changes = `。和第 ${previous.revision} 版的网表逐引脚对比：器件新增 ${components.added.length} 个、删除 ${components.removed.length} 个、换料 ${components.changed.length} 个，${nets.length} 个网络有变化，${pins.changed.length} 个引脚的连接变了、${pins.same} 个没变，见 wish/netlist-diff-r${revision}.md。对照这次改版的原因看：改到的是不是都该改，不该动的有没有被动到`
-    }
-    return { status: 'pass', evidence, note: `网表与连接关系逐引脚一致${changes}` }
+    return { status: 'pass', evidence, note: `网表与连接关系逐引脚一致${await netlistDiffNote(projectDir, revision, actual)}` }
   }
 }

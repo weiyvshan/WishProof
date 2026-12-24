@@ -21,6 +21,11 @@ const least = values => values.reduce((best, value) => Math.min(best, value), In
  * waived：{位号: 约束编号}，用户同意输入电容放另一面的芯片。
  * 返回 [{kind, message}]：decap_far、decap_side 摆放时就能查；decap_via 要等布线之后。
  */
+// 用户自己的原理图里，芯片也有叫 IC1 的，位号也有小写、带下划线的。只放宽到这里：CN1 是插座，不能当成电容。
+const CHIP = /^(?:U|IC)[_-]?\d/iu
+const CAP = /^C[_-]?\d/iu
+const COIL = /^L[_-]?\d/iu
+
 export function checkDecaps({ board, nets, rules, padToPoint, joined, waived = {} }) {
   const issues = []
   const power = net => nets[net]?.kind === 'power'
@@ -32,8 +37,8 @@ export function checkDecaps({ board, nets, rules, padToPoint, joined, waived = {
   const coils = []
   for (const [ref, pads] of byRef) {
     if (pads.length !== 2) continue
-    if (/^L\d/u.test(ref)) coils.push(pads.map(pad => pad.net))
-    if (!/^C\d/u.test(ref)) continue
+    if (COIL.test(ref)) coils.push(pads.map(pad => pad.net))
+    if (!CAP.test(ref)) continue
     const hot = pads.find(pad => power(pad.net))
     const cold = pads.find(pad => ground(pad.net))
     if (hot !== undefined && cold !== undefined) caps.push({ ref, pad: hot, cold })
@@ -77,7 +82,7 @@ export function checkDecaps({ board, nets, rules, padToPoint, joined, waived = {
   }
 
   for (const [ref, pads] of byRef) {
-    if (!/^U\d/u.test(ref)) continue
+    if (!CHIP.test(ref)) continue
     const own = new Set(pads.map(pad => pad.net))
     // 有个脚和一颗两脚电感接在同一个信号网络上（开关节点），就当成开关电源芯片。
     const switching = coils.filter(ends => ends.some(net => net !== '' && !power(net) && !ground(net) && own.has(net)))

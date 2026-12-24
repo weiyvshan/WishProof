@@ -19,10 +19,13 @@ import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { mechanicalBlock } from './fixed.js'
-import { ACTIONS, GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
+import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
+import { editorLayout } from './eda-layout.js'
+import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger } from './ledger.js'
 import { scanLibrary } from './module-store.js'
 import { moduleWarnings } from './module-use.js'
 import { countRules, projectNames } from './stats.js'
+import { syncProvided, userSchematic } from './user-schematic.js'
 import { CODE_VERSION } from './version.js'
 
 export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用户对一块电路板的一句话描述拆成需求约束。
@@ -56,6 +59,9 @@ export const INTAKE_SCHEMA = {
   properties: { items: { type: 'array', items: ITEM_SCHEMA } },
 }
 
+// 原理图由用户提供的工程用 user，其余照旧用 own。
+const bySource = (user, own) => Object.assign(async args => ((await userSchematic(args.projectDir)) === undefined ? own(args) : user(args)), { check: own.check })
+
 /**
  * 每个闸门的自动执行器：async ({ projectDir, contract, data }) => 下面三种结果之一：
  * - { status, evidence, note?, image?, project_file?, reopen? }：闸门结果，登记进契约；不通过时可带 reopen（要退回重做的前面几个闸门），run 把它们一并登记为不通过，流程回到最靠前的那一个；image 是给人和 Agent 看的截图，project_file 是导出的整个工程（epro2），都是工程目录里的相对路径，不登记；
@@ -66,6 +72,7 @@ export const INTAKE_SCHEMA = {
  * 还没实现的闸门不在这里，run 走到它时停下并报告 blocked。
  */
 export function defaultRunners({ session } = {}) {
+  const layout = editorLayout()
   const schematic = editorSchematic({ session })
   const pcb = editorPcb({ session })
   const library = editorLibrary({ session })
@@ -73,8 +80,8 @@ export function defaultRunners({ session } = {}) {
     budget: createBudgetRunner(),
     core: createCoreRunner({ library, modules: scanLibrary }),
     selection: createSelectionRunner({ library }),
-    erc: createErcRunner({ editor: schematic }),
-    netlist: createNetlistRunner({ editor: schematic }),
+    erc: bySource(createUserErcRunner({ layout }), createErcRunner({ editor: schematic })),
+    netlist: bySource(createUserNetlistRunner({ layout }), createNetlistRunner({ editor: schematic })),
     module: createModuleRunner(),
     integration: createIntegrationRunner(),
     review: createReviewRunner(),
@@ -272,6 +279,9 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
   const gates = Object.keys(data ?? {})
   if (gates.length !== 1) throw new LedgerError('BAD_ARGS', 'check 要给一个闸门的数据：{"data":{"<闸门>":{...}}}，或用 data_file 指向这样的文件')
   const [gate] = gates
+  const user = await userSchematic(projectDir)
+  if (user?.ready === false) return { state: 'blocked', gate, reason: user.reason }
+  await syncProvided(projectDir)
   const contract = await readContract(projectDir)
   const { summary } = await runLedger('status', { project_dir: projectDir })
   if (questionsFor(contract).length > 0) throw new LedgerError('BAD_ARGS', '还有假设没确认，先用 run 走到这个闸门')
@@ -348,6 +358,18 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     await log(projectDir, { stage: 'lock', locked: unlocked })
   }
 
+  // 原理图由用户提供：没读好就停；读好了，把没有检查的闸门如实登记。
+  const user = await userSchematic(projectDir)
+  if (user?.ready === false) {
+    const { summary } = await runLedger('status', { project_dir: projectDir })
+    await log(projectDir, { stage: 'layout', blocked: user.reason })
+    return { state: 'blocked', revision: summary.revision, reason: user.reason, gates: summary.gates }
+  }
+  if (await syncProvided(projectDir)) {
+    contract = await readContract(projectDir)
+    await log(projectDir, { stage: 'layout', provided: PROVIDED_GATES })
+  }
+
   // 做不到、认不出的板框和固定位置现在就停，不等原理图都画完、走到 drc 才说。
   // 这一版的 drc 已经通过或豁免的不拦：豁免就是用户决定自己画 PCB。
   const drc = contract.gates.drc
@@ -378,6 +400,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
         revision: summary.revision,
         gates: summary.gates,
         ...(summary.manualGates.length > 0 ? { manual: summary.manualGates, note: `${summary.manualGates.join('、')} 是手工核对后登记的，程序没有查过：向用户汇报时单独列出，写明各自核对了什么、没核对什么` } : {}),
+        ...(summary.providedGates.length > 0 ? { provided: summary.providedGates, provided_note: `${providedNote(summary.providedGates)}。向用户汇报时单独列出，不要说成通过；电路设计得对不对由用户自己负责` } : {}),
       })
     }
     const gate = summary.nextGate

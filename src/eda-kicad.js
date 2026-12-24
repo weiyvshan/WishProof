@@ -8,7 +8,7 @@ import { EdaError, dropProgramWindow, invoke, listSessions, programWindow } from
 import { PROJECT_FILE_CODE, guarded } from './eda-schematic.js'
 
 // 窗口刚打开时账号信息还没到，读团队会抛错、打开工程会报“尚未登录”；等它就绪再往下走。
-const ACCOUNT_CODE = `let team;
+export const ACCOUNT_CODE = `let team;
 for (let i = 0; i < 40 && !team; i++) {
   // 个人空间也是一个团队，名叫“个人”；认不出时用第一个。
   try { const teams = await eda.dmt_Team.getAllTeamsInfo(); team = teams.find(t => t.name === '个人') || teams[0]; } catch (e) { if (__aborted) throw e; }
@@ -127,27 +127,33 @@ const plain = message => message.replace(/，已停止画图；关掉这个编�
 // 单次调用的限时。导入超时后编辑器还会接着建工程，所以放宽些，免得重跑时多建一个。
 const SLOW_MS = 240000
 
+/** 在程序自己的窗口里跑一段脚本；卡住时关掉窗口，下次重开。 */
+export async function runInProgramWindow(code, args, { timeoutMs = 600000 } = {}) {
+  const session = await programWindow()
+  const drop = async () => ((await dropProgramWindow(session).catch(() => false)) ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行')
+  try {
+    const value = await invoke(guarded(code, { slow: SLOW_MS }), args, { session, timeoutMs })
+    if (value?.stuck) await drop() // 要核对的都读到了，只是后面的检查卡住：结果照用，窗口不能再用
+    return value
+  } catch (error) {
+    if (isStuck(error)) throw new EdaError(`${plain(error.message)}；${await drop()}`, error.detail)
+    throw error
+  }
+}
+
+/** 编辑器卡住或超时：脚本可能还在编辑器里接着跑。 */
+export const isStuck = error => error instanceof EdaError && /没有响应|timed out/u.test(error.message)
+
 /** 默认的编辑器接入，全在程序自己的窗口里做。测试时换成假的。 */
 export function editorKicad({ timeoutMs = 600000 } = {}) {
-  const run = async (code, args) => {
-    const session = await programWindow()
-    const drop = async () => ((await dropProgramWindow(session).catch(() => false)) ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行')
-    try {
-      const value = await invoke(guarded(code, { slow: SLOW_MS }), args, { session, timeoutMs })
-      if (value?.stuck) await drop() // 要核对的都读到了，只是后面的检查卡住：结果照用，窗口不能再用
-      return value
-    } catch (error) {
-      if (error instanceof EdaError && /没有响应|timed out/u.test(error.message)) throw new EdaError(`${plain(error.message)}；${await drop()}`, error.detail)
-      throw error
-    }
-  }
+  const run = (code, args) => runInProgramWindow(code, args, { timeoutMs })
   return {
     /** 新建一个工程并导入，返回 {uuid, name, editor}。工程在当前账号的个人空间里。 */
     async import({ zip, name, description = '' }) {
       try {
         return await run(IMPORT_CODE, { zip: zip.toString('base64'), name, description: description.slice(0, 200) })
       } catch (error) {
-        if (error instanceof EdaError && /没有响应|timed out/u.test(error.message)) throw new EdaError(`${error.message}。编辑器可能还在建工程 ${name}，重新运行会另建一个，用不上的自己删掉`, error.detail)
+        if (isStuck(error)) throw new EdaError(`${error.message}。编辑器可能还在建工程 ${name}，重新运行会另建一个，用不上的自己删掉`, error.detail)
         throw error
       }
     },

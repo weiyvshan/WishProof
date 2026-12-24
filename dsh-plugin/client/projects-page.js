@@ -36,8 +36,8 @@ function ago(time, lang, t) {
   return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-Math.floor(minutes / size), unit)
 }
 
-function progressOf(project, t) {
-  if (project.complete) return t('progressDone')
+export function progressOf(project, t) {
+  if (project.complete) return project.provided ? t('progressDoneProvided', { count: project.provided }) : t('progressDone')
   return project.passed === null ? t('progressNone') : t('progressPassed', { gate: project.passed })
 }
 

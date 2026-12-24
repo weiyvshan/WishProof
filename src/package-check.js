@@ -14,7 +14,25 @@ const round = value => Math.round(value * 1000) / 1000
 // 封装源码一行一个图元：{"type":"POLY",...}||{...layerId, width...}|。丝印层是 3（顶）和 4（底）。
 // FILL 是实心区域，它的 width 是轮廓线，不算细线；文字和属性不在这里查。
 // 另读焊盘（PAD）和多层（layerId 12）上的实心区域：后者是槽孔，编辑器 DRC 里叫 Slot Region。
-export const PACKAGES_CODE = `const out = {};
+export const FOOTPRINT_CODE = `function readFootprint(source) {
+  if (typeof source !== 'string') throw new Error('读不到封装源码');
+  const item = { silk: [] };
+  for (const line of source.split('\\n')) {
+    const cut = line.indexOf('||');
+    if (cut < 0) continue;
+    let head, body;
+    try { head = JSON.parse(line.slice(0, cut)); body = JSON.parse(line.slice(cut + 2).replace(/\\|\\s*$/, '')); } catch (e) { continue; }
+    if (head.type === 'PAD') { (item.pads = item.pads || []).push({ num: String(body.num), x: body.centerX, y: body.centerY, angle: body.padAngle || 0, shape: body.defaultPad }); continue; }
+    if (head.type === 'FILL' && body.layerId === 12 && Array.isArray(body.path)) { (item.slots = item.slots || []).push(body.path); continue; }
+    if (!['POLY', 'LINE', 'ARC'].includes(head.type)) continue;
+    if ((body.layerId !== 3 && body.layerId !== 4) || typeof body.width !== 'number') continue;
+    item.silk.push(body.width);
+  }
+  return item;
+}
+`
+
+export const PACKAGES_CODE = `${FOOTPRINT_CODE}const out = {};
 const devs = [].concat((await eda.lib_Device.getByLcscIds(ARGS.ids)) || []);
 for (const d of devs) {
   const lcsc = (d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId;
@@ -24,20 +42,7 @@ for (const d of devs) {
     item.pins = g.pins.map(p => String(p.pinNumber));
   } catch (e) { item.pinsError = String((e && e.message) || e); }
   try {
-    const source = await eda.lib_Footprint.getDocumentSource(d.footprint.uuid, d.footprint.libraryUuid);
-    if (typeof source !== 'string') throw new Error('读不到封装源码');
-    item.silk = [];
-    for (const line of source.split('\\n')) {
-      const cut = line.indexOf('||');
-      if (cut < 0) continue;
-      let head, body;
-      try { head = JSON.parse(line.slice(0, cut)); body = JSON.parse(line.slice(cut + 2).replace(/\\|\\s*$/, '')); } catch (e) { continue; }
-      if (head.type === 'PAD') { (item.pads = item.pads || []).push({ num: String(body.num), x: body.centerX, y: body.centerY, angle: body.padAngle || 0, shape: body.defaultPad }); continue; }
-      if (head.type === 'FILL' && body.layerId === 12 && Array.isArray(body.path)) { (item.slots = item.slots || []).push(body.path); continue; }
-      if (!['POLY', 'LINE', 'ARC'].includes(head.type)) continue;
-      if ((body.layerId !== 3 && body.layerId !== 4) || typeof body.width !== 'number') continue;
-      item.silk.push(body.width);
-    }
+    Object.assign(item, readFootprint(await eda.lib_Footprint.getDocumentSource(d.footprint.uuid, d.footprint.libraryUuid)));
   } catch (e) { item.silkError = String((e && e.message) || e); }
 }
 return out;`
@@ -139,6 +144,34 @@ export function slotGaps(pkg) {
 }
 
 /**
+ * 封装本身的问题：画完板才报、那时又改不了的两样。返回 [{what, then}]：什么问题，不管它会怎样。
+ * pkg 同 packageProblems。
+ */
+export function footprintFaults(pkg, { rules = PCB_RULES } = {}) {
+  const faults = []
+  if (Array.isArray(pkg?.silk)) {
+    const floor = silkFloorMm(rules)
+    const thin = new Map()
+    for (const width of pkg.silk) {
+      const mm = width * MM_PER_MIL
+      if (mm < floor - TOL) thin.set(round(mm), (thin.get(round(mm)) ?? 0) + 1)
+    }
+    if (thin.size > 0) {
+      const listed = [...thin].sort((a, b) => a[0] - b[0]).map(([mm, times]) => `${times} 段 ${mm} mm`).join('、')
+      faults.push({ what: `封装丝印太细（${listed}，下限 ${round(floor)} mm）`, then: '导出制造文件后 dfm 过不了，封装里的丝印在布局布线时改不了' })
+    }
+  }
+  if (Array.isArray(pkg?.pads) && Array.isArray(pkg?.slots)) {
+    const near = slotGaps(pkg).filter(item => item.gap < rules.clearance - 0.01).sort((a, b) => a.gap - b.gap)
+    if (near.length > 0) {
+      const listed = near.slice(0, 4).map(item => `焊盘 ${item.pad} 离槽孔 ${Math.round(item.gap * 100) / 100} mil`).join('、')
+      faults.push({ what: `封装自己的焊盘离槽孔太近（${listed}${near.length > 4 ? ` 等 ${near.length} 处` : ''}，要 ${rules.clearance} mil）`, then: '摆到板上编辑器 DRC 会报焊盘和槽孔（Slot Region）间距不足，挪器件、改走线都解决不了' })
+    }
+  }
+  return faults
+}
+
+/**
  * 一个器件的封装和符号有没有选型时就该拦下的问题。
  * pkg：{pins?: string[], silk?: number[], pads?: object[], slots?: array[]}（PACKAGES_CODE 的一项）；读不到的那一样不查。
  * 返回问题的文字，没有问题时是空数组。
@@ -154,25 +187,8 @@ export function packageProblems(pkg, { rules = PCB_RULES } = {}) {
       problems.push(`库里的符号有引脚共用编号（${repeated.map(([number, times]) => `${times} 个引脚都叫 ${number}`).join('，')}）：程序按引脚号画图和对网表，分不清它们，正式画图会失败。换一个每个引脚各有编号的型号`)
     }
   }
-  if (Array.isArray(pkg.silk)) {
-    const floor = silkFloorMm(rules)
-    const thin = new Map()
-    for (const width of pkg.silk) {
-      const mm = width * MM_PER_MIL
-      if (mm < floor - TOL) thin.set(round(mm), (thin.get(round(mm)) ?? 0) + 1)
-    }
-    if (thin.size > 0) {
-      const listed = [...thin].sort((a, b) => a[0] - b[0]).map(([mm, times]) => `${times} 段 ${mm} mm`).join('、')
-      problems.push(`库里的封装丝印太细（${listed}，下限 ${round(floor)} mm）：导出制造文件后 dfm 过不了，封装里的丝印在布局布线时改不了。换一个封装丝印合格的型号（同一种封装，不同厂家的器件在库里用的封装图可能不一样，逐个用 run 核对）`)
-    }
-  }
-  if (Array.isArray(pkg.pads) && Array.isArray(pkg.slots)) {
-    const near = slotGaps(pkg).filter(item => item.gap < rules.clearance - 0.01).sort((a, b) => a.gap - b.gap)
-    if (near.length > 0) {
-      const listed = near.slice(0, 4).map(item => `焊盘 ${item.pad} 离槽孔 ${Math.round(item.gap * 100) / 100} mil`).join('、')
-      problems.push(`库里的封装自己的焊盘离槽孔太近（${listed}${near.length > 4 ? ` 等 ${near.length} 处` : ''}，要 ${rules.clearance} mil）：摆到板上编辑器 DRC 会报焊盘和槽孔（Slot Region）间距不足，挪器件、改走线都解决不了。换一个封装合格的型号（同一种器件，不同厂家在库里用的封装图可能不一样，逐个用 run 核对）`)
-    }
-  }
+  const advice = { 封装丝印太细: '换一个封装丝印合格的型号（同一种封装，不同厂家的器件在库里用的封装图可能不一样，逐个用 run 核对）', 封装自己的焊盘离槽孔太近: '换一个封装合格的型号（同一种器件，不同厂家在库里用的封装图可能不一样，逐个用 run 核对）' }
+  for (const { what, then } of footprintFaults(pkg, { rules })) problems.push(`库里的${what}：${then}。${advice[what.slice(0, what.indexOf('（'))]}`)
   return problems
 }
 

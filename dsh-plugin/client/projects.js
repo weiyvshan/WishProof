@@ -55,7 +55,8 @@ const timeOf = value => {
 /**
  * 从契约里取许愿原话、需求版本和进度。进度的算法同 src/ledger.js 的 summarize：
  * 闸门按顺序数，在当前版本上通过（或豁免）的才算，遇到第一个没过的停下。
- * passed 是停下前最后一个通过的闸门，complete 表示闸门全部通过。契约读不懂时各项为空，工程照样列出来。
+ * 原理图由用户提供的工程里，没检查的闸门状态是 provided：能往下走，但不算通过。
+ * passed 是停下前最后一个通过的闸门，complete 表示全部走完，provided 是其中没有检查的项数（没有时不带）。契约读不懂时各项为空，工程照样列出来。
  */
 export function contractInfoOf(text) {
   const empty = { wish: '', revision: 0, passed: null, complete: false, updatedAt: 0 }
@@ -69,17 +70,21 @@ export function contractInfoOf(text) {
   const revision = Number.isInteger(contract.revision) ? contract.revision : 0
   const gates = contract.gates ?? {}
   let passed = null
-  let complete = true
+  let provided = 0
+  // 用户的原理图还没读好时（pending），以前的结果先不算数。
+  let complete = contract.provided?.pending !== true
   for (const gate of GATES) {
     const record = gates[gate]
-    if (record === undefined || record.revision < revision || (record.status !== 'pass' && record.status !== 'waived')) {
+    // 前面的闸门重做过（redo），这个结果作废了。
+    if (record === undefined || record.revision < revision || record.redo !== undefined || (record.status !== 'pass' && record.status !== 'waived' && record.status !== 'provided')) {
       complete = false
       break
     }
-    passed = gate
+    if (record.status === 'provided') provided += 1
+    else passed = gate
   }
   const times = [...Object.values(gates), ...(Array.isArray(contract.history) ? contract.history : [])].map(entry => timeOf(entry?.at))
-  return { wish: typeof contract.wish === 'string' ? contract.wish : '', revision, passed, complete, updatedAt: Math.max(0, ...times) }
+  return { wish: typeof contract.wish === 'string' ? contract.wish : '', revision, passed, complete, ...(provided > 0 ? { provided } : {}), updatedAt: Math.max(0, ...times) }
 }
 
 /**
@@ -160,6 +165,7 @@ export async function loadProjects(files, sessionId, signal) {
       revision: info.revision,
       passed: info.passed,
       complete: info.complete,
+      ...(info.provided ? { provided: info.provided } : {}),
       updatedAt: Math.max(info.updatedAt, log.lastAt),
       mine: log.mine,
       files: (listing.ok ? projectFilesOf(listing.value.entries) : []).map(file => ({ ...file, path: joinPath(dir, `wish/${file.name}`) })),

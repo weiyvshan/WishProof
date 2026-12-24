@@ -8,6 +8,14 @@ export const SOURCES = ['user', 'derived', 'assumed']
 // 出制造文件前必须在当前版本上通过的闸门，顺序即执行顺序。
 export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 export const GATE_STATUS = ['pass', 'fail', 'waived']
+// 原理图由用户提供时没有检查的闸门，状态是 provided：能往下走，但不算通过，汇报时单独列出。
+// 只由程序按绑定记录登记（见 user-schematic.js），不在 GATE_STATUS 里，Agent 不能手工登记，也不能改成别的状态。
+export const PROVIDED_GATES = ['budget', 'core', 'selection', 'module', 'integration', 'review']
+const PROVIDED_NAMES = { budget: '系统预算', core: '核心器件', selection: '选型', module: '模块检查', integration: '整板集成检查', review: '人工评审' }
+/** 这个状态能不能往下走。 */
+export const isSettled = status => status === 'pass' || status === 'waived' || status === 'provided'
+/** 没有检查的那几项，给人看的一句话。 */
+export const providedNote = gates => `原理图由用户提供，这 ${gates.length} 项没有检查：${gates.map(gate => `${PROVIDED_NAMES[gate]}（${gate}）`).join('、')}`
 export const ACTIONS = ['init', 'upsert', 'lock', 'revise', 'gate', 'status']
 
 const ID_PATTERN = /^[A-Z]{1,4}\d{1,3}$/
@@ -110,7 +118,7 @@ export function summarize(contract) {
     if (record.redo !== undefined) return { gate: name, state: 'stale', redo: record.redo.gate, evidence: record.evidence }
     return { gate: name, state: record.status, evidence: record.evidence, ...(record.by === 'manual' ? { manual: true } : {}) }
   })
-  const blocking = gates.filter(gate => gate.state !== 'pass' && gate.state !== 'waived').map(gate => gate.gate)
+  const blocking = gates.filter(gate => !isSettled(gate.state)).map(gate => gate.gate)
   return {
     revision: contract.revision,
     items: items.length,
@@ -119,13 +127,18 @@ export function summarize(contract) {
     gates,
     // 手工登记通过的闸门：结论是 Agent 自己核对的，程序没有查过。
     manualGates: gates.filter(gate => gate.manual && gate.state === 'pass').map(gate => gate.gate),
+    // 原理图由用户提供、没有检查的闸门。
+    providedGates: gates.filter(gate => gate.state === 'provided').map(gate => gate.gate),
     nextGate: blocking[0] ?? null,
-    deliverable: blocking.length === 0 && assumed.length === 0,
+    // 用户的原理图要重新读（副本被改过，或有新问题没确认）：以前的结论都先不算数。
+    ...(contract.provided?.pending ? { schematicPending: true } : {}),
+    deliverable: blocking.length === 0 && assumed.length === 0 && !contract.provided?.pending,
   }
 }
 
 export function renderMarkdown(contract) {
   const summary = summarize(contract)
+  const provided = summary.providedGates.length > 0 ? providedNote(summary.providedGates) : undefined
   const lines = [
     '# 需求契约',
     '',
@@ -133,6 +146,8 @@ export function renderMarkdown(contract) {
     '',
     `当前版本：第 ${contract.revision} 版。${summary.deliverable ? '可以交付。' : '尚不能交付。'}`,
     '',
+    ...(provided ? [`**${provided}。**`, ''] : []),
+    ...(summary.schematicPending ? ['**用户的原理图还没读好，下面的闸门结果先不算数：运行 wishproof layout，按它的提示做到 ready。**', ''] : []),
     '## 约束',
     '',
     '| 编号 | 类别 | 内容 | 取值 | 来源 | 锁定 | 改于 |',
@@ -144,7 +159,7 @@ export function renderMarkdown(contract) {
     '',
     '| 闸门 | 状态 | 证据 |',
     '|---|---|---|',
-    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''}${gate.redo ? `（${gate.redo} 重做了，要重跑）` : ''} | ${gate.evidence ?? ''} |`),
+    ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.state === 'provided' ? '（用户提供，没有检查）' : ''}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''}${gate.redo ? `（${gate.redo === 'layout' ? '原理图重新读过' : `${gate.redo} 重做了`}，要重跑）` : ''} | ${gate.evidence ?? ''} |`),
     '',
     ...(contract.modules?.length > 0 ? ['## 用了模块库里的模块', '', '| 功能块 | 模块 | 版本 | 副本 |', '|---|---|---|---|', ...contract.modules.map(item => `| ${item.block} | ${item.id}${item.private ? '（私有）' : ''} | 第 ${item.version} 版 | ${item.dir} |`), ''] : []),
     '## 版本记录',
@@ -206,7 +221,9 @@ const handlers = {
     applyItems(contract, args.items ?? [], unlock)
     // 不受影响的闸门把结果带到新版本，并留下记录，方便评审追查。
     for (const [name, record] of Object.entries(contract.gates)) {
-      if (!affects.includes(name) && record.revision === previous) {
+      // “用户提供”和需求怎么变无关，一直带着。
+      if (record.status === 'provided') record.revision = contract.revision
+      else if (!affects.includes(name) && record.revision === previous) {
         record.revision = contract.revision
         record.carriedFrom = record.carriedFrom ?? previous
       }
@@ -225,6 +242,7 @@ const handlers = {
     const contract = await load(args.project_dir)
     if (!GATES.includes(args.gate)) fail('BAD_ARGS', `gate 只能是 ${GATES.join(' / ')}`)
     if (!GATE_STATUS.includes(args.status)) fail('BAD_ARGS', `status 只能是 ${GATE_STATUS.join(' / ')}`)
+    if (contract.gates[args.gate]?.status === 'provided') fail('PROVIDED', `原理图由用户提供，${args.gate} 没有检查，不能登记成别的结果`)
     if (typeof args.evidence !== 'string' || args.evidence.trim() === '') {
       fail('BAD_ARGS', 'gate 需要 evidence：检查结果文件的路径，或一句可核对的结论')
     }
@@ -276,6 +294,28 @@ const handlers = {
       const record = contract.gates[later]
       if (record?.revision === contract.revision && ['pass', 'waived'].includes(record.status)) record.redo ??= { gate: 'core', at }
     }
+    return contract
+  },
+
+  // 原理图由用户提供：没有检查的闸门登记成 provided。只由程序调用（见 user-schematic.js），不在 ACTIONS 里。
+  // basis 是这份原理图的摘要：换了一份，别的闸门照旧图得出的结论作废，要重跑。
+  async provide(args) {
+    const contract = await load(args.project_dir)
+    const at = new Date().toISOString()
+    if (contract.provided !== undefined && contract.provided.basis !== args.basis) {
+      for (const [name, record] of Object.entries(contract.gates)) {
+        if (!PROVIDED_GATES.includes(name) && record.revision === contract.revision && ['pass', 'waived'].includes(record.status)) record.redo ??= { gate: 'layout', at }
+      }
+    }
+    contract.provided = { basis: args.basis, at }
+    for (const name of PROVIDED_GATES) contract.gates[name] = { status: 'provided', revision: contract.revision, evidence: args.evidence, at, by: 'program' }
+    return contract
+  },
+
+  // 用户的原理图要重新读，读好之前不能交付。读好后由 provide 去掉这个标记。同样只由程序调用。
+  async suspend(args) {
+    const contract = await load(args.project_dir)
+    contract.provided = { ...contract.provided, pending: true }
     return contract
   },
 

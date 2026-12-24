@@ -9,7 +9,7 @@
 import { HOLE_WORD, SHAPE_FORMAT, boardOutline, isHoleItem } from './outline.js'
 import { PCB_RULES, inPolygon, insideGap, rotate, segmentSegment } from './pcb-check.js'
 import { regionOf } from './shape.js'
-import { LAYER_FACE, LAYER_SIDE, boardSides, faceOf, isSideItem } from './sides.js'
+import { LAYER_FACE, LAYER_SIDE, REF_TEXT, boardSides, faceOf, isSideItem } from './sides.js'
 
 const MIL_PER_MM = 1 / 0.0254
 const mil = mm => mm * MIL_PER_MM
@@ -47,7 +47,7 @@ export const SIDE_TEXT = { left: '左', right: '右', up: '上', down: '下' }
 const VECTOR = { right: [1, 0], up: [0, 1], left: [-1, 0], down: [0, -1] }
 // 不是连接器，但点名要放在某一面的器件。电池、外壳这些不是板上的器件，不算。
 const PLACED = /(?<!不[^,;:]{0,3})(?:放|装|摆|贴|焊)(?:在|到|置在|置于)?\s*板?子?的?(?:顶|正|底|背|反)(?:面|层)/u
-const SOME_PART = /(?<![A-Za-z0-9])[A-Z]{1,3}\d{1,3}(?![A-Za-z0-9])|电感|电容|电阻|芯片|模块|模组|传感器|指示灯|LED|数码管|二极管|三极管|蜂鸣器|晶振|天线/u
+const SOME_PART = new RegExp(`${REF_TEXT}|电感|电容|电阻|芯片|模块|模组|传感器|指示灯|LED|数码管|二极管|三极管|蜂鸣器|晶振|天线`, 'u')
 const NONE = /^(?:无|不要|没有|不需要|不留|不打|不用)/u
 const NO_HOLES = new RegExp(`(?:无|不要|没有|不需要|不留|不打|不用)[^,;]{0,4}(?:${HOLE_WORD.source})`, 'iu')
 

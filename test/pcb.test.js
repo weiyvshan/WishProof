@@ -65,6 +65,13 @@ const kinds = (plan) => {
   return checkBoard(board, { nets: NETS }).map(issue => issue.kind)
 }
 
+test('用户原理图里的位号不一定是字母加数字，走线照样能写到焊盘', () => {
+  const rename = value => JSON.parse(JSON.stringify(value).replaceAll('"R1"', '"LED_1"').replaceAll('"R1.', '"LED_1.'))
+  const parts = { ...PARTS, LED_1: rename(PARTS.R1) }
+  delete parts.R1
+  assert.deepEqual(resolvePlan(rename(PLAN), parts, boardNets(parts, rename(CIRCUIT))).problems, [])
+})
+
 test('旋转逆时针为正，焊盘按位置和朝向换算', () => {
   assert.deepEqual(rotate(30, 0, 90), [0, 30])
   assert.deepEqual(rotate(30, 0, 270), [0, -30])

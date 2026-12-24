@@ -443,38 +443,46 @@ const same = (a, b) => String(a ?? '').trim().toUpperCase() === String(b ?? '').
 /**
  * 核对 BOM。rows 是 parseTable 的结果；components 是原理图里的器件 [{ref, lcsc}]；
  * parts 是选型表按 C 编号汇总的 Map（lcsc → {mpn, qty}）。返回 {lines, problems}。
+ * 原理图由用户提供时没有选型表，不给 parts：components 是该进 BOM 的器件 [{ref, lcsc, mpn?}]，逐个位号比 C 编号和型号；
+ * 没有 C 编号的 lcsc 是空的，BOM 里也要是空的（或者是别家的料号），不算问题。
  */
 export function checkBom(rows, components, parts) {
   const problems = []
+  if (rows.length === 0 && parts === undefined && components.length === 0) return { lines: [], problems }
   if (rows.length === 0) return { lines: [], problems: ['BOM 是空的'] }
   for (const column of ['Designator', 'Supplier Part', 'Manufacturer Part', 'Quantity']) {
     if (!(column in rows[0])) problems.push(`BOM 里没有 ${column} 这一列，表头读不懂`)
   }
   if (problems.length > 0) return { lines: [], problems }
   const expected = new Map(components.map(component => [component.ref, component.lcsc]))
+  const models = new Map(components.map(component => [component.ref, component.mpn ?? '']))
   const seen = new Map()
   const totals = new Map()
   const lines = []
   for (const [index, row] of rows.entries()) {
     const refs = row.Designator.split(/[,\s]+/u).filter(Boolean)
-    const lcsc = row['Supplier Part'].trim().toUpperCase()
+    const written = row['Supplier Part'].trim().toUpperCase()
+    const lcsc = parts === undefined && !/^C\d+$/u.test(written) ? '' : written
     const at = `BOM 第 ${index + 1} 行（${refs.slice(0, 3).join('、')}${refs.length > 3 ? ' 等' : ''}）`
     lines.push({ refs, lcsc, mpn: row['Manufacturer Part'], qty: Number(row.Quantity) })
-    if (lcsc === '') problems.push(`${at}没有 C 编号`)
+    if (lcsc === '' && parts !== undefined) problems.push(`${at}没有 C 编号`)
     if (Number(row.Quantity) !== refs.length) problems.push(`${at}数量写的是 ${row.Quantity}，位号有 ${refs.length} 个`)
-    const part = parts.get(lcsc)
-    if (lcsc !== '' && part === undefined) problems.push(`${at}的 ${lcsc} 不在选型表里`)
+    const part = parts?.get(lcsc)
+    if (parts === undefined) {
+      const other = refs.filter(ref => expected.has(ref) && !same(models.get(ref), row['Manufacturer Part']))
+      if (other.length > 0) problems.push(`${at}型号是 ${row['Manufacturer Part'] || '空的'}，原理图里 ${other.slice(0, 5).map(ref => `${ref} 是 ${models.get(ref) || '空的'}`).join('、')}`)
+    } else if (lcsc !== '' && part === undefined) problems.push(`${at}的 ${lcsc} 不在选型表里`)
     else if (part !== undefined && !same(part.mpn, row['Manufacturer Part'])) problems.push(`${at}型号是 ${row['Manufacturer Part'] || '空的'}，选型表里 ${lcsc} 是 ${part.mpn}`)
     totals.set(lcsc, (totals.get(lcsc) ?? 0) + refs.length)
     for (const ref of refs) {
       if (seen.has(ref)) problems.push(`${ref} 在 BOM 里出现了两次`)
       seen.set(ref, lcsc)
       if (!expected.has(ref)) problems.push(`BOM 里的 ${ref} 不在原理图里`)
-      else if (expected.get(ref) !== lcsc) problems.push(`${ref} 在 BOM 里是 ${lcsc || '无 C 编号'}，原理图里是 ${expected.get(ref)}`)
+      else if (expected.get(ref) !== lcsc) problems.push(`${ref} 在 BOM 里是 ${lcsc || '无 C 编号'}，原理图里是 ${expected.get(ref) || '无 C 编号'}`)
     }
   }
   for (const ref of expected.keys()) if (!seen.has(ref)) problems.push(`原理图里的 ${ref} 不在 BOM 里`)
-  for (const [lcsc, part] of parts) {
+  for (const [lcsc, part] of parts ?? []) {
     const total = totals.get(lcsc) ?? 0
     if (total !== part.qty) problems.push(`${lcsc}（${part.mpn}）选型表里是 ${part.qty} 个，BOM 里是 ${total} 个`)
   }

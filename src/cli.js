@@ -7,6 +7,7 @@ import { doctor } from './doctor.js'
 import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
+import { runLayout } from './layout-read.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { bindModule } from './module-bind.js'
 import { checkFolder } from './module-cut.js'
@@ -28,6 +29,9 @@ const USAGE = `用法：
   wishproof kicad      --dir <结果目录> --src <KiCad 工程目录或文件> [--project <工程名>]        # 导入嘉立创EDA，逐引脚核对，出网表和分析报告
   wishproof kicad      --dir <结果目录> --repo <GitHub 仓库> [--commit <提交号>] [--path <仓库里的目录>] [--project <工程名>]
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
+  wishproof layout     --dir <工程目录> --project <工程链接或 UUID> [--board <板名>] [--confirm "<用户原话>"] [--fresh]
+                       # 原理图是用户现成的，只做布局布线：复制整个工程，读选定的板子，原工程只读。几块板子时先列出来，带 --board 再跑；
+                       # 原工程改过、还没开工时加 --fresh 重新复制
   wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
   wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
   wishproof module bind  --dir <模块目录> [--from <kicad 的结果目录>] [--args <JSON 文件>]     # 给每个器件对上立创的料：不给 --args 时返回要求和候选，给了就到库里核对
@@ -124,6 +128,10 @@ async function kicad(argv) {
   return importKicad({ dir: projectDir(argv), src: option(argv, '--src'), repo: option(argv, '--repo'), commit: option(argv, '--commit'), path: option(argv, '--path'), project: option(argv, '--project'), fresh: argv.includes('--fresh') })
 }
 
+async function layout(argv) {
+  return runLayout({ dir: projectDir(argv), project: option(argv, '--project'), board: option(argv, '--board'), confirm: option(argv, '--confirm'), fresh: argv.includes('--fresh') })
+}
+
 async function moduleCommand([action, ...rest]) {
   if (action === 'plan') return planModules({ from: option(rest, '--from'), plan: option(rest, '--plan') })
   if (action === 'cut') return cutPlanned({ from: option(rest, '--from'), plan: option(rest, '--plan'), id: option(rest, '--id'), out: option(rest, '--out') })
@@ -191,6 +199,7 @@ async function main() {
   if (command === 'lib') return lib(rest)
   if (command === 'datasheet') return datasheet(rest)
   if (command === 'kicad') return kicad(rest)
+  if (command === 'layout') return layout(rest)
   if (command === 'module') return moduleCommand(rest)
   if (command === 'dxf') return dxf(rest)
   if (command === 'stats') return stats(rest)

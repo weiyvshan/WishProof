@@ -19,6 +19,7 @@ import { regionOf } from '../shape.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
+import { boardChanges } from '../layout-read.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
@@ -453,6 +454,12 @@ export function boardNets(parts, circuit) {
   return nets
 }
 
+/** 原理图由用户提供时：板子是从副本现在的原理图导进来的，和读好、核对过的那份不一样就不能画。返回零条或一条说明。 */
+function copyChanged(schematic, parts) {
+  const changes = boardChanges(schematic.circuit, parts, schematic.board_footprints)
+  return changes.length > 0 ? [`副本里的原理图和读的时候不一样了，有 ${changes.length} 处：${changes.slice(0, 5).join('；')}。原理图以原工程为准：运行 wishproof layout 核对，问用户是谁改的`] : []
+}
+
 /**
  * 封装是从板上摆好的器件反算的，编辑器给的焊盘坐标只有 0.1 mil 的精度，同一个封装在不同位置、朝向下
  * 反算出来会差 0.1 mil。Agent 是照着这些数算坐标的，所以第一次读到的记下来，之后只要每个焊盘都
@@ -589,8 +596,9 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
     if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。间距和覆铜是按契约的板框核对的，对这块板不作数。契约没错的话，由用户在编辑器里删掉现在的板框和开槽并保存，再由程序重画；要改板框就改契约` })
     const wrongSize = sizeProblem({ board }, size, shape !== undefined || hasCoordinates(places))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
-    const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
+    const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, footprint: component.footprint, pads: component.pads }]))
     const nets = boardNets(parts, schematic?.circuit)
+    if (schematic?.source === 'user') issues.push(...copyChanged(schematic, parts).map(message => ({ kind: 'copy_changed', message })))
     // 两脚器件翻不翻面，焊盘位置可能一样，要单独核对放在哪一面。放错面会引出一串断头线，所以先报这个。
     const planned = new Map((plan.components ?? []).map(item => [item.ref, SIDE_LAYER[item.side ?? 'top']]))
     for (const comp of board.comps) if (planned.has(comp.ref) && planned.get(comp.ref) !== comp.layer) issues.push({ kind: 'side_mismatch', message: `${comp.ref} 在编辑器里放在${LAYER_FACE[comp.layer]}，计划要放${LAYER_FACE[planned.get(comp.ref)]}` })
@@ -644,6 +652,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
     const cached = (await readJson(projectDir, PARTS_JSON))?.parts
     let parts
+    let fromEditor = false
     // 加上槽孔检查之前存下的那份没有槽孔的数据，不能用它预检，当作没读过。
     const complete = cached !== undefined && Object.values(cached).every(part => part.slots !== undefined || part.slotsUnknown !== undefined)
     if (check && complete) parts = cached
@@ -659,8 +668,12 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         throw error
       }
       parts = steady(parts, cached)
-      await writeWish(projectDir, 'pcb-parts.json', { parts })
+      fromEditor = true
     }
+    // 副本被改过的那份不存，否则改回来以后预检还拿它比。
+    const moved = schematic.source === 'user' ? copyChanged(schematic, parts) : []
+    if (moved.length > 0) return { blocked: moved[0] }
+    if (fromEditor) await writeWish(projectDir, 'pcb-parts.json', { parts })
     const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
     if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
     const nets = boardNets(parts, schematic.circuit)

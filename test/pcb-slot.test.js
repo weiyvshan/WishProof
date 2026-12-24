@@ -23,6 +23,12 @@ const place = (extra = {}, parts = PARTS, at = {}) => {
 const slotIssues = board => checkBoard(board, { nets: NETS }).filter(issue => issue.kind.startsWith('slot'))
 const line = (x, layer = 1, net = 'GND') => ({ tracks: [{ net, layer, width: 10, points: [[x, 150], [x, 350]] }] })
 
+test('库里的封装没有槽孔、但和板上的对不上：板上用的是别的封装，要说读不到', () => {
+  const library = { pads: [['1', 0, 0]], slots: [] }
+  assert.match(slotsOf(library, [{ number: '1', x: 50, y: 0 }]).error, /对不上/u)
+  assert.deepEqual(slotsOf(library, [{ number: '1', x: 0, y: 0 }]), { slots: [] })
+})
+
 test('槽孔：走线离它不到 12 mil 就报，两层、哪个网络都一样；够远不报', () => {
   // 孔心在 (400, 250)：线中心离孔心 12.8 + 5 + 12 = 29.8 才够。
   assert.deepEqual(slotIssues(place(line(430))), [])

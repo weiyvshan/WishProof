@@ -98,19 +98,33 @@ function readZones(item, size) {
 
 // ---------- 开关电源输入电容的例外 ----------
 
-const WAIVE = /(?<![A-Za-z0-9])([A-Z]{1,3}\d{1,3})(?![A-Za-z0-9])[^;:]{0,16}电容[^;]{0,16}(?:另一面|对面|不同面|顶面|底面|背面|反面)/u
+// 契约文字里的位号有三种写法，按顺序认，前一种认到了就不看后一种：
+// 1. 短位号（U2、USB1）。“SY8088（U2）的输入电容”要认出 U2，不能认成前面的型号。
+// 2. 用户的原理图里按页编号的 J1001，和带下划线的 CN_J1（要整段认，不能只认出里面的 J1）。
+// 3. 别的带数字的词，如 CN1001。型号、网络名也长这样，只用来兜底。
+const word = body => `(?<![A-Za-z0-9_])(?:${body})(?![A-Za-z0-9_])`
+const shortRef = letters => word(`[A-Z]{1,${letters}}\\d{1,3}`)
+const USER_REF = word('[A-Z][1-9]\\d{3}|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+')
+const ANY_REF = word('(?=[A-Za-z]*\\d)[A-Za-z][A-Za-z0-9]*')
+/** 像是板上器件的位号（前两种写法）。型号不算：“CR2032 电池贴在背面”说的不是板上的器件。 */
+export const REF_TEXT = `${shortRef(3)}|${USER_REF}`
+const inTurn = (refs, tail) => { const rules = refs.map(ref => new RegExp(`(${ref})${tail}`, 'u')); return (text) => { for (const rule of rules) { const match = rule.exec(text); if (match !== null) return match } return null } }
+
+const findWaive = inTurn([shortRef(3), USER_REF, ANY_REF], '[^;:]{0,16}电容[^;]{0,16}(?:另一面|对面|不同面|顶面|底面|背面|反面)')
+// 说的是放宽（“可以放另一面”），不是指定（“放底面”）。
+const LOOSEN = /另一面|对面|不同面|(?:可以|允许|能)[^;]{0,12}(?:顶面|底面|背面|反面)/u
 
 function waivedRef(item) {
-  const text = whole(item)
-  const match = WAIVE.exec(text)
-  return match === null || /(?:不|别|禁)[^,;:]{0,6}(?:放|在|用)/u.test(match[0]) ? undefined : match[1]
+  const match = findWaive(whole(item))
+  if (match === null || /(?:不|别|禁)[^,;:]{0,6}(?:放|在|用)/u.test(match[0])) return undefined
+  return /^[A-Z]{1,3}\d{1,3}$/u.test(match[1]) || LOOSEN.test(match[0]) ? match[1] : undefined
 }
 
 // ---------- 连接器背面 ----------
 
-const BACK = /(?<![A-Za-z0-9])([A-Z]{1,5}\d{1,3})(?![A-Za-z0-9])[^,;:]{0,4}(?:背面|反面|另一面|对面)[^,;:]{0,4}(?:可以|允许|能)[^,;:]{0,4}(?:放|摆|贴)/u
+const findBack = inTurn([shortRef(5), USER_REF, ANY_REF], '[^,;:]{0,4}(?:背面|反面|另一面|对面)[^,;:]{0,4}(?:可以|允许|能)[^,;:]{0,4}(?:放|摆|贴)')
 const backRef = (item) => {
-  const match = BACK.exec(whole(item))
+  const match = findBack(whole(item))
   return match === null || /不(?:可以|允许|能)/u.test(match[0]) ? undefined : match[1]
 }
 const CONNECTOR = /^(?:J|CN|CON|RJ|USB|TYPEC|HDR|JTAG|SWD|XS|XP|P|CARD)\d/iu

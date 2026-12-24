@@ -4,7 +4,7 @@
 // 板上的铜（走线、过孔、板框、覆铜）全部由程序按计划画：每次重画先删掉板上已有的这几类图元。
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置、朝向和放在哪一面。
 import { EdaError, invoke } from './eda.js'
-import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
+import { BOUND_BOARD, LOST_BOARD, PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
 import { notRectangle, shapeProblem } from './outline.js'
 import { flipLayer, placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
@@ -44,10 +44,11 @@ async function attachLibrary(components) {
 `
 
 // 公共前缀：核对当前工程，找到板子的 PCB，打开并等它就绪。
-const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
+export const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
 if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
-const boardItem = p.data.find(d => d.itemType === 'Board' && d.pcb && d.schematic);
-if (!boardItem) throw new Error('工程里没有带 PCB 的板子');
+const boards = p.data.filter(d => d.itemType === 'Board' && d.pcb && d.schematic);
+const boardItem = ARGS.board ? boards.find(${BOUND_BOARD}) : boards[0];
+if (!boardItem) throw new Error(ARGS.board ? ${LOST_BOARD} : '工程里没有带 PCB 的板子');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function settle() {
   let last;
@@ -463,7 +464,8 @@ export function slotsOf(library, pads) {
     if (points === undefined || points.length < 3) return { error: '有槽孔的形状程序读不懂' }
     slots.push({ points })
   }
-  if (slots.length === 0) return { slots }
+  // 库里读到了焊盘却和板上的对不上：板上用的不是库里这个封装（用户换过），库里没有槽孔不等于板上没有。
+  if (slots.length === 0 && library.pads.length === 0) return { slots }
   const matched = library.pads.length === pads.length && library.pads.every(([number, x, y]) => pads.some(pad => pad.number === number && Math.abs(pad.x - x) <= 0.6 && Math.abs(pad.y - y) <= 0.6))
   return matched ? { slots } : { error: '库里的封装和板上的焊盘位置对不上' }
 }
@@ -672,7 +674,7 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
 export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
   const call = async (projectDir, code, args, timeoutMs) => {
     const project = await ensureProject(projectDir)
-    const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), { ...args, projectUuid: project.projectUuid }, { session: session ?? project.sessionId, timeoutMs })
+    const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), { ...args, projectUuid: project.projectUuid, board: project.board }, { session: session ?? project.sessionId, timeoutMs })
     if (value === null || typeof value !== 'object') throw new EdaError('编辑器脚本没有返回结果')
     return { project, ...value }
   }
