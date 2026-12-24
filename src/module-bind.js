@@ -9,6 +9,7 @@ import { inferNetKind } from './circuit-schema.js'
 import { editorLibrary } from './eda.js'
 import { checkModule, checkValue, parseValue, splitPin } from './library.js'
 import { bad, readJson, readNetlist, readValue } from './module-cut.js'
+import { checkPackages } from './package-check.js'
 
 const TEXT = { type: 'string', minLength: 1 }
 const list = (required, properties, description) => ({ type: 'array', description, items: { type: 'object', additionalProperties: false, required, properties } })
@@ -240,6 +241,9 @@ export async function bindModule({ dir, choices, from }, { library = editorLibra
   }
   const ids = [...new Set((Array.isArray(choices.parts) ? choices.parts : []).map(item => item?.lcsc).filter(id => typeof id === 'string'))]
   const { problems, parts } = checkBinding(data, choices, ids.length === 0 ? [] : await library.details(ids))
+  // 选型闸门会查封装，模块的料又不许换：这里不查，用到模块的工程就会在那一步卡死。
+  const packages = await checkPackages(library, ids)
+  for (const choice of Array.isArray(choices.parts) ? choices.parts : []) for (const problem of packages.get(choice?.lcsc) ?? []) problems.push(`${choice.ref}（${choice.lcsc}）：${problem}`)
   if (problems.length > 0) return { state: 'rejected', problems }
   await writeFile(join(folder, 'binding.json'), `${JSON.stringify({ format: 1, at: now.toISOString(), circuit: circuitDigest(data), parts }, null, 2)}\n`)
   return { state: 'bound', file: join(folder, 'binding.json'), parts: parts.map(({ ref, lcsc, mpn, class: level }) => ({ ref, lcsc, mpn, class: level })), renumbered: renumbered(parts) }
