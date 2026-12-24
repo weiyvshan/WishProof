@@ -272,7 +272,12 @@ try {
     const designator = mine.find(a => a.getState_Key() === 'Designator');
     const name = mine.find(a => a.getState_Key() === 'Name' && String(a.getState_Value()).startsWith('={'));
     if (designator) await eda.sch_PrimitiveAttribute.modify(designator.getState_PrimitiveId(), { x: c.attrs.designator[0], y: c.attrs.designator[1], alignMode: 3 });
-    if (name) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}) });
+    // 有的芯片在库里让第二行显示 Value，而 Value 填的是“2.4GHz”这类参数：没有取值的器件改为显示它的型号属性。
+    // 不能改第二行的值，否则编辑器检查报 ATTRMATCHCODE（属性和料号不匹配）。
+    const model = !c.showsValue && name && name.getState_Value() !== '={Manufacturer Part}' && mine.find(a => a.getState_Key() === 'Manufacturer Part');
+    if (model) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { valueVisible: false });
+    const second = model || name;
+    if (second) await eda.sch_PrimitiveAttribute.modify(second.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}), ...(model ? { valueVisible: true, keyVisible: false } : {}) });
   }
   enter('画线');
   // 十字接点（一点接四段）：create 不接受（V4.1.126 实测，界面里手画可以），先画其余各段，再把每个十字处的一段单独画上。

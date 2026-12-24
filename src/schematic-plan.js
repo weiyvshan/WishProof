@@ -138,9 +138,9 @@ function labelAt(net, [x, y], dir, inner, { textAt = 'outer', gap = 10 } = {}) {
 }
 
 /** 电源、地符号占的地方：从锚点沿 dir 伸出符号和网络名。 */
-function flagBox([x, y], dir, net) {
-  // 网络名的字每个约 4.7（按导出图量），地符号的横杠宽约 13。
-  const half = Math.max(7, textWidth(net) * 0.47)
+function flagBox([x, y], dir, net, ground) {
+  // 网络名的字每个约 4.7（按导出图量），地符号的横杠宽 20，两头挨到别的线看着像短路。
+  const half = Math.max(ground ? 10 : 7, textWidth(net) * 0.47)
   switch (dir) {
     case 'top': return { minX: x - half, maxX: x + half, minY: y, maxY: y + FLAG_LEN }
     case 'left': return { minX: x - FLAG_LEN, maxX: x, minY: y - half, maxY: y + half }
@@ -335,7 +335,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
       continue
     }
     plan.flags.push({ type: FLAG_TYPE[kind], net, x: at[0], y: at[1], rotation: (kind === 'power' ? POWER_ROTATION : GROUND_ROTATION)[end.dir] })
-    boxes.push({ box: flagBox(at, end.dir, net), what: `${net} 符号（${fmt(at)}）`, group: find(end.index) })
+    boxes.push({ box: flagBox(at, end.dir, net, kind !== 'power'), what: `${net} 符号（${fmt(at)}）`, group: find(end.index) })
   }
 
   for (const c of placed.values()) {
@@ -353,6 +353,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
       ...(c.dnp ? { dnp: true } : {}),
       pins: Object.fromEntries([...c.pins.values()].map(pin => [pin.number, pin.at])),
       ...(c.attrs ? { attrs: c.attrs } : {}),
+      ...(values[c.lcsc] !== undefined ? { showsValue: true } : {}),
     })
     if (!c.attrs) problems.push(`${R('attrs')}${c.ref} 要写 attrs，定好位号“${c.ref}”和“${name}”两行文字的位置，不压器件、导线和别的文字`)
     else {
