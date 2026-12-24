@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "at": "2026-12-25T10:07:29.554Z",
+  "circuit": "4343abb2eb2ce834dbeb50fe63f620e7dc09d0c1383947581e8b102c810925ba",
+  "parts": [
+    {
+      "ref": "SW1",
+      "lcsc": "C720477",
+      "mpn": "TS-1088-AR02016",
+      "manufacturer": "XUNPU(讯普)",
+      "package": "SMD,4x3mm",
+      "class": "Basic Part",
+      "voltage": "12V",
+      "why": "基础库，两脚贴片轻触开关，用户在温湿度计上选过",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "SW2",
+      "lcsc": "C720477",
+      "mpn": "TS-1088-AR02016",
+      "manufacturer": "XUNPU(讯普)",
+      "package": "SMD,4x3mm",
+      "class": "Basic Part",
+      "voltage": "12V",
+      "why": "基础库，两脚贴片轻触开关，用户在温湿度计上选过",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R19",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1002TCE，10kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C14",
+      "lcsc": "C1523",
+      "mpn": "0402B102K500NT",
+      "manufacturer": "FH(风华)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "1nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "不贴，画图要用它的符号；1nF 0402，原作者填的编号",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

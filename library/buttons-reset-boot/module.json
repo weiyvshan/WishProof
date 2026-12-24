@@ -1,0 +1,292 @@
+{
+  "format": 1,
+  "id": "buttons-reset-boot",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "按键",
+    "function": "复位和启动两颗按键：按下接地，启动脚带 10k 上拉",
+    "not_for": [
+      "启动脚要拉高才进下载模式的主控：这里按下是接地",
+      "当普通输入用、要求没有抖动的按键：原图预留的消抖电容不贴，用这个模块时也不带进工程"
+    ],
+    "notes": [
+      {
+        "text": "BOOT 接主控的启动脚。ESP32-C3 是 GPIO9：复位时为高正常启动，为低进下载模式",
+        "stage": [
+          "circuit"
+        ],
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      },
+      {
+        "text": "R19 不是必需的：ESP32-C3 的 GPIO9 内部有弱上拉，默认为高。主控模块外面已经有上拉时也不用放",
+        "stage": [
+          "circuit"
+        ],
+        "cite": [
+          {
+            "source": "ds",
+            "page": 12
+          }
+        ]
+      },
+      {
+        "text": "SW1 只负责把 EN 拉低，模块里没有上拉和延时电容，靠主控那边的（ESP32-C3 建议 10kΩ 和 1µF）",
+        "stage": [
+          "circuit"
+        ],
+        "cite": [
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "两颗按键放在板边手按得到的地方，不要挨着天线净空区；旁边用 texts 印上 RST 和 BOOT，板上只有位号时分不清哪颗是哪颗",
+        "stage": [
+          "layout"
+        ]
+      },
+      {
+        "text": "手动进下载模式：按住 SW2，按一下 SW1，再松开 SW2",
+        "stage": [
+          "deliver"
+        ],
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "SW1",
+      "kind": "switch",
+      "package": "SMD,4x3mm",
+      "source_ref": "SW1",
+      "mpn": "TS-1088-AR02016",
+      "pin_count": 2
+    },
+    {
+      "ref": "SW2",
+      "kind": "switch",
+      "package": "SMD,4x3mm",
+      "source_ref": "SW2",
+      "mpn": "TS-1088-AR02016",
+      "pin_count": 2
+    },
+    {
+      "ref": "R19",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "source_ref": "R19",
+      "optional": "启动脚在主控内部或主控模块里已经有上拉时不放"
+    },
+    {
+      "ref": "C14",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "1nF",
+      "package": "0402",
+      "dnp": true,
+      "source_ref": "C14"
+    }
+  ],
+  "nets": [
+    {
+      "name": "EN",
+      "kind": "signal",
+      "source_net": "CHIP_PU",
+      "pins": [
+        "SW1.1"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "SW1.2",
+        "SW2.2",
+        "C14.1"
+      ]
+    },
+    {
+      "name": "BOOT",
+      "kind": "signal",
+      "source_net": "IO9_BOOT",
+      "pins": [
+        "SW2.1",
+        "R19.2",
+        "C14.2"
+      ]
+    },
+    {
+      "name": "3V3",
+      "kind": "power",
+      "source_net": "+3V3",
+      "pins": [
+        "R19.1"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "C1",
+      "why": "归 sensor-shtc3：10nF 去耦，原图和 C3 并排画在 U1 的 VDD 线上，所以归 U1。手册第 6 页只要求 100nF，这颗是原作者多加的。PCB 上它在 U1 和 U2 之间，离 U1 的 VDD 约 2.5mm、离 U2 的 VDD 约 3.2mm，和图上画的一致。"
+    },
+    {
+      "ref": "C2",
+      "why": "归 imu-icm-42670-p：10nF 去耦，对应手册第 19 页图 5 里 VDDIO 的 C3（10nF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 U2 比离 U1 近。"
+    },
+    {
+      "ref": "C3",
+      "why": "归 sensor-shtc3：100nF 去耦，手册第 6 页要求 VDD 和 VSS 之间必须接 100nF 并尽量靠近，图 6 也画了。原图画在 U1 的 VDD 线上，PCB 上离第 1 脚约 1.5mm。"
+    },
+    {
+      "ref": "C4",
+      "why": "归 imu-icm-42670-p：100nF 去耦，对应手册第 19 页图 5 里 VDD 的 C1（0.1uF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 VDD 脚约 3.5mm、离 U1 约 6mm。"
+    },
+    {
+      "ref": "C7",
+      "why": "归 buck-sy8088：输出电容 10uF，手册第 1 页典型应用的 COUT；第 7 页要求不小于 10uF。它虽然也在 +3V3 上，但原图画在 L1 输出端。"
+    },
+    {
+      "ref": "C8",
+      "why": "归 mcu-esp32-c3-mini-1：1uF 去耦，原图和 C9、C11 并排画在 U3 第 3 脚的 3V3 线上，PCB 上三个里离该脚最近（约 2.1mm）。手册第 32 页在这个位置要的是 10uF，这里取值偏小。"
+    },
+    {
+      "ref": "C9",
+      "why": "归 mcu-esp32-c3-mini-1：100nF 去耦，对应手册第 32 页外围图 3V3 脚上的 C2（0.1uF）。原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 2.9mm。"
+    },
+    {
+      "ref": "C10",
+      "why": "归 mcu-esp32-c3-mini-1：EN 对地 1uF，和 R8 组成手册第 32 页要求的上电延时，取值与建议一致。原图画在 R8 下面。"
+    },
+    {
+      "ref": "C11",
+      "why": "归 mcu-esp32-c3-mini-1：10nF 去耦，原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 3.9mm，离两颗传感器 18mm 以上，只能是给 U3 的。手册第 32 页外围图只有 10uF 和 0.1uF，没有这颗，是原作者加的高频去耦。"
+    },
+    {
+      "ref": "D1",
+      "why": "+3V3 对地的静电管，画在 U3 的 3V3 旁边。主控手册第 32 页外围图没有它，第 30 页模组内部原理图里 VDD33 上已经有一颗静电管，所以主控不靠它工作。+3V3 是引到排针的公共电源，要不要加由整块板定。没有它自己的手册。"
+    },
+    {
+      "ref": "R8",
+      "why": "归 mcu-esp32-c3-mini-1：EN 的 10k 上拉。手册第 32 页要求 EN 加 RC 延时，建议 R=10k、C=1uF；第 11 页写明 EN 不能浮空。原图从 +3V3 接到 U3 第 8 脚。"
+    }
+  ],
+  "source_texts": [
+    "Buttons (Reset & Boot)",
+    "Do not populate!"
+  ],
+  "ports": [
+    {
+      "net": "EN",
+      "role": "open_drain",
+      "required": true,
+      "interfaces": [
+        "control"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "主控那边要有上拉和上电延时电容"
+      ],
+      "basis": "按下时是 0V；松开时由主控那边的上拉决定，按 3.3V 供电最高 3.6V。按键额定 12V"
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "BOOT",
+      "role": "open_drain",
+      "required": true,
+      "interfaces": [
+        "control",
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "basis": "按下时是 0V；松开时由 R19 拉到 3V3，最高 3.6V。按键额定 12V"
+    },
+    {
+      "net": "3V3",
+      "role": "power_in",
+      "required": true,
+      "min_v": 3,
+      "max_v": 3.6,
+      "max_ma": 0.4,
+      "basis": "和 ESP32-C3-MINI-1 的供电范围一样；电流是按住启动按键时流过 R19 的：3.6V ÷ 10kΩ = 0.36mA"
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "boot",
+      "kind": "note",
+      "text": "按住 {SW2} 再按一下 {SW1}，进下载模式"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+      "mpn": "ESP32-C3-MINI-1-H4X",
+      "version": "v1.7",
+      "pages": [
+        32
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "SW1、SW2 的型号从 PTS810SJM250SMTRLFS 换成 TS-1088-AR02016，封装从 SW_SPST_PTS810 换成 SMD,4x3mm，两脚",
+      "why": "原来那颗在立创是扩展库、四脚；这颗是基础库，用户在温湿度计上选过"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "R19 标成可选",
+      "why": "ESP32-C3 的 GPIO9 内部有弱上拉，手册外围图也没有外加"
+    }
+  ],
+  "approval": {
+    "by": "用户",
+    "words": "批准入库",
+    "at": "2026-12-25",
+    "sha256": "b83ce43b123ba36a50c8d14f3f21204ec1fa898cd6e2734ce7092d0d6bbf723a"
+  }
+}

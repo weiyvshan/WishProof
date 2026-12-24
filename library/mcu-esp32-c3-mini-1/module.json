@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "mcu-esp32-c3-mini-1",
-  "version": 3,
+  "version": 4,
   "status": "usable",
   "trust": "reference",
   "card": {
@@ -236,7 +236,8 @@
       "kind": "module",
       "package": "ESP32-C3-MINI-1",
       "source_ref": "U3",
-      "mpn": "ESP32-C3-MINI-1-H4X"
+      "mpn": "ESP32-C3-MINI-1-H4X",
+      "standard_only": "嘉立创国际站的器件页写明，2026-12 查：https://jlcpcb.com/partdetail/C41349510"
     },
     {
       "ref": "R8",
@@ -1130,12 +1131,17 @@
       "date": "2026-12-25",
       "what": "补注意事项：天线下方的底板怎么处理、散热焊盘的过孔、USB 走线、ADC 误差。电路没变",
       "why": "拿它做了一块温湿度计（到制造文件，没有打样），这几条说明里没写，返工过"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "U3 标明只支持标准型贴片，电路、用料和说明没变",
+      "why": "程序据此核对要不要拼板，以前只写在注意事项里"
     }
   ],
   "approval": {
     "by": "用户",
-    "words": "都确认入库",
+    "words": "批准入库",
     "at": "2026-12-25",
-    "sha256": "ecdceb1a0394eae78eb711ce553aa95b6e4d9f67da2f091477876fdd1ab13ef8"
+    "sha256": "03ce29c131838b812f92856ffc12edd18a7255195de6edc781489accfe09f608"
   }
 }

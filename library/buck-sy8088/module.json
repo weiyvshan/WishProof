@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "buck-sy8088",
-  "version": 1,
+  "version": 2,
   "status": "usable",
   "trust": "reference",
   "card": {
@@ -14,6 +14,9 @@
     "notes": [
       {
         "text": "C5、C7 都是标称 10uF，刚好是手册要求的下限（不小于 10uF，X5R 或更好），没有余量。陶瓷电容加上直流电压后实际容量会变小，负载跳变大时可以加大",
+        "stage": [
+          "circuit"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -27,6 +30,9 @@
       },
       {
         "text": "手册正文建议两颗反馈电阻都在 100kΩ～1MΩ，这里的 R3 是 22.1kΩ，低于这个范围；但手册表 1 给 3.3V 输出推荐的就是 100k、22.1k、22pF，原图和表 1 一致",
+        "stage": [
+          "circuit"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -36,6 +42,10 @@
       },
       {
         "text": "满载时的压差约 0.31V，按上管典型导通电阻 260mΩ 加电感直流电阻上限 50mΩ、1A 估算，芯片发热后会更大",
+        "stage": [
+          "choose",
+          "circuit"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -49,6 +59,9 @@
       },
       {
         "text": "布局：C5 紧贴 U5 的 IN 和 GND 脚，环路要小；L1、R2、R3 也靠近芯片；LX 的铜皮尽量小，反馈电阻和 FB 走线不要挨着 LX；GND 脚的铜皮尽量大，帮助散热",
+        "stage": [
+          "layout"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -58,6 +71,10 @@
       },
       {
         "text": "EN 拉低关断后，芯片会通过内部约 50Ω 的电阻把输出放电。输出和别的 3.3V 电源并在一起时，不要只关这一路",
+        "stage": [
+          "circuit",
+          "deliver"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -71,6 +88,10 @@
       },
       {
         "text": "手册是初步规格（Preliminary Specification，Rev. 0.1A），量产前要找厂家要正式版核对",
+        "stage": [
+          "choose",
+          "deliver"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -425,12 +446,17 @@
       "date": "2026-12-25",
       "what": "U5 的型号由 SY8088 写全为 SY8088IAAC",
       "why": "手册第 1 页的订货型号只有 SY8088IAAC 这一种，SOT23-5 封装；第 2 页的引脚 1 EN、2 GND、3 LX、4 IN、5 FB 和原图一致"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "注意事项标明用在哪一步，电路、用料和文字没变",
+      "why": "程序按步骤把注意事项带给 Agent，没标的只在选型和原理图时给，布局和下单要用的就漏了"
     }
   ],
   "approval": {
     "by": "用户",
-    "words": "模块 buck-sy8088：确认入库",
+    "words": "批准入库",
     "at": "2026-12-25",
-    "sha256": "d46ce8702636f3674392bcccec26a55f4902ba3d7bad149a83c24c489db29fa2"
+    "sha256": "34ce2efa5f418bd63be6f8e42f73b881cbd8e8412a23a04b3c8ddb37954ac12e"
   }
 }
