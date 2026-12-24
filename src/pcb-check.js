@@ -44,7 +44,7 @@ export const PLACEMENT_KINDS = new Set([
   'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
   'text_direction', 'text_size', 'text_off_board', 'text_on_pad', 'text_on_body', 'text_overlap', 'text_on_hole',
-  'hole_body', 'label_on_hole', 'port_facing', 'port_position', 'port_side', 'decap_side', 'side_not_allowed', 'side_zone',
+  'hole_body', 'label_on_hole', 'port_facing', 'port_position', 'port_side', 'decap_side', 'side_not_allowed', 'side_zone', 'connector_back',
 ])
 
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差
@@ -417,7 +417,7 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2], mounts = [] } 
     const layer = SIDE_LAYER[item.side ?? 'top']
     if (layer === 2 && (typeof item.because !== 'string' || item.because.trim() === '')) problems.push(`${item.ref} 放在底面没写 because：契约哪一条要求的，或者为什么不放顶面`)
     const placed = placePart(part, { x: item.x, y: item.y, rotation, layer })
-    board.comps.push({ ref: item.ref, x: item.x, y: item.y, rotation, layer, box: placed.box, overhang: overhang.has(item.ref) })
+    board.comps.push({ ref: item.ref, x: item.x, y: item.y, rotation, layer, footprint: part.footprint, box: placed.box, overhang: overhang.has(item.ref) })
     board.pads.push(...placed.pads)
     board.slots.push(...placeSlots(part, { x: item.x, y: item.y, rotation, layer }))
     if (part.slotsUnknown !== undefined) board.slotsUnknown.push(item.ref)

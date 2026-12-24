@@ -115,13 +115,14 @@ export function parseGerber(text) {
   let aperture
   let region = false
   let regions = 0
+  const fills = [] // 每块填充区域的外接矩形
   let arc // G02（顺时针 -1）、G03（逆时针 1）之后一直是圆弧，直到 G01
   const multi = /G75\*/u.test(text)
   // 去掉参数块（%...%），剩下的按 * 切成一条条命令
   for (const raw of text.replace(/%[^%]*%/gu, '').split('*')) {
     const command = raw.trim()
     if (command === '' || command.startsWith('G04')) continue
-    if (command === 'G36') { region = true; regions += 1; continue }
+    if (command === 'G36') { region = true; regions += 1; fills.push([Infinity, Infinity, -Infinity, -Infinity]); continue }
     if (command === 'G37') { region = false; continue }
     const select = /^(?:G54)?D(\d+)$/u.exec(command)
     if (select && Number(select[1]) >= 10) { aperture = select[1]; continue }
@@ -136,6 +137,10 @@ export function parseGerber(text) {
       see(nx, ny)
       const curve = arc === undefined ? undefined : multi ? arcPath([x, y], [nx, ny], [x + scaled(op[3] ?? '0'), y + scaled(op[4] ?? '0')], arc) : [[nx, ny]]
       for (const point of curve ?? []) see(...point)
+      if (region) {
+        const fill = fills.at(-1)
+        for (const [px, py] of [[x, y], [nx, ny], ...(curve ?? [])]) { fill[0] = Math.min(fill[0], px); fill[1] = Math.min(fill[1], py); fill[2] = Math.max(fill[2], px); fill[3] = Math.max(fill[3], py) }
+      }
       if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture, ...(curve ? { arc: curve } : {}) })
     } else if (op[5] === '3') {
       see(nx, ny)
@@ -144,7 +149,7 @@ export function parseGerber(text) {
     x = nx
     y = ny
   }
-  return { unit: unitMatch[1] === 'MM' ? 'mm' : 'inch', apertures, strokes, flashes, regions, ...(box[0] <= box[2] ? { box } : {}) }
+  return { unit: unitMatch[1] === 'MM' ? 'mm' : 'inch', apertures, strokes, flashes, regions, fills, ...(box[0] <= box[2] ? { box } : {}) }
 }
 
 /**
@@ -207,6 +212,15 @@ export function readGerberPackage(files) {
 }
 
 // 一层里画线用到的最细圆光圈：{width, count, at}；没有画线时返回 undefined。
+/** 焊盘中心有没有落在这一层的开窗里（闪绘的图形或填充区域，按外接矩形算）。 */
+function opened(layer, { x, y }) {
+  const near = 0.05
+  return layer.flashes.some((flash) => {
+    const [w, h] = layer.apertures[flash.aperture]?.size ?? [0.2, 0.2]
+    return Math.abs(flash.x - x) <= w / 2 + near && Math.abs(flash.y - y) <= (h ?? w) / 2 + near
+  }) || layer.fills.some(([x0, y0, x1, y1]) => x >= x0 - near && x <= x1 + near && y >= y0 - near && y <= y1 + near)
+}
+
 function thinnest(layer) {
   let found
   for (const stroke of layer.strokes) {
@@ -278,6 +292,8 @@ function shapeIssues(outline, region, bare) {
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
  * - mount_hole：契约定的安装孔（expect.holes：[{id, x, y, diameter, plated?}]，毫米，相对板框左下角）不在非金属化（plated 时是金属化）钻孔文件里，或孔径不对。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
+ * - side_layer / pad_closed：某一面有贴片焊盘（expect.pads：[{id, side: 'T' | 'B', x, y}]，毫米，相对板框左下角），这一面却缺锡膏层、阻焊层，
+ *   或有焊盘没开窗；某一面有位号（expect.labels：['T', 'B']），这一面却没有丝印层。
  * - copper_width / silk_width：铜层、丝印层上有比下限更细的线。
  */
 export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
@@ -360,6 +376,21 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   }
   if (expect.vias !== undefined && viaHoles !== undefined && viaHoles !== expect.vias) {
     issues.push({ kind: 'via_count', message: `钻孔文件里有 ${viaHoles} 个过孔，板上查过的是 ${expect.vias} 个：导出的不是 geometry 查过的那块板` })
+  }
+  for (const side of ['T', 'B']) {
+    const face = side === 'T' ? '顶面' : '底面'
+    const pads = (expect.pads ?? []).filter(pad => pad.side === side)
+    const lost = (kind, what) => { if (pack.layers[kind] === undefined && !issues.some(issue => issue.layer === kind || (issue.kind === 'file_missing' && issue.message.includes(`（.${kind}）`)))) issues.push({ kind: 'side_layer', message: `${face}有${what}，Gerber 包里却没有${LAYERS[kind]}（.${kind}）` }) }
+    if (expect.labels?.includes(side)) lost(`G${side}O`, '位号')
+    if (pads.length === 0) continue
+    for (const kind of [`G${side}P`, `G${side}S`]) {
+      lost(kind, '贴片焊盘')
+      const layer = pack.layers[kind]
+      if (layer === undefined || board === undefined) continue
+      const closed = pads.filter(pad => !opened(layer, { x: pad.x + board[0], y: pad.y + board[1] }))
+      if (closed.length > 0) issues.push({ kind: 'pad_closed', message: `${LAYERS[kind]}上有 ${closed.length} 个焊盘没开窗：${closed.slice(0, 6).map(pad => pad.id).join('、')}${closed.length > 6 ? ' 等' : ''}` })
+    }
+    summary.pads = { ...summary.pads, [side === 'T' ? 'top' : 'bottom']: pads.length }
   }
   const widths = [['GTL', rules.minWidth, 'copper_width'], ['GBL', rules.minWidth, 'copper_width'], ['G1', rules.minWidth, 'copper_width'], ['G2', rules.minWidth, 'copper_width'], ['GTO', rules.silkWidth, 'silk_width'], ['GBO', rules.silkWidth, 'silk_width']]
   summary.thinnest = {}
@@ -459,9 +490,10 @@ function length(text) {
 
 /**
  * 核对贴片坐标。rows 是 parseTable 的结果；refs 是板上应有的位号；box 是 Gerber 板框的范围（毫米，可缺）。
+ * planned 是画板时的摆放：Map 位号 → {side: 'T' | 'B', x, y, rotation}（毫米，相对板框左下角，从顶面看），有它时逐个比面、坐标和角度。
  * 返回 {placed: [{ref, x, y, layer, rotation}], problems}。
  */
-export function checkPlacement(rows, refs, box) {
+export function checkPlacement(rows, refs, box, planned) {
   const problems = []
   if (rows.length === 0) return { placed: [], problems: ['贴片坐标文件是空的'] }
   for (const column of ['Designator', 'Mid X', 'Mid Y', 'Layer']) {
@@ -478,6 +510,15 @@ export function checkPlacement(rows, refs, box) {
     const y = length(row['Mid Y'])
     if (x === undefined || y === undefined) { problems.push(`${ref} 的坐标 ${row['Mid X']}、${row['Mid Y']} 没有带单位，读不懂`); continue }
     if (!/^[TB]/iu.test(row.Layer)) problems.push(`${ref} 的层 ${row.Layer || '空的'} 读不懂`)
+    const want = planned?.get(ref)
+    if (want !== undefined) {
+      const name = { T: '顶面', B: '底面' }
+      const side = row.Layer.trim().charAt(0).toUpperCase()
+      if (name[side] && side !== want.side) problems.push(`${ref} 在贴片坐标里是${name[side]}，板上放在${name[want.side]}`)
+      if (box !== undefined && Math.hypot(x - box[0] - want.x, y - box[1] - want.y) > 0.05) problems.push(`${ref} 在贴片坐标里的位置是 (${round(x - box[0])}, ${round(y - box[1])}) mm，板上是 (${round(want.x)}, ${round(want.y)}) mm`)
+      const turn = (((Number(row.Rotation ?? 0) - want.rotation) % 360) + 360) % 360
+      if (!(Math.min(turn, 360 - turn) <= 0.5)) problems.push(`${ref} 在贴片坐标里转了 ${row.Rotation}°，板上是 ${want.rotation}°`)
+    }
     placed.push({ ref, x: round(x), y: round(y), layer: row.Layer, rotation: Number(row.Rotation ?? 0) })
     if (!refs.includes(ref)) problems.push(`贴片坐标里的 ${ref} 不在原理图里`)
     if (box !== undefined && (x < box[0] - TOL || y < box[1] - TOL || x > box[2] + TOL || y > box[3] + TOL)) {

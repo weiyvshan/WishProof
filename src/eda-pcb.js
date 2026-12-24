@@ -206,10 +206,50 @@ return out;`
 // - 先画线后打孔时 DRC 不认过孔连通，要原位 modify 一次（nxtos-hardware 在 V4.1.105 实测）。
 // - 脚本中途抛错时命令组不会自己关，必须回滚。
 // - 截图要等画布重绘。
+// 顶面、底面各截一张：只显示这一面的铜、丝印，加上板框和多层。底面那张还是从顶面看的，本地再镜像。
+// 实测于 V4.1.140：打开文档后第一次改图层显示，画面一直不刷新，再改一次才生效，所以先空切一次；之后每次约 4 秒才画好，
+// 要等画面变了并且连着两张一样。截到的是不是这一面由本地按图层颜色核对。界面上的“翻转板子”没有找到能调用的接口。
+export const SIDES_CODE = `async function captureImage() {
+  const f = await eda.dmt_EditorControl.getCurrentRenderedAreaImage();
+  const buf = new Uint8Array(await f.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function captureSides(whole) {
+  const all = await eda.pcb_Layer.getAllLayers();
+  const shown = all.filter(l => l.layerStatus === 1).map(l => l.id);
+  const color = id => (all.find(l => l.id === id) || {}).color;
+  const sides = { colors: [color(1), color(2)] };
+  const show = async layer => { await eda.pcb_Layer.selectLayer(layer); await eda.pcb_Layer.setLayerVisible([layer, layer + 2, 11, 12], true); };
+  try {
+    await show(2);
+    await sleep(300);
+    let before = whole;
+    for (const [name, layer] of [['top', 1], ['bottom', 2]]) {
+      await show(layer);
+      let last;
+      for (const start = Date.now(); Date.now() - start < 8000;) {
+        await sleep(400);
+        const now = await captureImage();
+        if (now !== before && now === last) { sides[name] = now; break; }
+        last = now;
+      }
+      before = last;
+    }
+  } finally {
+    await eda.pcb_Layer.setLayerVisible(shown, true);
+    await eda.pcb_Layer.selectLayer(1);
+  }
+  return sides;
+}
+`
+
 export const DRAW_CODE = `${CONTEXT}
+${SIDES_CODE}
 ${PROJECT_FILE_CODE}
 ${TEARDROP_CODE}
-const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, holes: 0, cutouts: 0 }, batches: [], timings: {} };
+const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, zones: 0, holes: 0, cutouts: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
 const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); step = name; };
@@ -343,6 +383,14 @@ try {
     if (!made) throw new Error('第 ' + (index + 1) + ' 个禁铺区没画出来');
     out.created.keepouts++;
   }
+  // 契约定的禁放区：只禁止元件（规则 2），画在它管的那一面（两面都管的画在多层）。以后手动挪元件压进去，编辑器 DRC 会报。
+  for (const [index, k] of (ARGS.zones || []).entries()) {
+    step = '禁放区';
+    const [x0, y0, x1, y1] = k.box;
+    const made = await eda.pcb_PrimitiveRegion.create(k.layer || 12, eda.pcb_MathPolygon.createPolygon(k.circle ? ['CIRCLE', k.circle.x, k.circle.y, k.circle.r] : [x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), [2], 'wishproof_zone_' + (index + 1), 4, false);
+    if (!made) throw new Error('第 ' + (index + 1) + ' 个禁放区没画出来');
+    out.created.zones++;
+  }
   if (ARGS.pours.length) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
 
   if (ARGS.save !== false) {
@@ -361,11 +409,8 @@ try {
   try {
     await eda.pcb_Document.zoomToBoardOutline();
     await sleep(1500);
-    const f = await eda.dmt_EditorControl.getCurrentRenderedAreaImage();
-    const buf = new Uint8Array(await f.arrayBuffer());
-    let s = '';
-    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    out.png = btoa(s);
+    out.png = await captureImage();
+    out.sides = await captureSides(out.png);
   } catch (e) {}
   enter('导出工程文件');
   if (out.saved) Object.assign(out, await projectFile());
@@ -530,7 +575,11 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
     // 镀铜、挂着网络的也是焊盘：间距、连通和器件的焊盘一起查
     for (const hole of board.holes) if (hole.plated && hole.net && hole.pad) board.pads.push({ id: `${hole.number}.1`, ref: hole.number, number: '1', net: hole.net, layer: 12, x: hole.x, y: hole.y, rot: 0, shape: 'ELLIPSE', w: hole.pad, h: hole.pad, hole: true, mount: true })
   }
-  if (Array.isArray(copper.regions)) board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) }))
+  if (Array.isArray(copper.regions)) {
+    const place = region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) })
+    board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(place)
+    board.zones = copper.regions.filter(region => (region.rules || []).includes(2)).map(place) // 禁止元件
+  }
   if (Array.isArray(copper.fills)) {
     // 填充的坐标是 10 mil 一个单位（V4.1.126 实测），原点和图元相同。
     const point = ([px, py]) => [px * FILL_UNIT - ox, py * FILL_UNIT - oy]
@@ -591,6 +640,7 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
       y: component.y - oy,
       rotation: component.rotation,
       layer: component.layer === 2 ? 2 : 1,
+      footprint: component.footprint,
       box: [component.bbox.minX - ox, component.bbox.minY - oy, component.bbox.maxX - ox, component.bbox.maxY - oy].map(round),
       overhang: overhang.includes(component.ref),
     })

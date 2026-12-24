@@ -12,7 +12,8 @@ import { fixedPlaces } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
-import { PCB_RULES } from '../pcb-check.js'
+import { PCB_RULES, resolvePlan } from '../pcb-check.js'
+import { heightLimits } from '../sides.js'
 import { layerCount } from './pcb.js'
 
 async function readJson(projectDir, relative) {
@@ -51,13 +52,38 @@ async function fetchFiles(editor, projectDir, want) {
   return { files }
 }
 
+const SIDE = { 1: 'T', 2: 'B' }
+
+// 画板时的摆放（wish/pcb.json 的计划加封装）：每个器件在哪一面、哪个位置，贴片焊盘在哪。geometry 已经核对过板和计划一致。
+async function placedBoard(projectDir) {
+  const plan = (await readJson(projectDir, 'wish/pcb.json'))?.plan
+  const parts = (await readJson(projectDir, 'wish/pcb-parts.json'))?.parts
+  if (plan?.components === undefined || parts === undefined) return {}
+  const { board } = resolvePlan({ board: plan.board, components: plan.components }, parts, {})
+  const mm = value => value * MM_PER_MIL
+  return {
+    planned: new Map(board.comps.map(comp => [comp.ref, { side: SIDE[comp.layer], x: mm(comp.x), y: mm(comp.y), rotation: comp.rotation }])),
+    pads: board.pads.filter(pad => SIDE[pad.layer] !== undefined).map(pad => ({ id: pad.id, side: SIDE[pad.layer], x: mm(pad.x), y: mm(pad.y) })),
+    labels: [...new Set((board.labels ?? []).map(label => SIDE[label.layer]))],
+  }
+}
+
+/** 双面贴片下单前要告诉用户的事；只有一面有器件时是空的。数字取自嘉立创的能力页（2026-12 查）。 */
+function twoSided({ planned, width, height }) {
+  const sides = [...(planned?.values() ?? [])].map(item => item.side)
+  const bottom = sides.filter(side => side === 'B').length
+  if (bottom === 0) return ''
+  const small = Math.min(width, height) < 70 ? '，单板不到 70 × 70 mm 的要拼板' : ''
+  return `。顶面 ${sides.length - bottom} 个器件、底面 ${bottom} 个${bottom < sides.length ? `：两面都要贴，嘉立创要选标准型 PCBA（经济型只贴一面）${small}` : ''}。底面器件的角度，板厂的约定没有查到，下单前在贴片预览里逐个核对有极性的器件和芯片的 1 脚`
+}
+
 // 这一版 geometry 查过的板：尺寸换成毫米，带上过孔数和契约里的层数。
 async function checkedBoard(projectDir, contract) {
   const revision = contract.revision
   const geometry = await readJson(projectDir, `wish/geometry-r${revision}.json`)
   if (geometry?.board?.width === undefined) return undefined
   const { shape } = boardOutline(contract)
-  return { ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}), width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter, plated }) => ({ id, ...(plated ? { plated: true } : {}), x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
+  return { ...(await placedBoard(projectDir)), ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}), width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter, plated }) => ({ id, ...(plated ? { plated: true } : {}), x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
 }
 
 function inspectGerber(bytes, board, rules) {
@@ -187,7 +213,8 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     }
     const gerber = inspectGerber(fetched.files.gerber, board, rules)
     const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
-    const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.components.map(component => component.ref), gerber.pack?.layers.GKO?.box)
+    const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.components.map(component => component.ref), gerber.pack?.layers.GKO?.box, board.planned)
+    const limits = heightLimits(contract)
     const problems = [...gerber.issues.map(issue => issue.message), ...bom.problems, ...placement.problems]
     await writeOut(projectDir, evidence, {
       revision,
@@ -201,7 +228,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${Object.values(names).join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和原理图、选型表${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}。下单是用户的事：把这三个文件交给用户，不要替用户下单`,
     }
   }
 }

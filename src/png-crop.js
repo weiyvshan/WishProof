@@ -1,4 +1,5 @@
-// 裁剪 PNG：编辑器导出的截图是整张图纸，单个模块只占一角。只认 8 位、不隔行的，别的原样返回。
+// 处理编辑器的截图：裁剪（整张图纸里单个模块只占一角）、左右镜像（底面截图）、数颜色（认截到的是哪一层）。
+// 只认 8 位、不隔行的，别的原样返回。
 import { deflateSync, inflateSync } from 'node:zlib'
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
@@ -30,19 +31,13 @@ export function pngSize(png) {
   return depth === 8 && CHANNELS[color] !== undefined && interlace === 0 ? { width, height, channels: CHANNELS[color] } : undefined
 }
 
-/** 裁出 [x, y, 宽, 高]，超出图的部分去掉。 */
-export function cropPng(png, [left, top, wide, tall]) {
-  const size = pngSize(png)
-  if (size === undefined) return png
-  const { width, height, channels } = size
-  const [x1, y1, x2, y2] = [Math.max(0, Math.floor(left)), Math.max(0, Math.floor(top)), Math.min(width, Math.ceil(left + wide)), Math.min(height, Math.ceil(top + tall))]
-  if (x2 <= x1 || y2 <= y1) return png
-  const parts = chunks(png)
-  const raw = inflateSync(Buffer.concat(parts.filter(([type]) => type === 'IDAT').map(([, data]) => data)))
+// 解出前 rows 行像素，每行一个 Buffer。
+function pixels(png, { width, channels }, rows) {
+  const raw = inflateSync(Buffer.concat(chunks(png).filter(([type]) => type === 'IDAT').map(([, data]) => data)))
   const stride = width * channels
-  const rows = []
+  const out = []
   let above = Buffer.alloc(stride)
-  for (let y = 0; y < y2; y++) {
+  for (let y = 0; y < rows; y++) {
     const filter = raw[y * (stride + 1)]
     const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)))
     for (let i = 0; i < stride; i++) {
@@ -50,11 +45,54 @@ export function cropPng(png, [left, top, wide, tall]) {
       const c = i >= channels ? above[i - channels] : 0
       row[i] += filter === 1 ? a : filter === 2 ? above[i] : filter === 3 ? (a + above[i]) >> 1 : filter === 4 ? paeth(a, above[i], c) : 0
     }
-    if (y >= y1) rows.push(Buffer.from([0]), row.subarray(x1 * channels, x2 * channels))
+    out.push(row)
     above = row
   }
-  const head = Buffer.from(parts.find(([type]) => type === 'IHDR')[1])
-  head.writeUInt32BE(x2 - x1)
-  head.writeUInt32BE(y2 - y1, 4)
-  return Buffer.concat([SIGNATURE, chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+  return out
+}
+
+function assemble(png, width, rows) {
+  const head = Buffer.from(chunks(png).find(([type]) => type === 'IHDR')[1])
+  head.writeUInt32BE(width)
+  head.writeUInt32BE(rows.length, 4)
+  return Buffer.concat([SIGNATURE, chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows.flatMap(row => [Buffer.from([0]), row])), { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+}
+
+/** 左右镜像：底面的截图是从顶面透过去看的，镜像之后就是翻过板子看到的样子。 */
+export function mirrorPng(png) {
+  const size = pngSize(png)
+  if (size === undefined) return png
+  const { width, height, channels } = size
+  const rows = pixels(png, size, height).map((row) => {
+    const turned = Buffer.alloc(row.length)
+    for (let x = 0; x < width; x++) row.copy(turned, (width - 1 - x) * channels, x * channels, (x + 1) * channels)
+    return turned
+  })
+  return assemble(png, width, rows)
+}
+
+/** 图里和每个颜色（“#ff0000”）同色调的像素各有多少，深浅不论。读不懂的图返回 undefined。 */
+export function countColors(png, colors) {
+  const size = pngSize(png)
+  if (size === undefined || size.channels < 3) return undefined
+  const wanted = colors.map(color => [1, 3, 5].map(at => Number.parseInt(color.slice(at, at + 2), 16))).map(rgb => ({ rgb, length: Math.hypot(...rgb) }))
+  const counts = colors.map(() => 0)
+  for (const row of pixels(png, size, size.height)) {
+    for (let i = 0; i < row.length; i += size.channels) {
+      const length = Math.hypot(row[i], row[i + 1], row[i + 2])
+      if (length < 60) continue
+      wanted.forEach(({ rgb, length: own }, index) => { if ((row[i] * rgb[0] + row[i + 1] * rgb[1] + row[i + 2] * rgb[2]) / (length * own) > 0.98) counts[index] += 1 })
+    }
+  }
+  return counts
+}
+
+/** 裁出 [x, y, 宽, 高]，超出图的部分去掉。 */
+export function cropPng(png, [left, top, wide, tall]) {
+  const size = pngSize(png)
+  if (size === undefined) return png
+  const { width, height, channels } = size
+  const [x1, y1, x2, y2] = [Math.max(0, Math.floor(left)), Math.max(0, Math.floor(top)), Math.min(width, Math.ceil(left + wide)), Math.min(height, Math.ceil(top + tall))]
+  if (x2 <= x1 || y2 <= y1) return png
+  return assemble(png, x2 - x1, pixels(png, size, y2).slice(y1).map(row => row.subarray(x1 * channels, x2 * channels)))
 }

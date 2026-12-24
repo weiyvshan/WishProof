@@ -3,6 +3,7 @@
 //
 // 放哪面：“元件放哪面：只放顶面”或“元件放哪面：两面都可以放”。没写的按只放顶面。
 // 禁放区：“底面 20x10mm @ (25,15) 不放元件”，圆的写“底面 直径 10mm @ (25,15) 不放元件”；不写哪面时两面都不放。
+// 连接器背面：4 只以上通孔脚的连接器，背面默认整块留空；“J1 背面可以放元件”放开，来源要是 user。
 // 开关电源的例外：“U2 的输入电容可以放另一面”，来源要是 user（见 pcb-decap.js）。
 
 const MIL_PER_MM = 1 / 0.0254
@@ -60,7 +61,7 @@ function readPolicy(item) {
 }
 
 /** 这条约束已经由这个文件读了，别的地方不用再当成连接器、板框去认。 */
-export const isSideItem = item => isZoneItem(item) || readPolicy(item) !== undefined || waivedRef(item) !== undefined
+export const isSideItem = item => backRef(item) !== undefined || isZoneItem(item) || readPolicy(item) !== undefined || waivedRef(item) !== undefined
 
 // ---------- 禁放区 ----------
 
@@ -105,15 +106,31 @@ function waivedRef(item) {
   return match === null || /(?:不|别|禁)[^,;:]{0,6}(?:放|在|用)/u.test(match[0]) ? undefined : match[1]
 }
 
+// ---------- 连接器背面 ----------
+
+const BACK = /(?<![A-Za-z0-9])([A-Z]{1,5}\d{1,3})(?![A-Za-z0-9])[^,;:]{0,4}(?:背面|反面|另一面|对面)[^,;:]{0,4}(?:可以|允许|能)[^,;:]{0,4}(?:放|摆|贴)/u
+const backRef = (item) => {
+  const match = BACK.exec(whole(item))
+  return match === null || /不(?:可以|允许|能)/u.test(match[0]) ? undefined : match[1]
+}
+const CONNECTOR = /^(?:J|CN|CON|RJ|USB|TYPEC|HDR|JTAG|SWD|XS|XP|P|CARD)\d/iu
+const CONNECTOR_FOOTPRINT = /^(?:HDR|CONN|RJ45|USB|TERM)[-_]/iu
+const BACK_PINS = 4 // 通孔脚达到这么多的连接器，背面要留给焊接和返修
+
 /**
  * 契约里关于正反面的要求。size 是板子尺寸（mil），用来查禁放区在不在板上。
  * 返回 {allowed: [1] | [1, 2] | [2], from?: 约束编号, zones: [{id, constraint, layer?, box, circle?}],
- * waived: {位号: 约束编号}, problems: [{id, text, reason}]}。
+ * waived: {位号: 约束编号}, backs: {位号: 约束编号}（背面可以放元件的连接器）, problems: [{id, text, reason}]}。
  */
 export function boardSides(contract, size) {
-  const out = { allowed: [1], zones: [], waived: {}, problems: [] }
+  const out = { allowed: [1], zones: [], waived: {}, backs: {}, problems: [] }
   for (const item of Object.values(contract.items)) {
     const fail = reason => out.problems.push({ id: item.id, text: `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`, reason })
+    const back = backRef(item)
+    if (back !== undefined) {
+      if (item.source === 'user') out.backs[back] = item.id
+      continue
+    }
     const ref = waivedRef(item)
     if (ref !== undefined) {
       // 例外只能由用户同意；Agent 推出来的、替用户假设的不算。
@@ -139,7 +156,7 @@ export function boardSides(contract, size) {
 export const allowedText = allowed => (allowed.length > 1 ? '两面都可以放' : `只放${LAYER_FACE[allowed[0]]}`)
 
 /** 核对每个器件放的面契约许不许、有没有进禁放区。assigned 是契约指定了面的器件（见 fixed.js 的 assignPorts）。 */
-export function checkSides(board, { allowed, from, zones }, assigned = []) {
+export function checkSides(board, { allowed, from, zones, backs = {} }, assigned = []) {
   const issues = []
   const wrong = board.comps.filter(({ ref, layer = 1 }) => !allowed.includes(layer) && !assigned.some(port => port.ref === ref && port.layer === layer))
   if (wrong.length > 0) {
@@ -162,5 +179,24 @@ export function checkSides(board, { allowed, from, zones }, assigned = []) {
       if (pin) issues.push({ kind: 'side_zone', message: `${ref} 放在${LAYER_FACE[layer]}，通孔脚 ${pin.id} 会穿到${where}里：挪开` })
     }
   }
+  // 通孔脚多的连接器，背面整块留空：引脚要在背面焊接、返修。
+  for (const jack of board.comps) {
+    if (backs[jack.ref] !== undefined || !(CONNECTOR.test(jack.ref) || CONNECTOR_FOOTPRINT.test(jack.footprint ?? ''))) continue
+    if (board.pads.filter(pad => pad.ref === jack.ref && pad.layer === 12).length < BACK_PINS) continue
+    const [x0, y0, x1, y1] = jack.box
+    const behind = board.comps.filter(({ layer = 1, box }) => layer !== (jack.layer ?? 1) && Math.min(Math.min(x1, box[2]) - Math.max(x0, box[0]), Math.min(y1, box[3]) - Math.max(y0, box[1])) > 0.15)
+    if (behind.length > 0) issues.push({ kind: 'connector_back', message: `${behind.map(comp => comp.ref).join('、')} 在连接器 ${jack.ref} 的背面：通孔脚要在这一面焊接和返修，${jack.ref} 的外框背面整块留空。实在放不下就告诉用户，用户同意后用 contract revise 记一条“${jack.ref} 背面可以放元件”（来源 user）` })
+  }
   return issues
 }
+
+/** 契约的禁放区在编辑器里有没有对应的禁止元件区域。regions 是读回的 [{layer, box}]。 */
+export function missingZones(zones, regions) {
+  return zones.filter(zone => !regions.some(region => region.layer === (zone.layer ?? 12) && region.box.every((value, index) => Math.abs(value - zone.box[index]) <= 3)))
+    .map(zone => ({ kind: 'zone_missing', message: `契约的${zone.id} [${zone.box.map(round).join(', ')}] 在编辑器里没有对应的禁止元件区域` }))
+}
+
+const HEIGHT = /限高|净高|(?:元器件|元件|器件|零件)[^,;:]{0,6}高(?:度)?|高度?[^,;:]{0,4}(?:不超过|不能超过|小于|低于|以内|以下|≤|<)/u
+
+/** 契约里限制元件高度的要求。程序没有元件高度的数据，查不了，交付时原样列出来请用户核对。 */
+export const heightLimits = contract => Object.values(contract.items).filter(item => item.kind === 'mechanical' && HEIGHT.test(whole(item))).map(item => `${item.id} ${item.text}${item.value !== undefined ? `：${item.value}` : ''}`)

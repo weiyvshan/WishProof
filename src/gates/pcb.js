@@ -12,12 +12,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard, toParts } from '../eda-pcb.js'
+import { countColors, mirrorPng } from '../png-crop.js'
 import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
-import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides } from '../sides.js'
+import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
@@ -238,7 +239,7 @@ function pcbPlacement(rules) {
 正反面：
 - sides.allowed 是契约允许放的面。只许放顶面时全部放顶面；放不下就停下来告诉用户，由用户选加大板子还是改成两面放，改了契约再继续，不要自己放到底面。
 - 两面都可以放时，先放契约指定了面的器件，其余优先放顶面；顶面放不下，或者放底面明显更好（例如去耦电容正对着芯片的电源脚）时才放底面。放底面的器件写 side: "bottom"，并在 because 里写明契约哪一条要求的，或者为什么不放顶面。
-- 同一面的器件才比外框间距，贴片器件可以正背面重叠；通孔脚会穿到另一面，另一面的器件外框要避开它。sides.zones 是契约定的禁放区，写着哪一面就管哪一面，没写的两面都管。
+- 同一面的器件才比外框间距，贴片器件可以正背面重叠；通孔脚会穿到另一面，另一面的器件外框要避开它。4 只以上通孔脚的连接器，背面整块留空（要在背面焊接和返修），契约写明可以放的除外（sides.backs）。sides.zones 是契约定的禁放区，写着哪一面就管哪一面，没写的两面都管。
 - 底面的器件也要写位号，label 的坐标按从顶面看，rotation 同样只用 0、90：字由编辑器镜像，从背面看是正的。
 - 去耦电容放在芯片另一面时，除了直线距离，布线后还要查过孔：芯片电源脚经过孔到电容焊盘一共不超过 ${rules.decapPath} mil，电容和芯片的地脚 ${rules.decapGround} mil 以内都要有接地过孔。摆放时就在芯片的电源脚、地脚旁边给过孔留出位置。开关电源芯片的输入端至少一颗电容和芯片放同一面。`
 }
@@ -531,12 +532,13 @@ function fixedHint({ holes, ports }, mounts) {
 }
 
 // 随说明下发的正反面要求。
-const sidesHint = ({ allowed, from, zones, waived }) => ({
+const sidesHint = ({ allowed, from, zones, waived, backs }) => ({
   sides: {
     allowed: allowed.map(layer => LAYER_SIDE[layer]),
     from: from ?? '契约没写元件放哪面，按只放顶面算',
     ...(zones.length > 0 ? { zones: zones.map(({ id, layer, box, circle }) => ({ id, side: layer ? LAYER_SIDE[layer] : 'both', ...(circle ? { circle } : { box }) })) } : {}),
     ...(Object.keys(waived).length > 0 ? { waived: Object.entries(waived).map(([ref, id]) => `${ref} 的输入电容可以放另一面（契约 ${id}）`) } : {}),
+    ...(Object.keys(backs).length > 0 ? { backs: Object.entries(backs).map(([ref, id]) => `${ref} 背面可以放元件（契约 ${id}）`) } : {}),
   },
 })
 
@@ -546,6 +548,24 @@ function sidesSummary(board, plan, { waived }) {
   if (bottom.length === 0) return ''
   const why = new Map((plan.components ?? []).map(item => [item.ref, item.because]))
   return `。底面有 ${bottom.length} 个器件：${bottom.slice(0, 12).map(({ ref }) => `${ref}（${why.get(ref) ?? '没写理由'}）`).join('、')}${bottom.length > 12 ? ' 等' : ''}${Object.entries(waived).map(([ref, id]) => `；${ref} 的输入电容按契约 ${id} 可以放另一面`).join('')}`
+}
+
+/**
+ * 顶面、底面各一张截图：核对截到的确实是那一面（这一面的铜的颜色要比另一面多），底面的左右镜像，存成 wish/pcb-r<版本>-top.png、-bottom.png。
+ * 编辑器刷新得慢，截错、截不到都有可能：不对的不存，返回存下的 {top?, bottom?}。
+ */
+async function saveSides(projectDir, revision, sides) {
+  const saved = {}
+  for (const [index, name] of ['top', 'bottom'].entries()) {
+    if (typeof sides?.[name] !== 'string') continue
+    const png = Buffer.from(sides[name], 'base64')
+    const colors = sides.colors ?? []
+    const counts = colors.length === 2 && colors.every(color => /^#[0-9a-f]{6}/iu.test(color ?? '')) ? countColors(png, colors) : undefined
+    if (counts === undefined || counts[index] <= counts[1 - index]) continue
+    saved[name] = `wish/pcb-r${revision}-${name}.png`
+    await writeFile(join(projectDir, saved[name]), name === 'bottom' ? mirrorPng(png) : png)
+  }
+  return saved
 }
 
 const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
@@ -581,6 +601,7 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
     if (board.textsMissing?.length > 0) issues.push({ kind: 'text_missing', message: `计划里的丝印文字${board.textsMissing.map(text => `“${text}”`).join('、')}在顶层丝印上没有，或位置不对` })
     const kept = oldTexts.filter(old => !(plan.texts ?? []).some(text => text.text.trim() === old.text && Math.abs(text.x - old.x) < 0.6 && Math.abs(text.y - old.y) < 0.6) && (actual.copper.texts ?? []).some(item => item.layer === 3 && item.text === old.text && Math.abs(item.x - old.x) < 0.6 && Math.abs(item.y - old.y) < 0.6))
     if (kept.length > 0) issues.push({ kind: 'text_stale', message: `上次画的丝印文字${kept.map(({ text, x, y }) => `“${text}”(${x}, ${y})`).join('、')}还留在板上，没有删掉` })
+    if (board.zones !== undefined) issues.push(...missingZones(sides.zones, board.zones))
     // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
     if (board.regions !== undefined) {
       for (const keepout of keepouts) {
@@ -798,6 +819,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         })),
         batches: batches(board, rules.batch),
         pours: board.pours,
+        zones: sides.zones.map(({ layer, box, circle }) => ({ ...(layer ? { layer } : {}), box, ...(circle ? { circle } : {}) })),
         keepouts: board.keepouts.map(({ box, circle, pourOnly }) => ({ box, ...(circle ? { circle } : {}), ...(pourOnly ? { pourOnly } : {}) })),
         ...(board.texts ? { texts: board.texts.map(({ text, x, y, rotation, size }) => ({ text, x, y, rotation, size })) } : {}),
         // 上次画的文字要先删掉；用户自己加的不在里面。
@@ -824,6 +846,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     }
     if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
     if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+    const shots = await saveSides(projectDir, revision, drawn.sides)
+    const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
     const exported = await saveProjectFile(projectDir, revision, drawn)
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
@@ -868,7 +892,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
