@@ -283,6 +283,7 @@ export function checkFixed(board, { holes, assigned }) {
     for (const label of board.labels ?? []) {
       if (label.visible !== false && gap(hole, label.box) < hole.diameter / 2) add('label_on_hole', `${label.ref} 的位号丝印压到${where}的孔，字会缺`)
     }
+    for (const text of board.texts ?? []) if (gap(hole, text.box) < hole.diameter / 2) add('text_on_hole', `丝印文字“${text.text}”压到${where}的孔，字会缺`)
   }
   for (const port of assigned) {
     const comp = board.comps.find(item => item.ref === port.ref)

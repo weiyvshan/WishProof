@@ -114,7 +114,13 @@ async function readCopper() {
   const cutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_ComplexPolygon().getSource());
   // 带孔的焊盘，本地再去掉器件自己的（getAll 会一起返回，V4.1.140 实测），剩下的是安装孔。
   const holes = (await eda.pcb_PrimitivePad.getAll()).filter(q => q.getState_Hole()).map(q => { const h = q.getState_Hole(); return { number: String(q.getState_PadNumber()), x: q.getState_X(), y: q.getState_Y(), plated: q.getState_Metallization() !== false, ...(h[0] === 'ROUND' ? { diameter: h[1] } : {}), net: q.getState_Net() || '', shape: q.getState_Pad() }; });
-  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes, cutouts };
+  // 丝印层上单独的文字（位号不在里面）。读不到时不报错，由本地按“没有”处理。
+  let texts;
+  try {
+    texts = [];
+    for (const s of await eda.pcb_PrimitiveString.getAll()) if (s.getState_Layer() === 3 || s.getState_Layer() === 4) texts.push({ text: s.getState_Text(), layer: s.getState_Layer(), x: s.getState_X(), y: s.getState_Y(), rotation: s.getState_Rotation() || 0, size: s.getState_FontSize(), bbox: await eda.pcb_Primitive.getPrimitivesBBox([s.getState_PrimitiveId()]) });
+  } catch (e) { texts = undefined; }
+  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes, cutouts, texts };
 }
 `
 
@@ -227,6 +233,11 @@ try {
   // 旧的开槽：画之前已经核对过，都是程序以前画的（见 outline）。
   const oldCutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_PrimitiveId());
   if (oldCutouts.length) await eda.pcb_PrimitiveFill.delete(oldCutouts);
+  // 旧的丝印文字：只删内容和位置跟程序上次画的一样的，用户自己加的不动。
+  if ((ARGS.oldTexts || []).length) {
+    const drawn = (await eda.pcb_PrimitiveString.getAll()).filter(s => s.getState_Layer() === 3 && ARGS.oldTexts.some(t => t.text === s.getState_Text() && Math.abs(t.x - s.getState_X()) < 0.6 && Math.abs(t.y - s.getState_Y()) < 0.6)).map(s => s.getState_PrimitiveId());
+    if (drawn.length) await eda.pcb_PrimitiveString.delete(drawn);
+  }
 
   // 铜层数：新建的 PCB 是两层；四层板要先加出内层 1（15）、内层 2（16）才能往上铺铜。旧图元已经删掉，层数可以改回两层。
   if (ARGS.layers) {
@@ -266,6 +277,12 @@ try {
       await eda.pcb_PrimitiveAttribute.modify(attrs[byRef[c.ref]], { x: c.label.x, y: c.label.y, rotation: c.label.rotation, fontSize: c.label.size, lineWidth: 6, alignMode: 5 });
     }
     out.created.labels = labelled.length;
+  }
+  // 自己加的丝印文字：和位号一样中心对齐、笔画 6 mil。
+  for (const t of ARGS.texts || []) {
+    step = '丝印文字';
+    if (!(await eda.pcb_PrimitiveString.create(3, t.x, t.y, t.text, 'default', t.size, 6, 5, t.rotation, false, 0, false, false))) throw new Error('文字“' + t.text + '”没画出来');
+    out.created.texts = (out.created.texts || 0) + 1;
   }
   const known = new Set(await eda.pcb_Net.getAllNetsName());
   const unknown = [...new Set([...ARGS.batches.flatMap(b => [...b.lines, ...b.vias]), ...ARGS.pours, ...(ARGS.holes || []).filter(h => h.net)].map(x => x.net))].filter(net => !known.has(net));
@@ -318,11 +335,11 @@ try {
     await eda.pcb_PrimitivePour.create(q.net, q.layer, eda.pcb_MathPolygon.createPolygon(shape), 'solid', false, q.net + ({ 1: '_TOP', 2: '_BOT', 15: '_IN1', 16: '_IN2' }[q.layer] || '_L' + q.layer));
     out.created.pours++;
   }
-  // 禁铺区：多层（12）的禁止区域，禁止布线、填充、覆铜、内电层（规则 5、6、7、8）；要赶在重建覆铜之前画，覆铜重建时按它挖开。
+  // 禁铺区：多层（12）的禁止区域，禁止布线、填充、覆铜、内电层（规则 5、6、7、8），只挖覆铜的不带 5；要赶在重建覆铜之前画，覆铜重建时按它挖开。
   for (const [index, k] of (ARGS.keepouts || []).entries()) {
     step = '禁铺区';
     const [x0, y0, x1, y1] = k.box;
-    const made = await eda.pcb_PrimitiveRegion.create(12, eda.pcb_MathPolygon.createPolygon(k.circle ? ['CIRCLE', k.circle.x, k.circle.y, k.circle.r] : [x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), [5, 6, 7, 8], 'wishproof_keepout_' + (index + 1), 4, false);
+    const made = await eda.pcb_PrimitiveRegion.create(12, eda.pcb_MathPolygon.createPolygon(k.circle ? ['CIRCLE', k.circle.x, k.circle.y, k.circle.r] : [x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), k.pourOnly ? [6, 7, 8] : [5, 6, 7, 8], 'wishproof_keepout_' + (index + 1), 4, false);
     if (!made) throw new Error('第 ' + (index + 1) + ' 个禁铺区没画出来');
     out.created.keepouts++;
   }
@@ -483,7 +500,8 @@ export function existingOutlineProblem(copper, known = []) {
 // 铜层：顶层、底层，四层板另有内层 1、内层 2。
 const COPPER = new Set([1, 2, 15, 16])
 
-export function toBoard({ components, copper }, { overhang = [], keepouts = [], shape } = {}) {
+// texts 是计划里自己加的丝印文字，读回来按内容和位置认，封装自带的、用户加的不管；对不上的记在 textsMissing。
+export function toBoard({ components, copper }, { overhang = [], keepouts = [], shape, texts = [] } = {}) {
   const outline = copper.polylines.find(polyline => polyline.layer === 11)
   const half = outline ? (outline.width ?? 0) / 2 : 0
   // 板框不一定画在原点：全部坐标平移到板框左下角。
@@ -538,6 +556,15 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
         }
       }
       board.fills.push(entry)
+    }
+  }
+  if (texts.length > 0) {
+    board.texts = []
+    board.textsMissing = []
+    for (const want of texts) {
+      const found = (copper.texts ?? []).find(item => item.layer === 3 && item.text === want.text.trim() && Math.abs(item.x - ox - want.x) < 0.6 && Math.abs(item.y - oy - want.y) < 0.6)
+      if (found === undefined) { board.textsMissing.push(want.text.trim()); continue }
+      board.texts.push({ text: found.text, layer: 1, x: found.x - ox, y: found.y - oy, rotation: ((Math.round(found.rotation) % 360) + 360) % 360, size: found.size, box: [found.bbox.minX - ox, found.bbox.minY - oy, found.bbox.maxX - ox, found.bbox.maxY - oy].map(round) })
     }
   }
   if (components.some(component => component.label !== undefined)) board.labels = []

@@ -1338,3 +1338,104 @@ test('drc：画完就用读回的图元复查，和计划对不上时在这一�
   const evidence = JSON.parse(await readFile(join(dir, failed.evidence), 'utf8'))
   assert.ok(evidence.read_back.some(issue => issue.kind === 'useless_via'))
 })
+
+test('丝印文字：写法、位置和位号一样查；读回来对不上算缺', async () => {
+  const text = { text: 'RST', x: 450, y: 400 }
+  const plan = (...texts) => ({ ...labelledPlan(), texts })
+  const found = (...texts) => {
+    const { board, problems } = resolvePlan(plan(...texts), LABELLED, NETS)
+    assert.deepEqual(problems, [])
+    return checkBoard(board, { nets: NETS }).map(issue => issue.kind)
+  }
+  assert.deepEqual(found(text), [])
+  assert.deepEqual(found({ ...text, rotation: 180 }), ['text_direction'])
+  assert.deepEqual(found({ ...text, size: 30 }), ['text_size'])
+  assert.deepEqual(found({ ...text, x: 580 }), ['text_off_board'])
+  assert.deepEqual(found(text, { ...text, text: 'BOOT', y: 420 }), ['text_overlap'])
+  // 压在 R2 的位号上；压在 R2 上既压焊盘又压外框。
+  assert.deepEqual(found({ ...text, text: '+', x: 300, y: 146.5 }), ['text_overlap'])
+  assert.deepEqual(found({ ...text, x: 330, y: 200 }).sort(), ['text_on_body', 'text_on_pad'])
+  assert.ok(['text_on_pad', 'text_off_board'].every(kind => PLACEMENT_KINDS.has(kind)))
+  assert.match(resolvePlan(plan({ text: 'A\nB', x: 450, y: 400 }), LABELLED, NETS).problems.join(), /texts\[0\] 只能写一行/u)
+  assert.match(resolvePlan(plan({ text: ' ', x: 1, y: 1 }, { text: 'A', x: '1', y: 1 }), LABELLED, NETS).problems.join('；'), /texts\[0\] 要写成[\s\S]*texts\[1\] 要写成/u)
+  // 没有位号数据的板也查。
+  assert.deepEqual(checkBoard(resolvePlan({ ...clone(PLAN), texts: [{ ...text, x: 580 }] }, PARTS, NETS).board, { nets: NETS }).map(issue => issue.kind), ['text_off_board'])
+
+  const raw = rawFrom(PLAN, [1000, 0])
+  const drawn = { text: 'RST', layer: 3, x: 1450, y: 400, rotation: 0, size: 45, bbox: { minX: 1400, minY: 377, maxX: 1500, maxY: 423 } }
+  raw.copper.texts = [{ ...drawn, text: '用户自己写的' }, drawn]
+  const board = toBoard(raw, { texts: [text, { ...text, text: 'BOOT' }] })
+  assert.deepEqual(board.texts.map(({ text: name, box }) => [name, box]), [['RST', [400, 377, 500, 423]]])
+  assert.deepEqual(board.textsMissing, ['BOOT'])
+})
+
+test('丝印文字：和摆放一起交；画板时带上新的，并删掉上次画的', async () => {
+  const dir = await project()
+  const contract = await readContract(dir)
+  const editor = fakeEditor()
+  const text = { text: '+', x: 450, y: 400 }
+  assert.ok(PLACEMENT_SCHEMA.properties.texts !== undefined && ROUTING_SCHEMA.properties.texts === undefined)
+  assert.match(pcbInstructions(undefined, '', undefined, 'placement'), /texts 里加丝印文字/u)
+  const run = data => createDrcRunner({ editor })({ projectDir: dir, contract, data: clone(data) })
+  assert.equal((await run({ ...PLAN, texts: [text] })).status, 'pass')
+  assert.deepEqual(editor.calls.draw[0].texts, [{ text: '+', x: 450, y: 400, rotation: 0, size: 45 }])
+  assert.equal(editor.calls.draw[0].oldTexts, undefined)
+  await run({ ...PLAN, texts: [{ ...text, x: 470 }] })
+  assert.deepEqual(editor.calls.draw[1].oldTexts, [{ text: '+', x: 450, y: 400 }])
+  // 重交摆放时漏写 texts：退回，不悄悄去掉；写空数组才是不要了。
+  const dropped = await run({ board: PLAN.board, components: PLAN.components })
+  assert.equal(dropped.needs.stage, 'placement')
+  assert.match(dropped.needs.rejected.join(), /“\+”，这次没有写 texts/u)
+  assert.equal(editor.calls.draw.length, 2)
+  // 读回来没有这个字，geometry 不过。
+  const gone = await createGeometryRunner({ editor })({ projectDir: dir, contract })
+  assert.equal(gone.status, 'fail')
+  assert.match(gone.note, /丝印文字“\+”在顶层丝印上没有/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('只挖覆铜的禁铺区：走线、焊盘可以在里面，但里面的地焊盘不算接上覆铜', async () => {
+  // C1 整个在区里：C1.2 是地，要自己拉线到外面。
+  const zone = { x1: 190, y1: 40, x2: 260, y2: 170, reason: '隔热', pour_only: true }
+  const kindsOf = change => checkBoard(resolvePlan({ ...clone(PLAN), ...change }, PARTS, NETS).board, { nets: NETS }).map(issue => issue.kind)
+  assert.deepEqual(kindsOf({ keepouts: [zone] }), ['unrouted'])
+  // 拆成两块、焊盘中心正好在公共边上，和一整块一样。
+  assert.deepEqual(kindsOf({ keepouts: [{ ...zone, x2: 225 }, { ...zone, x1: 225 }] }), ['unrouted'])
+  const ground = { net: 'GND', layer: 1, width: 10, points: ['C1.2', [225, 30]] }
+  assert.deepEqual(kindsOf({ keepouts: [zone], tracks: [...PLAN.tracks, { ...ground, points: ['C1.2', [225, 50]] }], vias: [{ net: 'GND', x: 225, y: 50 }] }), ['useless_via', 'unrouted'])
+  assert.deepEqual(kindsOf({ keepouts: [zone], tracks: [...PLAN.tracks, ground], vias: [{ net: 'GND', x: 225, y: 30 }] }), [])
+  assert.match(resolvePlan({ ...clone(PLAN), keepouts: [{ ...zone, pour_only: '是' }] }, PARTS, NETS).problems.join(), /pour_only 只能写/u)
+
+  const dir = await project()
+  const editor = fakeEditor({ drawn: { created: { lines: 5, vias: 1, pours: 2, keepouts: 1 } } })
+  const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: { ...clone(PLAN), keepouts: [zone], tracks: [...clone(PLAN.tracks), ground], vias: [{ net: 'GND', x: 225, y: 30 }] } })
+  assert.equal(result.status, 'pass')
+  assert.deepEqual(editor.calls.draw[0].keepouts, [{ box: [190, 40, 260, 170], pourOnly: true }])
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('丝印文字：画失败、没保存、超时之后重画，几次画过的位置都会删；删不掉的报出来', async () => {
+  const at = x => ({ text: '+', x, y: 400 })
+  const broken = [{ drawn: { error: '覆铜：出错' } }, { drawn: { saved: false } }, { methods: { async draw() { throw new EdaError('TIMEOUT', '超时') } } }]
+  for (const overrides of broken) {
+    const dir = await project()
+    const contract = await readContract(dir)
+    const run = (editor, x) => createDrcRunner({ editor })({ projectDir: dir, contract, data: { ...clone(PLAN), texts: [at(x)] } })
+    assert.equal((await run(fakeEditor(), 450)).status, 'pass')
+    assert.notEqual((await run(fakeEditor(overrides), 470)).status, 'pass')
+    const editor = fakeEditor()
+    assert.equal((await run(editor, 490)).status, 'pass')
+    assert.deepEqual(editor.calls.draw[0].oldTexts, [at(450), at(470)])
+    // 画成了，记录就只剩这一次的。
+    const last = fakeEditor()
+    await run(last, 510)
+    assert.deepEqual(last.calls.draw[0].oldTexts, [at(490)])
+    // 读回来还有上次的字。
+    const raw = rawFrom(PLAN)
+    raw.copper.texts = [510, 530].map(x => ({ ...at(x), layer: 3, rotation: 0, size: 45, bbox: { minX: x - 10, minY: 390, maxX: x + 10, maxY: 410 } }))
+    const stale = await run(fakeEditor({ drawn: raw }), 530)
+    assert.equal(stale.status, 'fail')
+    assert.match(stale.note, /上次画的丝印文字“\+”\(510, 400\)还留在板上/u)
+    await rm(dir, { recursive: true, force: true })
+  }
+})

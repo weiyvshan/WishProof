@@ -38,7 +38,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 | 网络长度 | `pcb_Net.getNetLength(net)` | 两段线共 423.6 mil，数值对 |
 | 覆铜 | `pcb_PrimitivePour.create(net, layer, polygon, 'solid', false, name)` 后 `pcb_PrimitivePour.rebuildAllCopperRegions()` | 重建约 0.2 秒 |
 | 位号丝印 | `pcb_PrimitiveAttribute.getAll()` 里 `Key` 为 `Designator` 的属性图元，`getState_ParentPrimitiveId()` 是器件 ID；`modify(id, {x, y, rotation, fontSize, lineWidth, alignMode})` | 都能改。`alignMode` 3 是左下角对齐（默认），5 是中心对齐；默认字高 45、笔画 6 mil；`pcb_Primitive.getPrimitivesBBox([id])` 给出含笔画的文字框（R1 字高 45 时 41 × 45，字高 32 时 31.4 × 32）。位号默认跟着器件转，器件转 180°、270° 时位号是倒的。器件的包围盒不含位号 |
-| 丝印文字 | `pcb_PrimitiveString.create(3, x, y, text, 'default', 40, 6, 1, 0, false, 0, false, false)` | 字体传 `'default'` 可用 |
+| 丝印文字 | `pcb_PrimitiveString.create(3, x, y, text, 'default', 40, 6, 1, 0, false, 0, false, false)` | 字体传 `'default'` 可用。字号不是印出来的高度：V4.1.140 导出的 Gerber 里，字号 40、笔画 6 mil 的大写字母高 0.72 mm，约为字号的 0.56 倍加一个笔画宽；要 1 mm 高写 60。位号也是这样 |
 | 飞线 | `pcb_Document.getRatlines({limit: 500})` | 每条带网络、两端焊盘 ID 和坐标、长度；`total` 是未连通数 |
 | DRC | `pcb_Drc.checkDetailed({includeGroups: true})` | 约 2 秒。返回 `state`、`totalCount`、`failedItems`、分组计数、逐条违规 |
 | DRC（布尔） | `pcb_Drc.check(true, false, false)` | 约 2 秒，只返回是否通过 |
@@ -91,7 +91,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 - `pcb_PrimitiveRegion.create(layer, polygon, ruleType, name, lineWidth, lock)`：layer 写 12（多层）时一块区域管所有铜层。规则类型 2 禁止元件、5 禁止布线、6 禁止填充、7 禁止覆铜、8 禁止内电层。
 - 多层区域只带规则 7，`rebuildAllCopperRegions()` 之后顶层、底层和两个内层的覆铜都在这里挖开；带 [7, 8]、[5, 6, 7, 8]，或者四个铜层各画一块，结果一样。挖掉的面积比矩形大一圈（240 × 170 mil 的矩形挖掉约 44200 平方 mil）。
 - 区域要赶在重建覆铜之前画。区域本身不引起 DRC 违规。`getAll()`、`delete(ids)` 正常；`getState_RuleType()`、`getState_ComplexPolygon().getSource()` 读回的就是写进去的。
-- 程序用的是多层、规则 [5, 6, 7, 8]。
+- 程序用的是多层、规则 [5, 6, 7, 8]；只挖覆铜的（`pour_only`）用 [6, 7, 8]。
 
 ## 走线的合并和拆分（2026-12-23，V4.1.128 的工程文件）
 

@@ -43,6 +43,7 @@ export function silkFloorMm(rules = PCB_RULES) {
 export const PLACEMENT_KINDS = new Set([
   'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
+  'text_direction', 'text_size', 'text_off_board', 'text_on_pad', 'text_on_body', 'text_overlap', 'text_on_hole',
   'hole_body', 'label_on_hole', 'port_facing', 'port_position', 'port_side', 'decap_side', 'side_not_allowed', 'side_zone',
 ])
 
@@ -277,6 +278,10 @@ export function labelLength(measured, size) {
   return round(((measured.length - LABEL_DEFAULT.stroke) * size) / measured.size + LABEL_DEFAULT.stroke)
 }
 
+// 自己加的丝印文字画之前量不到长度，按每个字的宽估：编辑器默认字体里字母数字平均约 0.5 倍字高，留一点余量；汉字按一个多字高。
+// 画完读回真实的文字框再查一遍。
+const textLength = (text, size) => round([...text].reduce((sum, char) => sum + (char.codePointAt(0) < 0x2000 ? 0.6 : 1.1), 0) * size + LABEL_DEFAULT.stroke)
+
 // 两个矩形 [minX, minY, maxX, maxY] 之间的距离；重叠时为负数（重叠的深度）。
 function boxGap(a, b) {
   const dx = Math.max(a[0] - b[2], b[0] - a[2])
@@ -360,6 +365,7 @@ export const LAYER_NAMES = { 1: '顶层', 2: '底层', 15: '内层 1', 16: '内�
 /**
  * 计划里的禁铺区整理成 [{box: [minX, minY, maxX, maxY], id, reason?}]；写得不对的跳过，问题记进 problems。
  * 禁铺区是矩形，贯穿所有铜层：里面不铺铜、不走线、不打过孔、不放焊盘（板载天线的净空区）。
+ * 带 pour_only 的只挖覆铜，走线、过孔、焊盘照常（给温度传感器隔热），整理后是 pourOnly: true。
  */
 export function keepoutBoxes(plan, problems = []) {
   const out = []
@@ -372,7 +378,8 @@ export function keepoutBoxes(plan, problems = []) {
     const W = plan?.board?.width
     const H = plan?.board?.height
     if (finite(W) && finite(H) && (box[2] <= 0 || box[3] <= 0 || box[0] >= W || box[1] >= H)) { problems.push(`${where} 整块在板框外面`); continue }
-    out.push({ box, id: where, reason: item.reason.trim() })
+    if (item.pour_only !== undefined && typeof item.pour_only !== 'boolean') { problems.push(`${where} 的 pour_only 只能写 true 或 false`); continue }
+    out.push({ box, id: where, reason: item.reason.trim(), ...(item.pour_only ? { pourOnly: true } : {}) })
   }
   return out
 }
@@ -427,6 +434,20 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2], mounts = [] } 
       const [w, h] = turn % 180 === 0 ? [length, size] : [size, length]
       board.labels.push({ ref: item.ref, layer, x: label.x, y: label.y, rotation: ((turn % 360) + 360) % 360, size, visible: true, box: [label.x - w / 2, label.y - h / 2, label.x + w / 2, label.y + h / 2].map(round) })
     }
+  }
+  // 自己加的丝印文字（电池正负极、按键名这些），只印在顶面。
+  for (const [index, item] of (plan.texts ?? []).entries()) {
+    const where = `texts[${index}]`
+    if (item === null || typeof item !== 'object' || typeof item.text !== 'string' || item.text.trim() === '' || !finite(item.x) || !finite(item.y)) { problems.push(`${where} 要写成 {"text", "x", "y", "rotation", "size"}：x、y 是文字框中心（mil）`); continue }
+    const turn = item.rotation ?? 0
+    const size = item.size ?? LABEL_DEFAULT.size
+    if (!finite(turn) || !finite(size) || size <= 0) { problems.push(`${where} 的 rotation、size 要写数`); continue }
+    const text = item.text.trim()
+    if (/[\r\n\t]/u.test(text)) { problems.push(`${where} 只能写一行，多行拆成几条`); continue }
+    const length = textLength(text, size)
+    const [w, h] = turn % 180 === 0 ? [length, size] : [size, length]
+    board.texts ??= []
+    board.texts.push({ text, layer: 1, x: item.x, y: item.y, rotation: ((turn % 360) + 360) % 360, size, box: [item.x - w / 2, item.y - h / 2, item.x + w / 2, item.y + h / 2].map(round) })
   }
   for (const ref of Object.keys(parts)) if (!seen.has(ref)) problems.push(`${ref} 没有摆放`)
   for (const ref of overhang) if (!seen.has(ref)) problems.push(`board.overhang 里的 ${ref} 不在 components 里`)
@@ -664,7 +685,8 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
   }
 
   // 3.5 禁铺区：里面不能有任何铜。覆铜由编辑器按禁止区域挖开，走线、过孔、焊盘在这里查。
-  for (const keepout of board.keepouts ?? []) {
+  // 只挖覆铜的那种不在这里查。
+  for (const keepout of (board.keepouts ?? []).filter(item => !item.pourOnly)) {
     const [kx0, ky0, kx1, ky1] = keepout.box
     const { circle } = keepout
     const name = circle ? `禁铺区 ${keepout.id}（圆心 ${at(circle.x, circle.y)}、半径 ${round(circle.r)}）` : `禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]`
@@ -827,10 +849,15 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     }
   }
 
+  // 只挖覆铜的禁铺区里没有铜皮：焊盘、过孔、走线在里面就不算接上了覆铜。
+  // 几块拼在一起时按合起来的形状算：往四个角各偏一点，都落在某一块里才算在里面。
+  const zones = (board.keepouts ?? []).filter(keepout => keepout.pourOnly)
+  const bare = (x, y) => zones.length > 0 && [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].every(([dx, dy]) => zones.some(({ box }) => x + dx > box[0] && x + dx < box[2] && y + dy > box[1] && y + dy < box[3]))
+
   // 7. 过孔要真的换层：两层各有东西接它（走线或同网络覆铜），否则是多余的。
   for (const [index, via] of board.vias.entries()) {
     const layers = new Set(viaLayers[index])
-    for (const pour of board.pours) if (pour.net === via.net) layers.add(pour.layer)
+    if (!bare(via.x, via.y)) for (const pour of board.pours) if (pour.net === via.net) layers.add(pour.layer)
     if (layers.size < 2) add('useless_via', `${via.id}（${via.net}）${at(via.x, via.y)} 只在${layers.size === 0 ? '零' : '一'}层接了东西，没有起到换层的作用`)
   }
 
@@ -838,9 +865,9 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
   for (const pour of board.pours) {
     const key = `pour:${pour.layer}`
     const touch = item => { groups.join(key, item); flat.join(`${key}@${pour.layer}`, `${item}@${pour.layer}`) }
-    for (const pad of board.pads) if (pad.net === pour.net && padOnLayer(pad, pour.layer)) touch(padKey(pad))
-    for (const [index, via] of board.vias.entries()) if (via.net === pour.net) touch(viaKey(index))
-    for (const [index, track] of board.tracks.entries()) if (track.net === pour.net && track.layer === pour.layer) link(index, key, pour.layer)
+    for (const pad of board.pads) if (pad.net === pour.net && padOnLayer(pad, pour.layer) && !bare(pad.x, pad.y)) touch(padKey(pad))
+    for (const [index, via] of board.vias.entries()) if (via.net === pour.net && !bare(via.x, via.y)) touch(viaKey(index))
+    for (const [index, track] of board.tracks.entries()) if (track.net === pour.net && track.layer === pour.layer && !(bare(track.x1, track.y1) && bare(track.x2, track.y2))) link(index, key, pour.layer)
   }
   const byNet = new Map()
   for (const pad of board.pads) if (pad.net !== '') byNet.set(pad.net, [...(byNet.get(pad.net) ?? []), pad])
@@ -863,33 +890,38 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     issues.push(...checkDecaps({ board, nets, rules, padToPoint, joined, waived }))
   }
   // 10. 位号丝印：都显示、朝向一致、不压焊盘和器件、互不重叠、挨着自己的器件。
-  if (board.labels !== undefined) {
-    const labelOfRef = new Map(board.labels.map(label => [label.ref, label]))
-    for (const comp of board.comps) {
+  //     自己加的文字（texts）除了“挨着器件”，其余一样查，问题的名字以 text_ 开头。
+  if (board.labels !== undefined || board.texts !== undefined) {
+    const labels = board.labels ?? []
+    const labelOfRef = new Map(labels.map(label => [label.ref, label]))
+    if (board.labels !== undefined) for (const comp of board.comps) {
       const label = labelOfRef.get(comp.ref)
       if (label === undefined || label.visible === false) add('label_missing', `${comp.ref} 的位号没有显示在${LAYER_FACE[layerOf(comp)].replace('面', '层')}丝印上`)
     }
-    const shown = board.labels.filter(label => label.visible !== false)
+    const shown = [...labels.filter(label => label.visible !== false), ...(board.texts ?? [])]
+    const nameOf = item => (item.text === undefined ? `${item.ref} 的位号丝印` : `丝印文字“${item.text}”`)
     for (const label of shown) {
       const [x0, y0, x1, y1] = label.box
-      const where = `${label.ref} 的位号丝印 [${label.box.join(', ')}]`
-      if (label.rotation !== 0 && label.rotation !== 90) add('label_direction', `${label.ref} 的位号丝印转了 ${label.rotation}°：只用 0（从下往上看是正的）或 90（从右往左看是正的），整板不出现倒着的字`)
-      if (label.size < rules.labelSize - TOL) add('label_size', `${label.ref} 的位号丝印字高 ${label.size} mil，小于 ${rules.labelSize} mil，印出来看不清`)
+      const name = nameOf(label)
+      const where = `${name} [${label.box.join(', ')}]`
+      const kind = what => `${label.text === undefined ? 'label' : 'text'}_${what}`
+      if (label.rotation !== 0 && label.rotation !== 90) add(kind('direction'), `${name}转了 ${label.rotation}°：只用 0（从下往上看是正的）或 90（从右往左看是正的），整板不出现倒着的字`)
+      if (label.size < rules.labelSize - TOL) add(kind('size'), `${name}字高 ${label.size} mil，小于 ${rules.labelSize} mil，印出来看不清`)
       const onCutout = region?.cutouts.find(cutout => cutout.points.some(([px, py]) => px > x0 && px < x1 && py > y0 && py < y1) || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].some((corner, i, all) => segmentPolygon(corner, all[(i + 1) % 4], cutout.points) <= 0))
-      if (onCutout) add('label_off_board', `${where} 压到${onCutout.id}，字会缺`)
-      if (region ? boxInsideGap(region.outer, label.box) < rules.labelGap - TOL : x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add('label_off_board', `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
+      if (onCutout) add(kind('off_board'), `${where} 压到${onCutout.id}，字会缺`)
+      if (region ? boxInsideGap(region.outer, label.box) < rules.labelGap - TOL : x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add(kind('off_board'), `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
       for (const [index, pad] of board.pads.entries()) {
         if (!padOnLayer(pad, layerOf(label))) continue
-        if (boxGap(label.box, boxes[index]) < rules.labelGap - TOL) { add('label_on_pad', `${where} 压到焊盘 ${pad.id}（至少离开 ${rules.labelGap} mil）：丝印印不到焊盘上，字会缺`); break }
+        if (boxGap(label.box, boxes[index]) < rules.labelGap - TOL) { add(kind('on_pad'), `${where} 压到焊盘 ${pad.id}（至少离开 ${rules.labelGap} mil）：丝印印不到焊盘上，字会缺`); break }
       }
       for (const via of board.vias) {
         const r = via.hole / 2
-        if (boxGap(label.box, [via.x - r, via.y - r, via.x + r, via.y + r]) < -TOL) { add('label_on_via', `${where} 压到 ${at(via.x, via.y)} 的过孔的孔，字会缺`); break }
+        if (boxGap(label.box, [via.x - r, via.y - r, via.x + r, via.y + r]) < -TOL) { add(kind('on_via'), `${where} 压到 ${at(via.x, via.y)} 的过孔的孔，字会缺`); break }
       }
       const own = board.comps.find(comp => comp.ref === label.ref)
       for (const comp of board.comps) {
         if (layerOf(comp) !== layerOf(label)) continue
-        if (boxGap(label.box, comp.box) < -TOL) add('label_on_body', comp.ref === label.ref ? `${where} 压在自己器件的外框里，贴上器件就看不到了，挪到外框旁边` : `${where} 压到 ${comp.ref} 的外框，贴上器件就被盖住`)
+        if (boxGap(label.box, comp.box) < -TOL) add(kind('on_body'), comp.ref === label.ref ? `${where} 压在自己器件的外框里，贴上器件就看不到了，挪到外框旁边` : `${where} 压到 ${comp.ref} 的外框，贴上器件就被盖住`)
       }
       if (own !== undefined) {
         const gap = boxGap(label.box, own.box)
@@ -902,7 +934,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     }
     for (let i = 0; i < shown.length; i++) {
       for (let j = i + 1; j < shown.length; j++) {
-        if (layerOf(shown[i]) === layerOf(shown[j]) && boxGap(shown[i].box, shown[j].box) < -TOL) add('label_overlap', `${shown[i].ref} 和 ${shown[j].ref} 的位号丝印叠在一起`)
+        if (layerOf(shown[i]) === layerOf(shown[j]) && boxGap(shown[i].box, shown[j].box) < -TOL) add([shown[i], shown[j]].some(item => item.text !== undefined) ? 'text_overlap' : 'label_overlap', shown[i].text === undefined && shown[j].text === undefined ? `${shown[i].ref} 和 ${shown[j].ref} 的位号丝印叠在一起` : `${nameOf(shown[i])}和${nameOf(shown[j])}叠在一起`)
       }
     }
     // 排成一排的器件：位号在同一侧，并且对齐。
