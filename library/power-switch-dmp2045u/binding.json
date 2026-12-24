@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "at": "2026-12-25T02:26:44.025Z",
+  "circuit": "963fec21b5d369edbde2a057dd9a1e42c49e419fa06c4c5a0dc58bda762da93a",
+  "parts": [
+    {
+      "ref": "Q1",
+      "lcsc": "C459541",
+      "mpn": "DMP2045U-7",
+      "manufacturer": "DIODES(美台)",
+      "package": "SOT-23",
+      "class": "Extended Part",
+      "why": "型号完全相同，厂家是 Diodes，SOT-23，3000 片一盘",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "G"
+        },
+        {
+          "module": "2",
+          "library": "3",
+          "name": "S"
+        },
+        {
+          "module": "3",
+          "library": "2",
+          "name": "D"
+        }
+      ],
+      "pins_why": "DMP2045U 手册第 1 页引脚图（俯视）：单独一侧的是 D，另一侧左边 G、右边 S。立创这颗的编号不是常规的 SOT-23：符号 2 脚是 D、3 脚是 S。看过封装焊盘坐标：2 号焊盘单独在一侧，1、3 号在另一侧，和手册的 D、G、S 位置一致，符号和封装是配套的"
+    },
+    {
+      "ref": "D4",
+      "lcsc": "C8598",
+      "mpn": "B5819W SL",
+      "manufacturer": "CJ(江苏长电/长晶)",
+      "package": "SOD-123",
+      "class": "Basic Part",
+      "why": "型号完全相同，长电，基础库，也是原作者用的那颗",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "K",
+          "library_name": "-"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "A",
+          "library_name": "+"
+        }
+      ],
+      "pins_why": "B5819W SL 手册第 1 页：色条一端是负极。立创符号 1 脚标“-”是负极，2 脚标“+”是正极，和模块的 1(K)、2(A) 相同"
+    },
+    {
+      "ref": "R15",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1002TCE，10kΩ 0402 1%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

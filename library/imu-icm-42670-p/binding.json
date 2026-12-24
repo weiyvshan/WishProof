@@ -1,0 +1,184 @@
+{
+  "format": 1,
+  "at": "2026-12-25T02:29:05.402Z",
+  "circuit": "e26dddd0c293236fd205a5ef5aab377d2c3079a5f6e19ac45bacf865c43a7911",
+  "parts": [
+    {
+      "ref": "U2",
+      "lcsc": "C3288646",
+      "mpn": "ICM-42670-P",
+      "manufacturer": "TDK InvenSense(应美盛)",
+      "package": "LGA-14(2.5x3)",
+      "class": "Extended Part",
+      "why": "型号完全相同，厂家是 TDK InvenSense，库里只有这一颗",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "AP_SDO/AP_AD0"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "RESV_1",
+          "library_name": "RESV"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "RESV_2",
+          "library_name": "RESV"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "INT1/INT"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "VDDIO"
+        },
+        {
+          "module": "6",
+          "library": "6",
+          "name": "GND"
+        },
+        {
+          "module": "7",
+          "library": "7",
+          "name": "FSYNC"
+        },
+        {
+          "module": "8",
+          "library": "8",
+          "name": "VDD"
+        },
+        {
+          "module": "9",
+          "library": "9",
+          "name": "INT2"
+        },
+        {
+          "module": "10",
+          "library": "10",
+          "name": "RESV_3",
+          "library_name": "RESV"
+        },
+        {
+          "module": "11",
+          "library": "11",
+          "name": "RESV_4",
+          "library_name": "RESV"
+        },
+        {
+          "module": "12",
+          "library": "12",
+          "name": "AP_CS"
+        },
+        {
+          "module": "13",
+          "library": "13",
+          "name": "AP_SCL/AP_SCLK"
+        },
+        {
+          "module": "14",
+          "library": "14",
+          "name": "AP_SDA/AP_SDIO/AP_SDI"
+        }
+      ],
+      "pins_why": "ICM-42670-P 手册第 18 页表 9 和图 4：编号相同；2、3、10、11 脚都叫 RESV，原图加了序号以便区分。14 个焊盘的位置也和图 4 一致"
+    },
+    {
+      "ref": "C4",
+      "lcsc": "C1525",
+      "mpn": "CL05B104KO5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "100nF",
+      "tolerance": "±10%",
+      "voltage": "16V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B104KO5NNNC，100nF 16V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C17",
+      "lcsc": "C100082",
+      "mpn": "CL10B225KP8NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0603",
+      "class": "Extended Part",
+      "value": "2.2uF",
+      "tolerance": "±10%",
+      "voltage": "10V",
+      "dielectric": "X7R",
+      "why": "三星 CL10B225KP8NNNC，2.2uF 10V 0603 X7R ±10%。手册要 X7R，0402 的常见料多是 X5R，所以用 0603",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "lcsc": "C15195",
+      "mpn": "CL05B103KB5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B103KB5NNNC，10nF 50V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R7",
+      "lcsc": "C17168",
+      "mpn": "0402WGF0000TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "0Ω",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF0000TCE，0Ω 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,409 @@
+{
+  "format": 1,
+  "id": "imu-icm-42670-p",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "传感器",
+    "function": "ICM-42670-P 六轴加速度计和陀螺仪，用 I2C 接法，地址 0x68，不含总线上拉",
+    "core": "U2",
+    "not_for": [
+      "5V 供电：VDD、VDDIO 最高 3.6V；主控是 5V 电平时，I2C 要另加电平转换",
+      "用 SPI：片选固定接高，SPI 不能用",
+      "一条总线上放两颗：地址脚固定接地，只有 0x68"
+    ],
+    "notes": [
+      {
+        "text": "SCL 最高 1MHz。手册举例的上拉是 10kΩ，时钟快、线长或挂得多时要减小",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 14
+          },
+          {
+            "source": "ds",
+            "page": 19
+          }
+        ]
+      },
+      {
+        "text": "INT2 上电后默认是开漏、低电平有效：外部上拉到 VDD（10kΩ 合适，手册的低电平是在 0.3mA 下测的），或者在 INT_CONFIG 寄存器里改成推挽。INT1 没有引出；INT2 上电后没有任何中断源，软件要在 INT_SOURCE3、INT_SOURCE4 里把中断映射过来",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 51
+          },
+          {
+            "source": "ds",
+            "page": 65
+          },
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      },
+      {
+        "text": "上电时 VDD 要在 0.1～3ms 内升到位，否则上电复位不保证正常。供电噪声手册给的典型值是 10mV 峰峰值，尽量压到这个水平，和开关电源共用一条线时要留意",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      },
+      {
+        "text": "上电后 1ms 才能读写寄存器；陀螺仪打开后还要约 30ms 才稳定",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ds",
+            "page": 10
+          }
+        ]
+      },
+      {
+        "text": "VDD 和 VDDIO 在模块里接在一起，两个脚不能分开供电",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 19
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U2",
+      "kind": "ic",
+      "package": "LGA-14(2.5x3)",
+      "source_ref": "U2",
+      "mpn": "ICM-42670-P"
+    },
+    {
+      "ref": "C4",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "100nF",
+      "package": "0402",
+      "source_ref": "C4",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C17",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "2.2uF",
+      "package": "0603",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "added": "VDD 去耦：手册第 20 页表 10 列了 X7R 2.2µF ±10%，第 19 页图 5 是 C2"
+    },
+    {
+      "ref": "C2",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "10nF",
+      "package": "0402",
+      "source_ref": "C2",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "R7",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "0Ω",
+      "package": "0402",
+      "source_ref": "R7"
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "U2.1(AP_SDO/AP_AD0)",
+        "U2.6(GND)",
+        "U2.7(FSYNC)",
+        "C4.2",
+        "C2.2",
+        "C17.2"
+      ]
+    },
+    {
+      "name": "VDD",
+      "kind": "power",
+      "source_net": "+3V3",
+      "pins": [
+        "U2.5(VDDIO)",
+        "U2.8(VDD)",
+        "C4.1",
+        "C2.1",
+        "R7.2",
+        "C17.1"
+      ]
+    },
+    {
+      "name": "INT2",
+      "kind": "signal",
+      "source_net": "Net-(TP2-Pad1)",
+      "pins": [
+        "U2.9(INT2)"
+      ]
+    },
+    {
+      "name": "AP_CS",
+      "kind": "signal",
+      "source_net": "Net-(R7-Pad1)",
+      "pins": [
+        "U2.12(AP_CS)",
+        "R7.1"
+      ]
+    },
+    {
+      "name": "SCL",
+      "kind": "signal",
+      "source_net": "IO8_SCL",
+      "pins": [
+        "U2.13(AP_SCL/AP_SCLK)"
+      ]
+    },
+    {
+      "name": "SDA",
+      "kind": "signal",
+      "source_net": "IO10_SDA",
+      "pins": [
+        "U2.14(AP_SDA/AP_SDIO/AP_SDI)"
+      ]
+    }
+  ],
+  "no_connect": [
+    "U2.2(RESV_1)",
+    "U2.3(RESV_2)",
+    "U2.4(INT1/INT)",
+    "U2.10(RESV_3)",
+    "U2.11(RESV_4)"
+  ],
+  "excluded": [
+    {
+      "ref": "C1",
+      "why": "归 sensor-shtc3：10nF 去耦，原图和 C3 并排画在 U1 的 VDD 线上，所以归 U1。手册第 6 页只要求 100nF，这颗是原作者多加的。PCB 上它在 U1 和 U2 之间，离 U1 的 VDD 约 2.5mm、离 U2 的 VDD 约 3.2mm，和图上画的一致。"
+    },
+    {
+      "ref": "C3",
+      "why": "归 sensor-shtc3：100nF 去耦，手册第 6 页要求 VDD 和 VSS 之间必须接 100nF 并尽量靠近，图 6 也画了。原图画在 U1 的 VDD 线上，PCB 上离第 1 脚约 1.5mm。"
+    },
+    {
+      "ref": "C7",
+      "why": "归 buck-sy8088：输出电容 10uF，手册第 1 页典型应用的 COUT；第 7 页要求不小于 10uF。它虽然也在 +3V3 上，但原图画在 L1 输出端。"
+    },
+    {
+      "ref": "C8",
+      "why": "归 mcu-esp32-c3-mini-1：1uF 去耦，原图和 C9、C11 并排画在 U3 第 3 脚的 3V3 线上，PCB 上三个里离该脚最近（约 2.1mm）。手册第 32 页在这个位置要的是 10uF，这里取值偏小。"
+    },
+    {
+      "ref": "C9",
+      "why": "归 mcu-esp32-c3-mini-1：100nF 去耦，对应手册第 32 页外围图 3V3 脚上的 C2（0.1uF）。原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 2.9mm。"
+    },
+    {
+      "ref": "C11",
+      "why": "归 mcu-esp32-c3-mini-1：10nF 去耦，原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 3.9mm，离两颗传感器 18mm 以上，只能是给 U3 的。手册第 32 页外围图只有 10uF 和 0.1uF，没有这颗，是原作者加的高频去耦。"
+    },
+    {
+      "ref": "D1",
+      "why": "+3V3 对地的静电管，画在 U3 的 3V3 旁边。主控手册第 32 页外围图没有它，第 30 页模组内部原理图里 VDD33 上已经有一颗静电管，所以主控不靠它工作。+3V3 是引到排针的公共电源，要不要加由整块板定。没有它自己的手册。"
+    },
+    {
+      "ref": "R17",
+      "why": "I2C 时钟线的 10k 上拉，U1、U2、U3 和排针共用，一条总线只要一组，由整块板放。画在排针那一块，不在哪颗传感器旁边。注意它同时是 GPIO8 的上拉，主控手册第 13 页表 6 要求下载模式时 GPIO8 为 1，拿掉 R17 要另外上拉。"
+    },
+    {
+      "ref": "R18",
+      "why": "I2C 数据线的 10k 上拉，理由同 R17，几颗芯片和排针共用，由整块板放。"
+    },
+    {
+      "ref": "TP2",
+      "why": "ICM-42670-P 的 INT2 测试点，没有电路功能。中断脚从模块引出，要不要放测试点由整块板定。"
+    },
+    {
+      "ref": "U1",
+      "why": "归 sensor-shtc3：核心传感器，原图“I2C Bus Sensors”那一块的上半部分。"
+    }
+  ],
+  "source_texts": [
+    "I2C Bus Sensors",
+    "Address: 0x70 (1110000b)",
+    "Address: 0x68 (1101000b)"
+  ],
+  "ports": [
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "VDD",
+      "role": "power_in",
+      "required": true,
+      "min_v": 1.71,
+      "max_v": 3.6,
+      "max_ma": 1,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 12
+        }
+      ],
+      "basis": "第 12 页表 3：VDD、VDDIO 都是 1.71～3.6V。六轴全开的电流手册只给典型值 0.55mA，这里留余量取 1mA"
+    },
+    {
+      "net": "INT2",
+      "role": "signal_out",
+      "required": false,
+      "interfaces": [
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "默认是开漏输出：要上拉到 VDD，或者由软件改成推挽"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 13
+        },
+        {
+          "source": "ds",
+          "page": 51
+        }
+      ],
+      "basis": "输出高电平跟随 VDDIO，这里取它的最高值 3.6V"
+    },
+    {
+      "net": "SCL",
+      "role": "signal_in",
+      "required": true,
+      "interfaces": [
+        "i2c"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "总线要有上拉",
+        "上拉接到和 VDD 相同的电压"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 13
+        },
+        {
+          "source": "ds",
+          "page": 19
+        }
+      ],
+      "basis": "第 13 页：高电平 0.7VDDIO 到 VDDIO+0.5V，低电平不高于 0.3VDDIO。这里取 VDDIO 的最高值 3.6V，实际不要超过当时的 VDD。第 19 页图 5 的说明要求外接上拉，举例 10kΩ"
+    },
+    {
+      "net": "SDA",
+      "role": "signal_bidir",
+      "required": true,
+      "interfaces": [
+        "i2c"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "总线要有上拉",
+        "上拉接到和 VDD 相同的电压"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 13
+        },
+        {
+          "source": "ds",
+          "page": 19
+        }
+      ],
+      "basis": "第 13 页：高电平 0.7VDDIO 到 VDDIO+0.5V，低电平不高于 0.3VDDIO。这里取 VDDIO 的最高值 3.6V，实际不要超过当时的 VDD。第 19 页图 5 的说明要求外接上拉，举例 10kΩ"
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "addr",
+      "kind": "note",
+      "text": "I2C 地址 0x68"
+    },
+    {
+      "id": "pullup",
+      "kind": "note",
+      "text": "SCL、SDA 的上拉由外部提供"
+    },
+    {
+      "id": "int",
+      "kind": "note",
+      "text": "INT2 默认开漏、低有效，要上拉或改成推挽"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "ICM-42670-P Datasheet",
+      "mpn": "ICM-42670-P",
+      "version": "DS-000451 Revision 1.1",
+      "pages": [
+        19
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "补 C17，2.2uF，接在 VDD 和 GND 之间",
+      "why": "手册第 20 页表 10 和第 19 页图 5 都要求 VDD 有这颗；原图没有"
+    }
+  ],
+  "approval": {
+    "by": "用户",
+    "words": "模块 imu-icm-42670-p：确认入库",
+    "at": "2026-12-25",
+    "sha256": "0860288faa78b5e68afa88a935eab4c4f30ac9f5b5ca4dbaeb36af9116a19d2b"
+  }
+}

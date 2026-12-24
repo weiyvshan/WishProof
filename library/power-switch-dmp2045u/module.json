@@ -1,0 +1,314 @@
+{
+  "format": 1,
+  "id": "power-switch-dmp2045u",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "取电",
+    "function": "USB 和电池自动切换：有 USB 时经肖特基二极管供电并关断 PMOS，拔掉 USB 时 PMOS 导通由电池供电",
+    "not_for": [
+      "两节以上串联的电池：按单节锂电池设计，VBAT 最高 4.3V",
+      "负载超过 0.5A：D4 热阻大，自己会明显发热",
+      "环境温度超过 40℃、插着 USB 带满 0.5A、又要拔掉后马上由电池接上的：D4 还热着，漏电会让 Q1 一时开不足，要减小负载或换低漏电的二极管",
+      "拔掉 USB 时电压一点不能掉的：VSYS 会低一截，见注意事项"
+    ],
+    "notes": [
+      {
+        "text": "拔掉 USB 时，Q1 要等 VBUS 上的电容经 R15 放掉才导通，这段时间电池经 Q1 的体二极管供电，VSYS 比电池低约 0.7V（典型值，1A 时最多 1.2V）：电池 3.7V 时约 3.0V，3.3V 的后级可能掉出稳压甚至复位。时间约为 R15 × VBUS 上的总电容，4.7uF 时约 50ms，按常温算，没有实测；D4 热的时候更久，见下一条",
+        "cite": [
+          {
+            "source": "ds-mos",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "D4 反向漏电会流过 R15 抬高 Q1 的栅极。手册曲线（典型值，最大值只给了 40V 时的）在反向 4V 时，25℃ 约 6uA、75℃ 约 65uA、100℃ 约 0.5mA；R15 是 10kΩ，75℃ 时栅极抬高约 0.65V，Q1 仍能导通，100℃ 时就开不了，VSYS 一直比电池低一个体二极管压降，等 D4 冷下来才恢复。D4 热阻 200℃/W，带 0.5A 时自己升温约 35～60℃，所以环境 40℃ 左右就要留意",
+        "cite": [
+          {
+            "source": "ds-diode",
+            "page": 2
+          },
+          {
+            "source": "ds-diode",
+            "page": 1
+          }
+        ]
+      },
+      {
+        "text": "没有电池过放、过流保护：电池要自带保护板，或者另加保护电路"
+      },
+      {
+        "text": "插着 USB 时 VSYS 比 VBUS 低一个 D4 的压降，曲线上 0.5A 约 0.4V，1A 时最大 0.6V。前面再串一颗防倒灌二极管时，两级压降要加起来算",
+        "cite": [
+          {
+            "source": "ds-diode",
+            "page": 1
+          },
+          {
+            "source": "ds-diode",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "Q1 的漏极接电池、源极接 VSYS，和常见的开关接法相反：这样体二极管从电池指向 VSYS，插着 USB 时不会经它给电池充电。画板和换料时不要调换",
+        "cite": [
+          {
+            "source": "ds-mos",
+            "page": 1
+          }
+        ]
+      },
+      {
+        "text": "R15 插着 USB 时多耗约 0.5mA，这部分只耗 USB。用电池时 D4 的漏电会经 R15 流到地，常温约 6uA，75℃ 约 65uA，做低功耗待机要算进去",
+        "cite": [
+          {
+            "source": "ds-diode",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "Q1 用 DMP2045U-7 时，立创的编号是 2 脚漏极、3 脚源极，和常规 SOT-23（2 脚源极、3 脚漏极）相反；同款的 DMP2045U-13 是常规编号。在编辑器里直接换成别的 SOT-23 PMOS，源极和漏极会接反，要重新对引脚",
+        "cite": [
+          {
+            "source": "ds-mos",
+            "page": 1
+          }
+        ]
+      },
+      {
+        "text": "VBUS 上的过压会经 D4 直接到 VSYS：瞬态抑制管的钳位电压可能高过后级的耐压，后级要一起核对。VBUS 上还接着充电模块时，充电电流和 VSYS 的负载都从 USB 取，要加起来算"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "Q1",
+      "kind": "transistor",
+      "package": "SOT-23",
+      "source_ref": "Q1",
+      "mpn": "DMP2045U-7"
+    },
+    {
+      "ref": "D4",
+      "kind": "diode",
+      "package": "SOD-123",
+      "source_ref": "D4",
+      "mpn": "B5819W SL"
+    },
+    {
+      "ref": "R15",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "source_ref": "R15"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "kind": "power",
+      "source_net": "VBUS",
+      "pins": [
+        "Q1.1(G)",
+        "D4.2(A)",
+        "R15.1"
+      ]
+    },
+    {
+      "name": "VSYS",
+      "kind": "power",
+      "source_net": "+5V",
+      "pins": [
+        "Q1.2(S)",
+        "D4.1(K)"
+      ]
+    },
+    {
+      "name": "VBAT",
+      "kind": "power",
+      "source_net": "+BATT",
+      "pins": [
+        "Q1.3(D)"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "R15.2"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "C5",
+      "why": "归 buck-sy8088：输入电容 10uF，手册第 1 页典型应用的 CIN；第 2 页引脚说明要求 IN 对地至少 10uF。原图画在 U5 的 IN 这一侧，PCB 上离第 4 脚约 2.1mm。"
+    },
+    {
+      "ref": "C15",
+      "why": "归 charger-mcp73831：输入电容 4.7uF，手册第 11 页 3.1 节要求 VDD 对地至少 4.7uF。原图画在 U6 的 VDD 旁，PCB 上离第 4 脚约 2.3mm。"
+    },
+    {
+      "ref": "C16",
+      "why": "归 charger-mcp73831：输出电容 4.7uF，手册第 11 页 3.2 节要求 VBAT 对地至少 4.7uF，没接电池时保证环路稳定。原图画在 U6 的 VBAT 旁。"
+    }
+  ],
+  "source_texts": [
+    "USB & Battery Switch"
+  ],
+  "ports": [
+    {
+      "net": "VBUS",
+      "role": "power_in",
+      "required": true,
+      "min_v": 3.4,
+      "max_v": 5.5,
+      "max_ma": 500,
+      "needs": [
+        "VBUS 前面要有瞬态抑制管，并核对后级耐压：过压会经 D4 直接到 VSYS",
+        "VBUS 上不要并别的电源：拔掉 USB 后 VBUS 要能落到 1V 以下，否则 Q1 开不足"
+      ],
+      "cite": [
+        {
+          "source": "ds-mos",
+          "page": 2
+        },
+        {
+          "source": "ds-diode",
+          "page": 1
+        }
+      ],
+      "basis": "手册没有这种用法的参考电路，电压是推算的。上限按 USB 5V 电源的上限取，没有对过规范原文。下限 3.4V 是保证 VSYS 不低于 2.8V：减去 D4 最大压降 0.6V。VBUS 低于约 4V、又低于电池时，Q1 可能部分或全部导通，改由电池供电，D4 反偏，不会倒灌，也不会损坏。电流按 VSYS 的负载算，另有 R15 约 0.5mA"
+    },
+    {
+      "net": "VSYS",
+      "role": "power_out",
+      "required": true,
+      "min_v": 2.8,
+      "max_v": 5.5,
+      "max_ma": 500,
+      "needs": [
+        "VSYS 上至少接 10uF 电容，紧靠后级输入：原图靠后级降压芯片的输入电容"
+      ],
+      "cite": [
+        {
+          "source": "ds-diode",
+          "page": 1
+        },
+        {
+          "source": "ds-diode",
+          "page": 2
+        },
+        {
+          "source": "ds-mos",
+          "page": 2
+        }
+      ],
+      "basis": "下限取两种供电里低的：USB 供电时是 VBUS 3.4V 减 D4 最大压降 0.6V；电池供电时是 3.0V 减 Q1 的压降（0.058Ω × 0.5A，约 0.03V）。拔掉 USB 的瞬间还会更低，不算在内。上限按 USB 供电、空载不计压降取。电流受 D4 限制：0.5A 按最大压降 0.6V 算是 0.3W，按第 2 页的降额曲线，环境温度 65℃ 以内 D4 不会过热。这只是 D4 能不能承受，热的时候能不能切到电池另看注意事项"
+    },
+    {
+      "net": "VBAT",
+      "role": "power_in",
+      "required": true,
+      "min_v": 3,
+      "max_v": 4.3,
+      "max_ma": 500,
+      "needs": [
+        "电池要自带过放、过流保护"
+      ],
+      "cite": [
+        {
+          "source": "ds-mos",
+          "page": 2
+        }
+      ],
+      "basis": "按单节锂电池取：充满 4.2V，充电芯片的稳压误差算进去取 4.3V。下限 3.0V：栅极被漏电抬高后仍要有 -1.8V 以上的驱动（第 2 页给了 -1.8V 时的导通电阻，最大 90mΩ）。电流按 VSYS 的负载算"
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "usb",
+      "kind": "note",
+      "text": "插 USB：{D4} 供电，{Q1} 关断"
+    },
+    {
+      "id": "bat",
+      "kind": "note",
+      "text": "拔 USB：{R15} 拉低栅极，{Q1} 导通，由电池供电"
+    },
+    {
+      "id": "dir",
+      "kind": "note",
+      "text": "{Q1} 漏极接电池，体二极管指向 VSYS，不要调换"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds-mos",
+      "role": "support",
+      "type": "datasheet",
+      "title": "DMP2045U（Diodes）",
+      "mpn": "DMP2045U-7",
+      "version": "DS40478 Rev. 4 - 2"
+    },
+    {
+      "id": "ds-diode",
+      "role": "support",
+      "type": "datasheet",
+      "title": "B5817W-5819W（长电）",
+      "mpn": "B5819W SL",
+      "version": "D,Mar,2015"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "Q1 从 DMG3415U 换成 DMP2045U-7，封装和引脚不变",
+      "why": "DMG3415U 手册第 1 页写明不推荐用于新设计，改用 DMP2045U"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "R15 从 100kΩ 改成 10kΩ",
+      "why": "D4 反向漏电 75℃ 时约 65uA（手册第 2 页曲线，典型值），流过 100kΩ 会把 Q1 的栅极顶到接近电池电压，Q1 开不了；改小后拔掉 USB 时切换也快约 10 倍。代价是插着 USB 时多耗约 0.5mA"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "D4 的型号由 B5819W 写全为 B5819W SL",
+      "why": "原作者填的立创料就是长电的这颗，SL 是手册第 1 页写的 B5819W 丝印"
+    }
+  ],
+  "approval": {
+    "by": "用户",
+    "words": "模块 power-switch-dmp2045u：确认入库",
+    "at": "2026-12-25",
+    "sha256": "30c60f1d22e6958fbed8c768c2884f0160f3723fff10428d79b9666877821e2a"
+  }
+}
