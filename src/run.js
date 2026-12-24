@@ -29,7 +29,7 @@ export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用�
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
 - 层数必须有一条（manufacturing 类），value 写“2”或“4”。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
-- 板子尺寸写成“长x宽mm”（如 40x30mm）。用户要圆形、圆角、缺口、开槽这类不是矩形的板框，照原话写成 mechanical 约束，不要改成矩形，也不要漏掉：程序还不支持，会停下来说明，由用户决定。
+- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。
 - 用户要安装孔，或要连接器固定在某个位置（配外壳）时，各写一条 mechanical 约束，坐标用毫米、原点在板子左下角：安装孔写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，可以再加“避让 6mm”，是螺丝头的直径）；连接器写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”。用户没给坐标或孔径的，写成 assumed 给出建议值。
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
 
@@ -349,7 +349,7 @@ export async function runWish({ project_dir: projectDir, wish, items, data: give
       revision: summary.revision,
       reason: block.reason,
       unsupported: block.unsupported,
-      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），板框改成矩形、缺的坐标和孔径由用户给；或者只让程序做原理图、PCB 由用户自己画，把 drc 登记成 waived 并在 note 里写用户原话。用户没决定之前不要自己改',
+      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），缺的尺寸、坐标和孔径由用户给，画不出的形状写成顶点或改成矩形；或者只让程序做原理图、PCB 由用户自己画，把 drc 登记成 waived 并在 note 里写用户原话。用户没决定之前不要自己改',
       gates: summary.gates,
     }
   }

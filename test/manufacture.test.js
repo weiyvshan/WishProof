@@ -141,6 +141,18 @@ test('dfm 核对：整包没问题；缺层、板框、钻孔、线宽各自报�
   assert.deepEqual(kinds({ 'Drill_PTH_Through_Via.DRL': drill('PLATED', [[1, '0.30480']], [[1, '5.0', '5.0']]) }), ['via_count'])
   assert.deepEqual(kinds({ 'Gerber_BottomLayer.GBL': layer([[10, 'C,0.1016']], `G54D10*\n${line(2, 5, 8, 5)}`) }), ['copper_width'])
   assert.deepEqual(kinds({ 'Gerber_TopSilkscreenLayer.GTO': layer([[10, 'C,0.1']], `G54D10*\n${line(3, 7, 6, 7)}`) }), ['silk_width'])
+  // 契约要圆角加开槽：圆弧按圆心展开逐点比；圆的开槽可以是一个非金属化钻孔
+  const rounded = `${path([[0, 0], [18, 0]])}G03X${n(20)}Y${n(2)}I0J${n(2)}D01*\n${path([[20, 2], [20, 10], [0, 10], [0, 0]])}`
+  const arc = Array.from({ length: 31 }, (_, i) => [18 + 2 * Math.sin((i * Math.PI) / 60), 2 - 2 * Math.cos((i * Math.PI) / 60)])
+  const region = { outer: [[0, 0], ...arc, [20, 10], [0, 10]], cutouts: [{ id: '开槽 M2 第 1 个', points: [[12, 7], [14, 7], [14, 8], [12, 8]] }, { id: '开槽 M2 第 2 个', points: [[17, 8], [16, 9], [15, 8], [16, 7]], circle: { x: 16, y: 8, diameter: 2 } }] }
+  const shape = change => checkGerber(readGerberPackage(unzip(zip(gerberFiles(change)))), { ...BOARD, region }).issues.map(issue => issue.message)
+  const slot = path([[12, 7], [14, 7], [14, 8], [12, 8], [12, 7]])
+  const round = { 'Drill_NPTH_Through.DRL': drill('NON_PLATED', [[1, '2.00000']], [[1, '16.0', '8.0']]) }
+  assert.deepEqual(shape({ ...gko(rounded + slot), ...round }), [])
+  assert.match(shape({ ...gko(rectangle(20, 10) + slot), ...round })[0], /形状不一样/u)
+  assert.match(shape({ ...gko(rounded), ...round })[0], /没有开槽 M2 第 1 个/u)
+  assert.match(shape(gko(rounded + slot))[0], /没有开槽 M2 第 2 个/u)
+  assert.match(shape({ ...gko(rounded + slot), 'Drill_NPTH_Through.DRL': drill('NON_PLATED', [[1, '2.00000'], [2, '0.50000']], [[1, '16.0', '8.0'], [2, '19.7', '0.3']]) })[0], /钻到板框外面/u)
   // 契约定的安装孔：要在非金属化钻孔文件里，位置、孔径都对
   const mount = (change) => checkGerber(readGerberPackage(unzip(zip(gerberFiles(change)))), { ...BOARD, holes: [{ id: '安装孔 M2 第 1 个', x: 16, y: 8, diameter: 2.2 }] }).issues.map(issue => issue.message)
   assert.deepEqual(mount({ 'Drill_NPTH_Through.DRL': drill('NON_PLATED', [[1, '2.20000']], [[1, '16.0', '8.0']]) }), [])

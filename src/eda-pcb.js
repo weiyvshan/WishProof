@@ -5,9 +5,10 @@
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
 import { EdaError, invoke } from './eda.js'
 import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
-import { notRectangle, polygonNotRectangle } from './outline.js'
+import { notRectangle, shapeProblem } from './outline.js'
 import { placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
+import { regionOf } from './shape.js'
 
 const FILL_UNIT = 10
 
@@ -109,9 +110,11 @@ async function readCopper() {
     regions = [];
     for (const r of await eda.pcb_PrimitiveRegion.getAll()) regions.push({ id: r.getState_PrimitiveId(), layer: r.getState_Layer(), rules: r.getState_RuleType() || [], name: r.getState_RegionName() || '', bbox: await eda.pcb_Primitive.getPrimitivesBBox([r.getState_PrimitiveId()]) });
   } catch (e) { regions = undefined; }
+  // 多层（12）上单独画的实心区域：板内开槽。封装自带的定位槽不在 getAll 里（V4.1.140 实测）。
+  const cutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_ComplexPolygon().getSource());
   // 带孔的焊盘，本地再去掉器件自己的（getAll 会一起返回，V4.1.140 实测），剩下的是安装孔。
   const holes = (await eda.pcb_PrimitivePad.getAll()).filter(q => q.getState_Hole()).map(q => { const h = q.getState_Hole(); return { number: String(q.getState_PadNumber()), x: q.getState_X(), y: q.getState_Y(), plated: q.getState_Metallization() !== false, ...(h[0] === 'ROUND' ? { diameter: h[1] } : {}) }; });
-  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes };
+  return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes, cutouts };
 }
 `
 
@@ -163,7 +166,8 @@ await settle();
 const lines = (await eda.pcb_PrimitiveLine.getAll()).filter(l => l.getState_Layer() === 11).map(l => ({ layer: 11, x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY() }));
 const outlineArcs = (await eda.pcb_PrimitiveArc.getAll()).filter(a => a.getState_Layer() === 11).length;
 const polylines = (await eda.pcb_PrimitivePolyline.getAll()).filter(q => q.getState_Layer() === 11).map(q => ({ layer: 11, source: q.getState_Polygon().getSource() }));
-return { copper: { lines, outlineArcs, polylines } };`
+const cutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_ComplexPolygon().getSource());
+return { copper: { lines, outlineArcs, polylines, cutouts } };`
 
 // 导出制造文件：只读，不改板。文件内容按 base64 取回，编码留给本地判断。
 // ARGS.want 里列出要哪几样：gerber（ZIP）、bom、pickAndPlace（都是 CSV）。
@@ -199,7 +203,7 @@ return out;`
 export const DRAW_CODE = `${CONTEXT}
 ${PROJECT_FILE_CODE}
 ${TEARDROP_CODE}
-const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, holes: 0 }, batches: [], timings: {} };
+const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, holes: 0, cutouts: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
 const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); step = name; };
@@ -220,6 +224,9 @@ try {
   // 程序以前画的安装孔：编号 WPH 加数字、不镀铜。getAll 会连器件自己的焊盘一起返回，用这个独有的编号认，别的一概不动。
   const oldHoles = (await eda.pcb_PrimitivePad.getAll()).filter(q => /^WPH[0-9]+$/.test(String(q.getState_PadNumber())) && q.getState_Metallization() === false).map(q => q.getState_PrimitiveId());
   if (oldHoles.length) await eda.pcb_PrimitivePad.delete(oldHoles);
+  // 旧的开槽：画之前已经核对过，都是程序以前画的（见 outline）。
+  const oldCutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_PrimitiveId());
+  if (oldCutouts.length) await eda.pcb_PrimitiveFill.delete(oldCutouts);
 
   // 铜层数：新建的 PCB 是两层；四层板要先加出内层 1（15）、内层 2（16）才能往上铺铜。旧图元已经删掉，层数可以改回两层。
   if (ARGS.layers) {
@@ -265,8 +272,14 @@ try {
   if (unknown.length) throw new Error('板上没有这些网络：' + unknown.join('、'));
 
   enter('板框');
-  const rect = [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
-  await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(rect), 10);
+  const frame = ARGS.board.outline || [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
+  if (!(await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(frame), 10))) throw new Error('板框没画出来');
+  // 板内开槽：多层上的实心区域，不带网络。覆铜重建时自己会让开，导出后在板框层或非金属化钻孔文件里。
+  for (const [index, source] of (ARGS.board.cutouts || []).entries()) {
+    step = '开槽';
+    if (!(await eda.pcb_PrimitiveFill.create(12, eda.pcb_MathPolygon.createPolygon(source), '', 0, 0, false))) throw new Error('第 ' + (index + 1) + ' 个开槽没画出来');
+    out.created.cutouts++;
+  }
   // 安装孔：和孔一样大、不镀铜、没有网络的通孔焊盘，导出后在非金属化钻孔文件里。
   for (const h of ARGS.holes || []) {
     step = '安装孔';
@@ -297,6 +310,7 @@ try {
   }
 
   enter('覆铜');
+  // 覆铜边框一律画成外接矩形往里收：重建时编辑器自己沿板边、缺口、开槽让开。
   for (const q of ARGS.pours) {
     const inset = ARGS.board.inset;
     const shape = [inset, inset, 'L', ARGS.board.width - inset, inset, ARGS.board.width - inset, ARGS.board.height - inset, inset, ARGS.board.height - inset, inset, inset];
@@ -307,7 +321,7 @@ try {
   for (const [index, k] of (ARGS.keepouts || []).entries()) {
     step = '禁铺区';
     const [x0, y0, x1, y1] = k.box;
-    const made = await eda.pcb_PrimitiveRegion.create(12, eda.pcb_MathPolygon.createPolygon([x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), [5, 6, 7, 8], 'wishproof_keepout_' + (index + 1), 4, false);
+    const made = await eda.pcb_PrimitiveRegion.create(12, eda.pcb_MathPolygon.createPolygon(k.circle ? ['CIRCLE', k.circle.x, k.circle.y, k.circle.r] : [x0, y0, 'L', x1, y0, x1, y1, x0, y1, x0, y0]), [5, 6, 7, 8], 'wishproof_keepout_' + (index + 1), 4, false);
     if (!made) throw new Error('第 ' + (index + 1) + ' 个禁铺区没画出来');
     out.created.keepouts++;
   }
@@ -432,22 +446,28 @@ export function toParts(components) {
   return parts
 }
 
-/** 板框层上的东西是不是正好一个矩形。是返回 undefined，不是时返回原因。 */
-function outlineProblem(copper) {
+/** 板框和开槽是不是 shape 要的样子（省略时应为矩形、没有开槽）。是返回 undefined，不是时返回原因。 */
+function outlineProblem(copper, shape, offset) {
   const frames = copper.polylines.filter(polyline => polyline.layer === 11)
   const loose = copper.lines.filter(line => line.layer === 11).length + (copper.outlineArcs ?? 0)
-  if (frames.length > 1) return `板框层上有 ${frames.length} 条折线，不是一个矩形（可能是板内开槽，或者重复画了板框）`
+  if (frames.length > 1) return `板框层上有 ${frames.length} 条折线，应当只有一条（板内开槽画在多层上，不画在板框层）`
   if (loose > 0) return `板框层上除了板框折线，还有 ${loose} 段单独的直线或圆弧`
-  return polygonNotRectangle(frames[0].source)
+  return shapeProblem(shape, frames[0].source, copper.cutouts ?? [], offset)
 }
 
 /**
- * 画板之前板上已有的板框能不能删掉重画。没有板框、是矩形（一条折线，或几段直线围成）返回 undefined；
- * 不是矩形时返回原因：那是用户自己画的，不能替用户删。
+ * 画板之前板上已有的板框和开槽能不能删掉重画。没有板框、是矩形（一条折线，或几段直线围成）、
+ * 或者和 known 里的某个形状一样（程序以前画的，或正是契约要的）返回 undefined；
+ * 否则返回原因：那是用户自己画的，不能替用户删。
  */
-export function existingOutlineProblem(copper) {
+export function existingOutlineProblem(copper, known = []) {
   const lines = copper.lines.filter(line => line.layer === 11)
-  if (copper.polylines.some(polyline => polyline.layer === 11)) return outlineProblem(copper)
+  const frame = copper.polylines.find(polyline => polyline.layer === 11)
+  if (frame !== undefined) {
+    if (known.some(shape => outlineProblem(copper, shape) === undefined)) return undefined
+    return outlineProblem(copper)
+  }
+  if (copper.cutouts?.length > 0) return `板内有 ${copper.cutouts.length} 个开槽，却没有板框`
   if (copper.outlineArcs > 0) return '板框有弧线边'
   if (lines.length === 0) return undefined
   if (lines.length < 4) return `板框层上只有 ${lines.length} 段直线，围不成矩形`
@@ -455,11 +475,11 @@ export function existingOutlineProblem(copper) {
   return problem === undefined ? undefined : `板框从 ${problem}`
 }
 
-/** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒，不是矩形时带 outlineProblem。 */
+/** 把从编辑器读回的器件和铜整理成 checkBoard 要的板；板框取第 11 层折线的包围盒；和 shape 要的形状（省略时是矩形）不一样时带 outlineProblem，一样时带 region。 */
 // 铜层：顶层、底层，四层板另有内层 1、内层 2。
 const COPPER = new Set([1, 2, 15, 16])
 
-export function toBoard({ components, copper }, { overhang = [], keepouts = [] } = {}) {
+export function toBoard({ components, copper }, { overhang = [], keepouts = [], shape } = {}) {
   const outline = copper.polylines.find(polyline => polyline.layer === 11)
   const half = outline ? (outline.width ?? 0) / 2 : 0
   // 板框不一定画在原点：全部坐标平移到板框左下角。
@@ -478,8 +498,9 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [] }
     // 禁铺区以计划为准（坐标已经是相对板框左下角的）；编辑器里实际画出的禁止覆铜区域另记在 regions 里，用来对数。
     keepouts,
   }
-  const shape = outline ? outlineProblem(copper) : undefined
-  if (shape !== undefined) board.outlineProblem = shape
+  const problem = outline ? outlineProblem(copper, shape, [ox, oy]) : undefined
+  if (problem !== undefined) board.outlineProblem = problem
+  if (shape !== undefined) board.region = regionOf(shape)
   if (copper.holes !== undefined) {
     const own = components.flatMap(component => component.pads)
     const free = copper.holes.filter(hole => !own.some(pad => String(pad.number) === hole.number && Math.abs(pad.x - hole.x) <= 0.2 && Math.abs(pad.y - hole.y) <= 0.2))
@@ -570,10 +591,10 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     return { project, ...value }
   }
   return {
-    /** 板上已有的板框不是矩形时返回原因，没有板框或是矩形时返回 undefined。只读。 */
-    async outline(projectDir) {
+    /** 板上已有的板框和开槽不能删时返回原因（见 existingOutlineProblem），known 是程序画过的形状。只读。 */
+    async outline(projectDir, known) {
       const { copper } = await call(projectDir, OUTLINE_CODE, {}, 180000)
-      return existingOutlineProblem(copper)
+      return existingOutlineProblem(copper, known)
     },
     /** 从原理图导入变更（不保存），返回各器件的封装：{ref: {lcsc, footprint, bbox, pads}}。 */
     async footprints(projectDir) {

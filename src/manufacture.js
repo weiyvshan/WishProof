@@ -1,8 +1,9 @@
 // 制造文件的解析和核对：Gerber、钻孔、BOM、贴片坐标。纯计算，不碰编辑器。
 // 长度一律换成毫米再比：Gerber 和钻孔文件的单位、小数位数写在各自的文件头里，不能假定。
 import { inflateRawSync } from 'node:zlib'
-import { RECTANGLE_ONLY, notRectangle } from './outline.js'
-import { PCB_RULES, silkFloorMm } from './pcb-check.js'
+import { notRectangle } from './outline.js'
+import { sweep } from './shape.js'
+import { insideGap, segmentSegment, PCB_RULES, silkFloorMm } from './pcb-check.js'
 
 export const MM_PER_MIL = 0.0254
 const TOL = 0.002 // 毫米。导出的数值有 0.00001 的取整，留一点容差
@@ -73,11 +74,19 @@ function apertureSize(shape, params) {
   return undefined
 }
 
+// 圆弧上的点（毫米，不含起点、含终点）；起点终点重合是整圆。
+function arcPath([sx, sy], [ex, ey], [cx, cy], direction) {
+  const start = Math.atan2(sy - cy, sx - cx)
+  let theta = (Math.atan2(ey - cy, ex - cx) - start) * direction
+  while (theta <= 1e-9) theta += 2 * Math.PI
+  return [...sweep(cx, cy, Math.hypot(sx - cx, sy - cy), start, theta * direction, 0.004).slice(0, -1), [ex, ey]]
+}
+
 /**
  * 读一层 Gerber（RS-274X）。只取核对要用的东西，长度都换成毫米：
- * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture, arc?}]（不含区域填充的边；圆弧带 arc: true）,
+ * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture, arc?}]（不含区域填充的边；圆弧带 arc，是弧上的点，含终点）,
  *  flashes: [{x, y, aperture}], regions: 区域填充的块数, box: 所有坐标的范围 [minX, minY, maxX, maxY] 或 undefined}。
- * 圆弧按弦算（只影响范围的精度）。没有写单位或坐标格式时抛 Error。
+ * 圆弧只认 G75（多象限，I、J 是圆心相对起点的偏移），没写 G75 的按弦算。没有写单位或坐标格式时抛 Error。
  */
 export function parseGerber(text) {
   const unitMatch = /%MO(MM|IN)\*%/u.exec(text)
@@ -106,7 +115,8 @@ export function parseGerber(text) {
   let aperture
   let region = false
   let regions = 0
-  let arc = false // G02、G03 之后一直是圆弧，直到 G01
+  let arc // G02（顺时针 -1）、G03（逆时针 1）之后一直是圆弧，直到 G01
+  const multi = /G75\*/u.test(text)
   // 去掉参数块（%...%），剩下的按 * 切成一条条命令
   for (const raw of text.replace(/%[^%]*%/gu, '').split('*')) {
     const command = raw.trim()
@@ -116,16 +126,18 @@ export function parseGerber(text) {
     const select = /^(?:G54)?D(\d+)$/u.exec(command)
     if (select && Number(select[1]) >= 10) { aperture = select[1]; continue }
     const mode = /^G0?([123])(?!\d)/u.exec(command)
-    if (mode) arc = mode[1] !== '1'
-    const op = /^(?:G0?[0123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?D0?([123])$/u.exec(command)
+    if (mode) arc = { 1: undefined, 2: -1, 3: 1 }[mode[1]]
+    const op = /^(?:G0?[0123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I(-?\d+))?(?:J(-?\d+))?D0?([123])$/u.exec(command)
     if (!op) continue
     const nx = op[1] === undefined ? x : scaled(op[1])
     const ny = op[2] === undefined ? y : scaled(op[2])
-    if (op[3] === '1') {
+    if (op[5] === '1') {
       see(x, y)
       see(nx, ny)
-      if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture, ...(arc ? { arc: true } : {}) })
-    } else if (op[3] === '3') {
+      const curve = arc === undefined ? undefined : multi ? arcPath([x, y], [nx, ny], [x + scaled(op[3] ?? '0'), y + scaled(op[4] ?? '0')], arc) : [[nx, ny]]
+      for (const point of curve ?? []) see(...point)
+      if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture, ...(curve ? { arc: curve } : {}) })
+    } else if (op[5] === '3') {
       see(nx, ny)
       flashes.push({ x: nx, y: ny, aperture })
     }
@@ -235,12 +247,34 @@ function outerContour(layer) {
   return [...outer]
 }
 
+// 线段展开成一小段一小段的直线。
+const piecesOf = strokes => strokes.flatMap(({ x1, y1, x2, y2, arc }) => (arc ?? [[x2, y2]]).map((point, i, all) => [i === 0 ? [x1, y1] : all[i - 1], point]))
+const nearest = (point, pieces) => pieces.reduce((best, [a, b]) => Math.min(best, segmentSegment(point, point, a, b)), Infinity)
+const SHAPE_TOL = 0.03 // 毫米：导出取整，加上两边展开圆弧的误差
+
+/** 板框层和契约的形状对不对得上。region 是毫米、已经挪到 Gerber 的坐标；bare 是非金属化钻孔。返回问题的说明。 */
+function shapeIssues(outline, region, bare) {
+  const outerStrokes = outerContour(outline)
+  const outer = piecesOf(outerStrokes)
+  const edges = contour => contour.map((point, i) => [point, contour[(i + 1) % contour.length]])
+  const wrong = [...region.outer.filter(point => nearest(point, outer) > SHAPE_TOL), ...outer.map(piece => piece[1]).filter(point => nearest(point, edges(region.outer)) > SHAPE_TOL)]
+  const found = []
+  if (wrong.length > 0) found.push(`Gerber 里的板框和契约要的形状不一样，如 (${round(wrong[0][0])}, ${round(wrong[0][1])}) mm 处`)
+  const inner = piecesOf(outline.strokes.filter(stroke => !outerStrokes.includes(stroke)))
+  for (const cutout of region.cutouts) {
+    // 小的圆槽导出成非金属化钻孔，别的画在板框层
+    const drilled = cutout.circle && bare.some(hole => hole.x2 === undefined && Math.hypot(hole.x - cutout.circle.x, hole.y - cutout.circle.y) <= 0.05 && Math.abs(hole.diameter - cutout.circle.diameter) <= 0.05)
+    if (!drilled && cutout.points.some(point => nearest(point, inner) > SHAPE_TOL)) found.push(`Gerber 里没有${cutout.id}，或位置、大小不对`)
+  }
+  return found
+}
+
 /**
  * 核对整包 Gerber。expect：{width, height}（板子尺寸，毫米）、vias（板上的过孔数，可缺）、layers（铜层数 2 或 4，可缺）。
  * 返回 {summary, issues}；issues 为空才算过。
  * - file_missing：缺必要的层；四层板缺内层。
  * - layer_extra：两层板的包里多出了内层（导出的不是这块板）。
- * - outline_open / outline_size / outline_shape：板框没闭合、尺寸和板子对不上、最外圈不是矩形。
+ * - outline_open / outline_size / outline_shape：板框没闭合、尺寸和板子对不上、最外圈和契约的形状不一样（expect.region：毫米，相对板框左下角；没有时应为矩形），或缺开槽。
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
  * - mount_hole：契约定的安装孔（expect.holes：[{id, x, y, diameter}]，毫米，相对板框左下角）不在非金属化钻孔文件里，或孔径不对。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
@@ -264,7 +298,9 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
     }
   }
   const outline = pack.layers.GKO
+  const bare = pack.drills.filter(drill => drill.plated === false).flatMap(drill => drill.holes)
   let board
+  let region
   if (outline !== undefined) {
     if (outline.box === undefined) issues.push({ kind: 'outline_open', message: '板框层是空的' })
     else {
@@ -274,8 +310,15 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
       summary.board = { unit: 'mm', width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100, origin: [round(board[0]), round(board[1])], from: `文件头写的单位是${outline.unit === 'mm' ? '毫米' : '英寸'}` }
       const open = openEnds(outline)
       if (open.length > 0) issues.push({ kind: 'outline_open', message: `板框没有闭合：有 ${open.length} 个线头没接上，如 (${round(open[0].x)}, ${round(open[0].y)}) mm` })
-      const shape = open.length === 0 && outline.strokes.length > 0 ? notRectangle(outerContour(outline), { tolerance: TOL, unit: 'mm' }) : undefined
-      if (shape !== undefined) issues.push({ kind: 'outline_shape', message: `Gerber 里的板框不是矩形：${shape}。${RECTANGLE_ONLY}` })
+      if (expect.region) {
+        const moved = points => points.map(([x, y]) => [x + board[0], y + board[1]])
+        region = { outer: moved(expect.region.outer), cutouts: expect.region.cutouts.map(({ id, points, circle }) => ({ id, points: moved(points), ...(circle ? { circle: { ...circle, x: circle.x + board[0], y: circle.y + board[1] } } : {}) })) }
+        summary.shape = { cutouts: region.cutouts.length }
+        if (open.length === 0 && outline.strokes.length > 0) issues.push(...shapeIssues(outline, region, bare).map(message => ({ kind: 'outline_shape', message })))
+      } else {
+        const shape = open.length === 0 && outline.strokes.length > 0 ? notRectangle(outerContour(outline), { tolerance: TOL, unit: 'mm' }) : undefined
+        if (shape !== undefined) issues.push({ kind: 'outline_shape', message: `Gerber 里的板框不是矩形，契约要的是矩形：${shape}` })
+      }
       if (expect.width !== undefined && (Math.abs(width - expect.width) > 0.05 || Math.abs(height - expect.height) > 0.05)) {
         issues.push({ kind: 'outline_size', message: `Gerber 里板框是 ${round(width)} × ${round(height)} mm，板子应为 ${round(expect.width)} × ${round(expect.height)} mm` })
       }
@@ -295,7 +338,7 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
       if (board !== undefined) {
         const r = hole.diameter / 2
         for (const [x, y] of hole.x2 === undefined ? [[hole.x, hole.y]] : [[hole.x, hole.y], [hole.x2, hole.y2]]) {
-          if (x - r < board[0] - TOL || y - r < board[1] - TOL || x + r > board[2] + TOL || y + r > board[3] + TOL) {
+          if (region ? insideGap(region.outer, [x, y], [x, y]) < r - TOL : x - r < board[0] - TOL || y - r < board[1] - TOL || x + r > board[2] + TOL || y + r > board[3] + TOL) {
             issues.push({ kind: 'drill_off_board', message: `${drill.name}：${where} 的孔钻到板框外面了` })
             break
           }
@@ -305,7 +348,6 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   }
   summary.holes = seen.size
   if (board !== undefined && expect.holes?.length > 0) {
-    const bare = pack.drills.filter(drill => drill.plated === false).flatMap(drill => drill.holes)
     for (const hole of expect.holes) {
       const found = bare.find(item => item.x2 === undefined && Math.hypot(item.x - board[0] - hole.x, item.y - board[1] - hole.y) <= 0.05)
       const where = `${hole.id}（(${round(hole.x)}, ${round(hole.y)}) mm、孔径 ${round(hole.diameter)} mm）`

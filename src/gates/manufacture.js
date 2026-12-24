@@ -9,6 +9,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { fixedPlaces } from '../fixed.js'
+import { boardOutline } from '../outline.js'
+import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { PCB_RULES } from '../pcb-check.js'
 import { layerCount } from './pcb.js'
@@ -54,7 +56,8 @@ async function checkedBoard(projectDir, contract) {
   const revision = contract.revision
   const geometry = await readJson(projectDir, `wish/geometry-r${revision}.json`)
   if (geometry?.board?.width === undefined) return undefined
-  return { width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter }) => ({ id, x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
+  const { shape } = boardOutline(contract)
+  return { ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}), width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter }) => ({ id, x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
 }
 
 function inspectGerber(bytes, board, rules) {
@@ -130,7 +133,7 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的矩形，${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置和孔径与契约一致、不镀铜` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的${board.region ? `，形状和契约一致${board.region.cutouts.length > 0 ? `，${board.region.cutouts.length} 个开槽都在` : ''}，外接矩形 ` : '矩形，'}${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置和孔径与契约一致、不镀铜` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
     }
   }
 }

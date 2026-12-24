@@ -43,10 +43,32 @@ test('写了但认不出、放不下的固定位置都报出来', () => {
   assert.match(why('Type-C 口', '朝左，x=-1mm'), /沿板边方向的位置认不出来/u)
   assert.match(why('Type-C 口', '朝左，y=35mm'), /在板子外面/u)
   // 和板框的问题并在一起说
-  const block = mechanicalBlock(contract(['M1', '板子尺寸', '圆形，直径 40mm'], ['M2', '安装孔', '3.2mm']))
+  const block = mechanicalBlock(contract(['M1', '板子尺寸', '椭圆'], ['M2', '安装孔', '3.2mm']))
   assert.deepEqual(block.unsupported.map(item => item.id), ['M1', 'M2'])
-  assert.match(block.reason, /只能画矩形板框.*固定位置没法照着做/u)
+  assert.match(block.reason, /板框没法照着画.*固定位置没法照着做/u)
   assert.equal(mechanicalBlock(contract(SIZE, ['M2', '安装孔', '3.2mm (4,4)'])), undefined)
+})
+
+test('板子的缺口、开槽里写的“右边”“中心离下边”不当成连接器', () => {
+  const ports = (...rows) => fixedPlaces(contract(...rows))
+  for (const rows of [[['M1', '板子尺寸', '50x30mm；缺口 右边，中心离下边 10mm，宽 8mm，深 5mm']], [SIZE, ['M2', '缺口', '右边，中心离下边 10mm，宽 8mm，深 5mm']], [SIZE, ['M2', '缺口', '右边，中心离下边 10mm']]]) {
+    const { ports: found, problems } = ports(...rows)
+    assert.deepEqual([found, problems], [[], []], JSON.stringify(rows))
+  }
+  assert.equal(ports(['M1', '板子尺寸', '50x30mm；缺口 右边，中心离下边 10mm，宽 8mm，深 5mm'], ['M3', 'Type-C 口', '朝左，中心离下边 15mm']).ports.length, 1)
+})
+
+test('异形板：安装孔要在轮廓里、离开槽够远；缺口里的连接器按缺口的边算', () => {
+  const why = (value, size) => fixedPlaces(contract(['M1', '板子尺寸', size], ['M2', '安装孔', value])).problems.map(item => item.reason).join('；')
+  assert.equal(why('3.2mm @ (20,20)', '圆形，直径 40mm'), '')
+  assert.match(why('3.2mm @ (4,4)', '圆形，直径 40mm'), /在板子外面/u)
+  assert.match(why('3.2mm @ (25,17)', '50x30mm；开槽 20x2mm @ (25,15)'), /离开槽 M1 第 1 个太近/u)
+  const region = { outer: [[0, 0], [1000, 0], [1000, 400], [800, 400], [800, 600], [1000, 600], [1000, 1000], [0, 1000]], cutouts: [] }
+  const assigned = [{ constraint: 'M3', ref: 'J1', facing: 'right', opening: 'right' }]
+  const at = (x, y) => checkFixed({ width: 1000, height: 1000, region, comps: [{ ref: 'J1', rotation: 0, box: [x - 100, y - 50, x, y + 50] }] }, { holes: [], assigned }).map(issue => issue.kind)
+  assert.deepEqual(at(800, 500), [], '端面贴着缺口的底')
+  assert.deepEqual(at(700, 500), ['port_position'])
+  assert.deepEqual(at(800, 200), ['port_position'], '不在缺口里，要贴外边')
 })
 
 test('安装孔里的孔径、间距不当成板子尺寸，也不当成板框形状', () => {

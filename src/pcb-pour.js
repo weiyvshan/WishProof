@@ -3,7 +3,7 @@
 // 做法：把一层上同一网络的铜（填充、热焊盘辐条、同网络的走线、焊盘、过孔）画到 1 mil 的格子上，
 // 再看连成几块、每块有没有过孔接到另一层、块与块之间是不是只靠一条细铜条连着。
 // 格子有 1 mil 的取整误差，细颈的门槛是“约 pourNeck mil”，不是精确值。
-import { PCB_RULES, padPolygon, padToSegment } from './pcb-check.js'
+import { PCB_RULES, inPolygon, padPolygon, padToSegment, segmentSegment } from './pcb-check.js'
 
 const round = value => Math.round(value * 10) / 10
 
@@ -186,7 +186,20 @@ export function pourMask(board, pour, fill) {
   return { mask, poured, pads, vias }
 }
 
+const distanceTo = (x, y, contour) => contour.reduce((best, point, i) => Math.min(best, segmentSegment([x, y], [x, y], point, contour[(i + 1) % contour.length])), Infinity)
+
 const NECK_REACH = 60 // 细颈旁边多远以内的东西算“夹着它的”
+
+/**
+ * 细颈夹在两样契约定死的东西中间（板边、开槽、安装孔的避让圈）：这条铜有多宽由它们的位置定，挪器件、改走线都没用，不算问题。
+ * 覆铜离板边、开槽约 14 mil，再加细颈的宽度和一点余量。
+ */
+function betweenFixed(board, x, y, rules) {
+  const circles = (board.keepouts ?? []).filter(keepout => keepout.circle).map(({ circle }) => Math.hypot(circle.x - x, circle.y - y) - circle.r)
+  const edge = board.region ? distanceTo(x, y, board.region.outer) : Math.min(x, y, board.width - x, board.height - y)
+  const cutouts = (board.region?.cutouts ?? []).map(cutout => distanceTo(x, y, cutout.points))
+  return [edge, ...cutouts, ...circles].filter(gap => gap <= 18 + rules.pourNeck).length >= 2
+}
 
 /**
  * 细颈两侧是什么：这一层上离 (x, y) 最近的别的网络的走线、过孔、焊盘或板边，再找一个在它对面的。
@@ -211,10 +224,25 @@ export function neckSides(board, pour, x, y) {
     if (pad.net === pour.net || (pad.layer !== 12 && pad.layer !== pour.layer)) continue
     add(`焊盘 ${pad.id}${pad.net ? `（${pad.net}）` : ''}`, padToSegment(pad, [x, y], [x, y]), pad.x, pad.y)
   }
-  add('左板边', x, 0, y)
-  add('右板边', board.width - x, board.width, y)
-  add('下板边', y, x, 0)
-  add('上板边', board.height - y, x, board.height)
+  if (board.region) {
+    for (const [what, contour] of [['板边', board.region.outer], ...board.region.cutouts.map(cutout => [cutout.id, cutout.points])]) {
+      let best
+      contour.forEach(([ax, ay], i) => {
+        const [bx, by] = contour[(i + 1) % contour.length]
+        const [vx, vy] = [bx - ax, by - ay]
+        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)))
+        const [tx, ty] = [ax + vx * t, ay + vy * t]
+        const gap = Math.hypot(tx - x, ty - y)
+        if (best === undefined || gap < best.gap) best = { gap, tx, ty }
+      })
+      add(what, best.gap, best.tx, best.ty)
+    }
+  } else {
+    add('左板边', x, 0, y)
+    add('右板边', board.width - x, board.width, y)
+    add('下板边', y, x, 0)
+    add('上板边', board.height - y, x, board.height)
+  }
   near.sort((a, b) => a.gap - b.gap)
   const first = near[0]
   if (first === undefined) return []
@@ -228,7 +256,8 @@ export function neckSides(board, pour, x, y) {
  * - pour_empty：有覆铜边框但没有填充。
  * - pour_island：一块不小的铜只靠贴片焊盘挂着，没有过孔或通孔焊盘接到另一层的同网络覆铜。
  * - pour_neck：两大块铜之间只靠一条约 pourNeck mil 以下的铜条连着。
- * - pour_in_keepout：覆铜铺进了禁铺区（board.keepouts：[{box, id}]）。
+ * - pour_edge：异形板上，覆铜离板边或开槽不够远（编辑器重建时会自己让开，这里核对它让对了没有）。
+ * - pour_in_keepout：覆铜铺进了禁铺区（board.keepouts：[{box, id, circle?}]）。
  */
 export function checkPours(board, { rules = PCB_RULES } = {}) {
   const issues = []
@@ -243,12 +272,24 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
     }
     const { mask, poured, pads, vias } = pourMask(board, pour, fill)
 
+    if (board.region) {
+      const points = fill.pieces.flat(2)
+      const walls = [['板边', board.region.outer, true], ...board.region.cutouts.map(cutout => [cutout.id, cutout.points, false])]
+      for (const [what, contour, within] of walls) {
+        // 开槽在板内：铜的轮廓点不该落在里面；板边相反。
+        const near = points.map(([x, y]) => (inPolygon(x, y, contour) === within ? distanceTo(x, y, contour) : -1))
+        const least = Math.min(...near)
+        const [x, y] = points[near.indexOf(least)]
+        if (least < rules.edge - 0.5) issues.push({ kind: 'pour_edge', message: `${name}在 (${round(x)}, ${round(y)}) ${least < 0 ? `越过了${what}` : `离${what}只有 ${round(least)} mil，要 ${rules.edge} mil`}` })
+      }
+    }
+
     // 禁铺区里不该有这块覆铜的铜皮。格子有 1 mil 的取整误差，矩形往里收 2 mil 再数。
     for (const keepout of board.keepouts ?? []) {
       const [x0, y0, x1, y1] = keepout.box
       let inside = 0
       for (let j = Math.max(0, Math.ceil(y0) + 2); j < Math.min(mask.h, Math.floor(y1) - 2); j++) {
-        for (let i = Math.max(0, Math.ceil(x0) + 2); i < Math.min(mask.w, Math.floor(x1) - 2); i++) if (poured[j * mask.w + i] !== 0) inside += 1
+        for (let i = Math.max(0, Math.ceil(x0) + 2); i < Math.min(mask.w, Math.floor(x1) - 2); i++) if (poured[j * mask.w + i] !== 0 && (!keepout.circle || Math.hypot(i + 0.5 - keepout.circle.x, j + 0.5 - keepout.circle.y) < keepout.circle.r - 2)) inside += 1
       }
       if (inside > 0) issues.push({ kind: 'pour_in_keepout', message: `${name}铺进了禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]（约 ${inside} 平方 mil）：编辑器里的禁止区域没有生效` })
     }
@@ -304,6 +345,7 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
         const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
         if (met.has(pair)) continue
         met.add(pair)
+        if (betweenFixed(board, i + 0.5, j + 0.5, rules)) continue
         const sides = neckSides(board, pour, i + 0.5, j + 0.5)
         const between = sides.length === 2
           ? `夹着它的是 ${sides[0].what} 和 ${sides[1].what}。`

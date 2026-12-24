@@ -494,12 +494,102 @@ test('geometry：读回的板没问题才过；断头线、飞线都拦下', asy
   await rm(dir, { recursive: true, force: true })
 })
 
-test('板框不是矩形：契约里要的 drc 不画；读回时外接尺寸对得上也报', async () => {
-  const round = ITEMS.map(item => (item.id === 'M1' ? { ...item, value: '15.24x12.7mm，圆角 R2' } : item))
+test('异形板：外框、焊盘、走线、过孔、位号都按轮廓和开槽算', () => {
+  const region = { outer: [[0, 0], [600, 0], [600, 300], [400, 300], [400, 500], [0, 500]], cutouts: [{ id: '开槽 M2 第 1 个', points: [[100, 100], [200, 100], [200, 140], [100, 140]] }] }
+  const board = change => ({ width: 600, height: 500, region, comps: [], pads: [], tracks: [], vias: [], pours: [], ...change })
+  const found = change => checkBoard(board(change)).map(issue => issue.kind).filter(kind => !['dangling', 'via_unused', 'open'].includes(kind))
+  const comp = (x, y, extra) => ({ comps: [{ ref: 'R1', box: [x - 40, y - 20, x + 40, y + 20], ...extra }] })
+  assert.deepEqual(found(comp(360, 400)), [], '贴着缺角的边')
+  assert.deepEqual(found(comp(380, 400)), ['off_board'], '在外接矩形里、轮廓外')
+  assert.deepEqual(found(comp(380, 400, { overhang: true })), [])
+  assert.deepEqual(found(comp(150, 120)), [], '器件本体可以跨在开槽上')
+  const pad = (x, y) => ({ pads: [{ id: 'R1.1', ref: 'R1', net: 'A', layer: 1, x, y, rot: 0, shape: 'RECT', w: 20, h: 20 }] })
+  assert.deepEqual(found(pad(370, 400)), [])
+  assert.deepEqual(found(pad(385, 400)), ['pad_edge'])
+  assert.deepEqual(found(pad(215, 120)), ['slot_pad'])
+  const via = (x, y) => ({ vias: [{ id: 'v', net: 'A', x, y, hole: 12, diameter: 24 }] })
+  assert.ok(found(via(450, 400)).includes('via_edge'))
+  assert.ok(found(via(150, 120)).includes('slot'))
+  const track = (x1, y1, x2, y2) => ({ tracks: [{ id: 'tracks[0] 第 1 段', net: 'A', layer: 1, width: 10, x1, y1, x2, y2 }] })
+  assert.ok(found(track(300, 400, 500, 200)).includes('track_edge'), '两头都在板内，中间从缺角外面穿过')
+  assert.ok(!found(track(300, 400, 300, 200)).includes('track_edge'))
+  assert.ok(found({ ...comp(300, 250), labels: [{ ref: 'R1', box: [150, 120, 250, 160], rotation: 0, size: 40, visible: true }] }).includes('label_off_board'), '位号压到开槽')
+})
+
+test('安装孔的避让圈：圆形的禁铺区按圆算；夹在板边和孔中间的细铜由契约定，不报', () => {
+  const keepouts = [{ id: '安装孔 M2 第 1 个', circle: { x: 200, y: 200, r: 100 }, box: [100, 100, 300, 300] }]
+  const board = change => ({ width: 600, height: 500, comps: [], pads: [], tracks: [], vias: [], pours: [], keepouts, ...change })
+  const hit = change => checkBoard(board(change)).some(issue => issue.kind === 'keepout')
+  const via = (x, y) => ({ vias: [{ id: 'v', net: 'A', x, y, hole: 12, diameter: 24 }] })
+  assert.equal(hit(via(115, 115)), false, '在外接正方形的角上、圆外面')
+  assert.equal(hit(via(140, 140)), true)
+  assert.equal(hit({ tracks: [{ id: 'tracks[0] 第 1 段', net: 'A', layer: 1, width: 10, x1: 60, y1: 200, x2: 180, y2: 200 }] }), true)
+
+  // 两大块铜之间只有 4 mil：旁边是走线时报，夹在板边和避让圈之间时不报
+  const bar = (x0, x1) => [[x0, 16], [x0 + 80, 16], [x0 + 80, 16], [x1, 16], [x1 + 80, 16], [x1 + 80, 100], [x1, 100], [x1, 20], [x0 + 80, 20], [x0 + 80, 100], [x0, 100]]
+  const necks = extra => checkPours({ width: 400, height: 300, comps: [], tracks: [], vias: [{ net: 'GND', x: 40, y: 60, diameter: 24 }], pads: [], slots: [], pours: [{ net: 'GND', layer: 1 }], fills: [{ layer: 1, net: 'GND', pieces: [[bar(16, 200)]], spokes: [] }], ...extra }).filter(issue => issue.kind === 'pour_neck').length
+  assert.equal(necks({}), 1)
+  assert.equal(necks({ keepouts: [{ id: '孔', circle: { x: 148, y: 72, r: 51 }, box: [97, 21, 199, 123] }] }), 0)
+})
+
+test('异形板的覆铜：离板边、开槽不够远报 pour_edge', () => {
+  const region = { outer: [[0, 0], [300, 0], [300, 300], [0, 300]], cutouts: [{ id: '开槽 M2 第 1 个', points: [[100, 100], [200, 100], [200, 140], [100, 140]] }] }
+  const check = contours => checkPours({ width: 300, height: 300, region, comps: [], tracks: [], vias: [], pads: [], slots: [], pours: [{ net: 'GND', layer: 1 }], fills: [{ layer: 1, net: 'GND', pieces: [contours], spokes: [] }] }).map(issue => issue.message)
+  const outer = [[16, 16], [284, 16], [284, 284], [16, 284]]
+  const hole = d => [[100 - d, 100 - d], [200 + d, 100 - d], [200 + d, 140 + d], [100 - d, 140 + d]]
+  assert.deepEqual(check([outer, hole(14)]), [])
+  assert.match(check([[[5, 16], ...outer.slice(1)], hole(14)])[0], /离板边只有 5 mil/u)
+  assert.match(check([outer, hole(4)])[0], /离开槽 M2 第 1 个只有/u)
+  assert.match(check([outer, hole(-4)])[0], /越过了开槽/u)
+})
+
+test('异形板走 drc 和 geometry：下发轮廓、画轮廓和开槽、记住画过的形状、读回对得上才过', async () => {
+  // PLAN 的器件都离右上角远，倒掉这个角；开槽放在右下角的空处。
+  const items = ITEMS.map(item => (item.id === 'M1' ? { ...item, value: '15.24x12.7mm，右上角圆角 2mm；开槽 2x2mm @ (12.5,2)' } : item))
+  const dir = await project(items)
+  const contract = await readContract(dir)
+  const seen = []
+  const editor = fakeEditor({ methods: { async outline(_, known) { seen.push(known); return undefined } }, drawn: { created: { lines: 4, vias: 0, pours: 2, cutouts: 1 } } })
+  const run = data => createDrcRunner({ editor })({ projectDir: dir, contract, data })
+  const asked = await run(undefined)
+  assert.ok(asked.needs.outline.path.includes('ARC'))
+  assert.equal(asked.needs.outline.cutouts[0].id, '开槽 M1 第 1 个')
+  const good = await run(clone(PLAN))
+  assert.equal(good.status, 'pass', JSON.stringify(good.needs?.rejected ?? good.note))
+  assert.match(good.note, /异形板框和 1 个开槽/u)
+  const { outline, cutouts } = editor.calls.draw[0].board
+  assert.ok(outline.includes('ARC'))
+  assert.equal(cutouts.length, 1)
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8')).shapes.length, 1)
+  // 契约改回矩形后重画：上次画的形状还在 known 里，认得出是程序画的
+  const plainContract = { ...contract, items: { ...contract.items, M1: { ...contract.items.M1, value: '15.24x12.7mm' } } }
+  await createDrcRunner({ editor })({ projectDir: dir, contract: plainContract, data: clone(PLAN) })
+  assert.deepEqual(seen.at(-1).map(shape => shape.outer), [outline])
+  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8')).shapes.length, 1)
+
+  const geometry = async (change = () => {}) => {
+    const raw = rawFrom(PLAN)
+    raw.copper.polylines[0].source = outline
+    raw.copper.cutouts = cutouts
+    change(raw.copper)
+    return createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })
+  }
+  assert.equal((await geometry()).status, 'pass')
+  assert.match((await geometry((copper) => { copper.cutouts = [] })).note, /开槽 M1 第 1 个在板上没有/u)
+  assert.match((await geometry((copper) => { copper.polylines[0].source = [0, 0, 'L', 600, 0, 600, 500, 0, 500, 0, 0] })).note, /形状不一样/u)
+  // 程序画过的、契约要的都可以删；别的不行
+  const existing = known => existingOutlineProblem({ lines: [], outlineArcs: 0, polylines: [{ layer: 11, source: outline }], cutouts }, known)
+  assert.equal(existing([{ outer: outline, cutouts: [{ id: 'x', source: cutouts[0] }] }]), undefined)
+  assert.match(existing([]), /开槽/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('板框不是契约要的：画不出的 drc 不画；读回时外接尺寸对得上也报', async () => {
+  const round = ITEMS.map(item => (item.id === 'M1' ? { ...item, value: '15.24x12.7mm，圆角 R20' } : item))
   const other = await project(round, { profile: false })
   const editor = fakeEditor()
   const refused = await createDrcRunner({ editor })({ projectDir: other, contract: await readContract(other), data: clone(PLAN) })
-  assert.match(refused.blocked, /M1.*圆角.*只能画矩形板框/u)
+  assert.match(refused.blocked, /M1.*圆角或倒角太大.*板框的写法/u)
   assert.equal(editor.calls.draw.length, 0)
   await rm(other, { recursive: true, force: true })
 
@@ -538,7 +628,7 @@ test('drc：编辑器里已有用户画的异形板框时停下，不读封装�
   let read = 0
   const editor = fakeEditor({ methods: { async outline() { return '板框是圆形' }, async footprints() { read += 1; return clone(PARTS) } } })
   const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
-  assert.match(result.blocked, /已经有一个不是矩形的板框：板框是圆形.*没有动它.*waived/u)
+  assert.match(result.blocked, /已经有一个板框.*板框是圆形.*没有动它.*waived/u)
   assert.equal(read, 0)
   assert.equal(editor.calls.draw.length, 0)
   await rm(dir, { recursive: true, force: true })

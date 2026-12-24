@@ -77,7 +77,7 @@ function intersects(a, b, c, d) {
   return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
 }
 
-function segmentSegment(a, b, c, d) {
+export function segmentSegment(a, b, c, d) {
   if (intersects(a, b, c, d)) return 0
   return Math.min(
     pointSegment(a[0], a[1], c[0], c[1], d[0], d[1]),
@@ -87,7 +87,7 @@ function segmentSegment(a, b, c, d) {
   )
 }
 
-function inPolygon(x, y, polygon) {
+export function inPolygon(x, y, polygon) {
   let inside = false
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const [xi, yi] = polygon[i]
@@ -102,6 +102,38 @@ function segmentPolygon(a, b, polygon) {
   let best = Infinity
   for (let i = 0; i < polygon.length; i++) best = Math.min(best, segmentSegment(a, b, polygon[i], polygon[(i + 1) % polygon.length]))
   return best
+}
+
+// ---------- 异形板框 ----------
+// board.region：{outer: 折线, cutouts: [{id, points}]}，只在板框不是矩形或有开槽时才有；没有时按宽高的矩形算。
+
+/** 线段到一圈折线的距离；相交为 0。 */
+function toContour(a, b, contour) {
+  let best = Infinity
+  for (let i = 0; i < contour.length; i++) best = Math.min(best, segmentSegment(a, b, contour[i], contour[(i + 1) % contour.length]))
+  return best
+}
+
+/** 线段离板边多远；有一头在板外时为 -1，穿过板边时为 0。 */
+export function insideGap(outer, a, b) {
+  if (!inPolygon(a[0], a[1], outer) || !inPolygon(b[0], b[1], outer)) return -1
+  return toContour(a, b, outer)
+}
+
+/** 矩形离板边多远；有一部分在板外时不大于 0。 */
+function boxInsideGap(outer, [x0, y0, x1, y1]) {
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+  return Math.min(...corners.map((corner, i) => insideGap(outer, corner, corners[(i + 1) % 4])))
+}
+
+/** 焊盘铜皮离板边多远。 */
+function padInsideGap(outer, pad) {
+  if (isRound(pad) && !pad.points) {
+    const core = padCore(pad)
+    return insideGap(outer, core.a, core.b) - core.r
+  }
+  const polygon = padPolygon(pad)
+  return Math.min(...polygon.map((point, i) => insideGap(outer, point, polygon[(i + 1) % polygon.length])))
 }
 
 // ---------- 焊盘 ----------
@@ -345,7 +377,7 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
   const problems = []
   const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], slots: [], slotsUnknown: [], tracks: [], vias: [], pours: [], keepouts: [], currents: {}, currentFrom: {} }
   if (!finite(board.width) || !finite(board.height) || board.width <= 0 || board.height <= 0) {
-    problems.push('board 要写板框的宽和高（mil），板框是左下角在原点的矩形')
+    problems.push('board 要写板框的宽和高（mil）；板框不是矩形时写外接矩形的宽和高')
     return { board, problems }
   }
   const overhang = new Set(plan.board.overhang ?? [])
@@ -518,20 +550,22 @@ function mergeIssues(issues) {
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
- * 检查一块板。board：{width, height, comps, pads, slots?, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
+ * 检查一块板。board：{width, height, region?, comps, pads, slots?, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
  * nets：网络名 → {kind}，用来认电源网络；省略时不查电源线宽。
  * 返回问题列表 [{kind, message}]，全部要清零。
  */
 export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   const issues = []
   const add = (kind, message, group, worst = 0) => issues.push({ kind, message, ...(group !== undefined ? { group, worst } : {}) })
-  const { width: W, height: H } = board
+  const { width: W, height: H, region } = board
 
   // 1. 器件：在板内、互不干涉。
   for (const comp of board.comps) {
     const [x0, y0, x1, y1] = comp.box
-    if (!comp.overhang && (x0 < -TOL || y0 < -TOL || x1 > W + TOL || y1 > H + TOL)) {
-      add('off_board', `${comp.ref} 的外框 [${comp.box.join(', ')}] 伸出板框（${W} × ${H}）；板边连接器确实要伸出去时列进 board.overhang`)
+    // 外框贴着板边算在板内：往里收一点容差再判断。
+    const off = region ? boxInsideGap(region.outer, [x0 + TOL, y0 + TOL, x1 - TOL, y1 - TOL]) <= 0 : x0 < -TOL || y0 < -TOL || x1 > W + TOL || y1 > H + TOL
+    if (!comp.overhang && off) {
+      add('off_board', `${comp.ref} 的外框 [${comp.box.join(', ')}] 伸出板框（${region ? '异形，见 outline' : `${W} × ${H}`}）；板边连接器确实要伸出去时列进 board.overhang`)
     }
   }
   for (let i = 0; i < board.comps.length; i++) {
@@ -546,7 +580,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   const boxes = board.pads.map(padBox)
   for (const [index, pad] of board.pads.entries()) {
     const [x0, y0, x1, y1] = boxes[index]
-    if (x0 < rules.edge - TOL || y0 < rules.edge - TOL || x1 > W - rules.edge + TOL || y1 > H - rules.edge + TOL) {
+    if (region ? padInsideGap(region.outer, pad) < rules.edge - TOL : x0 < rules.edge - TOL || y0 < rules.edge - TOL || x1 > W - rules.edge + TOL || y1 > H - rules.edge + TOL) {
       add('pad_edge', `焊盘 ${pad.id} 离板边不到 ${rules.edge} mil`)
     }
     for (const comp of board.comps) {
@@ -566,7 +600,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     if (Math.min(dx, dy, Math.abs(dx - dy)) > 0.05) add('direction', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 不是 0°、45°、90° 方向：${directionFix(track)}`)
     if (track.width < rules.minWidth) add('width', `${track.id}（${track.net}）线宽 ${track.width} mil，小于 ${rules.minWidth}`, `width|${lineOf(track.id)}`, track.width)
     const keep = rules.edge + track.width / 2
-    if (Math.min(track.x1, track.x2) < keep - TOL || Math.min(track.y1, track.y2) < keep - TOL || Math.max(track.x1, track.x2) > W - keep + TOL || Math.max(track.y1, track.y2) > H - keep + TOL) {
+    if (region ? insideGap(region.outer, [track.x1, track.y1], [track.x2, track.y2]) < keep - TOL : Math.min(track.x1, track.x2) < keep - TOL || Math.min(track.y1, track.y2) < keep - TOL || Math.max(track.x1, track.x2) > W - keep + TOL || Math.max(track.y1, track.y2) > H - keep + TOL) {
       add('track_edge', `${track.id}（${track.net}）离板边不到 ${rules.edge} mil`, `track_edge|${lineOf(track.id)}`)
     }
     if (power(track.net)) {
@@ -585,7 +619,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     if (via.hole < rules.viaHole) add('via_size', `${via.id}（${via.net}）孔径 ${via.hole} mil，小于 ${rules.viaHole}`)
     if ((via.diameter - via.hole) / 2 < rules.viaRing) add('via_size', `${via.id}（${via.net}）环宽 ${round((via.diameter - via.hole) / 2)} mil，小于 ${rules.viaRing}`)
     const keep = rules.edge + via.diameter / 2
-    if (via.x < keep || via.y < keep || via.x > W - keep || via.y > H - keep) add('via_edge', `${via.id}（${via.net}）离板边不到 ${rules.edge} mil`)
+    if (region ? insideGap(region.outer, [via.x, via.y], [via.x, via.y]) < keep : via.x < keep || via.y < keep || via.x > W - keep || via.y > H - keep) add('via_edge', `${via.id}（${via.net}）离板边不到 ${rules.edge} mil`)
     for (const pad of board.pads) {
       const gap = padToPoint(pad, via.x, via.y) - via.diameter / 2
       if (pad.net === via.net && pad.net !== '') {
@@ -607,23 +641,26 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   // 3.5 禁铺区：里面不能有任何铜。覆铜由编辑器按禁止区域挖开，走线、过孔、焊盘在这里查。
   for (const keepout of board.keepouts ?? []) {
     const [kx0, ky0, kx1, ky1] = keepout.box
-    const name = `禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]`
+    const { circle } = keepout
+    const name = circle ? `禁铺区 ${keepout.id}（圆心 ${at(circle.x, circle.y)}、半径 ${round(circle.r)}）` : `禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]`
+    const apart = (a, b) => (circle ? pointSegment(circle.x, circle.y, a[0], a[1], b[0], b[1]) - circle.r : segmentToBox(a, b, keepout.box))
     for (const track of board.tracks) {
-      const gap = segmentToBox([track.x1, track.y1], [track.x2, track.y2], keepout.box) - track.width / 2
+      const gap = apart([track.x1, track.y1], [track.x2, track.y2]) - track.width / 2
       if (gap < -TOL) add('keepout', `${track.id}（${track.net}）进了${name}：禁铺区里不走线，绕开`, `keepout|${keepout.id}|${lineOf(track.id)}`)
     }
     for (const via of board.vias) {
-      const gap = segmentToBox([via.x, via.y], [via.x, via.y], keepout.box) - via.diameter / 2
+      const gap = apart([via.x, via.y], [via.x, via.y]) - via.diameter / 2
       if (gap < -TOL) add('keepout', `${via.id}（${via.net}）${at(via.x, via.y)} 打在${name}里：挪到外面`)
     }
     for (const [index, pad] of board.pads.entries()) {
       const [x0, y0, x1, y1] = boxes[index]
-      if (Math.min(Math.min(x1, kx1) - Math.max(x0, kx0), Math.min(y1, ky1) - Math.max(y0, ky0)) > TOL) add('keepout', `焊盘 ${pad.id} 在${name}里：禁铺区里不能有焊盘，挪器件或者改禁铺区`)
+      if (circle ? padToPoint(pad, circle.x, circle.y) < circle.r - TOL : Math.min(Math.min(x1, kx1) - Math.max(x0, kx0), Math.min(y1, ky1) - Math.max(y0, ky0)) > TOL) add('keepout', `焊盘 ${pad.id} 在${name}里：禁铺区里不能有焊盘，挪器件或者改禁铺区`)
     }
   }
 
   // 3.6 槽孔：板上挖空的地方，没有网络，任何网络的铜都要让开。封装自己的焊盘改不了，在选器件时查。
-  for (const slot of board.slots ?? []) {
+  // 板内开槽一样要让开；它是契约定的，动不了。
+  for (const slot of [...(board.slots ?? []), ...(region?.cutouts ?? [])]) {
     const name = `${slot.id}（${slotText(slot)}）`
     const gapText = gap => (gap <= 0 ? `压到了 ${name}` : `离 ${name}只有 ${round(gap)} mil`)
     for (const track of board.tracks) {
@@ -833,7 +870,9 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       const where = `${label.ref} 的位号丝印 [${label.box.join(', ')}]`
       if (label.rotation !== 0 && label.rotation !== 90) add('label_direction', `${label.ref} 的位号丝印转了 ${label.rotation}°：只用 0（从下往上看是正的）或 90（从右往左看是正的），整板不出现倒着的字`)
       if (label.size < rules.labelSize - TOL) add('label_size', `${label.ref} 的位号丝印字高 ${label.size} mil，小于 ${rules.labelSize} mil，印出来看不清`)
-      if (x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add('label_off_board', `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
+      const onCutout = region?.cutouts.find(cutout => cutout.points.some(([px, py]) => px > x0 && px < x1 && py > y0 && py < y1) || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].some((corner, i, all) => segmentPolygon(corner, all[(i + 1) % 4], cutout.points) <= 0))
+      if (onCutout) add('label_off_board', `${where} 压到${onCutout.id}，字会缺`)
+      if (region ? boxInsideGap(region.outer, label.box) < rules.labelGap - TOL : x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add('label_off_board', `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
       for (const [index, pad] of board.pads.entries()) {
         if (pad.layer === 2) continue
         if (boxGap(label.box, boxes[index]) < rules.labelGap - TOL) { add('label_on_pad', `${where} 压到焊盘 ${pad.id}（至少离开 ${rules.labelGap} mil）：丝印印不到焊盘上，字会缺`); break }
