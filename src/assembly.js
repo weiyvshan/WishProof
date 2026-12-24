@@ -14,15 +14,33 @@ const NEAR_PART = 1 // 连接点离器件外框至少这么多
 const round = value => Math.round(value * 10) / 10
 const whole = item => `${item.text}${item.value ? `：${item.value}` : ''}`
 
-/** 契约里和贴片下单有关的：选了哪一种、怎么拼板。 */
+const NOT = '(?:不|别|勿|无需|无须|避免)[^，,；;。：:]{0,4}'
+/** 这条说的是用哪一种贴片：'standard'、'economic'；没说、说不清的是 undefined。“不用经济型”就是要标准型。 */
+function tierOf(text) {
+  if (!/贴片|贴装|PCBA|SMT|板厂|嘉立创/iu.test(text)) return undefined // “标准型 USB 母座”说的不是贴片
+  const said = new Set()
+  for (const [word, name, other] of [['标准型', 'standard', 'economic'], ['经济型', 'economic', 'standard']]) {
+    const refused = new RegExp(`${NOT}${word}`, 'gu')
+    if (refused.test(text)) said.add(other)
+    if (text.replace(refused, ' ').includes(word)) said.add(name)
+  }
+  return said.size === 1 ? [...said][0] : undefined
+}
+
+/** 契约里和贴片下单有关的：选了哪一种、怎么拼板（refused 是写明不要拼板、也没说加工艺边的）。 */
 export function assemblyWishes(contract) {
   const items = Object.values(contract?.items ?? {}).filter(item => ['manufacturing', 'mechanical', 'cost'].includes(item.kind))
-  const tier = items.find(item => /标准型|经济型/u.test(whole(item)) && !(/标准型/u.test(whole(item)) && /经济型/u.test(whole(item))))
+  const tier = items.find(item => tierOf(whole(item)) !== undefined)
+  const about = /拼板|拼版|工艺边/u
+  const panel = items.find(item => about.test(whole(item)))
   return {
-    ...(tier ? { tier: { id: tier.id, name: /标准型/u.test(whole(tier)) ? 'standard' : 'economic' } } : {}),
-    ...((panel => (panel ? { panel: { id: panel.id, text: whole(panel) } } : {}))(items.find(item => /拼板|拼版|工艺边/u.test(whole(item))))),
+    ...(tier ? { tier: { id: tier.id, name: tierOf(whole(tier)) } } : {}),
+    ...(panel ? { panel: { id: panel.id, text: whole(panel), ...(about.test(whole(panel).replace(new RegExp(`${NOT}(?:拼板|拼版|工艺边)`, 'gu'), ' ')) ? {} : { refused: true }) } } : {}),
   }
 }
+
+/** 要板厂贴的器件的位号：不贴的、不进 BOM 的、没有 C 编号要自备的都不算。 */
+export const placedRefs = circuit => new Set((circuit?.components ?? []).filter(item => !item.dnp && !item.no_bom && item.lcsc).map(item => item.ref))
 
 /**
  * 这块板贴片要选哪一种、要不要拼板。
@@ -143,5 +161,5 @@ export function assemblyNote(found, board) {
   if (!small) return head
   const edges = tabEdges(board.region ?? rectangle(board), [...grown, ...(board.antennas ?? [])])
   const where = edges.length > 0 ? `连接点可以放在${edges.map(edgeText).join('、')}` : '没有合适的直边放连接点（圆板、斜边，或都在小岛、细条上、挨着天线和器件），要和板厂商量'
-  return `${head}；板子 ${round(board.width)} × ${round(board.height)} mm，不到最小的 ${min} × ${min} mm，要拼板或加工艺边${wishes.panel ? `，按契约 ${wishes.panel.id} 的“${wishes.panel.text}”` : '，契约里还没写，问用户'}。${where}`
+  return `${head}；板子 ${round(board.width)} × ${round(board.height)} mm，不到最小的 ${min} × ${min} mm，要拼板或加工艺边${wishes.panel === undefined ? '，契约里还没写，问用户' : wishes.panel.refused ? `，可契约 ${wishes.panel.id} 写的是“${wishes.panel.text}”，两样对不上，问用户` : `，按契约 ${wishes.panel.id} 的“${wishes.panel.text}”`}。${where}`
 }

@@ -29,6 +29,10 @@ test('效果图：两面都画，底面镜像；板内的开槽和孔都挖掉',
   assert.equal(/fill-rule="evenodd"/u.test(top) && (/<path d="([^"]+)" fill="#fff" fill-rule/u.exec(top)[1].match(/M/gu).length === 2), true)
   assert.match(top, /M12 5L13 5" stroke="#000" stroke-width="0.3"/u)
   assert.match(top, /<path d="M16 5L15 6L14 5L15 4Z"\/>/u)
+  // 两块方向相反、叠在一起的填充各画各的，不会抵消成洞。
+  const twice = copper.replace('G37*\nM02*', `G37*\nG36*\nX${at(8)}Y${at(2)}D02*\nX${at(9)}Y${at(3)}D01*\nX${at(9)}Y${at(2)}D01*\nX${at(8)}Y${at(2)}D01*\nG37*\nM02*`)
+  const drawn = boardView(pack({ GTL: parseGerber(twice) }), 'T')
+  assert.match(drawn, /<path d="M8 2L9 2L9 3L8 2Z"\/><path d="M8 2L9 3L9 2L8 2Z"\/>/u)
 })
 
 test('效果图：画不准的写法、缺层、没闭合的板框都不画，说明原因', () => {

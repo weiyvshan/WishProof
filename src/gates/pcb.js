@@ -21,7 +21,7 @@ import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, pr
 import { checkPours } from '../pcb-pour.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
-import { assemblyNote, assemblyOf } from '../assembly.js'
+import { assemblyNote, assemblyOf, placedRefs } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
@@ -739,8 +739,22 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const moduleHint = notesHere.length > 0 ? { module_notes: notesHere } : {}
     // 贴片下单的要求：会改板子外形、要拼板的，摆放之前就说。
     const single = await standardOnly(projectDir, contract)
-    const assembly = (box, sides = {}) => assemblyOf({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, layers: layerTotal, ...sides, footprints: Object.values(parts), standardOnly: single }, contract)
-    const early = size ? assemblyNote(assembly(size), { width: size.width * MM_PER_MIL, height: size.height * MM_PER_MIL, ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}) }) : ''
+    const fitted = placedRefs(schematic.circuit)
+    const assembly = (box, sides = {}) => assemblyOf({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, layers: layerTotal, ...sides, footprints: Object.values(parts).filter(({ ref }) => fitted.has(ref)), standardOnly: single }, contract)
+    const inMm = box => ({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}) })
+    // 还没摆，不知道会不会两面都放：契约许两面放的，把那样会怎样也先说。
+    const early = (() => {
+      if (!size) return ''
+      const now = assemblyNote(assembly(size), inMm(size))
+      const both = now === '' && sides.allowed.length > 1 ? assemblyNote(assembly(size, { top: 1, bottom: 1 }), inMm(size)) : ''
+      return now || (both && `只放一面就没有特别要求；两面都放的话：${both}`)
+    })()
+    /** 摆好以后按实际放在哪一面再算一次。 */
+    const orderOf = (laid) => {
+      const count = layer => laid.comps.filter(comp => comp.layer === layer && fitted.has(comp.ref)).length
+      const found = assembly(laid, { top: count(1), bottom: count(2) })
+      return { problem: found.problem, note: assemblyNote(found, { ...inMm(laid), parts: laid.comps.map(comp => comp.box.map(value => value * MM_PER_MIL)) }) }
+    }
     const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
     if (guide instanceof Error) return { blocked: guide.message }
     const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
@@ -774,6 +788,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     })
     const needsRouting = (placed, rejected, note = '') => {
       const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
+      const order = orderOf(resolved).note
       const prior = previous?.plan && sameJson(pick(previous.plan, PLACEMENT_KEYS), pick(placed, PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
       return {
         needs: {
@@ -784,6 +799,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           placement: { path: PLACEMENT_JSON, board: placed.board, ...(placed.texts?.length > 0 ? { texts: placed.texts } : {}) },
           ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
+          ...(order ? { assembly: order } : {}),
           ...moduleHint,
           components: resolved.comps.map(comp => ({ ref: comp.ref, ...(comp.layer === 2 ? { side: 'bottom' } : {}), box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
@@ -814,14 +830,14 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
       const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
       if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
-      const made = assembly(laid, { top: laid.comps.filter(comp => comp.layer === 1).length, bottom: laid.comps.filter(comp => comp.layer === 2).length })
-      if (made.problem) return needsPlacement([made.problem])
+      const order = orderOf(laid)
+      if (order.problem) return needsPlacement([order.problem])
       // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
       const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
       placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))
       if (placed.texts) placed.texts = placed.texts.map(sized)
       placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
-      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放` } }
+      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放${order.note ? `。${order.note}` : ''}` } }
       if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
       if (!routing) return needsRouting(placement, undefined, '摆放核对通过。')
     } else if (placement === undefined) {

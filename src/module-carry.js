@@ -176,15 +176,28 @@ export function carryDrawing(kept, use, connections, symbols, plan, style) {
   const lines = moduleTexts([kept], use).map((item, i) => ({ kind: item.kind, text: item.text, at: place.get(data.texts[i].id) }))
   const text = kind => lines.filter(item => item.kind === kind && item.at).map(({ text: words, at }) => ({ text: words, at }))
   const bare = list => list.map(({ net, at }) => ({ net, at }))
-  const piece = {
+  let piece = {
     ...shift({ components, wires: segs, labels: bare(labels), flags: bare(flags), notes: text('note'), formulas: text('formula') }, [grow.left, grow.bottom]),
     refs: components.map(item => item.ref),
     size: [width + grow.left + grow.right, height + grow.bottom + grow.top],
   }
 
+  // 去掉了器件，框里会空出一大块：收到贴住剩下的东西，不然画图规范过不去。
+  if (components.length < drawing.components.length) {
+    const circuit = alone(piece, block, connections)
+    const [used] = plan.check(circuit).used
+    const { frame } = circuit.blocks[0]
+    const down = value => Math.max(0, Math.floor(value / GRID) * GRID)
+    const cut = { left: down(used.minX - used.region.minX), right: down(used.region.maxX - used.maxX), bottom: down(used.minY - used.region.minY), top: down(used.region.maxY - used.maxY) }
+    // 标题在右下角，至少留得下它。
+    const spare = Math.max(0, frame.maxX - frame.minX - cut.left - cut.right - 2 * pad - textWidth(block))
+    if (spare === 0) cut.right = Math.max(0, cut.right - up(textWidth(block)))
+    piece = { ...shift(piece, [-cut.left, -cut.bottom]), refs: piece.refs, size: [piece.size[0] - cut.left - cut.right, piece.size[1] - cut.bottom - cut.top] }
+  }
+
   // 单独核对。位号、型号换了长短会压到东西，按程序找到的空位挪；标题挤到说明时把框放宽一点。
   let problems = []
-  for (const wider of [0, 30, 60]) {
+  for (const wider of [0, 30, 60, 90]) {
     const trial = { ...piece, size: [piece.size[0] + wider, piece.size[1]] }
     for (let round = 0; round < 3; round++) {
       const circuit = alone(trial, block, connections)

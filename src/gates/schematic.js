@@ -329,12 +329,12 @@ function checkBlocks(blocks, components, problems) {
  */
 export function planDrawing(circuit, symbols, parts = new Map(), style = loadStyle()) {
   const values = Object.fromEntries([...parts.values()].filter(part => part.value).map(part => [part.lcsc, part.value]))
-  const { plan, problems, named, pins, moves } = buildPlan(circuit, symbols, values, style)
+  const { plan, problems, named, pins, moves, used } = buildPlan(circuit, symbols, values, style)
   const withNamed = { ...circuit, nets: circuit.nets.map(net => ({ ...net, named: named.includes(net.name) })) }
   const at = new Map(plan.components.flatMap(c => Object.entries(c.pins).map(([n, p]) => [`${c.ref}.${n}`, p])))
   // 网表差异里的引脚带上坐标，方便对着图改。
   const diffs = compareNetlist(withNamed, groupByRef(pins, circuit)).map(diff => diff.replace(/^([A-Z]{1,6}\d{1,3}\.[A-Za-z0-9_+-]+)(?= )/u, pin => (at.has(pin) ? `${pin}（在 (${at.get(pin).join(', ')})）` : pin)))
-  return { plan, problems: [...problems, ...diffs.map(diff => `连接：${diff}`)], named, moves }
+  return { plan, problems: [...problems, ...diffs.map(diff => `连接：${diff}`)], named, moves, used }
 }
 
 function groupByRef(pins, circuit) {

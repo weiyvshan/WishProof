@@ -24,6 +24,10 @@ const SYMBOLS = {
   C194656: shape('SHTC3-TR-2.5KS', [-40, -22, 40, 20], [['1', 'VCC', 'left', -40, 10], ['2', 'SCL', 'left', -40, 0], ['3', 'SDA', 'right', 40, 0], ['4', 'VSS', 'right', 40, 10], ['5', 'ep', 'right', 40, -10]]),
   C1525: two('CL05B104KO5NNNC'),
   C15195: two('CL05B103KB5NNNC', [-15, -8.5, 15, 8.5], 15),
+  C25905: two('0402WGF5101TCE', [-20, -4, 20, 4]),
+  C178260: shape('SMF6.0A', [-20, -9.5, 20, 9.5], [['2', 'A', 'right', 20, 0], ['1', 'C', 'left', -20, 0]]),
+  C552574: two('PESD5V0U1BA,115', [-25, -8.5, 25, 8.5], 25),
+  C8598: shape('B5819W SL', [-20, -7.5, 20, 9.5], [['1', '-', 'left', -20, 0], ['2', '+', 'right', 20, 0]]),
 }
 
 const LIBRARY = fileURLToPath(new URL('../library/', import.meta.url))
@@ -32,13 +36,13 @@ const REFS = { '充电 U6': 'U1', '充电 C15': 'C11', '充电 C16': 'C12', '充
 const PORTS = [{ block: '充电', ports: { VBUS: 'USB5V', VBAT: 'VBAT', GND: 'GND' } }, { block: '温湿度', ports: { VDD: '3V3', SCL: 'SCL', SDA: 'SENSOR_I2C_SDA', GND: 'GND' } }]
 const style = loadStyle()
 
-/** 两个真实的库模块，展开好的连接关系。 */
-async function scene({ ports = PORTS } = {}) {
+/** 真实的库模块（默认充电和温湿度两个），展开好的连接关系。 */
+async function scene({ ports = PORTS, modules = [['充电', 'charger-mcp73831'], ['温湿度', 'sensor-shtc3']], setup = [], refs = REFS } = {}) {
   const kept = []
-  for (const [block, id] of [['充电', 'charger-mcp73831'], ['温湿度', 'sensor-shtc3']]) { const module = await load(id); kept.push({ block, ...module, version: module.data.version, sha256: moduleDigest(module.data, module.drawing) }) }
-  const { used } = setUpModules(kept, [], [])
-  const use = { modules: used, refs: REFS }
-  const { circuit } = mergeModules({ components: [], nets: [], no_connect: [] }, kept, used, ports, REFS)
+  for (const [block, id] of modules) { const module = await load(id); kept.push({ block, ...module, version: module.data.version, sha256: moduleDigest(module.data, module.drawing) }) }
+  const { used } = setUpModules(kept, setup, [])
+  const use = { modules: used, refs }
+  const { circuit } = mergeModules({ components: [], nets: [], no_connect: [] }, kept, used, ports, refs)
   const values = new Map(used.flatMap(item => item.parts).map(part => [part.lcsc, part]))
   const plan = {
     check: circuit => planDrawing(circuit, SYMBOLS, values, style),
@@ -86,6 +90,17 @@ test('照搬画法：不放的器件、没接的端口，连同落空的线和�
   const loose = carry(kept[1], SYMBOLS, open)
   assert.equal(loose.ready, true, loose.why?.join())
   assert.deepEqual(loose.labels.map(item => item.net), ['SCL'])
+})
+
+test('照搬画法：去掉靠边的可选器件后，框收到贴住剩下的东西', async () => {
+  const parts = ['R4', 'R6', 'D5', 'D6', 'D7', 'D8']
+  const at = omit => scene({
+    modules: [['取电', 'input-typec-5v']], setup: [{ block: '取电', omit }], refs: Object.fromEntries(parts.map(ref => [`取电 ${ref}`, ref])),
+    ports: [{ block: '取电', ports: { VBUS_CONN: 'USB5V', VBUS: 'VBUS', CC1: 'CC1', CC2: 'CC2', GND: 'GND', 'USB_D+': 'USB_D+', 'USB_D-': 'USB_D-' } }],
+  }).then(({ kept, carry }) => carry(kept[0]))
+  const [all, fewer] = [await at([]), await at([{ ref: 'D8', why: '不用 USB 数据' }])]
+  assert.deepEqual([all.ready, fewer.ready], [true, true], fewer.why?.join())
+  assert.ok(fewer.size[0] <= all.size[0] - 60, `${all.size} → ${fewer.size}`)
 })
 
 test('照搬画法：搬不了的说明原因，不硬搬', async () => {

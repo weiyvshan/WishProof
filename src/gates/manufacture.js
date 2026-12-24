@@ -14,7 +14,7 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { keepoutBoxes, PCB_RULES, resolvePlan } from '../pcb-check.js'
 import { boardView } from '../board-view.js'
-import { assemblyNote, assemblyOf } from '../assembly.js'
+import { assemblyNote, assemblyOf, placedRefs } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
 import { heightLimits } from '../sides.js'
 import { userSchematic } from '../user-schematic.js'
@@ -66,6 +66,8 @@ async function placedBoard(projectDir) {
   const { board } = resolvePlan({ board: plan.board, components: plan.components }, parts, {})
   const mm = value => value * MM_PER_MIL
   return {
+    // 要板厂贴的，按它们数两面各几个、有没有太小的封装。
+    fitted: placedRefs((await readJson(projectDir, 'wish/schematic.json'))?.circuit),
     planned: new Map(board.comps.map(comp => [comp.ref, { side: SIDE[comp.layer], x: mm(comp.x), y: mm(comp.y), rotation: comp.rotation }])),
     pads: board.pads.filter(pad => SIDE[pad.layer] !== undefined).map(pad => ({ id: pad.id, side: SIDE[pad.layer], x: mm(pad.x), y: mm(pad.y) })),
     // 拼板的连接点要避开的：器件外框和天线净空。
@@ -81,7 +83,8 @@ function orderNote(board, contract, single) {
   const { planned, width, height } = board
   const sides = [...(planned?.values() ?? [])].map(item => item.side)
   const bottom = sides.filter(side => side === 'B').length
-  const found = assemblyOf({ width, height, layers: board.layers, top: sides.length - bottom, bottom, footprints: board.footprints, standardOnly: single }, contract)
+  const fitted = [...(planned ?? new Map())].filter(([ref]) => board.fitted.has(ref)).map(([, item]) => item.side)
+  const found = assemblyOf({ width, height, layers: board.layers, top: fitted.filter(side => side === 'T').length, bottom: fitted.filter(side => side === 'B').length, footprints: (board.footprints ?? []).filter(({ ref }) => board.fitted.has(ref)), standardOnly: single }, contract)
   const note = assemblyNote(found, { width, height, region: board.region, parts: board.boxes, antennas: board.antennas })
   const order = `${note ? `。${note}` : ''}${found.problem ? `。${found.problem}` : ''}`
   if (bottom === 0) return order

@@ -338,16 +338,17 @@ function readBackOf(plan) {
   }
 }
 
-async function project(policy) {
+async function project(policy, { items = [], circuit = CIRCUIT } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-sides-'))
   await runLedger('init', { project_dir: dir, wish: '双面板', items: [
     { id: 'E1', kind: 'electrical', source: 'user', text: '供电电流', value: '200mA' },
     { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '25.4x20.32mm' },
     ...(policy ? [{ id: 'M2', kind: 'mechanical', source: 'user', text: '元件放哪面', value: policy }] : []),
     { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
+    ...items,
   ] })
   await mkdir(join(dir, 'wish'), { recursive: true })
-  await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: CIRCUIT }), 'utf8')
+  await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit }), 'utf8')
   const calls = []
   const editor = {
     async outline() { return undefined },
@@ -389,6 +390,21 @@ test('drc 和 geometry：契约许两面放时，底面的器件画到底层，�
   assert.match((await geometry()).note, /C1 在编辑器里放在顶面，计划要放底面/u)
   assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8')).plan.components[1].side, 'bottom')
   await rm(dir, { recursive: true, force: true })
+})
+
+test('drc：贴片下单的要求在摆放时就说；写了经济型却两面都贴的退回，不贴的器件不算', async () => {
+  const economic = [{ id: 'MF2', kind: 'manufacturing', source: 'user', text: '贴片用经济型' }]
+  const listed = { ...CIRCUIT, components: ['U1', 'C1', 'J1'].map(ref => ({ ref, lcsc: 'C1' })) }
+  const place = { board: PLAN.board, components: PLAN.components }
+  const free = await project('两面都可以放', { circuit: listed })
+  assert.match((await free.run(undefined)).needs.assembly, /只放一面就没有特别要求；两面都放的话：.*70 × 70 mm/u)
+  assert.match((await free.run(place)).needs.assembly, /标准型 PCBA（两面都要贴）.*要拼板或加工艺边/u)
+  const cheap = await project('两面都可以放', { circuit: listed, items: economic })
+  assert.match((await cheap.run(place)).needs.rejected.join(), /契约 MF2 写了用经济型贴片，但两面都要贴/u)
+  const bare = await project('两面都可以放', { circuit: { ...listed, components: listed.components.map(item => (item.ref === 'C1' ? { ...item, dnp: true } : item)) }, items: economic })
+  const passed = await bare.run(place)
+  assert.deepEqual([passed.needs.stage, passed.needs.assembly], ['routing', undefined], JSON.stringify(passed.needs.rejected))
+  for (const { dir } of [free, cheap, bare]) await rm(dir, { recursive: true, force: true })
 })
 
 test('drc：契约没许放底面时，摆放这一步就退回，说明由用户定', async () => {

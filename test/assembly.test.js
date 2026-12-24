@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assemblyNote, assemblyOf, assemblyWishes, tabEdges } from '../src/assembly.js'
+import { assemblyNote, assemblyOf, assemblyWishes, placedRefs, tabEdges } from '../src/assembly.js'
 
 const contract = (...items) => ({ items: Object.fromEntries(items.map(([id, kind, text, value]) => [id, { id, kind, text, ...(value ? { value } : {}) }])) })
 const board = (more = {}) => ({ width: 50, height: 30, layers: 2, top: 10, ...more })
@@ -22,6 +22,17 @@ test('契约写了经济型却做不了的要报；写了标准型就按标准�
   assert.equal(assemblyOf(board(), contract(['MF1', 'manufacturing', '贴片用标准型'])).tier, 'standard')
   assert.equal(assemblyWishes(contract(['MF1', 'manufacturing', '经济型还是标准型由你定'])).tier, undefined)
   assert.equal(assemblyWishes(contract(['F1', 'function', '支持标准型 USB'])).tier, undefined)
+})
+
+test('契约里带否定的写法不判反，说的不是贴片的不算；不贴的器件不算', () => {
+  const tier = text => assemblyWishes(contract(['MF1', 'manufacturing', text])).tier?.name
+  assert.deepEqual(['贴片用经济型，不用标准型', '贴片不要用标准型', '不要用经济型贴片', '贴片：别用经济型，用标准型'].map(tier), ['economic', 'economic', 'standard', 'standard'])
+  assert.equal(assemblyWishes(contract(['M1', 'mechanical', '标准型 USB-A 母座'])).tier, undefined)
+  const refused = contract(['MF1', 'manufacturing', '不要拼板'])
+  const size = board({ bottom: 1 })
+  assert.match(assemblyNote(assemblyOf(size, refused), size), /可契约 MF1 写的是“不要拼板”，两样对不上，问用户/u)
+  assert.equal(assemblyWishes(contract(['MF1', 'manufacturing', '不拼板，加工艺边'])).panel.refused, undefined)
+  assert.deepEqual([...placedRefs({ components: [{ ref: 'R1', lcsc: 'C1' }, { ref: 'R2', lcsc: 'C1', dnp: true }, { ref: 'J1', lcsc: 'C2', no_bom: true }, { ref: 'J2', lcsc: '' }] })], ['R1'])
 })
 
 test('说明：不用管的不说；小板子要拼板，契约写了怎么拼的照契约说', () => {

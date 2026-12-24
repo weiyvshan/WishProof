@@ -10,7 +10,7 @@ import { CIRCUIT_SCHEMA, NET_KINDS } from './circuit-schema.js'
 export const MODULE_STATUS = ['draft', 'usable', 'retired']
 /** 可信度，从低到高：仅参考、来源做过实物、已打样、已实测。后两级只算自己用这个模块做的板。 */
 export const MODULE_TRUST = ['reference', 'source_built', 'prototyped', 'measured']
-export const CATEGORIES = ['取电', '充电', '降压', '线性稳压', '主控', '传感器', '通信', '保护']
+export const CATEGORIES = ['取电', '充电', '降压', '线性稳压', '主控', '传感器', '通信', '保护', '按键']
 /** 传感器测什么。同样是传感器，六轴测不了温湿度，挑模块时要分开。 */
 export const MEASURES = ['温度', '湿度', '加速度', '角速度', '磁场', '气压', '光照', '气体', '距离', '电流']
 /** 注意事项在哪一步要用上：挑模块、选型和原理图、布局布线、交付（下单、固件、样板实测）。 */

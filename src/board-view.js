@@ -28,7 +28,8 @@ function shapes(layer) {
     lines.set(width, `${lines.get(width) ?? ''}M${n(x1)} ${n(y1)}${(arc ?? [[x2, y2]]).map(([x, y]) => `L${n(x)} ${n(y)}`).join('')}`)
   }
   return [
-    layer.contours.length > 0 ? `<path d="${layer.contours.map(path).join('')}"/>` : '',
+    // 每块填充单独一条路径：并在一起时，方向相反的两块叠着的地方会互相抵消成洞。
+    ...layer.contours.map(points => `<path d="${path(points)}"/>`),
     ...[...lines].map(([width, d]) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>`),
     ...layer.flashes.map(({ x, y, aperture }) => stamp(layer.apertures[aperture], x, y)),
   ].join('')

@@ -28,6 +28,8 @@ const NUMBER = { type: 'number', minimum: 0 }
 const SOURCES = ['input', 'linear', 'switching', 'direct']
 /** 供电情况最多算多少种：有 or_from 的轨各自的来源数相乘。 */
 const MAX_CASES = 64
+/** 直通供电时，开关管、二极管最多掉多少伏：几路供电的轨，最高电压写得比来源低过这个数，就是漏算了那一路。 */
+const DIRECT_DROP_V = 1
 
 export const BUDGET_SCHEMA = {
   type: 'object',
@@ -239,12 +241,15 @@ function checkRails(data, contract, blocks) {
         problems.push(`${where}：只有开关电源写 efficiency`)
       }
       if (parent === undefined || parent === rail) return
-      if (feed.source === 'linear' && parent.min_v <= rail.max_v) {
-        problems.push(`${where}：线性稳压要有压差，${parent.name} 最低 ${parent.min_v}V，不高于输出最高 ${rail.max_v}V；换开关电源或改电压`)
+      // 几路供电时，这条轨的最高电压可能是别的路带来的，这一路至少要稳得住最低的那个。
+      const [out, name] = either ? [rail.min_v, '最低'] : [rail.max_v, '最高']
+      if (feed.source === 'linear' && parent.min_v <= out) {
+        problems.push(`${where}：线性稳压要有压差，${parent.name} 最低 ${parent.min_v}V，不高于输出${name} ${out}V；换开关电源或改电压`)
       }
       if (feed.source === 'direct' && !either && rail.max_v > parent.max_v) problems.push(`${where}：直通出来的电压不会高于 ${parent.name} 的 ${parent.max_v}V`)
       // 只按一路写电压范围，切到另一路时后级拿到的电压就没人核对。
       if (feed.source === 'direct' && either && rail.min_v > parent.min_v) problems.push(`${where}：由 ${parent.name} 直通供电时最低只有 ${parent.min_v}V，${rail.name} 的 min_v 写了 ${rail.min_v}V：电压范围要把每一路都包进去`)
+      if (feed.source === 'direct' && either && rail.max_v < parent.max_v - DIRECT_DROP_V) problems.push(`${where}：由 ${parent.name} 直通供电时最高到 ${parent.max_v}V，${rail.name} 的 max_v 只写了 ${rail.max_v}V：电压范围要把每一路都包进去，后面的耐压、电平都照它核对`)
     })
     if (either && parents.every(Boolean) && feeds.every(feed => feed.source === 'direct')) {
       const top = Math.max(...parents.map(parent => parent.max_v))

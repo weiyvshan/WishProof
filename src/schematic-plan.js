@@ -170,7 +170,7 @@ export function frameLayout(block, pad = loadStyle().config.frame.pad) {
  *  nets, no_connect, wires: [[[x, y], ...]], labels: [{net, at}], flags: [{net, at}]}。
  * symbols：{C编号: {bbox, pins, libraryUuid, deviceName}}。values：{C编号: 取值}，有取值的器件（电阻、电容）第二行显示取值，其余显示型号。
  * style：画图风格（loadStyle()），规范类的核对按它的参数来，退回时标“规范「条目名」：”。
- * 返回 {plan, problems, named, pins, moves}：problems 是退回给 Agent 的问题；moves 是位号、型号文字能挪去的空位；pins 是按图算出的各引脚网络（给网表对照用）。
+ * 返回 {plan, problems, named, pins, moves}：problems 是退回给 Agent 的问题；moves 是位号、型号文字能挪去的空位；used 是每个框里的东西占了多大；pins 是按图算出的各引脚网络（给网表对照用）。
  */
 export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   const problems = []
@@ -486,10 +486,11 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
     if (tall > S.frame.fitSlack && !inRow && !(inColumn && gridEdgeY)) problems.push(`${R('frame')}${block.name} 的框比里面的东西高出 ${Math.round(tall)}，框收矮到贴住（电路和文字占 y ${Math.round(used.minY)}～${Math.round(used.maxY)}）`)
   })
 
+  const used = content.map((boxes, b) => (boxes.length === 0 ? undefined : { ...union(boxes), region: layouts[b].region }))
   const { pins, issues } = traceNets(plan)
   problems.push(...issues)
   const named = [...new Set([...plan.labels, ...plan.flags].map(item => item.net))]
-  return { plan, problems: [...new Set(problems)], named, pins, moves }
+  return { plan, problems: [...new Set(problems)], named, pins, moves, used }
 }
 
 /** 悬空的线头旁边最近的引脚：多半是差了一两格没接上，或者接错了点。 */
