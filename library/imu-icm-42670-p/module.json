@@ -1,11 +1,15 @@
 {
   "format": 1,
   "id": "imu-icm-42670-p",
-  "version": 1,
+  "version": 2,
   "status": "usable",
   "trust": "reference",
   "card": {
     "category": "传感器",
+    "measures": [
+      "加速度",
+      "角速度"
+    ],
     "function": "ICM-42670-P 六轴加速度计和陀螺仪，用 I2C 接法，地址 0x68，不含总线上拉",
     "core": "U2",
     "not_for": [
@@ -29,6 +33,10 @@
       },
       {
         "text": "INT2 上电后默认是开漏、低电平有效：外部上拉到 VDD（10kΩ 合适，手册的低电平是在 0.3mA 下测的），或者在 INT_CONFIG 寄存器里改成推挽。INT1 没有引出；INT2 上电后没有任何中断源，软件要在 INT_SOURCE3、INT_SOURCE4 里把中断映射过来",
+        "stage": [
+          "circuit",
+          "deliver"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -55,6 +63,9 @@
       },
       {
         "text": "上电后 1ms 才能读写寄存器；陀螺仪打开后还要约 30ms 才稳定",
+        "stage": [
+          "deliver"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -398,12 +409,17 @@
       "date": "2026-12-25",
       "what": "补 C17，2.2uF，接在 VDD 和 GND 之间",
       "why": "手册第 20 页表 10 和第 19 页图 5 都要求 VDD 有这颗；原图没有"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "写明测加速度和角速度。电路没变",
+      "why": "挑温湿度传感器时，它也被筛成合适"
     }
   ],
   "approval": {
     "by": "用户",
-    "words": "模块 imu-icm-42670-p：确认入库",
+    "words": "都确认入库",
     "at": "2026-12-25",
-    "sha256": "0860288faa78b5e68afa88a935eab4c4f30ac9f5b5ca4dbaeb36af9116a19d2b"
+    "sha256": "251033cba061e2c347f56b05471d49a872230d9314399f6af3d889f03fe84acd"
   }
 }
