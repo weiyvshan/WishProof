@@ -13,6 +13,7 @@ import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { keepoutBoxes, PCB_RULES, resolvePlan } from '../pcb-check.js'
+import { boardView } from '../board-view.js'
 import { assemblyNote, assemblyOf } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
 import { heightLimits } from '../sides.js'
@@ -118,6 +119,21 @@ async function checkedGerber(projectDir, revision) {
   return bytes !== undefined && sha256(bytes) === dfm.gerber.sha256 ? bytes : undefined
 }
 
+/** 照 Gerber 画两面的实物效果图。画不出来不影响闸门，说明原因。 */
+async function saveViews(projectDir, revision, pack) {
+  if (pack === undefined) return { note: '' }
+  try {
+    const files = {}
+    for (const [side, name] of [['T', 'top'], ['B', 'bottom']]) {
+      files[name] = `wish/board-r${revision}-${name}.svg`
+      await writeOut(projectDir, files[name], boardView(pack, side))
+    }
+    return { files, note: `。照这份 Gerber 画的裸板效果图在 ${files.top}、${files.bottom}（底面已左右镜像），浏览器能打开放大：给用户看，也用来看丝印压没压焊盘` }
+  } catch (error) {
+    return { note: `。裸板效果图没画成（${error.message}），不影响这个闸门` }
+  }
+}
+
 /** 选型表按 C 编号汇总：lcsc → {mpn, qty}。 */
 export function selectedParts(selection) {
   const parts = new Map()
@@ -177,9 +193,11 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     if (fetched.failed) return { status: 'fail', evidence: `wish/geometry-r${revision}.json`, note: fetched.failed }
     const gerber = `wish/out-r${revision}/gerber.zip`
     await writeOut(projectDir, gerber, fetched.files.gerber)
-    const { summary, issues } = inspectGerber(fetched.files.gerber, board, rules)
+    const { summary, issues, pack } = inspectGerber(fetched.files.gerber, board, rules)
+    const views = await saveViews(projectDir, revision, pack)
     await writeOut(projectDir, evidence, {
       revision,
+      ...(views.files ? { views: views.files } : {}),
       gerber: { file: gerber, bytes: fetched.files.gerber.length, sha256: sha256(fetched.files.gerber) },
       limits: { unit: 'mm', drill: rules.viaHole * MM_PER_MIL, copperWidth: rules.minWidth * MM_PER_MIL, silkWidth: rules.silkWidth * MM_PER_MIL },
       ...summary,
@@ -192,7 +210,7 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的${board.region ? `，形状和契约一致${board.region.cutouts.length > 0 ? `，${board.region.cutouts.length} 个开槽都在` : ''}，外接矩形 ` : '矩形，'}${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置、孔径、镀不镀铜都与契约一致` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查`,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的${board.region ? `，形状和契约一致${board.region.cutouts.length > 0 ? `，${board.region.cutouts.length} 个开槽都在` : ''}，外接矩形 ` : '矩形，'}${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置、孔径、镀不镀铜都与契约一致` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查${views.note}`,
     }
   }
 }

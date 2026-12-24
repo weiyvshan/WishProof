@@ -74,6 +74,24 @@ function apertureSize(shape, params) {
   return undefined
 }
 
+/** 只有一个实心多边形（图元 4）的宏：名字 → 顶点（毫米）。带变量、旋转或别的图元的不算。 */
+function polygonMacros(text, toMm) {
+  const out = {}
+  for (const [, name, body] of text.matchAll(/%AM([^*]+)\*([^%]*)%/gu)) {
+    const parts = body.split('*').map(part => part.trim()).filter(Boolean)
+    const values = parts[0]?.split(',').map(Number) ?? []
+    if (parts.length !== 1 || values[0] !== 4 || values[1] !== 1 || values.some(value => !Number.isFinite(value)) || values.at(-1) !== 0 || values.length !== 6 + 2 * values[2]) continue
+    out[name] = Array.from({ length: values[2] }, (_, i) => [values[3 + 2 * i] * toMm, values[4 + 2 * i] * toMm])
+  }
+  return out
+}
+
+function oddities(text, apertures) {
+  const known = ['C', 'R', 'O', 'RoundRect']
+  const strange = [...new Set(Object.values(apertures).filter(item => !known.includes(item.shape) && item.polygon === undefined).map(item => item.shape))]
+  return [...(/%LPC\*%/u.test(text) ? ['反色图形'] : []), ...(/%SR(?!X1Y1)|%L[MRS]/u.test(text) ? ['重复或变换'] : []), ...strange.map(shape => `光圈 ${shape}`)]
+}
+
 // 圆弧上的点（毫米，不含起点、含终点）；起点终点重合是整圆。
 function arcPath([sx, sy], [ex, ey], [cx, cy], direction) {
   const start = Math.atan2(sy - cy, sx - cx)
@@ -86,6 +104,8 @@ function arcPath([sx, sy], [ex, ey], [cx, cy], direction) {
  * 读一层 Gerber（RS-274X）。只取核对要用的东西，长度都换成毫米：
  * {unit, apertures: {编号: {shape, size?}}, strokes: [{x1, y1, x2, y2, aperture, arc?}]（不含区域填充的边；圆弧带 arc，是弧上的点，含终点）,
  *  flashes: [{x, y, aperture}], regions: 区域填充的块数, box: 所有坐标的范围 [minX, minY, maxX, maxY] 或 undefined}。
+ * 画图用的另有：apertures 里的 params（毫米）和 polygon（多边形光圈的顶点），contours（区域填充的轮廓，点列），
+ * odd（画图时会画错的写法：反色、重复、认不出的光圈）。
  * 圆弧只认 G75（多象限，I、J 是圆心相对起点的偏移），没写 G75 的按弦算。没有写单位或坐标格式时抛 Error。
  */
 export function parseGerber(text) {
@@ -95,11 +115,12 @@ export function parseGerber(text) {
   const toMm = unitMatch[1] === 'MM' ? 1 : 25.4
   const digits = 10 ** Number(formatMatch[2])
   const scaled = text => (Number(text) / digits) * toMm
+  const polygons = polygonMacros(text, toMm)
   const apertures = {}
-  for (const match of text.matchAll(/%ADD(\d+)([A-Za-z_][\w.]*?),?((?:-?[\d.]+X?)*)\*%/gu)) {
-    const params = match[3] === '' ? [] : match[3].split('X').map(Number)
+  for (const match of text.matchAll(/%ADD(\d+)([A-Za-z_][\w.]*)(?:,((?:-?[\d.]+X?)*))?\*%/gu)) {
+    const params = (match[3] ?? '') === '' ? [] : match[3].split('X').map(Number)
     const size = apertureSize(match[2], params)
-    apertures[match[1]] = { shape: match[2], ...(size ? { size: size.map(value => value * toMm) } : {}) }
+    apertures[match[1]] = { shape: match[2], ...(size ? { size: size.map(value => value * toMm) } : {}), params: params.map(value => value * toMm), ...(polygons[match[2]] ? { polygon: polygons[match[2]] } : {}) }
   }
   const strokes = []
   const flashes = []
@@ -116,6 +137,7 @@ export function parseGerber(text) {
   let region = false
   let regions = 0
   const fills = [] // 每块填充区域的外接矩形
+  const contours = []
   let arc // G02（顺时针 -1）、G03（逆时针 1）之后一直是圆弧，直到 G01
   const multi = /G75\*/u.test(text)
   // 去掉参数块（%...%），剩下的按 * 切成一条条命令
@@ -123,7 +145,7 @@ export function parseGerber(text) {
     const command = raw.trim()
     if (command === '' || command.startsWith('G04')) continue
     if (command === 'G36') { region = true; regions += 1; fills.push([Infinity, Infinity, -Infinity, -Infinity]); continue }
-    if (command === 'G37') { region = false; continue }
+    if (command === 'G37') { region = false; if (contours.length > 0) contours.at(-1).done = true; continue }
     const select = /^(?:G54)?D(\d+)$/u.exec(command)
     if (select && Number(select[1]) >= 10) { aperture = select[1]; continue }
     const mode = /^G0?([123])(?!\d)/u.exec(command)
@@ -141,7 +163,13 @@ export function parseGerber(text) {
         const fill = fills.at(-1)
         for (const [px, py] of [[x, y], [nx, ny], ...(curve ?? [])]) { fill[0] = Math.min(fill[0], px); fill[1] = Math.min(fill[1], py); fill[2] = Math.max(fill[2], px); fill[3] = Math.max(fill[3], py) }
       }
+      if (region) {
+        if (contours.at(-1) === undefined || contours.at(-1).done) contours.push(Object.assign([[x, y]], { done: false }))
+        contours.at(-1).push(...(curve ?? [[nx, ny]]))
+      }
       if (!region) strokes.push({ x1: x, y1: y, x2: nx, y2: ny, aperture, ...(curve ? { arc: curve } : {}) })
+    } else if (op[5] === '2') {
+      if (contours.length > 0) contours.at(-1).done = true
     } else if (op[5] === '3') {
       see(nx, ny)
       flashes.push({ x: nx, y: ny, aperture })
@@ -149,7 +177,7 @@ export function parseGerber(text) {
     x = nx
     y = ny
   }
-  return { unit: unitMatch[1] === 'MM' ? 'mm' : 'inch', apertures, strokes, flashes, regions, fills, ...(box[0] <= box[2] ? { box } : {}) }
+  return { unit: unitMatch[1] === 'MM' ? 'mm' : 'inch', apertures, strokes, flashes, regions, fills, contours: contours.map(points => [...points]), odd: oddities(text, apertures), ...(box[0] <= box[2] ? { box } : {}) }
 }
 
 /**
