@@ -33,6 +33,8 @@ async function readDraft(folder, netlist, target) {
   return {
     status: data.status,
     ...(data.approval ? { approval: { by: data.approval.by, at: data.approval.at, delegated: data.approval.delegated === true } } : {}),
+    // 图画好了、还没经用户自己批准的，要问入不入库：分配审过不算，那时还没有图。
+    waiting: drawn && (data.approval === undefined || data.approval.delegated === true),
     // 图嵌进页面，单独拿走这个文件也看得到；点开看的是原文件。
     ...(drawn ? { image: linkTo(target, image), picture: `data:image/png;base64,${(await readFile(image)).toString('base64')}` } : {}),
     changes: data.changes.slice(1).map(change => `${change.what}（${change.why}）`),

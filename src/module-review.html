@@ -141,9 +141,11 @@ try { judged = JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { /* 存不�
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(judged)) } catch { /* 同上 */ } progress() }
 const topics = [...modules.map(module => ({ id: 'm:' + module.id, title: `模块 ${module.id}`, review: module.review })), ...D.questions.map(question => ({ id: 'q:' + question.ask, title: question.ask, review: question.review })), { id: 'left', title: '不收的器件', review: D.leftReview }]
 /** 已经记进分配表、之后也没变的结论。 */
-/** 代审入库的，分配审过也还要再确认一次。 */
-const settled = id => { if (byId.get(id.slice(2))?.draft?.approval?.delegated) return undefined; const review = topics.find(topic => topic.id === id)?.review; return review && !review.stale && !review.delegated ? review : undefined }
-for (const { id } of topics) if (settled(id) && !judged[id]?.again) delete judged[id]
+/** 图画好了、等用户说入不入库的：分配审过也还要再确认一次。 */
+const waiting = id => id.startsWith('m:') && byId.get(id.slice(2))?.draft?.waiting === true
+const settled = id => { if (waiting(id)) return undefined; const review = topics.find(topic => topic.id === id)?.review; return review && !review.stale && !review.delegated ? review : undefined }
+// 看分配时点过的“没问题”，不能算成同意入库。
+for (const { id } of topics) if ((settled(id) && !judged[id]?.again) || (waiting(id) && judged[id] && !judged[id].stock)) delete judged[id]
 function progress() {
   const done = topics.filter(topic => judged[topic.id]?.v || settled(topic.id)).length
   $('progress').textContent = `已看 ${done} / ${topics.length} 项`
@@ -155,12 +157,12 @@ function judge(id, yes = '没问题', no = '有疑问') {
     return box
   }
   const mine = judged[id] ?? {}
-  const note = el('textarea', { placeholder: '哪里不对，或者你想怎么定', value: mine.note ?? '', hidden: !mine.v || (mine.v === 'ok' && !mine.note), oninput() { judged[id] = { ...judged[id], note: note.value }; save() } })
+  const note = el('textarea', { placeholder: '哪里不对，或者你想怎么定', value: mine.note ?? '', hidden: !mine.v || (mine.v === 'ok' && !mine.note), oninput() { judged[id] = { ...judged[id], stock: waiting(id), note: note.value }; save() } })
   note.setAttribute('aria-label', '补充说明')
   const buttons = [['ok', yes], ['bad', no]].map(([v, text]) => {
     const button = el('button', { textContent: text, onclick() {
       const next = judged[id]?.v === v ? undefined : v
-      judged[id] = { ...judged[id], v: next }
+      judged[id] = { ...judged[id], stock: waiting(id), v: next }
       buttons.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.v === next)))
       note.hidden = next === undefined || (next === 'ok' && !note.value)
       if (next === 'bad') note.focus()
@@ -176,7 +178,7 @@ $('copy').onclick = async () => {
   const lines = [`审核结果：${D.title}`]
   for (const { id, title } of topics) {
     const mine = judged[id]
-    if (mine?.v || mine?.note) lines.push(`- ${title}：${{ ok: id.startsWith('q:') ? '按建议' : byId.get(id.slice(2))?.draft?.approval?.delegated ? '确认入库' : '没问题', bad: id.startsWith('q:') ? '不按建议' : byId.get(id.slice(2))?.draft?.approval?.delegated ? '退回' : '有疑问' }[mine.v] ?? '没选'}${mine.note ? `。${mine.note}` : ''}`)
+    if (mine?.v || mine?.note) lines.push(`- ${title}：${{ ok: id.startsWith('q:') ? '按建议' : waiting(id) ? '确认入库' : '没问题', bad: id.startsWith('q:') ? '不按建议' : waiting(id) ? '退回' : '有疑问' }[mine.v] ?? '没选'}${mine.note ? `。${mine.note}` : ''}`)
   }
   const rest = topics.filter(({ id }) => !judged[id]?.v && !settled(id)).length
   if (rest > 0) lines.push(`- 还有 ${rest} 项没看`)
@@ -366,8 +368,9 @@ function head(title, note, back) {
 }
 function badge(module) {
   const v = judged['m:' + module.id]?.v
-  if (v) return el('span', { className: `state ${v}`, textContent: v === 'ok' ? '没问题' : '有疑问' })
+  if (v) return el('span', { className: `state ${v}`, textContent: waiting('m:' + module.id) ? (v === 'ok' ? '确认入库' : '退回') : v === 'ok' ? '没问题' : '有疑问' })
   if (module.draft?.approval?.delegated) return el('span', { className: 'state now', textContent: '代审过，等你确认' })
+  if (module.draft?.waiting) return el('span', { className: 'state now', textContent: '画好了，等你确认' })
   if (settled('m:' + module.id)) return el('span', { className: 'state ok', textContent: '你审过了' })
   return el('span', { className: `state ${module.draft ? 'now' : ''}`, textContent: module.draft ? '先看这个' : `${module.parts.length} 个器件` })
 }
@@ -409,7 +412,7 @@ function showModule(id, picked) {
     draft && section('对外的接口', '', el('div', { className: 'ports' }, draft.ports.flatMap(port => [el('b', { textContent: port.net }), el('span', { textContent: port.role }), el('span', { textContent: port.outside })]))),
     draft?.notes.length > 0 && section('用的时候要注意', '', el('ul', { className: 'plain' }, draft.notes.map(note => el('li', {}, note.text, note.page ? el('button', { className: 'link', textContent: `手册第 ${note.page} 页`, style: 'margin-left:6px', onclick: () => openBook(D.books.find(book => book.file === module.book), note.page) }) : undefined)))),
     draft?.gaps.length > 0 && section('还没填的', '后面几步会补，现在不用管', el('details', {}, el('summary', { textContent: `${draft.gaps.length} 项` }), el('ul', { className: 'plain' }, draft.gaps.map(gap => el('li', { textContent: gap }))))),
-    draft?.approval?.delegated ? section('要不要入库', `${draft.approval.by}代审通过了，等你确认`, judge('m:' + id, '确认入库', '退回')) : section(draft?.image ? '可以入库吗' : '这个模块分得对吗', '', judge('m:' + id)),
+    draft?.waiting ? section('要不要入库', draft.approval?.delegated ? `${draft.approval.by}代审通过了，等你确认` : '', judge('m:' + id, '确认入库', '退回')) : section(draft?.image ? '可以入库吗' : '这个模块分得对吗', '', judge('m:' + id)),
   ].filter(Boolean))
   mark(undefined, picked)
   fit(refs)

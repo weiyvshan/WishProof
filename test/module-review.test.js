@@ -89,9 +89,16 @@ test('审核页：一个文件，带上图、归属、理由、手册和要定�
   await put('lib/sensor-x/schematic.png', '')
   await reviewModules(options)
   const { draft } = (await dataOf(join(from, 'plan', 'review.html'))).modules[0]
-  assert.deepEqual([draft.picture, draft.image, draft.approval, draft.bound], ['data:image/png;base64,', '../lib/sensor-x/schematic.png', undefined, undefined])
+  assert.deepEqual([draft.picture, draft.image, draft.approval, draft.bound, draft.waiting], ['data:image/png;base64,', '../lib/sensor-x/schematic.png', undefined, undefined, true])
   assert.deepEqual([draft.ports, draft.notes], [[{ net: 'A', role: '信号输入', outside: '原图接 R2' }], [{ text: '远离热源', page: 2 }]])
   assert.ok(draft.gaps.length > 0)
+
+  // 没画图的不问入不入库；画好的要用户自己批准过才算完，代审的不算。
+  const module = JSON.parse(await readFile(join(from, 'lib/sensor-x/module.json'), 'utf8'))
+  const waits = async (approval) => { await put('lib/sensor-x/module.json', { ...module, approval }); await reviewModules(options); return (await dataOf(join(from, 'plan', 'review.html'))).modules[0].draft.waiting }
+  assert.deepEqual([await waits({ by: '子代理', at: '2026-12-25', delegated: true }), await waits({ by: '用户', at: '2026-12-25' })], [true, false])
+  await rm(join(from, 'lib/sensor-x/drawn.json'))
+  assert.equal(await waits(undefined), false)
 
   // 审过的结论带进页面；审过之后器件变了的要重新审。
   const at = '2026-12-25'
