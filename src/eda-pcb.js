@@ -2,11 +2,11 @@
 // 接口的实测行为见 docs/lceda-pro-pcb.md。坐标单位 mil，Y 轴向上。
 //
 // 板上的铜（走线、过孔、板框、覆铜）全部由程序按计划画：每次重画先删掉板上已有的这几类图元。
-// 器件由“从原理图导入变更”带进来，程序只改它们的位置和朝向，都放在顶层。
+// 器件由“从原理图导入变更”带进来，程序只改它们的位置、朝向和放在哪一面。
 import { EdaError, invoke } from './eda.js'
 import { PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
 import { notRectangle, shapeProblem } from './outline.js'
-import { placeSlots, rotate } from './pcb-check.js'
+import { flipLayer, placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
 import { regionOf } from './shape.js'
 
@@ -243,7 +243,7 @@ try {
   const missing = ARGS.components.filter(c => !byRef[c.ref]).map(c => c.ref);
   const extra = Object.keys(byRef).filter(ref => !ARGS.components.some(c => c.ref === ref));
   if (missing.length || extra.length) throw new Error('板上的器件和计划对不上' + (missing.length ? '，缺 ' + missing.join('、') : '') + (extra.length ? '，多 ' + extra.join('、') : ''));
-  for (const c of ARGS.components) await eda.pcb_PrimitiveComponent.modify(byRef[c.ref], { layer: 1, x: c.x, y: c.y, rotation: c.rotation });
+  for (const c of ARGS.components) await eda.pcb_PrimitiveComponent.modify(byRef[c.ref], { layer: c.layer || 1, x: c.x, y: c.y, rotation: c.rotation });
   // 核对：每个焊盘都落在本地算出的位置上、网络也一致，否则后面的走线全是错的。
   const off = [];
   for (const c of ARGS.components) {
@@ -407,20 +407,23 @@ export function slotsOf(library, pads) {
 }
 
 /**
- * 把编辑器读出的器件换算成封装：坐标相对器件原点、旋转 0。
+ * 把编辑器读出的器件换算成封装：坐标相对器件原点、放在顶层、旋转 0。放在底层的先转回来，再上下镜像回来。
  * 返回 {ref: {ref, lcsc, footprint, bbox, pads, slots}}；读不懂形状的焊盘带 problems，槽孔读不到时带 slotsUnknown（原因）。
  */
 export function toParts(components) {
+  // 编辑器读出的角度会带 -90.00000000000001 这样的尾数。
+  const turnOf = degrees => (((Math.round(degrees * 1000) / 1000) % 360) + 360) % 360
   const parts = {}
   for (const component of components) {
-    const back = (x, y) => rotate(x - component.x, y - component.y, -component.rotation).map(round)
+    const flipped = component.layer === 2
+    const back = (x, y) => { const [bx, by] = rotate(x - component.x, y - component.y, -component.rotation); return [bx, flipped ? 0 - by : by].map(round) }
     const corners = [back(component.bbox.minX, component.bbox.minY), back(component.bbox.maxX, component.bbox.maxY)]
     const problems = []
     const pads = component.pads.map((pad) => {
       // 焊盘坐标读出来只有 0.1 mil 的精度，器件坐标是全精度的，相减后带零点几的尾数：取到 0.1。
       const [x, y] = back(pad.x, pad.y).map(value => Math.round(value * 10) / 10)
       const [shape, a, b] = pad.pad ?? []
-      const base = { number: pad.number, net: pad.net, layer: pad.layer, x, y, rot: (((pad.rotation - component.rotation) % 360) + 360) % 360, hole: Boolean(pad.hole) }
+      const base = { number: pad.number, net: pad.net, layer: flipLayer(pad.layer, component.layer), x, y, rot: turnOf(flipped ? component.rotation - pad.rotation : pad.rotation - component.rotation), hole: Boolean(pad.hole) }
       if (shape === 'POLYGON') {
         const absolute = Array.isArray(a) ? polygonPoints(a) : undefined
         if (absolute === undefined) { problems.push(`${component.ref}.${pad.number} 的焊盘形状读不懂`); return { ...base, shape: 'RECT', w: 1, h: 1 } }
@@ -541,16 +544,18 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
   const parts = toParts(components)
   for (const component of components) {
     const part = parts[component.ref]
-    if (part.slots !== undefined) board.slots.push(...placeSlots(part, { x: component.x - ox, y: component.y - oy, rotation: component.rotation }))
+    if (part.slots !== undefined) board.slots.push(...placeSlots(part, { x: component.x - ox, y: component.y - oy, rotation: component.rotation, layer: component.layer }))
     else board.slotsUnknown.push(component.ref)
     if (board.labels && component.label !== undefined) {
       const label = component.label
+      const layer = component.layer === 2 ? 2 : 1
       board.labels.push({
         ref: component.ref,
+        layer,
         box: [label.bbox.minX - ox, label.bbox.minY - oy, label.bbox.maxX - ox, label.bbox.maxY - oy].map(round),
         rotation: ((Math.round(label.rotation) % 360) + 360) % 360,
         size: label.size,
-        visible: label.visible !== false && label.layer === 3,
+        visible: label.visible !== false && label.layer === layer + 2, // 顶层丝印 3、底层丝印 4
       })
     }
     board.comps.push({
@@ -558,6 +563,7 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
       x: component.x - ox,
       y: component.y - oy,
       rotation: component.rotation,
+      layer: component.layer === 2 ? 2 : 1,
       box: [component.bbox.minX - ox, component.bbox.minY - oy, component.bbox.maxX - ox, component.bbox.maxY - oy].map(round),
       overhang: overhang.includes(component.ref),
     })

@@ -1,6 +1,7 @@
 // 板框：契约里要的是什么样的板框，读回来的是不是那个样子。纯计算，不碰编辑器。
 // 认不出的形状不能悄悄画成矩形，认不出的尺寸不能悄悄跳过，都要说出来。
 import { segmentSegment } from './pcb-check.js'
+import { isSideItem } from './sides.js'
 import { area, bounds, circleSource, contourDifference, flatten, insideContour, pathBounds, pathSource, reversePath, selfTouching } from './shape.js'
 
 const MIL_PER_MM = 1 / 0.0254
@@ -156,7 +157,7 @@ export function boardOutline(contract) {
   const notches = []
   const cutouts = []
   for (const item of items) {
-    if (item.kind !== 'mechanical' || isHoleItem(item)) continue
+    if (item.kind !== 'mechanical' || isHoleItem(item) || isSideItem(item)) continue // 禁放区的长乘宽不是板子尺寸
     const text = plain(item.text).replace(NOT_WANTED, ' ')
     const value = plain(item.value).replace(NOT_WANTED, ' ')
     // 内容专讲“缺口”或“开槽”，取值里只有数：整条都按它读。“板子尺寸（带开槽）”讲的是板子，不算。

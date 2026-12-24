@@ -5,6 +5,10 @@
 //
 // 单位 mil，Y 轴向上，旋转逆时针为正（与编辑器一致，V4.1.126 实测）。铜层：1（顶层）、2（底层），
 // 四层板另有 15（内层 1）、16（内层 2）；通孔焊盘的层是 12（每层都有铜）。
+// 器件的 layer 是它放在哪一面：1 顶层（省略时）、2 底层。坐标一律按从顶面看；放在底层的封装先上下镜像（y 取反）
+// 再旋转（V4.1.140 实测）。位号也一样用 0、90：底层的字由编辑器镜像，从背面看就是正的。
+import { checkDecaps } from './pcb-decap.js'
+import { LAYER_FACE, SIDE_LAYER } from './sides.js'
 
 export const PCB_RULES = {
   clearance: 6,       // 不同网络的铜之间（编辑器默认：线-线 4，其余 6）
@@ -15,6 +19,8 @@ export const PCB_RULES = {
   viaHole: 12,        // 过孔最小孔径
   viaRing: 6,         // 过孔最小环宽（单边），0.15 mm：嘉立创博客给的设计目标，工艺下限更小
   decap: 200,         // 芯片电源脚到同网络去耦电容焊盘的最大距离（中心到中心），约 5 mm
+  decapPath: 200,     // 去耦电容放另一面时，引脚经过孔到电容焊盘的长度，板厚不算（自己定的，依据见 pcb-decap.js）
+  decapGround: 100,   // 去耦电容放另一面时，电容和芯片的地脚到接地过孔的最大距离（经验值）
   pourNeck: 6,        // 覆铜上连着两大块铜的铜条最窄宽度，和最细走线一样（按 1 mil 的格子量，是约数）
   pourIsland: 2500,   // 小于这个面积（平方 mil）的覆铜碎片不算数，编辑器自己会去掉
   body: 4,            // 相邻器件外框（含丝印）之间，对角按直线距离（编辑器默认 3.937，即 0.1 mm，V4.1.140 实测；V4.1.128 是 0）
@@ -37,7 +43,7 @@ export function silkFloorMm(rules = PCB_RULES) {
 export const PLACEMENT_KINDS = new Set([
   'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
   'label_missing', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
-  'hole_body', 'label_on_hole', 'port_facing', 'port_position',
+  'hole_body', 'label_on_hole', 'port_facing', 'port_position', 'port_side', 'decap_side', 'side_not_allowed', 'side_zone',
 ])
 
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差
@@ -169,6 +175,7 @@ export function padToSegment(pad, a, b) {
 }
 
 const padToPoint = (pad, x, y) => padToSegment(pad, [x, y], [x, y])
+const layerOf = item => item.layer ?? 1 // 器件、位号在哪一面
 const padOnLayer = (pad, layer) => pad.layer === 12 || pad.layer === layer
 const padAspect = pad => Math.max(pad.w, pad.h) / Math.max(1e-9, Math.min(pad.w, pad.h))
 // 长轴方向角（度）。
@@ -184,41 +191,48 @@ function padBox(pad) {
 // ---------- 摆放 ----------
 
 /**
- * 把器件按 (x, y, rotation) 放到板上，返回外框和各焊盘的绝对位置。
+ * 把器件按 (x, y, rotation, layer) 放到板上，返回外框和各焊盘的绝对位置。layer 2 是放在底层：先上下镜像再旋转。
  * part：{ref, bbox:[minX,minY,maxX,maxY], pads:[{number, net, layer, x, y, rot, shape, w, h, points?, hole}]}，
- * 都是相对器件原点、旋转 0 时的数值。
+ * 都是相对器件原点、放在顶层、旋转 0 时的数值。
  */
-export function placePart(part, { x, y, rotation = 0 }) {
-  const corners = [[part.bbox[0], part.bbox[1]], [part.bbox[2], part.bbox[3]]].map(([cx, cy]) => rotate(cx, cy, rotation))
+export function placePart(part, { x, y, rotation = 0, layer = 1 }) {
+  const turn = turner(rotation, layer)
+  const corners = [[part.bbox[0], part.bbox[1]], [part.bbox[2], part.bbox[3]]].map(([cx, cy]) => turn(cx, cy))
   const box = [
     round(x + Math.min(corners[0][0], corners[1][0])), round(y + Math.min(corners[0][1], corners[1][1])),
     round(x + Math.max(corners[0][0], corners[1][0])), round(y + Math.max(corners[0][1], corners[1][1])),
   ]
   const pads = part.pads.map((pad) => {
-    const [px, py] = rotate(pad.x, pad.y, rotation)
+    const [px, py] = turn(pad.x, pad.y)
     return {
       id: `${part.ref}.${pad.number}`,
       ref: part.ref,
       number: pad.number,
       net: pad.net ?? '',
-      layer: pad.layer,
+      layer: flipLayer(pad.layer, layer),
       x: round(x + px),
       y: round(y + py),
-      rot: (((pad.rot ?? 0) + rotation) % 360 + 360) % 360,
+      rot: ((rotation + (layer === 2 ? 0 - (pad.rot ?? 0) : pad.rot ?? 0)) % 360 + 360) % 360,
       shape: pad.shape,
       w: pad.w,
       h: pad.h,
       hole: Boolean(pad.hole),
-      ...(pad.points ? { points: pad.points.map(([qx, qy]) => { const [rx, ry] = rotate(qx, qy, rotation); return [round(x + rx), round(y + ry)] }) } : {}),
+      ...(pad.points ? { points: pad.points.map(([qx, qy]) => { const [rx, ry] = turn(qx, qy); return [round(x + rx), round(y + ry)] }) } : {}),
     }
   })
   return { ref: part.ref, box, pads }
 }
 
+/** 封装坐标 → 板上的方向：放在底层时先上下镜像，再旋转。 */
+const turner = (rotation, layer) => (px, py) => rotate(px, layer === 2 ? 0 - py : py, rotation)
+/** 焊盘所在的层跟着器件换面；通孔焊盘（12）不变。 */
+export const flipLayer = (padLayer, layer) => (layer === 2 && (padLayer === 1 || padLayer === 2) ? 3 - padLayer : padLayer)
+
 /** 器件封装里的槽孔换算到板上：圆是 {x, y, r}，其余是 {points}；id 用来在问题里指认。 */
-export function placeSlots(part, { x, y, rotation = 0 }) {
+export function placeSlots(part, { x, y, rotation = 0, layer = 1 }) {
+  const turn = turner(rotation, layer)
   return (part.slots ?? []).map((slot, index) => {
-    const move = (px, py) => { const [rx, ry] = rotate(px, py, rotation); return [round(x + rx), round(y + ry)] }
+    const move = (px, py) => { const [rx, ry] = turn(px, py); return [round(x + rx), round(y + ry)] }
     const base = { ref: part.ref, id: `${part.ref} 的槽孔 ${index + 1}` }
     if (slot.points) return { ...base, points: slot.points.map(([px, py]) => move(px, py)) }
     const [cx, cy] = move(slot.x, slot.y)
@@ -278,12 +292,13 @@ function boxGap(a, b) {
  */
 export function componentRows(board, rules = PCB_RULES) {
   const count = new Map()
-  for (const pad of board.pads) count.set(pad.ref, pad.layer === 1 && !pad.hole ? (count.get(pad.ref) ?? 0) + 1 : NaN)
+  for (const pad of board.pads) count.set(pad.ref, pad.layer !== 12 && !pad.hole ? (count.get(pad.ref) ?? 0) + 1 : NaN)
   const small = board.comps.filter(comp => count.get(comp.ref) === 2)
   const centre = comp => [(comp.box[0] + comp.box[2]) / 2, (comp.box[1] + comp.box[3]) / 2]
   const pairs = []
   for (let i = 0; i < small.length; i++) {
     for (let j = i + 1; j < small.length; j++) {
+      if (layerOf(small[i]) !== layerOf(small[j])) continue
       const [ax, ay] = centre(small[i])
       const [bx, by] = centre(small[j])
       const gap = boxGap(small[i].box, small[j].box)
@@ -391,10 +406,13 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2], mounts = [] } 
     const rotation = item.rotation ?? 0
     if (!finite(item.x) || !finite(item.y)) { problems.push(`${item.ref} 的坐标不是数`); continue }
     if (![0, 90, 180, 270].includes(rotation)) { problems.push(`${item.ref} 的 rotation 只能是 0、90、180、270`); continue }
-    const placed = placePart(part, { x: item.x, y: item.y, rotation })
-    board.comps.push({ ref: item.ref, x: item.x, y: item.y, rotation, box: placed.box, overhang: overhang.has(item.ref) })
+    if (item.side !== undefined && SIDE_LAYER[item.side] === undefined) { problems.push(`${item.ref} 的 side 只能是 top（顶面）或 bottom（底面）`); continue }
+    const layer = SIDE_LAYER[item.side ?? 'top']
+    if (layer === 2 && (typeof item.because !== 'string' || item.because.trim() === '')) problems.push(`${item.ref} 放在底面没写 because：契约哪一条要求的，或者为什么不放顶面`)
+    const placed = placePart(part, { x: item.x, y: item.y, rotation, layer })
+    board.comps.push({ ref: item.ref, x: item.x, y: item.y, rotation, layer, box: placed.box, overhang: overhang.has(item.ref) })
     board.pads.push(...placed.pads)
-    board.slots.push(...placeSlots(part, { x: item.x, y: item.y, rotation }))
+    board.slots.push(...placeSlots(part, { x: item.x, y: item.y, rotation, layer }))
     if (part.slotsUnknown !== undefined) board.slotsUnknown.push(item.ref)
     // 位号丝印：板上量得到文字大小的器件都要写。x、y 是文字框的中心。
     if (part.label !== undefined) {
@@ -407,7 +425,7 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2], mounts = [] } 
       if (!finite(turn) || !finite(size) || size <= 0) { problems.push(`${item.ref} 的 label 里 rotation、size 要写数`); continue }
       const length = labelLength(part.label, size)
       const [w, h] = turn % 180 === 0 ? [length, size] : [size, length]
-      board.labels.push({ ref: item.ref, x: label.x, y: label.y, rotation: ((turn % 360) + 360) % 360, size, visible: true, box: [label.x - w / 2, label.y - h / 2, label.x + w / 2, label.y + h / 2].map(round) })
+      board.labels.push({ ref: item.ref, layer, x: label.x, y: label.y, rotation: ((turn % 360) + 360) % 360, size, visible: true, box: [label.x - w / 2, label.y - h / 2, label.x + w / 2, label.y + h / 2].map(round) })
     }
   }
   for (const ref of Object.keys(parts)) if (!seen.has(ref)) problems.push(`${ref} 没有摆放`)
@@ -554,9 +572,10 @@ const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y
 /**
  * 检查一块板。board：{width, height, region?, comps, pads, slots?, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
  * nets：网络名 → {kind}，用来认电源网络；省略时不查电源线宽。
+ * waived：契约里用户同意输入电容放另一面的开关电源芯片，{位号: 约束编号}。
  * 返回问题列表 [{kind, message}]，全部要清零。
  */
-export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
+export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
   const issues = []
   const add = (kind, message, group, worst = 0) => issues.push({ kind, message, ...(group !== undefined ? { group, worst } : {}) })
   const { width: W, height: H, region } = board
@@ -570,8 +589,10 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       add('off_board', `${comp.ref} 的外框 [${comp.box.join(', ')}] 伸出板框（${region ? '异形，见 outline' : `${W} × ${H}`}）；板边连接器确实要伸出去时列进 board.overhang`)
     }
   }
+  // 外框只在同一面之间比；另一面的通孔脚在下面按焊盘查。
   for (let i = 0; i < board.comps.length; i++) {
     for (let j = i + 1; j < board.comps.length; j++) {
+      if (layerOf(board.comps[i]) !== layerOf(board.comps[j])) continue
       const gap = boxGap(board.comps[i].box, board.comps[j].box)
       const names = `${board.comps[i].ref} 和 ${board.comps[j].ref} 的外框`
       // 外框是全精度的，不用焊盘坐标那么大的容差：编辑器在 3.8 mil 时已经会报。
@@ -589,8 +610,9 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       // 安装孔的焊盘是圆的、很大，器件离它多远另外按圆算（checkFixed）
       if (comp.ref === pad.ref || pad.mount) continue
       const b = comp.box
-      if (Math.min(Math.min(x1, b[2]) - Math.max(x0, b[0]), Math.min(y1, b[3]) - Math.max(y0, b[1])) > TOL && pad.layer !== 2) {
-        add('outline_on_pad', `${comp.ref} 的外框压到 ${pad.id} 的焊盘，把两个器件拉开`)
+      if (Math.min(Math.min(x1, b[2]) - Math.max(x0, b[0]), Math.min(y1, b[3]) - Math.max(y0, b[1])) > TOL && padOnLayer(pad, layerOf(comp))) {
+        const through = pad.layer === 12 && board.comps.some(other => other.ref === pad.ref && layerOf(other) !== layerOf(comp))
+        add('outline_on_pad', `${comp.ref} 的外框压到 ${pad.id} 的焊盘，把两个器件拉开${through ? `（${pad.ref} 放在另一面，通孔脚会穿过来）` : ''}`)
       }
     }
   }
@@ -708,6 +730,9 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   const padKey = pad => `pad:${pad.id}`
   const trackKey = index => `track:${index}`
   const viaKey = index => `via:${index}`
+  // 另记一份分层的：只算同一层上用铜连着的，不经过孔换层。去耦电容放另一面时，要知道过孔在哪一层真的接到了焊盘。
+  const flat = unionFind()
+  const link = (index, key, layer) => { groups.join(trackKey(index), key); flat.join(trackKey(index), `${key}@${layer}`) }
   const joints = new Map() // "层|网络|x|y" → {x, y, net, layer, directions: [角度], fixed: 落在焊盘或过孔上}
   const joint = (track, x, y) => {
     const key = `${track.layer}|${track.net}|${Math.round(x * 10)}|${Math.round(y * 10)}`
@@ -727,7 +752,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
         if (sameSpot(x, y, inside.x, inside.y)) {
           connected = true
           here.fixed = true
-          groups.join(trackKey(index), padKey(inside))
+          link(index, padKey(inside), track.layer)
           const relative = (((angle - padLongAxis(inside)) % 180) + 180) % 180
           if (padAspect(inside) > 1.15 && Math.min(relative % 90, 90 - (relative % 90)) > 1) {
             add('oblique_exit', `${track.id}（${track.net}）从细长焊盘 ${inside.id} 斜着出线：先沿焊盘长轴走出焊盘再拐`)
@@ -742,7 +767,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
           connected = true
           here.fixed = true
           viaLayers[viaIndex].add(track.layer)
-          groups.join(trackKey(index), viaKey(viaIndex))
+          link(index, viaKey(viaIndex), track.layer)
         }
       }
       for (const [otherIndex, other] of board.tracks.entries()) {
@@ -751,6 +776,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
         if (atEnd || pointSegment(x, y, other.x1, other.y1, other.x2, other.y2) <= TOL) {
           connected = true
           groups.join(trackKey(index), trackKey(otherIndex))
+          flat.join(trackKey(index), trackKey(otherIndex))
           if (!atEnd) {
             // T 形接头：把被接那段线的两个方向也算进这个接点，用来查锐角。
             const through = (Math.atan2(other.y2 - other.y1, other.x2 - other.x1) * 180) / Math.PI
@@ -771,11 +797,11 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     for (const [viaIndex, via] of board.vias.entries()) {
       if (via.net !== track.net || !through(via.x, via.y)) continue
       viaLayers[viaIndex].add(track.layer)
-      groups.join(trackKey(index), viaKey(viaIndex))
+      link(index, viaKey(viaIndex), track.layer)
     }
     for (const pad of board.pads) {
       if (pad.net !== track.net || !padOnLayer(pad, track.layer) || !through(pad.x, pad.y)) continue
-      groups.join(trackKey(index), padKey(pad))
+      link(index, padKey(pad), track.layer)
       const relative = ((((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI - padLongAxis(pad)) % 180) + 180) % 180
       if (padAspect(pad) > 1.15 && Math.min(relative % 90, 90 - (relative % 90)) > 1) add('oblique_exit', `${track.id}（${track.net}）斜着穿过细长焊盘 ${pad.id}：先沿焊盘长轴走出焊盘再拐`)
     }
@@ -811,9 +837,10 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
   // 8. 连通：每个网络的焊盘都要连成一片（走线、过孔，或同层的同网络覆铜）。
   for (const pour of board.pours) {
     const key = `pour:${pour.layer}`
-    for (const pad of board.pads) if (pad.net === pour.net && padOnLayer(pad, pour.layer)) groups.join(key, padKey(pad))
-    for (const [index, via] of board.vias.entries()) if (via.net === pour.net) groups.join(key, viaKey(index))
-    for (const [index, track] of board.tracks.entries()) if (track.net === pour.net && track.layer === pour.layer) groups.join(key, trackKey(index))
+    const touch = item => { groups.join(key, item); flat.join(`${key}@${pour.layer}`, `${item}@${pour.layer}`) }
+    for (const pad of board.pads) if (pad.net === pour.net && padOnLayer(pad, pour.layer)) touch(padKey(pad))
+    for (const [index, via] of board.vias.entries()) if (via.net === pour.net) touch(viaKey(index))
+    for (const [index, track] of board.tracks.entries()) if (track.net === pour.net && track.layer === pour.layer) link(index, key, pour.layer)
   }
   const byNet = new Map()
   for (const pad of board.pads) if (pad.net !== '') byNet.set(pad.net, [...(byNet.get(pad.net) ?? []), pad])
@@ -830,42 +857,17 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
     }
   }
 
-  // 9. 去耦：芯片接在某个电源网络上，板上又有这个网络对地的电容时，至少一颗要贴着芯片的电源脚。
-  //    程序分不清电源脚和接到电源的使能、复位脚，所以按“芯片 + 网络”算最近的一对，不逐脚要求。
+  // 9. 去耦：芯片接在某个电源网络上，板上又有这个网络对地的电容时，至少一颗要贴着芯片的电源脚（见 pcb-decap.js）。
   if (nets !== undefined) {
-    const ground = net => nets[net]?.kind === 'ground' || nets[net]?.kind === 'analog_ground'
-    const byRef = new Map()
-    for (const pad of board.pads) byRef.set(pad.ref, [...(byRef.get(pad.ref) ?? []), pad])
-    const caps = []
-    for (const [ref, pads] of byRef) {
-      if (!/^C\d/u.test(ref) || pads.length !== 2) continue
-      const hot = pads.find(pad => power(pad.net))
-      if (hot !== undefined && pads.some(pad => ground(pad.net))) caps.push({ ref, pad: hot })
-    }
-    for (const [ref, pads] of byRef) {
-      if (!/^U\d/u.test(ref)) continue
-      for (const net of new Set(pads.filter(pad => power(pad.net)).map(pad => pad.net))) {
-        let best
-        for (const cap of caps) {
-          if (cap.pad.net !== net) continue
-          for (const pin of pads) {
-            if (pin.net !== net) continue
-            const distance = Math.hypot(pin.x - cap.pad.x, pin.y - cap.pad.y)
-            if (best === undefined || distance < best.distance) best = { distance, cap: cap.ref, pin: pin.id }
-          }
-        }
-        if (best !== undefined && best.distance > rules.decap + TOL) {
-          add('decap_far', `${ref} 的电源 ${net}：最近的去耦电容 ${best.cap} 离 ${best.pin} 有 ${round(best.distance)} mil，超过 ${rules.decap} mil（约 ${Math.round(rules.decap * 0.254) / 10} mm）。把电容挪到电源脚旁边，电源先经过电容再进引脚`)
-        }
-      }
-    }
+    const joined = (pad, { via, pad: other }, layer) => flat.find(`${padKey(pad)}@${layer}`) === flat.find(`${via === undefined ? padKey(other) : viaKey(via)}@${layer}`)
+    issues.push(...checkDecaps({ board, nets, rules, padToPoint, joined, waived }))
   }
   // 10. 位号丝印：都显示、朝向一致、不压焊盘和器件、互不重叠、挨着自己的器件。
   if (board.labels !== undefined) {
     const labelOfRef = new Map(board.labels.map(label => [label.ref, label]))
     for (const comp of board.comps) {
       const label = labelOfRef.get(comp.ref)
-      if (label === undefined || label.visible === false) add('label_missing', `${comp.ref} 的位号没有显示在顶层丝印上`)
+      if (label === undefined || label.visible === false) add('label_missing', `${comp.ref} 的位号没有显示在${LAYER_FACE[layerOf(comp)].replace('面', '层')}丝印上`)
     }
     const shown = board.labels.filter(label => label.visible !== false)
     for (const label of shown) {
@@ -877,7 +879,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       if (onCutout) add('label_off_board', `${where} 压到${onCutout.id}，字会缺`)
       if (region ? boxInsideGap(region.outer, label.box) < rules.labelGap - TOL : x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add('label_off_board', `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
       for (const [index, pad] of board.pads.entries()) {
-        if (pad.layer === 2) continue
+        if (!padOnLayer(pad, layerOf(label))) continue
         if (boxGap(label.box, boxes[index]) < rules.labelGap - TOL) { add('label_on_pad', `${where} 压到焊盘 ${pad.id}（至少离开 ${rules.labelGap} mil）：丝印印不到焊盘上，字会缺`); break }
       }
       for (const via of board.vias) {
@@ -886,20 +888,21 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       }
       const own = board.comps.find(comp => comp.ref === label.ref)
       for (const comp of board.comps) {
+        if (layerOf(comp) !== layerOf(label)) continue
         if (boxGap(label.box, comp.box) < -TOL) add('label_on_body', comp.ref === label.ref ? `${where} 压在自己器件的外框里，贴上器件就看不到了，挪到外框旁边` : `${where} 压到 ${comp.ref} 的外框，贴上器件就被盖住`)
       }
       if (own !== undefined) {
         const gap = boxGap(label.box, own.box)
         if (gap > rules.labelFar + TOL) add('label_far', `${where} 离 ${label.ref} 的外框 ${round(gap)} mil，超过 ${rules.labelFar} mil，看不出是谁的位号`)
         else if (gap >= -TOL) {
-          const nearer = board.comps.find(comp => comp.ref !== label.ref && boxGap(label.box, comp.box) + 1 < gap)
+          const nearer = board.comps.find(comp => comp.ref !== label.ref && layerOf(comp) === layerOf(label) && boxGap(label.box, comp.box) + 1 < gap)
           if (nearer !== undefined) add('label_far', `${where} 离 ${nearer.ref} 比离 ${label.ref} 还近，会被看成 ${nearer.ref} 的位号`)
         }
       }
     }
     for (let i = 0; i < shown.length; i++) {
       for (let j = i + 1; j < shown.length; j++) {
-        if (boxGap(shown[i].box, shown[j].box) < -TOL) add('label_overlap', `${shown[i].ref} 和 ${shown[j].ref} 的位号丝印叠在一起`)
+        if (layerOf(shown[i]) === layerOf(shown[j]) && boxGap(shown[i].box, shown[j].box) < -TOL) add('label_overlap', `${shown[i].ref} 和 ${shown[j].ref} 的位号丝印叠在一起`)
       }
     }
     // 排成一排的器件：位号在同一侧，并且对齐。

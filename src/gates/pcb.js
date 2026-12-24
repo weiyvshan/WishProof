@@ -17,6 +17,7 @@ import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
+import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides } from '../sides.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
@@ -209,13 +210,14 @@ function pcbCoords(rules, stage, layers = 2) {
   const lines = ['坐标：', '- 单位 mil（1 mm = 39.37 mil）。板框左下角在原点，Y 轴向上；带 outline 时板框不是矩形，或板内有开槽，原点是外接矩形的左下角。']
   if (stage !== 'routing') {
     lines.push('- board 写 width、height，要等于契约里的板子尺寸（异形板写外接矩形的）。')
-    lines.push('- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。器件都放在顶层。')
+    lines.push('- parts 给出每个器件的封装：bbox 是旋转 0 时含丝印的外框 [minX, minY, maxX, maxY]，pads 是各焊盘相对器件原点的位置、宽高和网络。器件放在 (x, y)、逆时针旋转 rotation（0、90、180、270）后，焊盘的绝对坐标 = (x, y) + 旋转后的相对坐标：90 时 (px, py) → (−py, px)，180 时 → (−px, −py)，270 时 → (py, −px)。')
+    lines.push('- 放在底面（side 写 bottom）的器件：坐标仍然按从顶面看，原点不变；封装先上下镜像再旋转，就是先把 (px, py) 换成 (px, −py)，再按上面的式子转。外框、定位孔、连接器的开口方向都这样换。贴片焊盘跟着到底层（2），通孔焊盘两面都有。')
   } else {
     lines.push('- pads 是每个焊盘的绝对坐标：id 是“位号.焊盘号”，x、y 是中心，w、h 是宽高，rot 是焊盘自身的转角，shape 是形状。components 是各器件外框的绝对位置 box [minX, minY, maxX, maxY]。有 slots 时是封装里槽孔、定位孔（板上挖空、没有铜的地方）的绝对位置。')
   }
   lines.push(layers === 4
-    ? '- 层：1 是顶层，2 是底层，15 是内层 1，16 是内层 2。走线只写在 1、2 上；15、16 只铺整层平面。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，每一层都能接。过孔都是通孔，四层都通。'
-    : '- 层：1 是顶层，2 是底层。贴片焊盘只在顶层；layer 为 12 的是通孔焊盘，两层都能接。')
+    ? '- 层：1 是顶层，2 是底层，15 是内层 1，16 是内层 2。走线只写在 1、2 上；15、16 只铺整层平面。贴片焊盘只在器件所在的那一层；layer 为 12 的是通孔焊盘，每一层都能接。过孔都是通孔，四层都通。'
+    : '- 层：1 是顶层，2 是底层。贴片焊盘只在器件所在的那一层；layer 为 12 的是通孔焊盘，两层都能接。')
   return lines.join('\n')
 }
 
@@ -231,7 +233,13 @@ function pcbPlacement(rules) {
 - 文字框的大小：parts 的 label.length 是字高 ${LABEL_DEFAULT.size} mil 时文字的长度；字高 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
 - 位号放在自己器件外框的旁边（距离不超过 ${rules.labelFar} mil，并且不比离别的器件更近），不压任何器件的外框（贴上器件就被盖住），离焊盘和板边至少 ${rules.labelGap} mil，不压过孔的孔，位号之间不重叠。走线上面可以放丝印。
 - 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号放在同一侧并对齐：横排的位号在同一条水平线上（文字框下边或中心的 y 相同），竖排的位号左边、中心或右边的 x 相同。
-- 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。`
+- 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。
+正反面：
+- sides.allowed 是契约允许放的面。只许放顶面时全部放顶面；放不下就停下来告诉用户，由用户选加大板子还是改成两面放，改了契约再继续，不要自己放到底面。
+- 两面都可以放时，先放契约指定了面的器件，其余优先放顶面；顶面放不下，或者放底面明显更好（例如去耦电容正对着芯片的电源脚）时才放底面。放底面的器件写 side: "bottom"，并在 because 里写明契约哪一条要求的，或者为什么不放顶面。
+- 同一面的器件才比外框间距，贴片器件可以正背面重叠；通孔脚会穿到另一面，另一面的器件外框要避开它。sides.zones 是契约定的禁放区，写着哪一面就管哪一面，没写的两面都管。
+- 底面的器件也要写位号，label 的坐标按从顶面看，rotation 同样只用 0、90：字由编辑器镜像，从背面看是正的。
+- 去耦电容放在芯片另一面时，除了直线距离，布线后还要查过孔：芯片电源脚经过孔到电容焊盘一共不超过 ${rules.decapPath} mil，电容和芯片的地脚 ${rules.decapGround} mil 以内都要有接地过孔。摆放时就在芯片的电源脚、地脚旁边给过孔留出位置。开关电源芯片的输入端至少一颗电容和芯片放同一面。`
 }
 
 function pcbRouting(rules, layers = 2) {
@@ -243,6 +251,7 @@ function pcbRouting(rules, layers = 2) {
 - 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA），再引用它。不要自己取一个数。
 - 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil，离槽孔（slots）至少 ${rules.slot} mil，哪个网络都一样，每一层都要让开。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：至少两层各有走线或同网络覆铜接它。
+- 去耦电容和芯片不在同一面时：电源脚和电容的电源焊盘各用短线接到同一个过孔（网络有内层平面时可以各接一个），两段加起来不超过 ${rules.decapPath} mil；电容的地脚、芯片离这个电源脚最近的地脚，${rules.decapGround} mil 以内各有一个接上的接地过孔，可以是同一个。底层的贴片焊盘走线写 layer 2。
 - pours 写整板覆铜，每层最多一块。POUR_HOWTO两层板的做法：两层都铺 GND；底层以地为主，顶层走不通、要绕大圈时打两个过孔从底层短跳，不要为了保住底层的地让走线绕远；顶层的地焊盘靠顶层覆铜连通，被走线围住、覆铜进不去的地焊盘在旁边打一个 GND 过孔接到底层。
 - keepouts 写禁铺区（没有就不写）：{"x1", "y1", "x2", "y2", "reason"}，矩形两个对角的坐标，reason 写为什么。禁铺区贯穿所有铜层：覆铜在这里挖开，里面不走线、不打过孔、不能有焊盘。板载天线的净空区按模组手册的尺寸写一块，天线朝板边放，净空区尽量贴着板边。
 交回之后：程序把计划写进编辑器，保存，跑编辑器 DRC 和飞线检查，再按覆铜实际铺出来的样子查孤岛和细颈：顶层被走线切出来的地铜（约 ${Math.round(rules.pourIsland / 100) / 10} 千平方 mil 以上）里面要有 GND 过孔或通孔地焊盘接到底层；两大块地铜之间不能只靠约 ${rules.pourNeck} mil 以下的细铜条连着。覆铜进不去的同网络焊盘会被报成未连接：补过孔或直接拉线。`
@@ -266,16 +275,16 @@ export const PCB_SCHEMA = {
         overhang: { type: 'array', items: { type: 'string' }, description: '外框允许伸出板框的板边连接器位号' },
         fixed: {
           type: 'array',
-          description: '契约里固定了位置的连接器，各对应哪个器件',
+          description: '契约里固定了位置或指定了放哪面的器件，各是哪一个',
           items: {
             type: 'object',
             additionalProperties: false,
-            required: ['constraint', 'ref', 'opening', 'because'],
+            required: ['constraint', 'ref', 'because'],
             properties: {
               constraint: { type: 'string', description: '契约里的约束编号，如 M3' },
               ref: { type: 'string', description: '器件位号' },
-              opening: { type: 'string', enum: ['left', 'right', 'up', 'down'], description: '封装旋转 0 时开口（或操作面）朝哪边' },
-              because: { type: 'string', description: '开口方向的依据：手册封装图，或焊盘在哪一侧' },
+              opening: { type: 'string', enum: ['left', 'right', 'up', 'down'], description: '封装放在顶面、旋转 0 时开口（或操作面）朝哪边；契约只指定了放哪面、没说朝哪边时不用写' },
+              because: { type: 'string', description: '开口方向的依据：手册封装图，或焊盘在哪一侧；只指定了面的写为什么是这个器件' },
             },
           },
         },
@@ -292,6 +301,8 @@ export const PCB_SCHEMA = {
           x: { type: 'number' },
           y: { type: 'number' },
           rotation: { type: 'integer', enum: [0, 90, 180, 270] },
+          side: { type: 'string', enum: ['top', 'bottom'], description: '放在哪一面，缺省 top（顶面）' },
+          because: { type: 'string', description: '放在底面时必须写：契约哪一条要求的，或者为什么不放顶面' },
           label: {
             type: 'object',
             additionalProperties: false,
@@ -504,11 +515,29 @@ function fixedHint({ holes, ports }, mounts) {
   if (holes.length + ports.length === 0) return {}
   return {
     fixed: {
-      note: '契约定死的位置，不能动。安装孔由程序画，不用写进计划；避让半径以内不放器件；不镀铜的孔，这个圈里也不铺铜、不走线、不打过孔。带 pad 的是镀铜的孔，当成一个焊盘：同网络的覆铜会自己接上，哪层都没有同网络覆铜时要拉线，走线的点写 pad.id。连接器在 board.fixed 里写明是哪个器件；along 是沿板边方向的中心（外框的中心），front 是端面（外框朝外那条边）',
-      ...(holes.length > 0 ? { holes: holes.map(({ id, number, x, y, diameter, zone }) => { const pad = mounts.find(item => item.ref === number); return { id, x, y, diameter, zone, ...(pad ? { pad: { id: pad.id, net: pad.net, diameter: pad.w } } : {}) } }) } : {}),
-      ...(ports.length > 0 ? { ports: ports.map(({ constraint, text, facing, along, front }) => ({ constraint, text, facing: `朝${SIDE_TEXT[facing]}`, ...(along !== undefined ? { [facing === 'left' || facing === 'right' ? 'along_y' : 'along_x']: Math.round(along * 10) / 10 } : {}), ...(front !== undefined ? { [facing === 'left' || facing === 'right' ? 'front_x' : 'front_y']: Math.round(front * 10) / 10 } : {}) })) } : {}),
+      note: '契约定死的位置，不能动。安装孔由程序画，不用写进计划；避让半径以内不放器件；不镀铜的孔，这个圈里也不铺铜、不走线、不打过孔。带 pad 的是镀铜的孔，当成一个焊盘：同网络的覆铜会自己接上，哪层都没有同网络覆铜时要拉线，走线的点写 pad.id。连接器在 board.fixed 里写明是哪个器件；along 是沿板边方向的中心（外框的中心），front 是端面（外框朝外那条边）；带 side 的要放在那一面',
+      ...(holes.length > 0 ? { holes: holes.map(({ id, number, x, y, diameter, zone, clearLayer }) => { const pad = mounts.find(item => item.ref === number); return { id, x, y, diameter, zone, ...(clearLayer ? { only: `避让圈只管${LAYER_FACE[clearLayer]}` } : {}), ...(pad ? { pad: { id: pad.id, net: pad.net, diameter: pad.w } } : {}) } }) } : {}),
+      ...(ports.length > 0 ? { ports: ports.map(({ constraint, text, facing, layer, along, front }) => ({ constraint, text, ...(facing !== undefined ? { facing: `朝${SIDE_TEXT[facing]}` } : {}), ...(layer !== undefined ? { side: LAYER_SIDE[layer] } : {}), ...(along !== undefined ? { [facing === 'left' || facing === 'right' ? 'along_y' : 'along_x']: Math.round(along * 10) / 10 } : {}), ...(front !== undefined ? { [facing === 'left' || facing === 'right' ? 'front_x' : 'front_y']: Math.round(front * 10) / 10 } : {}) })) } : {}),
     },
   }
+}
+
+// 随说明下发的正反面要求。
+const sidesHint = ({ allowed, from, zones, waived }) => ({
+  sides: {
+    allowed: allowed.map(layer => LAYER_SIDE[layer]),
+    from: from ?? '契约没写元件放哪面，按只放顶面算',
+    ...(zones.length > 0 ? { zones: zones.map(({ id, layer, box, circle }) => ({ id, side: layer ? LAYER_SIDE[layer] : 'both', ...(circle ? { circle } : { box }) })) } : {}),
+    ...(Object.keys(waived).length > 0 ? { waived: Object.entries(waived).map(([ref, id]) => `${ref} 的输入电容可以放另一面（契约 ${id}）`) } : {}),
+  },
+})
+
+// 结果里写明底面放了哪些、为什么。
+function sidesSummary(board, plan, { waived }) {
+  const bottom = board.comps.filter(comp => comp.layer === 2)
+  if (bottom.length === 0) return ''
+  const why = new Map((plan.components ?? []).map(item => [item.ref, item.because]))
+  return `。底面有 ${bottom.length} 个器件：${bottom.slice(0, 12).map(({ ref }) => `${ref}（${why.get(ref) ?? '没写理由'}）`).join('、')}${bottom.length > 12 ? ' 等' : ''}${Object.entries(waived).map(([ref, id]) => `；${ref} 的输入电容按契约 ${id} 可以放另一面`).join('')}`
 }
 
 const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
@@ -523,6 +552,7 @@ function readBack(actual, { plan, contract, schematic, rules }) {
   const places = fixedPlaces(contract, rules)
   const keepouts = [...keepoutBoxes(plan), ...holeKeepouts(places.holes, plan.board)]
   const { size, shape } = boardOutline(contract)
+  const sides = boardSides(contract, size)
   const board = toBoard(actual, { overhang: plan.board?.overhang ?? [], keepouts, shape })
   board.currents = planCurrents(plan)
   const issues = []
@@ -533,10 +563,13 @@ function readBack(actual, { plan, contract, schematic, rules }) {
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
     const nets = boardNets(parts, schematic?.circuit)
-    issues.push(...checkBoard(board, { rules, nets }))
+    // 两脚器件翻不翻面，焊盘位置可能一样，要单独核对放在哪一面。放错面会引出一串断头线，所以先报这个。
+    const planned = new Map((plan.components ?? []).map(item => [item.ref, SIDE_LAYER[item.side ?? 'top']]))
+    for (const comp of board.comps) if (planned.has(comp.ref) && planned.get(comp.ref) !== comp.layer) issues.push({ kind: 'side_mismatch', message: `${comp.ref} 在编辑器里放在${LAYER_FACE[comp.layer]}，计划要放${LAYER_FACE[planned.get(comp.ref)]}` })
+    issues.push(...checkBoard(board, { rules, nets, waived: sides.waived }))
     const mounts = holePads(places.holes, nets)
     const { assigned, problems } = assignPorts(plan, places.ports, toParts(actual.components))
-    issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...mounts.problems.map(message => ({ kind: 'hole_net', message })), ...compareHoles(places.holes, board.holes, mounts.pads), ...checkFixed(board, { holes: places.holes, assigned }))
+    issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...mounts.problems.map(message => ({ kind: 'hole_net', message })), ...compareHoles(places.holes, board.holes, mounts.pads), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned))
     // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
     if (board.regions !== undefined) {
       for (const keepout of keepouts) {
@@ -569,11 +602,12 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
       if (shape !== undefined) board.region = regionOf(shape)
       if (problems.length === 0) board.keepouts.push(...holeKeepouts(places.holes, board))
-      return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets }), ...checkFixed(board, { holes: places.holes, assigned })] }
+      return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
     }
     const layerTotal = layers ?? 2
     const stack = { layers: copperLayers(layerTotal) }
     const { size, shape } = boardOutline(contract)
+    const sides = boardSides(contract, size)
 
     // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
     const cached = (await readJson(projectDir, PARTS_JSON))?.parts
@@ -662,6 +696,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         ...boardHint,
         ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
+        ...sidesHint(sides),
         parts: Object.values(parts).map(brief),
         nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
@@ -683,7 +718,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           placement: { path: PLACEMENT_JSON, board: placed.board },
           ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
-          components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
+          components: resolved.comps.map(comp => ({ ref: comp.ref, ...(comp.layer === 2 ? { side: 'bottom' } : {}), box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
           ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
           nets: netList,
@@ -739,6 +774,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           x: comp.x,
           y: comp.y,
           rotation: comp.rotation,
+          layer: comp.layer,
           pads: board.pads.filter(pad => pad.ref === comp.ref).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, net: pad.net })),
           ...(labels.has(comp.ref) ? { label: labels.get(comp.ref) } : {}),
         })),
@@ -810,7 +846,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
