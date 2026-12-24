@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { analyze, checkLcsc, importKicad, samePart } from '../src/kicad-import.js'
 import { findProjects, githubSource, localSource, prepareImport, zip } from '../src/kicad-source.js'
-import { buildNetlist, compareCounts, compareFields, comparePins, parseSexpr, pinTable, placedSymbols, readBoard, renameSheetFiles, settleParts, stripPowerFlags } from '../src/kicad.js'
+import { buildNetlist, compareCounts, compareFields, comparePins, drawnAreas, parseSexpr, pinTable, placedSymbols, placementTexts, readBoard, renameSheetFiles, settleParts, stripPowerFlags } from '../src/kicad.js'
 import { unzip } from '../src/manufacture.js'
 
 // 自己写的小工程：U1 稳压，C1 滤波，H1 安装孔。U1.4 悬空。
@@ -166,6 +166,64 @@ test('统一格式的网表：C1001 这样的位号不当成立创编号；原�
   assert.equal(buildNetlist(undefined, [{ ...drawn[0], fields: { Note: 'C1001' } }]).parts[0].lcsc, undefined)
 })
 
+test('不贴的器件：写明的标 dnp；只勾了不进 BOM 的另外标，不当成不贴', () => {
+  const values = { DNP: true, '10k DNP': true, '1uF/DNI': true, 'Do Not Populate': true, 不贴: true, NC: true, '10k': undefined, 'DNPX-01': undefined, 'NC7SZ125': undefined, '10uF NOPOP': true, 'No Stuff': true, 'not fitted': true, 'Do-Not-Populate': true, unpopulated: true, GPIO_DNS: undefined }
+  for (const [value, dnp] of Object.entries(values)) assert.equal(placed(`(kicad_sch ${symbol('C1', value)})`)[0].dnp, dnp, value)
+  const flags = extra => { const [{ dnp, no_bom }] = placed(`(kicad_sch ${symbol('C1', '1nF', extra)})`); return [dnp, no_bom] }
+  assert.deepEqual([flags('(in_bom no)'), flags('(in_bom yes) (dnp no)'), flags('(in_bom no) (dnp yes)')], [[undefined, true], [undefined, undefined], [true, undefined]])
+
+  // KiCad 6 常用字段标。
+  for (const [field, dnp] of [['"DNP" "DNP"', true], ['"Config" "DNF"', true], ['"DNP" "yes"', true], ['"DNP" "0"', undefined], ['"Note" "see DNP list"', undefined]]) assert.equal(flags(`(property ${field})`)[0], dnp, field)
+
+  // KiCad 8 起整张子图也能标，里面的都算。
+  const files = new Map([['x.kicad_sch', '(kicad_sch (uuid "top") (sheet (uuid "a") (in_bom no) (dnp yes) (property "Sheetfile" "s.kicad_sch")) (sheet (uuid "b") (in_bom no) (property "Sheetfile" "s.kicad_sch")))'], ['s.kicad_sch', `(kicad_sch ${symbol('R1', '1k')})`]])
+  assert.deepEqual(placedSymbols(files, ['x.kicad_sch'], { project: 'x', locate: (_from, file) => file }).map(item => [item.dnp, item.no_bom]), [[true, undefined], [undefined, true]])
+
+  const pcb = attr => readBoard(`(kicad_pcb ${footprint('C1', '1nF', [['1', 'A'], ['2', 'B']], `(attr smd ${attr})`)})`).parts
+  const mark = (attr, symbols) => { const [{ dnp, no_bom }] = buildNetlist(pcb(attr), [], symbols).parts; return [dnp, no_bom] }
+  assert.deepEqual([mark('dnp'), mark('exclude_from_bom'), mark('')], [[true, undefined], [undefined, true], [undefined, undefined]])
+  assert.deepEqual([mark('', [{ ref: 'C1', dnp: true }]), mark('', [{ ref: 'C1', no_bom: true }]), mark('exclude_from_bom', [{ ref: 'C1', dnp: true }]), mark('', [{ ref: 'C2', dnp: true }])], [[true, undefined], [undefined, true], [true, undefined], [undefined, undefined]], 'PCB 没同步时取原理图的')
+  // 原理图和 PCB 不同步：用 PCB 的，另外记下。
+  const synced = (attr, symbols) => { const [{ value, schematic_value, dnp_only_pcb }] = buildNetlist(pcb(attr), [], symbols).parts; return [value, schematic_value, dnp_only_pcb] }
+  assert.deepEqual([synced('', [{ ref: 'C1', value: '22nF' }]), synced('', [{ ref: 'C1', value: ' 1nF ' }]), synced('dnp', [{ ref: 'C1', value: '1nF' }]), synced('dnp', [])], [['1nF', '22nF', undefined], ['1nF', undefined, undefined], ['1nF', undefined, true], ['1nF', undefined, undefined]])
+  assert.deepEqual(placementTexts(new Map([['a.kicad_sch', '(kicad_sch (text "LF Crystal\nDo Not Populate" (at 1 1)) (text "Buttons") (text_box "DNP: C1"))']])), [{ file: 'a.kicad_sch', text: 'LF Crystal Do Not Populate' }, { file: 'a.kicad_sch', text: 'DNP: C1' }])
+})
+
+test('原图的分块：各种画法的框都认，框里的字跟着走', () => {
+  const at = (ref, x, y) => `(symbol (lib_id "L:R") (at ${x} ${y} 0) (uuid "u-${ref}-${x}") (property "Reference" "${ref}") (property "Value" "1k"))`
+  const say = (text, x, y) => `(text "${text}" (at ${x} ${y} 0))`
+  const line = (...points) => `(polyline (pts ${points.map(([x, y]) => `(xy ${x} ${y})`).join(' ')}))`
+  const box = (x1, y1, x2, y2) => [[[x1, y1], [x2, y1]], [[x2, y2], [x2, y1]], [[x2, y2], [x1, y2]], [[x1, y1], [x1, y2]]].map(ends => line(...ends)).join(' ')
+  const areas = (body, more = {}) => {
+    const files = new Map([['x.kicad_sch', `(kicad_sch (uuid "top") ${body})`], ...Object.entries(more)])
+    return drawnAreas(files, placedSymbols(files, ['x.kicad_sch'], { project: 'x', locate: (_from, file) => file })).map(({ sheet, texts, refs }) => [...(sheet === undefined ? [] : [sheet]), texts.join('|'), refs.join(' ')])
+  }
+  const same = [['A|note', 'R1 R2'], ['B', 'R3']]
+  const inside = `${at('R2', 20, 20)} ${at('R1', 10, 10)} ${at('R3', 60, 10)} ${say('note', 10, 30)} ${say('A', 5, 5)} ${say('B', 55, 5)} ${at('R9', 200, 200)}`
+  const both = (first, second) => areas(`${inside} ${first} ${second}`).sort()
+  assert.deepEqual(both(box(0, 0, 40, 40), box(50, 0, 90, 40)), same, '四条线拼的；框外的 R9 不列')
+  assert.deepEqual(both('(rectangle (start 0 0) (end 40 40))', line([50, 0], [90, 0], [90, 40], [50, 40], [50, 0])), same, '矩形、闭合折线')
+  assert.deepEqual(both(box(0, 0, 50, 40), box(50, 0, 90, 40)), same, '共用一条边')
+  assert.deepEqual(both(box(0, 0, 90, 40), line([50, 0], [50, 40])), same, '一个大框中间画条线分成两块')
+  assert.deepEqual(both(box(0, 0, 50, 40), box(50, 2, 90, 30)), [['A|note', 'R1 R2'], ['B', 'R3']], '小框贴着大框的一段边')
+  assert.deepEqual(both(`${box(0, 0, 40, 40)} ${line([0, 0], [-20, -20])} ${line([-20, -20], [-30, 0])}`, box(50, 0, 90, 40)), same, '框角上多出的线不影响')
+  assert.deepEqual(both(`${box(0, 0, 40, 40)} (rectangle (start 0 0) (end 40 7))`, box(50, 0, 90, 40)), same, '标题写在没有器件的小框里')
+  assert.deepEqual(areas(`${box(0, 10, 40, 40)} ${say('Above', 2, 7)} ${say('Far', 2, 1)} ${at('R1', 10, 20)}`), [['Above', 'R1']], '标题写在框的上边线外面')
+  assert.deepEqual(areas(`${box(0, 0, 90, 90)} ${say('Outer', 5, 5)} ${box(10, 10, 40, 40)} ${at('R1', 20, 20)} ${at('R2', 60, 60)}`), [['', 'R1'], ['Outer', 'R2']], '框套着框算里面的')
+  assert.deepEqual(areas(`(text_box "T" (at 0 0 0) (size 40 40) (stroke (width 0))) ${at('R1', 10, 10)}`), [['T', 'R1']])
+  assert.deepEqual(areas(`(text_box "T" (at 0 0 0) (size 40 40) (stroke (width -1))) ${at('R1', 10, 10)}`), [], '不画边框的文字框不算')
+  assert.deepEqual(areas(`${line([0, 0], [40, 0])} ${at('R1', 10, 10)}`), [], '单独一条线不是框')
+
+  const sheet = (id, name) => `(sheet (uuid "${id}") (property "Sheetname" "${name}") (property "Sheetfile" "s.kicad_sch"))`
+  const child = `(kicad_sch ${say('amp', 1, 1)} (symbol (lib_id "L:R") (at 5 5 0) (property "Reference" "R1") (instances (project "x" (path "/top/a" (reference "R1")) (path "/top/b" (reference "R2"))))))`
+  assert.deepEqual(areas(`${sheet('a', 'Left')} ${sheet('b', 'Right')} ${at('R7', 1, 1)}`, { 's.kicad_sch': child }), [['Left', 'amp', 'R1'], ['Right', 'amp', 'R2']], '同一张子图放两次，各算一块')
+})
+
+test('网表带上 KiCad 标的引脚类型', () => {
+  const board = readBoard('(kicad_pcb (footprint "U" (fp_text reference "U1") (pad "1" smd (net "A") (pinfunction "VDD") (pintype "power_in")) (pad "2" smd (net "unconnected-(U1-Pad2)") (pintype "output+no_connect")) (pad "3" smd (net "B"))))')
+  assert.deepEqual(buildNetlist(board.parts, []).parts[0].pins, [{ number: '1', name: 'VDD', net: 'A', type: 'power_in' }, { number: '2', name: '', net: '', type: 'output' }, { number: '3', name: '', net: 'B' }])
+})
+
 test('分析：电源网络、只接一个引脚的网络、缺型号的器件；立创编号对不上的列出来', async () => {
   const netlist = {
     parts: [{ ref: 'U1', value: 'SY8088', pins: [] }, { ref: 'R1', value: '1k', pins: [] }],
@@ -323,6 +381,26 @@ test('整个流程：核对一致时 ok，写出报告、网表、原文件；�
   const gone = fakeEditor(imported(), { gone: new Set(['p4']) })
   await assert.rejects(importKicad({ dir, src }, { editor: gone, library }), /工程打不开/u)
   assert.deepEqual([gone.calls, (await readdir(dir)).sort()], [['read p4'], ['import.json', 'source']])
+})
+
+test('整个流程：不贴的器件在返回和报告里都列出来，网表带格式版本', async (t) => {
+  const files = { ...PROJECT, 'x.kicad_sch': SCH.replace('"C1") (property "Value" "10uF")', '"C1") (property "Value" "10uF") (in_bom no)').replace('(lib_symbols', '(text "Do not populate!" (at 2 2 0)) (rectangle (start 0 0) (end 50 50)) (lib_symbols') }
+  const dir = await folder(t)
+  const result = await importKicad({ dir, src: await folder(t, files) }, { editor: fakeEditor(), library })
+  assert.deepEqual([result.ok, result.dnp, result.no_bom], [true, undefined, ['C1']])
+  const report = await readFile(join(dir, 'report.md'), 'utf8')
+  for (const line of [/勾了不进 BOM，但没有写明不贴：C1。/u, /“Do not populate!”（x\.kicad_sch）/u, /\| C1 \|.*\| 不进 BOM \|/u]) assert.match(report, line)
+  const netlist = JSON.parse(await readFile(join(dir, 'netlist.json'), 'utf8'))
+  assert.deepEqual([netlist.format, netlist.parts[0].no_bom, netlist.areas], [2, true, [{ texts: ['Do not populate!'], refs: ['C1', 'U1'] }]])
+  assert.match(report, /## 原图的分块[\s\S]*\| Do not populate! \| C1、U1 \|/u)
+  const stale = { ...PROJECT, 'x.kicad_sch': SCH.replaceAll('10uF', '22uF'), 'x.kicad_pcb': PCB.replace('(property "Value" "10uF")', '(property "Value" "10uF") (attr smd dnp)') }
+  const other = await folder(t)
+  const changed = imported()
+  changed.schematic[1].props.Value = '22uF'
+  assert.deepEqual((await importKicad({ dir: other, src: await folder(t, stale) }, { editor: fakeEditor(changed), library })).ok, true)
+  const lines = await readFile(join(other, 'report.md'), 'utf8')
+  assert.match(lines, /只有 PCB 标了不贴、原理图没有标：C1/u)
+  assert.match(lines, /网表用的是 PCB 的：C1（原理图 22uF，PCB 10uF）/u)
 })
 
 test('整个流程：导入把网络并错时 ok 为 false，网表仍以 KiCad 的 PCB 为准', async (t) => {

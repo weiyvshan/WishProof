@@ -117,6 +117,8 @@ export const MODULE_FILE_SCHEMA = object(['format', 'id', 'version', 'status', '
   }), { minItems: 1 }),
   no_connect: list(TEXT, { description: '有意悬空的引脚，写法同上' }),
   unspecified: list(TEXT, { description: '手册没说怎么接的引脚，写法同上；定下接法、挪进 nets 或 no_connect 才能批准' }),
+  excluded: list(object(['ref', 'why'], { ref: { ...TEXT, description: '原图里的位号' }, why: TEXT }), { description: '原图里看着像属于这个模块、但没有收的器件和原因；一个都没有就写空数组' }),
+  source_texts: list(TEXT, { description: '原图在这一块写的字，原样照抄' }),
   ports: list(object(['net', 'role', 'required'], {
     net: TEXT,
     role: { type: 'string', enum: PORT_ROLES },
@@ -167,7 +169,8 @@ const typeOf = value => (value === null ? 'null' : Array.isArray(value) ? 'array
 const TYPE_TEXT = { object: '对象', array: '数组', string: '文字', number: '数', integer: '整数', boolean: ' true 或 false' }
 const fits = (value, type) => (type === 'integer' ? Number.isInteger(value) : type === 'number' ? Number.isFinite(value) : typeOf(value) === type)
 
-function checkValue(value, schema, at, problems) {
+/** 按 Schema 核对一个值，问题写进 problems。只认这里用到的几种写法。 */
+export function checkValue(value, schema, at, problems) {
   const types = [schema.type].flat()
   if (!types.some(type => fits(value, type))) {
     problems.push(`${at} 要写成${types.map(type => TYPE_TEXT[type]).join('或')}${value === null ? '；没有就不写这个字段' : ''}`)
@@ -450,6 +453,9 @@ function checkSources(data, errors, gaps) {
   }
   if (primary[0]?.type === 'project' && data.parts.some(part => ['ic', 'module'].includes(part.kind)) && !data.sources.some(source => source.type === 'datasheet')) gaps.push('有芯片，但 sources 里没有手册：开源工程的电路要拿手册的典型应用核对')
   if (primary[0]?.type === 'datasheet' && data.trust === 'source_built') errors.push('主来源是手册，没有做过实物，可信度不能写 source_built')
+  if (primary[0]?.type === 'project' && data.excluded === undefined) gaps.push('没写 excluded：原图里像属于这个模块、却没有收的器件要写明原因')
+  for (const { ref } of data.excluded ?? []) if (data.parts.some(part => part.source_ref === ref)) errors.push(`excluded 里的 ${ref} 已经收进来了`)
+  duplicates((data.excluded ?? []).map(item => item.ref), 'excluded 里的', errors)
   if (primary[0]?.type === 'project' && data.changes.length === 0) gaps.push('changes 是空的：第一条写从哪个提交切出并重新排版')
   data.changes.forEach((change, index) => { if (change.date === undefined) gaps.push(`changes[${index}] 没写日期`) })
   data.card.notes.forEach((note, index) => checkCite(note, `card.notes[${index}]`, data, errors, gaps, { basis: false }))

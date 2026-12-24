@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
 import { editorKicad } from './eda-kicad.js'
-import { buildNetlist, compareCounts, compareFields, comparePins, isWired, pinTable, placedSymbols, readBoard, settleParts } from './kicad.js'
+import { buildNetlist, compareCounts, compareFields, comparePins, drawnAreas, isAutoNet, isWired, pinTable, placedSymbols, placementTexts, readBoard, settleParts } from './kicad.js'
 import { githubSource, localSource, prepareImport, sheetLocator } from './kicad-source.js'
 import { LedgerError } from './ledger.js'
 import { removeAccount } from './project-file.js'
@@ -14,9 +14,10 @@ const prefixOf = ref => /^[A-Za-z]+/u.exec(ref)?.[0].toUpperCase() ?? ref
 // 型号决定电路能不能用的器件：芯片、晶体管、二极管、电感、晶振、模组。
 const NEEDS_MPN = new Set(['U', 'IC', 'Q', 'D', 'L', 'Y', 'X', 'MOD'])
 const PASSIVE = new Set(['R', 'C', 'RN', 'CN', 'FB', 'TP', 'H', 'JP', 'FID', 'MH'])
-const POWER_NET = /^[+-]|(^|[/_])(V(BUS|CC|DD|IN|OUT|SYS|BAT|EE|SS|REF|AA|PP|USB)|GND|AGND|DGND|PGND|BATT?|\d+V\d*)/iu
-// 没起名的网络自动取的名字：KiCad 的 Net-(U1-FB)，嘉立创EDA 的 $1N5。
-const AUTO_NET = /^Net-\(|(^|\\)\$\d+N\d+$/u
+/** 名字像电源或地的网络。 */
+export const POWER_NET = /^[+-]|(^|[/_])(V(BUS|CC|DD|IN|OUT|SYS|BAT|EE|SS|REF|AA|PP|USB)|GND|AGND|DGND|PGND|BATT?|\d+V\d*)/iu
+/** netlist.json 的格式版本。版本不对的是早先导出的，缺不贴标记、引脚类型或原图的分块，不能拿来切模块。 */
+export const NETLIST_FORMAT = 2
 
 const squash = value => String(value).toUpperCase().replace(/[^A-Z0-9]/gu, '')
 /** 作者写的型号和立创编号查出来的是不是同一个料：去掉标点后一个包含另一个就算（尾缀常有省略）。 */
@@ -42,7 +43,7 @@ export async function checkLcsc(parts, library) {
   return result
 }
 
-/** 从统一格式的网表里归纳：器件分类、电源网络、只接了一个引脚的命名网络、缺型号的关键器件。 */
+/** 从统一格式的网表里归纳：器件分类、电源网络、只接了一个引脚的命名网络、缺型号的关键器件、不贴和不进 BOM 的器件。 */
 export function analyze(netlist) {
   const kinds = new Map()
   for (const part of netlist.parts) {
@@ -52,8 +53,12 @@ export function analyze(netlist) {
   return {
     kinds: [...kinds].map(([prefix, refs]) => ({ prefix, count: refs.length, refs })).sort((a, b) => b.count - a.count || byRef(a.prefix, b.prefix)),
     power: netlist.nets.filter(net => POWER_NET.test(net.name) && net.pins.length > 1).map(net => ({ net: net.name, pins: net.pins.length })),
-    lonely: netlist.nets.filter(net => net.pins.length === 1 && !AUTO_NET.test(net.name)).map(net => ({ net: net.name, pin: net.pins[0] })),
+    lonely: netlist.nets.filter(net => net.pins.length === 1 && !isAutoNet(net.name)).map(net => ({ net: net.name, pin: net.pins[0] })),
     noMpn: netlist.parts.filter(part => NEEDS_MPN.has(prefixOf(part.ref)) && !part.mpn).map(part => ({ ref: part.ref, value: part.value })),
+    dnp: netlist.parts.filter(part => part.dnp).map(part => part.ref),
+    dnpOnlyPcb: netlist.parts.filter(part => part.dnp_only_pcb).map(part => part.ref),
+    stale: netlist.parts.filter(part => part.schematic_value !== undefined).map(part => ({ ref: part.ref, board: part.value, schematic: part.schematic_value })),
+    noBom: netlist.parts.filter(part => part.no_bom).map(part => part.ref),
   }
 }
 
@@ -76,7 +81,7 @@ export function describeDiff(diff) {
   ]
 }
 
-function reportMarkdown({ record, netlist, analysis, checks, problems, notes, editor }) {
+function reportMarkdown({ record, netlist, analysis, checks, problems, notes, editor, texts, areas }) {
   const { source, board } = record
   const lines = [`# ${source.name}：KiCad 工程导入分析`, '']
   lines.push(`- 来源：${source.origin.type === 'github' ? `${source.origin.repo}，提交 \`${source.origin.commit}\`，工程 ${source.origin.project}` : source.origin.path}`)
@@ -119,10 +124,16 @@ function reportMarkdown({ record, netlist, analysis, checks, problems, notes, ed
   if (lcsc.missing?.length > 0) todo.push(`这些立创编号在系统库里查不到：${listed(lcsc.missing, item => `${item.ref}（${item.lcsc}）`)}`)
   if (analysis.noMpn.length > 0) todo.push(`没有单独的型号字段，只有数值：${listed(analysis.noMpn, item => `${item.ref}（${item.value}）`)}`)
   if (analysis.lonely.length > 0) todo.push(`起了名字却只接一个引脚的网络：${listed(analysis.lonely, item => `${item.net}（${item.pin}）`)}`)
+  if (analysis.dnp.length > 0) todo.push(`原图写明不贴：${listed(analysis.dnp)}`)
+  if (analysis.dnpOnlyPcb.length > 0) todo.push(`其中只有 PCB 标了不贴、原理图没有标：${listed(analysis.dnpOnlyPcb)}，可能是 PCB 没有同步`)
+  if (analysis.stale.length > 0) todo.push(`原理图和 PCB 写的数值不同，网表用的是 PCB 的：${listed(analysis.stale, item => `${item.ref}（原理图 ${item.schematic || '空'}，PCB ${item.board || '空'}）`)}`)
+  if (analysis.noBom.length > 0) todo.push(`原图勾了不进 BOM，但没有写明不贴：${listed(analysis.noBom)}。可能是不贴的，也可能是排针、测试点，对着原图确认`)
+  if (texts.length > 0) todo.push(`原图上有这些不贴的文字，看它们挨着哪个器件：${listed(texts, item => `“${item.text}”（${item.file}）`)}`)
   lines.push(...(todo.length > 0 ? todo.map(item => `- ${item}`) : ['没有。']), '')
 
+  if (areas.length > 0) lines.push('## 原图的分块', '', '原作者画的框和子图。', '', ...table(['子图', '写着', '器件'], areas.map(area => [area.sheet, area.texts.join(' / '), area.refs.join('、')])), '')
   lines.push('## 电源网络', '', '按网络名认的，可能有漏。', '', ...table(['网络', '引脚数'], analysis.power.map(item => [item.net, item.pins])), '')
-  lines.push('## 器件', '', ...table(['位号', '数值', '型号', '立创编号（作者填的）', '封装', '引脚数'], netlist.parts.map(part => [part.ref, part.value, part.mpn, part.lcsc, part.footprint, part.pins.length])), '')
+  lines.push('## 器件', '', ...table(['位号', '数值', '型号', '立创编号（作者填的）', '封装', '引脚数', '备注'], netlist.parts.map(part => [part.ref, part.value, part.mpn, part.lcsc, part.footprint, part.pins.length, part.dnp ? '不贴' : part.no_bom ? '不进 BOM' : ''])), '')
   lines.push('逐引脚的连接见 `netlist.json`。', '')
   return lines.join('\n')
 }
@@ -255,15 +266,17 @@ export async function importKicad({ dir, src, repo, commit, path, project, fresh
   if (reuse) notes.push(`用的是上次导入的工程（编辑器 ${record.project.editor}），没有重新导入；要重新导入加 --fresh`)
   const ok = verified && problems.length === 0
 
-  const netlist = buildNetlist(verified ? board.parts : undefined, schematic)
+  const netlist = buildNetlist(verified ? board.parts : undefined, schematic, symbols)
+  const analysis = analyze(netlist)
+  const areas = drawnAreas(texts('.kicad_sch'), symbols)
   checks.lcsc = await checkLcsc(netlist.parts, library).catch(error => ({ error: error.message }))
   const { epro2, epro2Error, png, pngError, schematic: _schematic, board: _board, ...editorResult } = read
   const projectFile = epro2 ? removeAccount(Buffer.from(epro2, 'base64')) : undefined
   if (projectFile) await write('project.epro2', projectFile.bytes)
   if (png) await write('schematic.png', Buffer.from(png, 'base64'))
   await write('checks.json', json({ ok, verified, problems, ...checks, editor: editorResult }))
-  await write('report.md', reportMarkdown({ record, netlist, analysis: analyze(netlist), checks, problems, notes, editor: read }))
-  await write('netlist.json', json({ source: { name: source.name, ...source.origin }, verified, ok, ...netlist }))
+  await write('report.md', reportMarkdown({ record, netlist, analysis, checks, problems, notes, editor: read, texts: placementTexts(texts('.kicad_sch')), areas }))
+  await write('netlist.json', json({ format: NETLIST_FORMAT, source: { name: source.name, ...source.origin }, verified, ok, ...netlist, areas }))
 
   const warnings = [epro2Error && `工程文件没有导出：${epro2Error}`, projectFile?.warning, pngError && `截图没有导出：${pngError}`].filter(Boolean)
   return {
@@ -275,6 +288,8 @@ export async function importKicad({ dir, src, repo, commit, path, project, fresh
     nets: netlist.nets.length,
     checked: { board: checks.board?.pins ?? 0, schematic: checks.schematic?.pins ?? 0, fields: checks.fields?.checked ?? 0 },
     ...(verified ? {} : { unverified: checks.reason }),
+    ...(analysis.dnp.length > 0 ? { dnp: analysis.dnp } : {}),
+    ...(analysis.noBom.length > 0 ? { no_bom: analysis.noBom } : {}),
     ...(problems.length > 0 ? { problems } : {}),
     ...(notes.length > 0 ? { notes } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),

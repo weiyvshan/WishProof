@@ -8,6 +8,8 @@ import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
 import { ACTIONS, LedgerError } from './ledger.js'
+import { checkFolder } from './module-cut.js'
+import { cutPlanned, planModules } from './module-plan.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
 import { statsMarkdown, statsWish } from './stats.js'
 
@@ -22,6 +24,9 @@ const USAGE = `用法：
   wishproof kicad      --dir <结果目录> --src <KiCad 工程目录或文件> [--project <工程名>]        # 导入嘉立创EDA，逐引脚核对，出网表和分析报告
   wishproof kicad      --dir <结果目录> --repo <GitHub 仓库> [--commit <提交号>] [--path <仓库里的目录>] [--project <工程名>]
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
+  wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
+  wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
+  wishproof module check --dir <模块目录> [--from <kicad 的结果目录>]                       # 检查模块；给了 --from 再逐引脚核对回原网表
   wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
                        # 读结构图，把板框、开槽、安装孔转成契约的约束；整张图纸时先列候选，再带 --pick <编号> [--features 1,3 或 none] 跑
   wishproof stats    --dir <工程目录> [--dir <另一个工程>...] [--top 10] [--md]   # 统计运行记录：每个闸门交了几次、退回的问题按规则各多少条；--md 输出给人看的表
@@ -104,6 +109,13 @@ async function kicad(argv) {
   return importKicad({ dir: projectDir(argv), src: option(argv, '--src'), repo: option(argv, '--repo'), commit: option(argv, '--commit'), path: option(argv, '--path'), project: option(argv, '--project'), fresh: argv.includes('--fresh') })
 }
 
+async function moduleCommand([action, ...rest]) {
+  if (action === 'plan') return planModules({ from: option(rest, '--from'), plan: option(rest, '--plan') })
+  if (action === 'cut') return cutPlanned({ from: option(rest, '--from'), plan: option(rest, '--plan'), id: option(rest, '--id'), out: option(rest, '--out') })
+  if (action === 'check') return checkFolder({ dir: projectDir(rest), from: option(rest, '--from') })
+  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut 或 check')
+}
+
 // 数字参数：没给时是 undefined，写错时报出来。
 function numeric(argv, name) {
   const value = option(argv, name)
@@ -157,6 +169,7 @@ async function main() {
   if (command === 'lib') return lib(rest)
   if (command === 'datasheet') return datasheet(rest)
   if (command === 'kicad') return kicad(rest)
+  if (command === 'module') return moduleCommand(rest)
   if (command === 'dxf') return dxf(rest)
   if (command === 'stats') return stats(rest)
   if (command === 'doctor') return doctor()

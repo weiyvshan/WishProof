@@ -119,8 +119,132 @@ export function renameSheetFiles(source, rename) {
 const OWN_FIELDS = new Set(['Reference', 'Value', 'Footprint', 'Datasheet', 'Description', 'Sheetname', 'Sheetfile', 'Sheet name', 'Sheet file'])
 const userFields = props => Object.fromEntries(Object.entries(props).filter(([key, value]) => !OWN_FIELDS.has(key) && !key.startsWith('ki_') && value !== ''))
 
+// 写明不贴的说法：DNP、DNI、NOPOP 这类缩写，或 do not populate、not fitted 这样的话。
+const NOT_PLACED = /(?<![A-Za-z0-9])(DN[PIFM]|no[\s_-]*(pop|stuff)|do[\s_-]*not[\s_-]*(populate|place|fit|mount|stuff|install)|(not|un)[\s_-]*(populated|placed|fitted|mounted|stuffed|installed))(?![A-Za-z0-9])|不贴|不焊|空贴|不上件/iu
+/** 数值栏里写着不贴。NC、NP 只有单独写时才算，别的地方它们多半是别的意思。 */
+const saysNotPlaced = value => NOT_PLACED.test(value) || /^(NC|NP|NF|NM|N\/C)$/iu.test(value.trim())
+/** KiCad 6 没有不贴的属性，常见的做法是加一个字段：字段值就写 DNP，或者字段名叫 DNP、值写 1、yes。 */
+const fieldNotPlaced = fields => Object.entries(fields).some(([key, value]) => /^DN[PIFM]$/iu.test(value.trim()) || (/^DN[PIFM]$/iu.test(key) && /^(1|yes|y|true|x)$/iu.test(value.trim())))
+/** 一处放置的两种标记：dnp 是写明不贴；no_bom 只是不进 BOM，排针、测试点也会这样标，不能当成不贴。 */
+const marks = (dnp, noBom) => (dnp ? { dnp: true } : noBom ? { no_bom: true } : {})
+
+const point = node => node?.slice(1, 3).map(Number)
+/** 图页上写的字，从上到下、从左到右：[{text, at}]。 */
+const drawnTexts = root => [
+  ...children(root, 'text').map(item => ({ text: item[1], at: point(child(item, 'at')) ?? [NaN, NaN] })),
+  // 文字框取框的中间，免得正好落在自己的边上。
+  ...children(root, 'text_box').map(item => ({ text: item[1], at: middle(boxOf(item)) })),
+].map(item => ({ ...item, text: String(item.text).replace(/\s+/gu, ' ').trim() })).filter(item => item.text !== '').sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0])
+
+const corners = ([x1, y1], [x2, y2]) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+const middle = frame => [(frame[0][0] + frame[2][0]) / 2, (frame[0][1] + frame[2][1]) / 2]
+/** 文字框的四个角。没写大小时当成一个点。 */
+function boxOf(node) {
+  const [x, y] = point(child(node, 'at')) ?? [NaN, NaN]
+  const [width, height] = point(child(node, 'size')) ?? [0, 0]
+  return corners([x, y], [x + width, y + height])
+}
+
+/** 图页上写着“不贴”的文字：[{file, text}]。只有字，没说是哪个器件，要人对着图看。 */
+export function placementTexts(files) {
+  return [...files].flatMap(([file, source]) => drawnTexts(parseSexpr(source)).filter(item => NOT_PLACED.test(item.text)).map(item => ({ file, text: item.text })))
+}
+
+/** 图页上画的封闭线框，每个是一圈顶点：矩形、带边框的文字框、闭合的折线，和几条线拼成的框（KiCad 6 只能这样画）。 */
+function drawnFrames(root) {
+  const bordered = node => !(Number(text(child(node, 'stroke') ?? [], 'width')) < 0)
+  const frames = [
+    ...children(root, 'rectangle').map(node => corners(point(child(node, 'start')), point(child(node, 'end')))),
+    ...children(root, 'text_box').filter(bordered).map(boxOf),
+  ]
+  const lines = []
+  for (const line of children(root, 'polyline').map(node => children(child(node, 'pts') ?? [], 'xy').map(point))) {
+    if (line.length > 3 && keyOf(line[0]) === keyOf(line.at(-1))) frames.push(line.slice(0, -1))
+    else for (let i = 1; i < line.length; i++) lines.push([line[i - 1], line[i]])
+  }
+  return [...frames, ...closedLoops(lines)]
+}
+
+const keyOf = ([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`
+/** p 在线段 a-b 中间（不含两头）。 */
+const between = ([px, py], [ax, ay], [bx, by]) => {
+  const along = (px - ax) * (bx - ax) + (py - ay) * (by - ay)
+  const length = (bx - ax) ** 2 + (by - ay) ** 2
+  return along > 0 && along < length && Math.abs((px - ax) * (by - ay) - (py - ay) * (bx - ax)) < 0.01 * Math.sqrt(length)
+}
+
+/** 一堆线段围出来的最小封闭区。相邻的框可以共用一条边、一个角，伸出来的杂线不影响。 */
+function closedLoops(lines) {
+  const spots = new Map(lines.flat().map(at => [keyOf(at), at]))
+  const next = new Map([...spots.keys()].map(key => [key, new Set()]))
+  // 横线、竖线只和同一行、同一列的端点比，几千条线的大图才不慢。
+  const rows = [0, 1].map(axis => { const table = new Map(); for (const spot of spots) push(table, spot[1][axis].toFixed(2), spot); return table })
+  const nearby = (a, b) => { const axis = [0, 1].find(item => a[item].toFixed(2) === b[item].toFixed(2)); return axis === undefined ? [...spots] : rows[axis].get(a[axis].toFixed(2)) }
+  for (const [a, b] of lines) {
+    // 别的线的端点落在这条线中间时，从那里断开。
+    const stops = nearby(a, b).filter(([, at]) => between(at, a, b)).sort(([, p], [, q]) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1])).map(([key]) => key)
+    const path = [keyOf(a), ...stops, keyOf(b)]
+    for (let i = 1; i < path.length; i++) if (path[i] !== path[i - 1]) { next.get(path[i]).add(path[i - 1]); next.get(path[i - 1]).add(path[i]) }
+  }
+  // 只连着一条线的端点围不成框，去掉；去掉后又露出的接着去。
+  const loose = [...next.keys()].filter(key => next.get(key).size === 1)
+  for (const key of loose) for (const other of next.get(key)) { next.get(key).delete(other); next.get(other).delete(key); if (next.get(other).size === 1) loose.push(other) }
+
+  const angle = (from, to) => Math.atan2(spots.get(to)[1] - spots.get(from)[1], spots.get(to)[0] - spots.get(from)[0])
+  const around = new Map([...next].map(([key, others]) => [key, [...others].sort((a, b) => angle(key, a) - angle(key, b))]))
+  const seen = new Set()
+  const loops = []
+  for (const [start, others] of around) for (const first of others) {
+    const loop = []
+    let [from, to] = [start, first]
+    // 每到一点都拐向最靠同一侧的那条线，走一圈就是一个最小的区；反方向的一圈是外轮廓，面积是负的。
+    while (!seen.has(`${from} ${to}`)) {
+      seen.add(`${from} ${to}`)
+      loop.push(spots.get(from))
+      const turns = around.get(to)
+      ;[from, to] = [to, turns.at(turns.indexOf(from) - 1)]
+    }
+    if (loop.length > 2 && signedArea(loop) > 0) loops.push(loop)
+  }
+  return loops
+}
+
+const signedArea = frame => frame.reduce((sum, [x, y], i) => { const [u, v] = frame[(i + 1) % frame.length]; return sum + x * v - u * y }, 0) / 2
+const sizeOf = frame => Math.abs(signedArea(frame))
+/** 点在不在框里：向右的射线和边相交奇数次。 */
+const inside = (frame, [x, y]) => frame.reduce((hit, [x1, y1], i) => { const [x2, y2] = frame[(i + 1) % frame.length]; return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !hit : hit }, false)
+
 /**
- * 按层次展开整份原理图，每次放置一条：[{ref, value, footprint, fields}]，不含电源符号和还没编号的。
+ * 原图怎么分块：作者画的框，和一张张子图。框是作者的画法，不一定等于一项功能，只当线索用。
+ * @param {Map<string, string>} files 文件名 → 内容
+ * @param {object[]} symbols placedSymbols 的结果
+ * @returns {{sheet?: string, texts: string[], refs: string[]}[]} texts 是这一块里写的字，标题多半是第一条；不在任何框里、也不在子图里的器件不列
+ */
+export function drawnAreas(files, symbols) {
+  const areas = []
+  for (const sheet of new Set(symbols.map(symbol => symbol.sheet))) {
+    const list = symbols.filter(symbol => symbol.sheet === sheet)
+    const [{ file, sheet_name: name }] = list
+    const root = parseSexpr(files.get(file))
+    const frames = drawnFrames(root).sort((a, b) => sizeOf(a) - sizeOf(b))
+    // 框套着框时算最里面的那个。
+    const blocks = [...frames, undefined].map(frame => ({ frame, refs: new Set(), texts: [] }))
+    const around = at => blocks.filter(({ frame }) => frame === undefined || inside(frame, at))
+    for (const symbol of list) around(symbol.at)[0].refs.add(symbol.ref)
+    // 没有器件的小框（标题栏、说明）不算一块，里面的字归外面一层；标题写在框外、紧挨着上边线的，归那个框。
+    const under = ([x, y]) => blocks.find(({ frame, refs }) => frame !== undefined && refs.size > 0 && Math.min(...frame.map(at => at[1])) - y > 0 && Math.min(...frame.map(at => at[1])) - y <= 5 && x >= Math.min(...frame.map(at => at[0])) - 1 && x <= Math.max(...frame.map(at => at[0])))
+    for (const item of drawnTexts(root)) {
+      const home = around(item.at).find(({ refs }) => refs.size > 0)
+      ;((home?.frame === undefined ? under(item.at) : undefined) ?? home)?.texts.push(item.text)
+    }
+    for (const { frame, refs, texts } of blocks) if (refs.size > 0 && (frame !== undefined || name !== undefined)) areas.push({ ...(name === undefined ? {} : { sheet: name }), texts, refs: [...refs].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) })
+  }
+  return areas
+}
+
+/**
+ * 按层次展开整份原理图，每次放置一条：[{ref, value, footprint, fields, dnp?, no_bom?, file, sheet, sheet_name?, at}]，不含电源符号和还没编号的。
+ * file、sheet、at 是画在哪个文件、哪次放置的图页、什么位置；sheet_name 只有子图才有。
  * 位号按“工程名＋放置路径”取：同一张图被别的工程用过、或子图删掉过，符号里会留着旧位号，不能算进来。
  * @param {Map<string, string>} files 文件名（相对工程目录，/ 分隔）→ 内容
  * @param {string[]} roots 顶层图的文件名
@@ -133,7 +257,7 @@ export function placedSymbols(files, roots, { project, locate }) {
     return [name, root]
   }))
   const out = []
-  const visit = (name, path, legacy, legacyPath) => {
+  const visit = (name, path, legacy, legacyPath, above = {}) => {
     const root = parsed.get(name)
     for (const node of children(root, 'symbol')) {
       const props = properties(node)
@@ -143,14 +267,16 @@ export function placedSymbols(files, roots, { project, locate }) {
       // KiCad 6 把位号集中写在顶层图的 symbol_instances 里，路径以符号自己的编号结尾。
       const ref = text(placed ?? [], 'reference') ?? legacy.get(`${legacyPath}/${text(node, 'uuid')}`) ?? props.Reference ?? ''
       if (ref === '' || ref.startsWith('#') || ref.endsWith('?')) continue
-      out.push({ ref, value: props.Value ?? '', footprint: props.Footprint ?? '', fields: userFields(props) })
+      out.push({ ref, value: props.Value ?? '', footprint: props.Footprint ?? '', fields: userFields(props), ...marks(above.dnp || text(node, 'dnp') === 'yes' || saysNotPlaced(props.Value ?? '') || fieldNotPlaced(userFields(props)), above.no_bom || text(node, 'in_bom') === 'no'), file: name, sheet: path, ...(above.name === undefined ? {} : { sheet_name: above.name }), at: point(child(node, 'at')) ?? [NaN, NaN] })
     }
     for (const sheet of children(root, 'sheet')) {
       const props = properties(sheet)
       const id = text(sheet, 'uuid')
       // 路径里已经有这张图，说明自己套自己，KiCad 不允许，遇到就停。
       if (path.split('/').includes(id)) throw new LedgerError('BAD_KICAD', `${name} 的子图循环引用`)
-      visit(locate(name, props.Sheetfile ?? props['Sheet file'] ?? ''), `${path}/${id}`, legacy, `${legacyPath}/${id}`)
+      visit(locate(name, props.Sheetfile ?? props['Sheet file'] ?? ''), `${path}/${id}`, legacy, `${legacyPath}/${id}`,
+        // KiCad 8 起整张子图也能标不贴、不进 BOM，里面的器件都算。
+        { dnp: above.dnp || text(sheet, 'dnp') === 'yes', no_bom: above.no_bom || text(sheet, 'in_bom') === 'no', name: props.Sheetname ?? props['Sheet name'] ?? '' })
     }
   }
   for (const name of roots) {
@@ -175,14 +301,18 @@ function footprintPart(node) {
   // KiCad 7 以前位号和数值写在 fp_text 里。
   const drawn = kind => children(node, 'fp_text').find(item => item[1] === kind)?.[2]
   const attrs = child(node, 'attr') ?? []
+  const value = props.Value ?? drawn('value') ?? ''
   return {
     ref: props.Reference ?? drawn('reference') ?? '',
-    value: props.Value ?? drawn('value') ?? '',
+    value,
     footprint: node[1],
     side: text(node, 'layer') === 'B.Cu' ? 'bottom' : 'top',
-    ...(attrs.includes('dnp') ? { dnp: true } : {}),
+    ...marks(attrs.includes('dnp') || saysNotPlaced(value) || fieldNotPlaced(userFields(props)), attrs.includes('exclude_from_bom')),
     fields: userFields(props),
-    pads: children(node, 'pad').map(pad => ({ number: pad[1], name: plainPinName(text(pad, 'pinfunction')), net: netOf(pad) })),
+    pads: children(node, 'pad').map((pad) => {
+      const type = text(pad, 'pintype')?.replace(/\+no_connect$/u, '')
+      return { number: pad[1], name: plainPinName(text(pad, 'pinfunction')), net: netOf(pad), ...(type ? { type } : {}) }
+    }),
   }
 }
 
@@ -236,6 +366,9 @@ export function readBoard(source, file = 'PCB') {
 
 /** 没接到任何地方：没有网络，或 KiCad 给悬空焊盘起的名字。 */
 export const isOpen = net => net === '' || /^(unconnected-\(|no_connect_)/u.test(net)
+
+/** 没起名的网络自动取的名字：KiCad 的 Net-(U1-FB)，嘉立创EDA 的 $1N5。 */
+export const isAutoNet = net => /^Net-\(|(^|\\)\$\d+N\d+$/u.test(net)
 
 /** 按位号归到一起：{位号 → {引脚号 → 网络集合}}。同位号的（多单元符号、都叫 REF** 的孔）合并；没有编号的焊盘不算。 */
 export function pinTable(parts) {
@@ -391,10 +524,16 @@ function netNames(board, drawn) {
 /**
  * 合成统一格式的网表。连接以 KiCad 的 PCB 为准；没有 PCB 时用导入后的原理图。
  * 引脚名优先取 PCB 里写的，没有时取原理图符号上的。符号上有、封装上没有的引脚标 no_pad。
+ * 引脚的 type 是 KiCad 符号里标的电气类型（power_in、output 等），只有 PCB 里写了才有。
  * @param {{ref, value, footprint, pads}[]|undefined} board
  * @param {{ref, value, footprint, pads, fields}[]} schematic
+ * 原理图改过、PCB 没有同步时以 PCB 为准，另外记下：schematic_value 是原理图上不同的数值，dnp_only_pcb 是只有 PCB 标了不贴。
+ * @param {{ref, value?, dnp?, no_bom?}[]} symbols KiCad 原理图里的器件
  */
-export function buildNetlist(board, schematic) {
+export function buildNetlist(board, schematic, symbols = []) {
+  const marked = key => new Set(symbols.filter(symbol => symbol[key]).map(symbol => symbol.ref))
+  const [unplaced, noBom] = [marked('dnp'), marked('no_bom')]
+  const written = new Map(symbols.map(symbol => [symbol.ref, symbol.value?.trim()]))
   const drawn = new Map()
   for (const part of schematic) {
     const seen = drawn.get(part.ref)
@@ -409,7 +548,7 @@ export function buildNetlist(board, schematic) {
     for (const pad of pads) {
       if (pad.number === '') continue
       const net = isOpen(pad.net) ? '' : plainNet(pad.net)
-      pins.set(key({ ...pad, net }), { number: pad.number, name: plainPinName(pad.name), net, ...(pad.no_pad ? { no_pad: true } : {}) })
+      pins.set(key({ ...pad, net }), { number: pad.number, name: plainPinName(pad.name), net, ...(pad.type ? { type: pad.type } : {}), ...(pad.no_pad ? { no_pad: true } : {}) })
     }
     if (pins.size === 0) return
     const fields = { ...(drawn.get(part.ref)?.fields ?? {}), ...(part.fields ?? {}) }
@@ -422,7 +561,9 @@ export function buildNetlist(board, schematic) {
       ...(lcsc ? { lcsc } : {}),
       footprint: part.footprint,
       ...(part.side ? { side: part.side } : {}),
-      ...(part.dnp ? { dnp: true } : {}),
+      ...(written.get(part.ref) !== undefined && written.get(part.ref) !== part.value.trim() ? { schematic_value: written.get(part.ref) } : {}),
+      ...marks(part.dnp || unplaced.has(part.ref) || saysNotPlaced(part.value), part.no_bom || noBom.has(part.ref)),
+      ...(part.dnp && written.has(part.ref) && !unplaced.has(part.ref) ? { dnp_only_pcb: true } : {}),
       pins: [...pins.values()].sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true })),
     })
   }
