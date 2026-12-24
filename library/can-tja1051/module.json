@@ -579,10 +579,9 @@
     }
   ],
   "approval": {
-    "by": "子代理",
-    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "by": "用户",
+    "words": "CAN 确认入库",
     "at": "2026-12-25",
-    "sha256": "0a6e0af9dd3b62e32096b418b4f535144cc6ff42c98e00061a327efd4bf88053",
-    "delegated": true
+    "sha256": "0a6e0af9dd3b62e32096b418b4f535144cc6ff42c98e00061a327efd4bf88053"
   }
 }
