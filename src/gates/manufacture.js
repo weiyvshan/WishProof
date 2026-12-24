@@ -13,6 +13,7 @@ import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { PCB_RULES, resolvePlan } from '../pcb-check.js'
+import { moduleNotes } from '../module-use.js'
 import { heightLimits } from '../sides.js'
 import { userSchematic } from '../user-schematic.js'
 import { layerCount } from './pcb.js'
@@ -244,6 +245,8 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
     const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.refs, gerber.pack?.layers.GKO?.box, board.planned)
     const limits = heightLimits(contract)
+    // 模块里要留到下单、写固件、测样板时才用得上的话，交付时讲给用户。
+    const reminders = await moduleNotes(projectDir, contract, 'deliver')
     const problems = [...gerber.issues.map(issue => issue.message), ...bom.problems, ...placement.problems]
     await writeOut(projectDir, evidence, {
       revision,
@@ -251,13 +254,14 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
       gerber: { from: reused ? `wish/dfm-r${revision}.json 查过的那一份` : '这一步重新导出的', contents: gerber.names ?? [], ...gerber.summary },
       bom: { lines: bom.lines.length },
       placement: { unit: 'mm', components: placement.placed },
+      ...(reminders.length > 0 ? { module_notes: reminders } : {}),
       problems,
     })
     if (problems.length > 0) return { status: 'fail', evidence, note: `导出的制造文件有 ${problems.length} 项问题：${listed(problems)}` }
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}${reminders.length > 0 ? `。所用模块要提醒用户的：${reminders.map(({ block, notes }) => `${block}：${notes.join('；')}`).join('。')}` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
     }
   }
 }

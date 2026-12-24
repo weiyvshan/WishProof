@@ -78,6 +78,8 @@ export async function readyToApprove({ dir, from }) {
   const drawn = await optional(join(folder, 'drawn.json'))
   const { errors, gaps } = checkModule(asDraft(data), { folder: basename(folder), drawing })
   problems.push(...errors, ...gaps)
+  // 只在批准时要求：以前批准的没有这一项，不能因此读不通过。
+  if (data.card?.category === '传感器' && data.card.measures === undefined) problems.push('传感器没有写测什么：card.measures')
   if (errors.length > 0) return { data, drawing, problems }
   const binding = await readBinding(folder, data)
   problems.push(...await checkDrawn(folder, data, drawing, binding, drawn))

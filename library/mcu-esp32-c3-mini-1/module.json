@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "mcu-esp32-c3-mini-1",
-  "version": 2,
+  "version": 3,
   "status": "usable",
   "trust": "reference",
   "card": {
@@ -114,7 +114,10 @@
         ]
       },
       {
-        "text": "USB 线直连模组。手册外围图在两根线上各留了一颗 0Ω 串联电阻和一颗不定值的对地电容，原图没有，模块照原图。GPIO18、GPIO19 和 USB 口共用，当普通 IO 用时就没有 USB 口了",
+        "text": "USB 线直连模组。手册外围图在两根线上各留了一颗 0Ω 串联电阻和一颗不定值的对地电容，模块里没有。要留调试余地，就加在模块外面、模组的 USB 脚和插座之间，电容先不贴。GPIO18、GPIO19 和 USB 口共用，当普通 IO 用时就没有 USB 口了",
+        "stage": [
+          "circuit"
+        ],
         "cite": [
           {
             "source": "ds",
@@ -127,11 +130,27 @@
         ]
       },
       {
-        "text": "板子上天线那一头要留净空区，范围见手册提到的《ESP32-C3 硬件设计指南》",
+        "text": "USB 两根线按差分 90Ω ±10% 走，等长，下面是完整的地；另加了串联电阻、对地电容的，靠近模组放",
+        "stage": [
+          "layout"
+        ],
+        "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32c3/pcb-layout-design.html"
+      },
+      {
+        "text": "板载天线要让出来，挑好模块就要定，由用户选、写进契约。最好让天线伸出底板边：不改板框，但模组露出板外约 5.4mm，外壳要留位置。伸不出去，就在板框上开缺口，切掉天线下方和两侧的底板：从模组左、右边缘各空出至少 15mm，天线前方也至少 15mm。板子小、空不出 15mm 的，照实告诉用户信号会受影响，样板要测距离。装进外壳后，天线各个方向同样至少留 15mm",
+        "stage": [
+          "choose",
+          "layout"
+        ],
+        "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32c3/pcb-layout-design.html",
         "cite": [
           {
             "source": "ds",
             "page": 10
+          },
+          {
+            "source": "ds",
+            "page": 35
           },
           {
             "source": "ds",
@@ -150,11 +169,64 @@
       },
       {
         "text": "H4X 用的是 v1.1 版芯片，低于这些版本的 ESP-IDF 编译的固件跑不起来：v4.3.7、v4.4.7、v5.0.5、v5.1.3、v5.2，要升级后重新编译。同一份固件还要跑在旧模组（v0.4）上时，menuconfig 里的最低芯片版本要设成 Rev v0.4。依据是乐鑫公告 AR2024-009（V1.2），公告写明新旧版本硬件完全兼容",
+        "stage": [
+          "circuit",
+          "deliver"
+        ],
         "url": "https://documentation.espressif.com/ar2024-009_cn.pdf"
       },
       {
         "text": "日志输出（console）从 UART0 改到内置 USB 口或别的串口时，ESP-IDF 要更新：v5.0.8、v5.1.6、v5.2.4、v5.3.2、v5.4 或 v5.5 以上。同一分支里更早的版本在 v1.1 芯片上可能不断重启、起不来。依据是乐鑫公告 AR2025-006（V1.0），v4.x 公告里没有列",
+        "stage": [
+          "circuit",
+          "deliver"
+        ],
         "url": "https://documentation.espressif.com/AR2025-006_Usage_Instructions_for_Configuring_the_Console_Output_Channel_for_the_ESP32-C3_Chip_Revision_v1.1.pdf"
+      },
+      {
+        "text": "U3 靠板边放，让天线的馈点靠近板边，不要放在板子中间。天线下方和两侧是净空区，每一层都不铺铜、不走线；净空区以外、挨着它的底板铺足地，密集打接地过孔。天线伸出板边或悬在缺口上时，U3 要写进 board.overhang",
+        "stage": [
+          "layout"
+        ],
+        "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32c3/pcb-layout-design.html"
+      },
+      {
+        "text": "U3 底部的散热焊盘分成 9 格，接地过孔打在格子之间的缝里，不要打在焊盘上。这块焊盘可以不焊，焊上散热更好",
+        "stage": [
+          "layout"
+        ],
+        "cite": [
+          {
+            "source": "ds",
+            "page": 35
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "测电池这类电压时把误差算进去：ADC1 校准后，0～2500mV 那一档误差 ±35mV。用两颗 1% 电阻对半分压，折到 4.2V 的电池上最坏约 ±0.11V，低电停机的阈值要相应抬高",
+        "stage": [
+          "circuit",
+          "deliver"
+        ],
+        "cite": [
+          {
+            "source": "chip",
+            "page": 53
+          }
+        ]
+      },
+      {
+        "text": "嘉立创国际站写明这颗模组只支持标准型贴片：单板或拼板最小 70×70mm，要有工艺边和定位标记；小板要拼板或加边框。掰板的连接点不要放在天线旁边，也不要放在铣槽后悬空的部分。2026-12 查的国际站，国内站以下单页为准",
+        "stage": [
+          "choose",
+          "layout",
+          "deliver"
+        ],
+        "url": "https://jlcpcb.com/partdetail/C41349510"
       }
     ]
   },
@@ -1053,12 +1125,17 @@
       "date": "2026-12-25",
       "what": "补 R21，10kΩ，接在 GPIO8 和 3V3 之间",
       "why": "手册第 13 页表 6 要求进下载模式时 GPIO8 为 1，第 32 页外围图也有这颗。原图靠 I2C 总线的 R17 上拉，模块单独用时就没有了"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "补注意事项：天线下方的底板怎么处理、散热焊盘的过孔、USB 走线、ADC 误差。电路没变",
+      "why": "拿它做了一块温湿度计（到制造文件，没有打样），这几条说明里没写，返工过"
     }
   ],
   "approval": {
     "by": "用户",
-    "words": "改用 H4X",
+    "words": "都确认入库",
     "at": "2026-12-25",
-    "sha256": "92b0232eb2ec2b4ffd5b9045809ee4f35d7c34e79811e948f9b225aae141367c"
+    "sha256": "ecdceb1a0394eae78eb711ce553aa95b6e4d9f67da2f091477876fdd1ab13ef8"
   }
 }

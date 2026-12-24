@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { existingOutlineProblem, toBoard, toParts } from '../src/eda-pcb.js'
 import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
-import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
+import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, printedHeight, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
@@ -992,7 +992,7 @@ const LABELLED = Object.fromEntries(Object.entries(PARTS).map(([ref, part]) => [
 const LABELS = { J1: { x: 150, y: 469.5 }, R1: { x: 150, y: 146.5 }, R2: { x: 300, y: 146.5 }, C1: { x: 276.5, y: 100 } }
 const labelledPlan = (labels = {}, extra = {}) => ({
   ...clone(PLAN),
-  components: PLAN.components.map(component => ({ ...component, ...({ ...LABELS, ...labels }[component.ref] ? { label: { ...LABELS, ...labels }[component.ref] } : {}) })),
+  components: PLAN.components.map(component => ({ ...component, ...({ ...LABELS, ...labels }[component.ref] ? { label: { size: 45, ...{ ...LABELS, ...labels }[component.ref] } } : {}) })),
   ...extra,
 })
 const labelKinds = (plan) => {
@@ -1002,6 +1002,8 @@ const labelKinds = (plan) => {
 }
 
 test('位号丝印：换字高后的长度按实测的关系估', () => {
+  // V4.1.140 从 Gerber 量的：字号 40、45、60 印出来高 0.72、0.79、1.0 mm。
+  assert.deepEqual([40, 45, 60].map(size => printedHeight(size).toFixed(2)), ['0.72', '0.79', '1.00'])
   // V4.1.126 实测：R1 字高 45 时长 41，字高 32 时长 31.4。
   assert.ok(Math.abs(labelLength({ size: 45, length: 41 }, 32) - 31.4) < 0.2)
   assert.equal(labelLength({ size: 45, length: 41 }, 45), 41)
@@ -1046,12 +1048,13 @@ test('位号丝印：读回的位号按实际的文字框查；drc 把位置交�
   const dir = await project()
   const editor = fakeEditor({ methods: { async footprints() { return clone(LABELLED) } } })
   const asked = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir) })
-  assert.deepEqual(asked.needs.parts.find(part => part.ref === 'R1').label, { text: 'R1', length: 41 })
+  assert.deepEqual(asked.needs.parts.find(part => part.ref === 'R1').label, { text: 'R1', length: 52 }, '按缺省字号 60 给长度')
   assert.match(asked.needs.instructions, /位号丝印/u)
   const rejected = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: labelledPlan({ R1: { x: 150, y: 200 } }) })
   assert.ok(rejected.needs.rejected.some(message => /R1 的位号丝印.*压到焊盘/u.test(message)))
   const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: labelledPlan() })
   assert.equal(result.status, 'pass')
+  assert.match(result.note, /4 处丝印文字印出来不到 1 mm，最小约 0\.79 mm/u)
   assert.deepEqual(editor.calls.draw[0].components.find(component => component.ref === 'R2').label, { x: 300, y: 146.5, rotation: 0, size: 45 })
   await rm(dir, { recursive: true, force: true })
 })
@@ -1064,8 +1067,8 @@ test('位号丝印：排成一排的器件，位号要在同一侧并且对齐',
   assert.deepEqual(labelKinds(labelledPlan({ R2: { x: 380.5, y: 200 } })), ['label_row_side'])
   // 都在下方，但一高一低：没对齐。
   assert.deepEqual(labelKinds(labelledPlan({ R1: { x: 150, y: 140 } })), ['label_row_align'])
-  // 字高不同时，下边对齐也算对齐。
-  assert.deepEqual(labelKinds(labelledPlan({ R2: { x: 300, y: 144, size: 40 } })), [])
+  // 字号不同时，下边对齐也算对齐。
+  assert.deepEqual(labelKinds(labelledPlan({ R1: { x: 150, y: 145, size: 50 }, R2: { x: 320, y: 142.5 } })), [])
   // 沿排的方向错开不管。
   assert.deepEqual(labelKinds(labelledPlan({ R2: { x: 310, y: 146.5 } })), [])
 })
@@ -1347,7 +1350,7 @@ test('drc：画完就用读回的图元复查，和计划对不上时在这一�
 })
 
 test('丝印文字：写法、位置和位号一样查；读回来对不上算缺', async () => {
-  const text = { text: 'RST', x: 450, y: 400 }
+  const text = { text: 'RST', x: 450, y: 400, size: 45 }
   const plan = (...texts) => ({ ...labelledPlan(), texts })
   const found = (...texts) => {
     const { board, problems } = resolvePlan(plan(...texts), LABELLED, NETS)
@@ -1380,7 +1383,7 @@ test('丝印文字：和摆放一起交；画板时带上新的，并删掉上�
   const dir = await project()
   const contract = await readContract(dir)
   const editor = fakeEditor()
-  const text = { text: '+', x: 450, y: 400 }
+  const text = { text: '+', x: 450, y: 400, size: 45 }
   assert.ok(PLACEMENT_SCHEMA.properties.texts !== undefined && ROUTING_SCHEMA.properties.texts === undefined)
   assert.match(pcbInstructions(undefined, '', undefined, 'placement'), /texts 里加丝印文字/u)
   const run = data => createDrcRunner({ editor })({ projectDir: dir, contract, data: clone(data) })
@@ -1444,5 +1447,19 @@ test('丝印文字：画失败、没保存、超时之后重画，几次画过�
     assert.equal(stale.status, 'fail')
     assert.match(stale.note, /上次画的丝印文字“\+”\(510, 400\)还留在板上/u)
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('公开案例的摆放数据照着复现，过得了现在的预检', async () => {
+  for (const [name, inputs] of [['case1-breathing-led', ['pcb-placement.json']], ['case2-esp32-temp-humidity', ['pcb-placement.json']]]) {
+    const at = file => new URL(`../examples/${name}/${file}`, import.meta.url)
+    const { parts } = JSON.parse(await readFile(at('wish/pcb-parts.json'), 'utf8'))
+    const contract = JSON.parse(await readFile(at('wish/contract.json'), 'utf8'))
+    const nets = boardNets(parts, JSON.parse(await readFile(at('wish/schematic.json'), 'utf8')).circuit)
+    for (const file of inputs) {
+      const given = JSON.parse(await readFile(at(`inputs/${file}`), 'utf8'))
+      const { board, problems } = resolvePlan((given.data ?? given).drc, parts, nets, { layers: copperLayers(layerCount(contract) ?? 2) })
+      assert.deepEqual([problems, checkBoard(board, { nets }).filter(issue => PLACEMENT_KINDS.has(issue.kind)).map(issue => issue.message)], [[], []], `${name} ${file}`)
+    }
   }
 })

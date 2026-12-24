@@ -13,7 +13,7 @@ import { approveModule, editModule, fileDigest, listModules, readyToApprove, ret
 /** 编造的、内容齐全的模块。 */
 const module = () => ({
   format: 1, id: 'sensor-x', version: 1, status: 'draft', trust: 'reference',
-  card: { category: '传感器', function: '测温', core: 'U1', not_for: [], notes: [] },
+  card: { category: '传感器', measures: ['温度'], function: '测温', core: 'U1', not_for: [], notes: [] },
   parts: [{ ref: 'U1', kind: 'ic', mpn: 'X100', package: 'SOT-23', source_ref: 'U1' }],
   nets: [{ name: 'VDD', kind: 'power', pins: ['U1.1(VDD)'] }, { name: 'GND', kind: 'ground', pins: ['U1.2(VSS)'] }],
   no_connect: [],
@@ -63,6 +63,7 @@ test('没准备好的不批准，缺什么一次说清', async (t) => {
   const { draft, libraries } = await setup(t)
   for (const [name, edit, pattern] of [
     ['有缺口', async ({ put, data }) => put('module.json', { ...data, trust: 'measured' }), /trust_basis 要写依据/u],
+    ['传感器没写测什么', async ({ put, data }) => { delete data.card.measures; await put('module.json', data) }, /没有写测什么/u],
     ['没定料', async ({ dir }) => rm(join(dir, 'binding.json')), /还没有定料/u],
     ['没画图', async ({ dir }) => rm(join(dir, 'drawn.json')), /还没有画正式原理图/u],
     ['画完改了说明', async ({ put, data }) => { data.card.function = '别的'; await put('module.json', data) }, /画图以后内容改过/u],

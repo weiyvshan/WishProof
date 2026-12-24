@@ -13,7 +13,7 @@ import { readBudget } from './budget.js'
 import { runLedger } from '../ledger.js'
 import { checkValue } from '../library.js'
 import { checkNeeds, keepModules, matchModules, MODULE_CHOICES_SCHEMA, MODULES_JSON, NEEDS_SCHEMA } from '../module-use.js'
-import { RATING_MARGIN } from './module.js'
+import { isClamp, RATING_MARGIN, standoffProblem } from './module.js'
 import { sameMpn } from './selection.js'
 
 const WITHSTAND_PERCENT = Math.round((1 - RATING_MARGIN) * 100)
@@ -24,7 +24,8 @@ export const CORE_INSTRUCTIONS = `以资深硬件工程师的身份，给每个�
 - options 一般给 2~3 个，每个写 lcsc、mpn、reason。reason 对着契约约束和系统预算写：关键参数（电压范围、电流、封装）满足到什么程度，和别的候选比好在哪、差在哪。参数以原厂手册为准，手册里的写页码。
 - limits 写这个候选接到哪条电源轨、手册上的电压限值，程序对着系统预算里那条轨的电压核对，不合适的候选直接退回、不给用户看。每条写 rail（预算里的电源轨名）、kind、max_v、page（手册页码），kind 为 supply 时另写 min_v：
   - supply：这条轨给它供电。min_v、max_v 是手册的推荐工作电压范围，轨的最低、最高电压都要落在里面（不看绝对最大额定值）。手册确实没给最低工作电压的（如线性稳压的输入，够不够由系统预算按压差核对）不写 min_v，不要自己估一个。
-  - withstand：它挂在这条轨上、要耐住这条轨的电压（保护管的工作反向电压、开关和接插件的额定电压、MOS 管的 VDS）。max_v 是手册的额定值，轨的最高电压不能超过它的 ${WITHSTAND_PERCENT}%，和模块检查用的是同一条余量规则。
+  - standoff：只用于瞬态抑制管、静电保护管，max_v 是手册的工作（截止）电压 VRWM。它本来就是按长期加这个电压定的，轨的最高电压不超过它就行，不另留余量。只核对平时不导通，钳位电压是否超过后级耐压要另看。
+  - withstand：它挂在这条轨上、要耐住这条轨的电压（开关和接插件的额定电压、MOS 管的 VDS）。max_v 是手册的额定值，轨的最高电压不能超过它的 ${WITHSTAND_PERCENT}%，和模块检查用的是同一条余量规则。
   - 接了几条轨就写几条。确实不接任何电源轨的器件，limits 交空数组并在 no_limit 里写原因。手册里查不到的数不要编：停下来告诉用户缺什么。
 - 确实只有一个合适的，就只给一个，并在 only_reason 里写为什么没有别的可选。
 - 程序还会读每个候选在库里的符号和封装：符号上几个引脚共用一个编号的、封装丝印线宽不到 0.15 mm 的会被退回，换一个型号。
@@ -36,16 +37,16 @@ const CHOOSE_INSTRUCTIONS = `候选已经核对过，存在 wish/core-candidates
 - choices 里每个核心器件一条：block、role、lcsc（用户选的那个）、approved_by（用户同意的原话）。
 - 用户想要的器件不在候选里：重新交 candidates，把它加进去核对，再请用户确认。`
 
-const LIMIT_KINDS = ['supply', 'withstand']
+const LIMIT_KINDS = ['supply', 'standoff', 'withstand']
 const LIMIT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['rail', 'kind', 'max_v', 'page'],
   properties: {
     rail: { type: 'string', description: '系统预算里的电源轨名' },
-    kind: { type: 'string', enum: LIMIT_KINDS, description: 'supply 这条轨给它供电 | withstand 它要耐住这条轨的电压' },
+    kind: { type: 'string', enum: LIMIT_KINDS, description: 'supply 这条轨给它供电 | standoff 保护管的工作电压 | withstand 它要耐住这条轨的电压' },
     min_v: { type: 'number', description: 'supply：手册推荐的最低工作电压（伏）；手册没给的不写' },
-    max_v: { type: 'number', description: 'supply：手册推荐的最高工作电压；withstand：手册的额定电压（伏）' },
+    max_v: { type: 'number', description: 'supply：手册推荐的最高工作电压；standoff：手册的 VRWM；withstand：手册的额定电压（伏）' },
     page: { type: 'integer', minimum: 1, description: '手册页码' },
   },
 }
@@ -111,9 +112,10 @@ const NEEDS_INSTRUCTIONS = `先看模块库里有没有现成的模块。模块�
 - category 是功能分类；都不合适写 null 并在 why 里说明，不要硬套。
 - power 写这块接哪些电源轨：从轨上取电写 power_in，往轨上供电写 power_out（充电模块往电池充电也写 power_out），max_ma 写最多取多少、要能供多少。预算里这块有负载、由它产生的轨都要写到。
 - interfaces 写这块必须有的接口，没有写空数组。
-程序按分类、电压、电流、接口筛，筛掉的写明原因。`
+- 传感器另写 measures：要测什么，照契约的功能写全，如 ["温度", "湿度"]。
+程序按分类、测什么、电压、电流、接口筛，筛掉的写明原因。`
 
-const PICK_INSTRUCTIONS = `库里有合适的模块。现在停下来，把每个功能块能用哪些模块原样讲给用户：做什么、核心芯片、不适用的情况、外部要满足什么、能调什么；waiting 里写着“代审”的要如实说。给出你的推荐和理由，由用户逐个选定。
+const PICK_INSTRUCTIONS = `库里有合适的模块。现在停下来，把每个功能块能用哪些模块原样讲给用户：做什么、核心芯片、不适用的情况、外部要满足什么、能调什么；notes 是现在就要告诉用户的，多半会影响供电、板子外形或契约，选定之后要改契约的先改契约；waiting 里写着“代审”的要如实说。给出你的推荐和理由，由用户逐个选定。
 - 用户没有回答之前不要交 module_choices，也不要替用户选。不想用库里的，module 写 null，那块照旧由你给候选芯片。
 - 选中模块就等于定了它的核心芯片，不再问一次。
 - cautions 是要提醒用户的。misses 是筛掉的和原因，用户问起时照实说。
@@ -153,7 +155,7 @@ export function limitProblems(option, rails, where) {
     const at = `${where}.limits[${index}]`
     if (limit === null || typeof limit !== 'object' || Array.isArray(limit)) { problems.push(`${at} 必须是对象`); return }
     unknownKeys(limit, LIMIT_SCHEMA, at, problems)
-    if (!LIMIT_KINDS.includes(limit.kind)) { problems.push(`${at}.kind 只能是 ${LIMIT_KINDS.join(' 或 ')}`); return }
+    if (!LIMIT_KINDS.includes(limit.kind)) { problems.push(`${at}.kind 只能是 ${LIMIT_KINDS.join('、')}`); return }
     const rail = nonEmpty(limit.rail) ? rails.get(limit.rail.trim()) : undefined
     if (rail === undefined) { problems.push(`${at}.rail “${limit.rail ?? ''}” 不在系统预算的电源轨里（${[...rails.keys()].join('、')}）`); return }
     if (!finite(limit.max_v) || limit.max_v <= 0) { problems.push(`${at}.max_v 要写大于 0 的数（伏）`); return }
@@ -167,7 +169,11 @@ export function limitProblems(option, rails, where) {
       if (limit.min_v !== undefined && rail.min_v < limit.min_v - EPS) problems.push(`${where}：${name} 最低 ${rail.min_v} V，低于这个器件的最低工作电压 ${limit.min_v} V（手册第 ${limit.page} 页），电压低的时候不工作。换一个候选`)
       if (rail.max_v > limit.max_v + EPS) problems.push(`${where}：${name} 最高 ${rail.max_v} V，高于这个器件的最高工作电压 ${limit.max_v} V（手册第 ${limit.page} 页）。换一个候选`)
     } else {
-      if (limit.min_v !== undefined) problems.push(`${at}：withstand 不写 min_v`)
+      if (limit.min_v !== undefined) problems.push(`${at}：${limit.kind} 不写 min_v`)
+      if (limit.kind === 'standoff') {
+        if (rail.max_v > limit.max_v + EPS) problems.push(`${where}：${name} 最高 ${rail.max_v} V，超过保护管的工作电压 ${limit.max_v} V（手册第 ${limit.page} 页），平时就会漏电甚至导通。换一个工作电压更高的`)
+        return
+      }
       const allowed = limit.max_v * (1 - RATING_MARGIN)
       if (rail.max_v > allowed + EPS) problems.push(`${where}：${name} 最高 ${rail.max_v} V，是额定 ${limit.max_v} V 的 ${Math.round((rail.max_v / limit.max_v) * 1000) / 10}%，超过 ${WITHSTAND_PERCENT}%（手册第 ${limit.page} 页）。到模块检查时过不了，换一个额定值不低于 ${Math.ceil((rail.max_v / (1 - RATING_MARGIN)) * 100) / 100} V 的候选`)
     }
@@ -244,6 +250,10 @@ async function checkLibrary(candidates, library) {
       if (device.flags.includes('community')) problems.push(`${at}：是 C99 社区器件，换系统库里的器件`)
       if (device.flags.includes('discontinued')) problems.push(`${at}：已停产（${device.lcscName}），换一个型号`)
       if (!sameMpn(option.mpn, device.mpn)) problems.push(`${at}：型号对不上，库里这个编号是 ${device.mpn}（${device.manufacturer}）`)
+      for (const limit of (option.limits ?? []).filter(item => item.kind === 'standoff')) {
+        const wrong = isClamp(device) ? standoffProblem(limit.max_v, device) : `standoff 只用于瞬态抑制管、静电保护管，库里没有写工作电压，程序认不出它是（“${device.lcscName}”）。不是就改成 withstand；确实是，换一颗库里写着工作电压的`
+        if (wrong) problems.push(`${at}：${wrong}`)
+      }
       for (const problem of packages.get(option.lcsc) ?? []) problems.push(`${at}：${problem}`)
       return { ...option, library: device }
     }),
@@ -254,7 +264,7 @@ async function checkLibrary(candidates, library) {
 const cell = value => String(value ?? '').replaceAll('|', '\\|').replace(/\r?\n/gu, ' ')
 const row = values => `| ${values.map(cell).join(' | ')} |`
 /** 电压限值写成给人看的一句：“VBUS 供电 2~15 V（p.5）；VBAT 耐压 20 V（p.3）”。 */
-const limitsText = option => (option.limits ?? []).map(limit => (limit.kind === 'supply' ? `${limit.rail} 供电 ${limit.min_v === undefined ? '最高 ' : `${limit.min_v}~`}${limit.max_v} V` : `${limit.rail} 耐压 ${limit.max_v} V`) + `（p.${limit.page}）`).join('；') || (option.no_limit ? `不接电源轨：${option.no_limit}` : '')
+const limitsText = option => (option.limits ?? []).map(limit => (limit.kind === 'supply' ? `${limit.rail} 供电 ${limit.min_v === undefined ? '最高 ' : `${limit.min_v}~`}${limit.max_v} V` : `${limit.rail} ${limit.kind === 'standoff' ? '工作电压' : '耐压'} ${limit.max_v} V`) + `（p.${limit.page}）`).join('；') || (option.no_limit ? `不接电源轨：${option.no_limit}` : '')
 
 function renderCandidates(contract, candidates) {
   const lines = [
@@ -429,7 +439,7 @@ export function createCoreRunner({ library, modules }) {
     if (stock.length > 0 && matched === undefined) return askNeeds(data === undefined ? undefined : ['先看模块库：交 module_needs'])
     // 预算重做过，电流可能调小了：只比够不够查不出来，对着新的重写一遍。
     if (stock.length > 0 && matched?.budget_at !== undefined && matched.budget_at !== budget.at) return askNeeds(['系统预算重做过：对着新的预算把 module_needs 核对一遍再交，previous 是上次写的'])
-    if (stock.length > 0 && outdatedNeeds.length > 0) return askNeeds(outdatedNeeds.map(problem => `系统预算改过，需求要跟着改：${problem}`))
+    if (stock.length > 0 && outdatedNeeds.length > 0) return askNeeds(outdatedNeeds.map(problem => (/measures/u.test(problem) ? problem : `系统预算改过，需求要跟着改：${problem}`)))
     if (data !== null && typeof data === 'object' && data.module_choices !== undefined && stock.length > 0) {
       const problems = []
       checkValue(data, MODULE_CHOICES_SCHEMA, '', problems)

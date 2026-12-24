@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inferNetKind, NET_NAME } from './circuit-schema.js'
 import { evaluate } from './expr.js'
-import { CATEGORIES, checkValue, INTERFACES, moduleDigest, parseValue, renderText } from './library.js'
+import { CATEGORIES, checkValue, INTERFACES, MEASURES, moduleDigest, parseValue, renderText } from './library.js'
 import { checkSpec, modulePins } from './module-bind.js'
 import { scanLibrary } from './module-store.js'
 
@@ -27,6 +27,7 @@ export const NEEDS_SCHEMA = {
       block: { ...TEXT, description: '系统预算里的模块名，每个都要写一条' },
       category: { type: ['string', 'null'], enum: [...CATEGORIES, null], description: '功能分类；都不合适写 null' },
       why: { ...TEXT, description: 'category 为 null 时必填：为什么哪个分类都不合适' },
+      measures: { type: 'array', minItems: 1, items: { type: 'string', enum: MEASURES }, description: '传感器必填：要测什么。不在列表里的，category 写 null' },
       power: list(['role', 'rail', 'max_ma'], { role: { type: 'string', enum: ['power_in', 'power_out'], description: 'power_in 从这条轨取电 | power_out 往这条轨供电（充电模块往电池充电也算）' }, rail: { ...TEXT, description: '系统预算里的电源轨名' }, max_ma: { type: 'number', minimum: 0, description: '最多取多少、要能供多少' } }, { description: '这块接哪些电源轨' }),
       interfaces: { type: 'array', items: { type: 'string', enum: INTERFACES }, description: '要有哪些接口，没有写空数组' },
     }, { minItems: 1 }),
@@ -100,6 +101,10 @@ export function misfit(need, data, rails) {
   if (why.length === 0 && feeds.length > 0) for (const port of data.ports.filter(item => item.role === 'power_in' && item.required)) {
     if (feeds.every(item => portProblem(port, data, rails.get(item.rail), item.rail))) why.push(`${port.net} 必须接 ${reach(port.min_v, data)?.[0]}～${reach(port.max_v, data)?.[1]}V，这块接的轨里没有合适的`)
   }
+  if (data.card.measures !== undefined) {
+    const blind = (need.measures ?? []).filter(item => !data.card.measures.includes(item))
+    if (blind.length > 0) why.push(`测的是${listed(data.card.measures)}，不测${listed(blind)}`)
+  }
   const has = new Set(data.ports.flatMap(port => port.interfaces ?? []))
   if (mapsPins(data)) for (const item of MAPPED) has.add(item)
   const lacking = need.interfaces.filter(item => !has.has(item))
@@ -118,13 +123,14 @@ function cautions(need, data) {
   const inputs = [data.ports, need.power].map(items => items.filter(item => item.role === 'power_in'))
   const short = inputs.every(items => items.length === 1) && typeof inputs[0][0].max_ma === 'number' && inputs[0][0].max_ma > inputs[1][0].max_ma
   return [
+    ...(need.measures !== undefined && data.card.measures === undefined ? [`模块没写测什么，对着手册确认能测${listed(need.measures)}`] : []),
     ...(mapped.length > 0 ? [`没有专门列 ${listed(mapped)}，按通用引脚映射算有，选型时对着手册确认`] : []),
     ...(short ? [`${inputs[0][0].net} 要求电源能供 ${inputs[0][0].max_ma}mA，需求里写的是 ${inputs[1][0].max_ma}mA`] : []),
   ]
 }
 
 /** 需求本身对不对：每个功能块一条，轨在预算里，预算里有负载的轨没有漏写。 */
-export function checkNeeds(data, budget) {
+export function checkNeeds(data, budget, { measures = true } = {}) {
   const problems = []
   checkValue(data, NEEDS_SCHEMA, '', problems)
   if (problems.length > 0) return problems
@@ -138,6 +144,8 @@ export function checkNeeds(data, budget) {
     if (!blocks.includes(name)) problems.push(`“${name}”不在系统预算的模块里（${listed(blocks)}）`)
     if (seen.indexOf(name) !== i) problems.push(`“${name}”写了两次`)
     if (need.category === null && need.why === undefined) problems.push(`“${name}”没有分类，要写 why`)
+    if (measures && need.category === '传感器' && need.measures === undefined) problems.push(`“${name}”是传感器，要写 measures：测什么`)
+    if (need.category !== '传感器' && need.measures !== undefined) problems.push(`“${name}”不是传感器，不写 measures`)
     for (const { rail } of need.power) if (!rails.has(rail)) problems.push(`“${name}”的电源轨 ${rail} 不在系统预算里（${listed([...rails])}）`)
     const loads = (budget.loads ?? []).filter(load => load.block.trim() === name)
     const outputs = (budget.rails ?? []).filter(rail => rail.block?.trim() === name)
@@ -166,7 +174,7 @@ export function checkNeeds(data, budget) {
 export function outgrown(kept, needs, budget) {
   const names = kept.map(item => item.block).filter(name => needs.has(name) && budget?.blocks.some(block => block.name.trim() === name))
   if (names.length === 0) return []
-  return checkNeeds({ module_needs: names.map(name => needs.get(name)) }, { ...budget, blocks: budget.blocks.filter(block => names.includes(block.name.trim())) })
+  return checkNeeds({ module_needs: names.map(name => needs.get(name)) }, { ...budget, blocks: budget.blocks.filter(block => names.includes(block.name.trim())) }, { measures: false }) // 以前挑的没有这一项，不为它重来
 }
 
 /** 给每个功能块筛模块：[{block, category, fits: [...], misses: [{id, why}]}]。 */
@@ -185,6 +193,9 @@ export function matchModules(needs, modules, budget) {
   })
 }
 
+/** 某一步要用上的注意事项；没标是哪一步的，选型和原理图时给。 */
+const notesAt = (data, stage) => data.card.notes.filter(note => (note.stage ?? ['circuit']).includes(stage)).map(note => `${note.when ? `${note.when}：` : ''}${note.text}`)
+
 /** 给用户看的一个模块。 */
 export const describe = ({ id, data, private: hidden }) => ({
   id, version: data.version, function: data.card.function,
@@ -193,6 +204,8 @@ export const describe = ({ id, data, private: hidden }) => ({
   ...(data.approval?.delegated ? { waiting: '这个模块是代审通过的，用户还没有亲自确认' } : {}),
   ...(hidden ? { private: true } : {}),
   not_for: data.card.not_for,
+  ...(data.card.measures ? { measures: data.card.measures } : {}),
+  ...(notesAt(data, 'choose').length > 0 ? { notes: notesAt(data, 'choose') } : {}),
   needs: [...new Set(data.ports.flatMap(port => (port.needs ?? []).map(need => `${port.net}：${need}`)))],
   params: data.params.map(({ id: name, unit, default: value, min, max }) => `${name} 现在 ${value}${unit}，能调 ${min}～${max}${unit}`),
 })
@@ -266,6 +279,7 @@ export const setupBrief = kept => kept.map(({ block, id, version, data, binding 
   parts: data.parts.filter(part => !part.dnp).map(part => ({ ref: part.ref, lcsc: binding.parts.find(item => item.ref === part.ref).lcsc, mpn: binding.parts.find(item => item.ref === part.ref).mpn, ...(part.value ? { value: part.value } : {}), ...(part.optional ? { optional: part.optional } : {}) })),
   params: data.params.map(({ id: name, unit, expr, default: value, min, max }) => ({ id: name, expr, now: `${value}${unit}`, range: `${min}～${max}${unit}` })),
   needs: needsOf(data),
+  ...(notesAt(data, 'circuit').length > 0 ? { notes: notesAt(data, 'circuit') } : {}),
   datasheets: data.sources.filter(source => source.type === 'datasheet').map(source => ({ mpn: source.mpn, version: source.version, pages: source.pages })),
 }))
 
@@ -528,6 +542,23 @@ export const moduleTexts = (kept, use) => kept.flatMap(({ block, data }) => {
   const here = { params: data.params.map(param => ({ ...param, default: params.find(item => item.id === param.id)?.value ?? param.default })), parts: data.parts.map(part => ({ ...part, ref: part.ref, value: parts.find(item => item.ref === part.ref)?.value ?? part.value })) }
   return data.texts.map(({ kind, text }) => ({ block, kind, text: renderText(text.replace(/\{([A-Z]+\d+)\}/gu, (whole, ref) => use.refs[`${block} ${ref}`] ?? whole), here) }))
 })
+
+/** 用了的模块在某一步的注意事项，位号换成工程里的：[{block, module, notes}]。没用模块、没有要说的，返回空数组。 */
+export async function moduleNotes(projectDir, contract, stage) {
+  if (!(contract.modules?.length > 0)) return []
+  const { kept } = await keptModules(projectDir, contract)
+  const use = await readUse(projectDir)
+  return kept.filter(item => item.data !== undefined).flatMap(({ block, id, version, data }) => {
+    // 可选的器件没放时没有对应的位号，原样留着会指到板上另一颗。GPIO18 这类不是位号的不动。
+    const placed = new Set(use?.modules?.find(item => item.block === block)?.parts.map(part => part.ref) ?? [])
+    const named = text => text.replace(/(?<![A-Za-z0-9_])[A-Z]{1,6}\d{1,3}(?![A-Za-z0-9_])/gu, (ref) => {
+      if (!data.parts.some(part => part.ref === ref)) return ref
+      return placed.has(ref) && use.refs?.[`${block} ${ref}`] !== undefined ? use.refs[`${block} ${ref}`] : `（没放的 ${ref}）`
+    })
+    const notes = notesAt(data, stage).map(named)
+    return notes.length > 0 ? [{ block, module: `${id} 第 ${version} 版`, notes }] : []
+  })
+}
 
 export const USE_JSON = 'wish/module-use.json'
 export const readUse = projectDir => readJson(projectDir, USE_JSON)

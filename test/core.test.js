@@ -166,6 +166,16 @@ test('电压限值：预算里有电源轨时每个候选都要写，供电范�
   assert.equal(good.candidates[0].options[0].limits, 'VBUS 供电 4~8 V（p.1）；VLAMP 耐压 7 V（p.1）')
   assert.match(await readFile(join(dir, 'wish', 'core-candidates.md'), 'utf8'), /\| VLAMP 供电 2~15 V（p.3） \|/)
 
+  // 保护管写工作电压：不超过就行，不留 20%；库里不是保护管的不能这么写。
+  const vbus = new Map([['VBUS', { min_v: 4.75, max_v: 5.25 }]])
+  const standoff = max => limitProblems({ limits: [{ rail: 'VBUS', kind: 'standoff', max_v: max, page: 2 }] }, vbus, 'x')
+  assert.deepEqual(standoff(6), [])
+  assert.match(standoff(5)[0], /超过保护管的工作电压 5 V/)
+  const fake = (await runWish({ project_dir: await (async () => { const other = await ready(t); await writeFile(join(other, 'wish', 'budget.json'), await readFile(join(dir, 'wish', 'budget.json'))); return other })(), runners, data: { core: { candidates: withLimits(
+    [{ rail: 'VBUS', kind: 'standoff', max_v: 6, page: 1 }], [{ rail: 'VLAMP', kind: 'supply', min_v: 2, max_v: 15, page: 3 }],
+  ) } } })).rejected.join('\n')
+  assert.match(fake, /standoff 只用于瞬态抑制管、静电保护管/)
+
   // 预算里没写电源轨（豁免了预算，或老工程）时不查
   assert.deepEqual(limitProblems({ lcsc: 'C1', mpn: 'X', reason: 'x' }, undefined, 'x'), [])
   // 手册没给最低工作电压（线性稳压的输入）：不写 min_v，只核对上限

@@ -12,7 +12,7 @@ import { cropPng, pngSize } from '../src/png-crop.js'
 /** 编造的模块：芯片一个电源、一个地、一个只有自己引脚的信号端口；立创符号的脚号和模块不同。 */
 const module = () => ({
   format: 1, id: 'sensor-x', version: 1, status: 'draft', trust: 'reference',
-  card: { category: '传感器', function: '测温', core: 'U1', not_for: [], notes: [{ text: '远离热源', cite: [{ source: 'ds', page: 2 }] }] },
+  card: { category: '传感器', measures: ['温度'], function: '测温', core: 'U1', not_for: [], notes: [{ text: '远离热源', stage: ['layout'], cite: [{ source: 'ds', page: 2 }] }] },
   parts: [{ ref: 'U1', kind: 'ic', mpn: 'X100', package: 'SOT-23', source_ref: 'U1' }],
   nets: [{ name: 'VDD', kind: 'power', pins: ['U1.1(VDD)'] }, { name: 'GND', kind: 'ground', pins: ['U1.2(VSS)'] }, { name: 'SDA', kind: 'signal', pins: ['U1.3(SDA)'] }],
   no_connect: ['U1.4(NC)'],
@@ -106,9 +106,9 @@ test('编辑器检查：单引脚端口的悬空警告放行，多出来的、�
 
 test('给人看的说明由数据生成', () => {
   const text = moduleMarkdown(module())
-  for (const line of ['- 远离热源（X100 手册第 2 页）', '| SDA | 信号双向 | 是 | 0～5 |  | 总线要有上拉 | X100 手册第 1 页 |', '| U1 | X100 | SOT-23 |  |', '- 电路取自：X100，A']) assert.ok(text.includes(line), `${line}\n${text}`)
+  for (const line of ['测温。测温度', '- 【布局布线】远离热源（X100 手册第 2 页）', '| SDA | 信号双向 | 是 | 0～5 |  | 总线要有上拉 | X100 手册第 1 页 |', '| U1 | X100 | SOT-23 |  |', '- 电路取自：X100，A']) assert.ok(text.includes(line), `${line}\n${text}`)
   const two = change(module, (value) => { value.sources.push({ ...value.sources[0], id: 'ds2', role: 'support', version: 'B' }); value.card.notes[0].cite[0].source = 'ds2' })
-  assert.ok(moduleMarkdown(two).includes('- 远离热源（X100 手册 B 第 2 页）'))
+  assert.ok(moduleMarkdown(two).includes('】远离热源（X100 手册 B 第 2 页）'))
 })
 
 test('裁剪 PNG：像素一个不差；不认识的格式原样返回', () => {
