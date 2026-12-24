@@ -7,7 +7,7 @@
   "components": [
     {
       "ref": "U3",
-      "x": 355,
+      "x": 350,
       "y": 180,
       "attrs": {
         "designator": [
@@ -967,427 +967,427 @@
   "symbols": {
     "U3": [
       {
-        "number": "1",
+        "number": "53",
         "name": "GND",
         "offset": [
-          -45,
-          120
-        ]
-      },
-      {
-        "number": "2",
-        "name": "GND",
-        "offset": [
-          -45,
-          110
-        ]
-      },
-      {
-        "number": "3",
-        "name": "3V3",
-        "offset": [
-          -45,
-          100
-        ]
-      },
-      {
-        "number": "4",
-        "name": "NC",
-        "offset": [
-          -45,
-          90
-        ]
-      },
-      {
-        "number": "5",
-        "name": "IO2",
-        "offset": [
-          -45,
-          80
-        ]
-      },
-      {
-        "number": "6",
-        "name": "IO3",
-        "offset": [
-          -45,
-          70
-        ]
-      },
-      {
-        "number": "7",
-        "name": "NC",
-        "offset": [
-          -45,
-          60
-        ]
-      },
-      {
-        "number": "8",
-        "name": "EN",
-        "offset": [
-          -45,
-          50
-        ]
-      },
-      {
-        "number": "9",
-        "name": "NC",
-        "offset": [
-          -45,
-          40
-        ]
-      },
-      {
-        "number": "10",
-        "name": "NC",
-        "offset": [
-          -45,
-          30
-        ]
-      },
-      {
-        "number": "11",
-        "name": "GND",
-        "offset": [
-          -45,
-          20
-        ]
-      },
-      {
-        "number": "12",
-        "name": "IO0",
-        "offset": [
-          -45,
-          10
-        ]
-      },
-      {
-        "number": "13",
-        "name": "IO1",
-        "offset": [
-          -45,
-          0
-        ]
-      },
-      {
-        "number": "14",
-        "name": "GND",
-        "offset": [
-          -45,
-          -10
-        ]
-      },
-      {
-        "number": "15",
-        "name": "NC",
-        "offset": [
-          -45,
-          -20
-        ]
-      },
-      {
-        "number": "16",
-        "name": "IO10",
-        "offset": [
-          -45,
-          -30
-        ]
-      },
-      {
-        "number": "17",
-        "name": "NC",
-        "offset": [
-          -45,
-          -40
-        ]
-      },
-      {
-        "number": "18",
-        "name": "IO4",
-        "offset": [
-          -45,
-          -50
-        ]
-      },
-      {
-        "number": "19",
-        "name": "IO5",
-        "offset": [
-          -45,
-          -60
-        ]
-      },
-      {
-        "number": "20",
-        "name": "IO6",
-        "offset": [
-          -45,
-          -70
-        ]
-      },
-      {
-        "number": "21",
-        "name": "IO7",
-        "offset": [
-          -45,
-          -80
-        ]
-      },
-      {
-        "number": "22",
-        "name": "IO8",
-        "offset": [
-          -45,
-          -90
-        ]
-      },
-      {
-        "number": "23",
-        "name": "IO9",
-        "offset": [
-          -45,
-          -100
-        ]
-      },
-      {
-        "number": "24",
-        "name": "NC",
-        "offset": [
-          -45,
-          -110
-        ]
-      },
-      {
-        "number": "25",
-        "name": "NC",
-        "offset": [
-          -45,
-          -120
-        ]
-      },
-      {
-        "number": "26",
-        "name": "IO18",
-        "offset": [
-          -45,
-          -130
-        ]
-      },
-      {
-        "number": "27",
-        "name": "IO19",
-        "offset": [
-          45,
-          -130
-        ]
-      },
-      {
-        "number": "28",
-        "name": "NC",
-        "offset": [
-          45,
-          -120
-        ]
-      },
-      {
-        "number": "29",
-        "name": "NC",
-        "offset": [
-          45,
-          -110
-        ]
-      },
-      {
-        "number": "30",
-        "name": "RXD0",
-        "offset": [
-          45,
-          -100
-        ]
-      },
-      {
-        "number": "31",
-        "name": "TXD0",
-        "offset": [
-          45,
-          -90
-        ]
-      },
-      {
-        "number": "32",
-        "name": "NC",
-        "offset": [
-          45,
-          -80
-        ]
-      },
-      {
-        "number": "33",
-        "name": "NC",
-        "offset": [
-          45,
-          -70
-        ]
-      },
-      {
-        "number": "34",
-        "name": "NC",
-        "offset": [
-          45,
-          -60
-        ]
-      },
-      {
-        "number": "35",
-        "name": "NC",
-        "offset": [
-          45,
-          -50
-        ]
-      },
-      {
-        "number": "36",
-        "name": "GND",
-        "offset": [
-          45,
-          -40
-        ]
-      },
-      {
-        "number": "37",
-        "name": "GND",
-        "offset": [
-          45,
-          -30
-        ]
-      },
-      {
-        "number": "38",
-        "name": "GND",
-        "offset": [
-          45,
-          -20
-        ]
-      },
-      {
-        "number": "39",
-        "name": "GND",
-        "offset": [
-          45,
-          -10
-        ]
-      },
-      {
-        "number": "40",
-        "name": "GND",
-        "offset": [
-          45,
-          0
-        ]
-      },
-      {
-        "number": "41",
-        "name": "GND",
-        "offset": [
-          45,
-          10
-        ]
-      },
-      {
-        "number": "42",
-        "name": "GND",
-        "offset": [
-          45,
-          20
-        ]
-      },
-      {
-        "number": "43",
-        "name": "GND",
-        "offset": [
-          45,
-          30
-        ]
-      },
-      {
-        "number": "44",
-        "name": "GND",
-        "offset": [
-          45,
-          40
-        ]
-      },
-      {
-        "number": "45",
-        "name": "GND",
-        "offset": [
-          45,
-          50
-        ]
-      },
-      {
-        "number": "46",
-        "name": "GND",
-        "offset": [
-          45,
-          60
-        ]
-      },
-      {
-        "number": "47",
-        "name": "GND",
-        "offset": [
-          45,
-          70
-        ]
-      },
-      {
-        "number": "48",
-        "name": "GND",
-        "offset": [
-          45,
-          80
-        ]
-      },
-      {
-        "number": "49",
-        "name": "GND",
-        "offset": [
-          45,
-          90
-        ]
-      },
-      {
-        "number": "50",
-        "name": "GND",
-        "offset": [
-          45,
-          100
-        ]
-      },
-      {
-        "number": "51",
-        "name": "GND",
-        "offset": [
-          45,
-          110
+          50,
+          130
         ]
       },
       {
         "number": "52",
         "name": "GND",
         "offset": [
-          45,
+          50,
           120
         ]
       },
       {
-        "number": "53",
+        "number": "51",
         "name": "GND",
         "offset": [
-          45,
-          130
+          50,
+          110
+        ]
+      },
+      {
+        "number": "50",
+        "name": "GND",
+        "offset": [
+          50,
+          100
+        ]
+      },
+      {
+        "number": "49",
+        "name": "GND",
+        "offset": [
+          50,
+          90
+        ]
+      },
+      {
+        "number": "48",
+        "name": "GND",
+        "offset": [
+          50,
+          80
+        ]
+      },
+      {
+        "number": "47",
+        "name": "GND",
+        "offset": [
+          50,
+          70
+        ]
+      },
+      {
+        "number": "46",
+        "name": "GND",
+        "offset": [
+          50,
+          60
+        ]
+      },
+      {
+        "number": "45",
+        "name": "GND",
+        "offset": [
+          50,
+          50
+        ]
+      },
+      {
+        "number": "44",
+        "name": "GND",
+        "offset": [
+          50,
+          40
+        ]
+      },
+      {
+        "number": "43",
+        "name": "GND",
+        "offset": [
+          50,
+          30
+        ]
+      },
+      {
+        "number": "42",
+        "name": "GND",
+        "offset": [
+          50,
+          20
+        ]
+      },
+      {
+        "number": "41",
+        "name": "GND",
+        "offset": [
+          50,
+          10
+        ]
+      },
+      {
+        "number": "40",
+        "name": "GND",
+        "offset": [
+          50,
+          0
+        ]
+      },
+      {
+        "number": "39",
+        "name": "GND",
+        "offset": [
+          50,
+          -10
+        ]
+      },
+      {
+        "number": "38",
+        "name": "GND",
+        "offset": [
+          50,
+          -20
+        ]
+      },
+      {
+        "number": "37",
+        "name": "GND",
+        "offset": [
+          50,
+          -30
+        ]
+      },
+      {
+        "number": "36",
+        "name": "GND",
+        "offset": [
+          50,
+          -40
+        ]
+      },
+      {
+        "number": "35",
+        "name": "NC",
+        "offset": [
+          50,
+          -50
+        ]
+      },
+      {
+        "number": "34",
+        "name": "NC",
+        "offset": [
+          50,
+          -60
+        ]
+      },
+      {
+        "number": "33",
+        "name": "NC",
+        "offset": [
+          50,
+          -70
+        ]
+      },
+      {
+        "number": "32",
+        "name": "NC",
+        "offset": [
+          50,
+          -80
+        ]
+      },
+      {
+        "number": "31",
+        "name": "TXD0",
+        "offset": [
+          50,
+          -90
+        ]
+      },
+      {
+        "number": "30",
+        "name": "RXD0",
+        "offset": [
+          50,
+          -100
+        ]
+      },
+      {
+        "number": "29",
+        "name": "NC",
+        "offset": [
+          50,
+          -110
+        ]
+      },
+      {
+        "number": "28",
+        "name": "NC",
+        "offset": [
+          50,
+          -120
+        ]
+      },
+      {
+        "number": "27",
+        "name": "IO19",
+        "offset": [
+          50,
+          -130
+        ]
+      },
+      {
+        "number": "26",
+        "name": "IO18",
+        "offset": [
+          -40,
+          -130
+        ]
+      },
+      {
+        "number": "25",
+        "name": "NC",
+        "offset": [
+          -40,
+          -120
+        ]
+      },
+      {
+        "number": "24",
+        "name": "NC",
+        "offset": [
+          -40,
+          -110
+        ]
+      },
+      {
+        "number": "23",
+        "name": "IO9",
+        "offset": [
+          -40,
+          -100
+        ]
+      },
+      {
+        "number": "22",
+        "name": "IO8",
+        "offset": [
+          -40,
+          -90
+        ]
+      },
+      {
+        "number": "21",
+        "name": "IO7",
+        "offset": [
+          -40,
+          -80
+        ]
+      },
+      {
+        "number": "20",
+        "name": "IO6",
+        "offset": [
+          -40,
+          -70
+        ]
+      },
+      {
+        "number": "19",
+        "name": "IO5",
+        "offset": [
+          -40,
+          -60
+        ]
+      },
+      {
+        "number": "18",
+        "name": "IO4",
+        "offset": [
+          -40,
+          -50
+        ]
+      },
+      {
+        "number": "17",
+        "name": "NC",
+        "offset": [
+          -40,
+          -40
+        ]
+      },
+      {
+        "number": "16",
+        "name": "IO10",
+        "offset": [
+          -40,
+          -30
+        ]
+      },
+      {
+        "number": "15",
+        "name": "NC",
+        "offset": [
+          -40,
+          -20
+        ]
+      },
+      {
+        "number": "14",
+        "name": "GND",
+        "offset": [
+          -40,
+          -10
+        ]
+      },
+      {
+        "number": "13",
+        "name": "IO1",
+        "offset": [
+          -40,
+          0
+        ]
+      },
+      {
+        "number": "12",
+        "name": "IO0",
+        "offset": [
+          -40,
+          10
+        ]
+      },
+      {
+        "number": "11",
+        "name": "GND",
+        "offset": [
+          -40,
+          20
+        ]
+      },
+      {
+        "number": "10",
+        "name": "NC",
+        "offset": [
+          -40,
+          30
+        ]
+      },
+      {
+        "number": "9",
+        "name": "NC",
+        "offset": [
+          -40,
+          40
+        ]
+      },
+      {
+        "number": "8",
+        "name": "EN",
+        "offset": [
+          -40,
+          50
+        ]
+      },
+      {
+        "number": "7",
+        "name": "NC",
+        "offset": [
+          -40,
+          60
+        ]
+      },
+      {
+        "number": "6",
+        "name": "IO3",
+        "offset": [
+          -40,
+          70
+        ]
+      },
+      {
+        "number": "5",
+        "name": "IO2",
+        "offset": [
+          -40,
+          80
+        ]
+      },
+      {
+        "number": "4",
+        "name": "NC",
+        "offset": [
+          -40,
+          90
+        ]
+      },
+      {
+        "number": "3",
+        "name": "3V3",
+        "offset": [
+          -40,
+          100
+        ]
+      },
+      {
+        "number": "2",
+        "name": "GND",
+        "offset": [
+          -40,
+          110
+        ]
+      },
+      {
+        "number": "1",
+        "name": "GND",
+        "offset": [
+          -40,
+          120
         ]
       }
     ],

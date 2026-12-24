@@ -1,17 +1,17 @@
 {
   "format": 1,
-  "at": "2026-12-24T16:35:49.674Z",
-  "circuit": "b88c9b2816f6e83e13e8528ba22534b1891df124de9f3a3212369a22cc4907f2",
+  "at": "2026-12-25T02:51:09.649Z",
+  "circuit": "1a67b7ac1b7dc53bbe5d7604dab13b67ad8b7d2f497b77d176a09a9e82d1514f",
   "parts": [
     {
       "ref": "U3",
-      "lcsc": "C2838502",
-      "mpn": "ESP32-C3-MINI-1-N4",
+      "lcsc": "C41349510",
+      "mpn": "ESP32-C3-MINI-1-H4X",
       "manufacturer": "ESPRESSIF(乐鑫)",
       "package": "SMD,16.6x13.2mm",
       "class": "Extended Part",
       "value": "2.4GHz",
-      "why": "型号完全相同",
+      "why": "型号完全相同，厂家是乐鑫。61 个焊盘的位置、大小和原来的 N4（C2838502）逐个比过，完全一样",
       "pins": [
         {
           "module": "1",
