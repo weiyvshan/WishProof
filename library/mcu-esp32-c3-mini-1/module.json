@@ -1074,10 +1074,9 @@
     }
   ],
   "approval": {
-    "by": "子代理",
-    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "by": "用户",
+    "words": "模块 mcu-esp32-c3-mini-1：确认入库",
     "at": "2026-12-25",
-    "sha256": "66b69c7ac70d60644de60e7ced894a2d64f0c33b842788269ea1a9bcdec61d50",
-    "delegated": true
+    "sha256": "66b69c7ac70d60644de60e7ced894a2d64f0c33b842788269ea1a9bcdec61d50"
   }
 }

@@ -313,10 +313,9 @@
     }
   ],
   "approval": {
-    "by": "子代理",
-    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "by": "用户",
+    "words": "模块 charger-mcp73831：确认入库",
     "at": "2026-12-25",
-    "sha256": "dda0af4ffe42b7bd8af7b89bf8f52c5cff3557fbc3ad738872d9ddcee1ca715f",
-    "delegated": true
+    "sha256": "dda0af4ffe42b7bd8af7b89bf8f52c5cff3557fbc3ad738872d9ddcee1ca715f"
   }
 }

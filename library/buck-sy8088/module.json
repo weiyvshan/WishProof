@@ -428,10 +428,9 @@
     }
   ],
   "approval": {
-    "by": "子代理",
-    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "by": "用户",
+    "words": "模块 buck-sy8088：确认入库",
     "at": "2026-12-25",
-    "sha256": "d46ce8702636f3674392bcccec26a55f4902ba3d7bad149a83c24c489db29fa2",
-    "delegated": true
+    "sha256": "d46ce8702636f3674392bcccec26a55f4902ba3d7bad149a83c24c489db29fa2"
   }
 }

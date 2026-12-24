@@ -345,10 +345,9 @@
     }
   ],
   "approval": {
-    "by": "子代理",
-    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "by": "用户",
+    "words": "模块 sensor-shtc3：确认入库",
     "at": "2026-12-25",
-    "sha256": "360867b37bf7ae9519ce2a61070cb0f75122a83ff9bb8a12d80ff581d2989848",
-    "delegated": true
+    "sha256": "360867b37bf7ae9519ce2a61070cb0f75122a83ff9bb8a12d80ff581d2989848"
   }
 }
