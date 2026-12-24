@@ -1,0 +1,354 @@
+{
+  "format": 1,
+  "id": "sensor-shtc3",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "传感器",
+    "function": "SHTC3 温湿度传感器，I2C 接口，地址 0x70，不含总线上拉",
+    "core": "U1",
+    "not_for": [
+      "5V 供电：VDD 最高 3.6V；主控是 5V 电平时，I2C 要另加电平转换",
+      "一条总线上放两颗：手册只有 0x70 一个地址，也没有选地址的引脚"
+    ],
+    "notes": [
+      {
+        "text": "SCL 时钟最高 1MHz。超过 400kHz 时上升时间要求更短，总线上拉要相应减小；手册举例的 10kΩ 只适合又短、挂得又少的总线",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 5
+          },
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "主控的 SCL、SDA 要用开漏输出，只拉低、不推高；用带时钟拉伸的测量命令时，传感器也会拉低 SCL 等测量完成",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "上电后停在空闲态，不会自己休眠：电池供电时要发休眠命令 0xB098，再用之前先发唤醒命令 0x3517",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "手册只要求 VDD 和 VSS 之间放一颗 100nF，紧靠传感器。10nF 那颗是原图多加的，手册里没有",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "中间焊盘在芯片内部已经连到地，手册说应该焊上（为了机械强度），外部可以再接地，原图接了地。手册还说它和感温元件的热接触最好",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "最佳工作范围是 5～60℃、20～80%RH；长时间在高湿下湿度读数会暂时偏移，回到正常环境后慢慢恢复",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 3
+          }
+        ]
+      },
+      {
+        "text": "感湿开口在芯片顶面，不能涂覆或遮挡；离发热的器件远一些",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          },
+          {
+            "source": "ds",
+            "page": 9
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "kind": "ic",
+      "package": "SON100P200X200X80-5N",
+      "source_ref": "U1",
+      "mpn": "SHTC3-TR-2.5KS"
+    },
+    {
+      "ref": "C3",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "100nF",
+      "package": "0402",
+      "source_ref": "C3",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C1",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "10nF",
+      "package": "0402",
+      "source_ref": "C1",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "name": "VDD",
+      "kind": "power",
+      "source_net": "+3V3",
+      "pins": [
+        "U1.1(VDD)",
+        "C3.1",
+        "C1.1"
+      ]
+    },
+    {
+      "name": "SCL",
+      "kind": "signal",
+      "source_net": "IO8_SCL",
+      "pins": [
+        "U1.2(SCL)"
+      ]
+    },
+    {
+      "name": "SDA",
+      "kind": "signal",
+      "source_net": "IO10_SDA",
+      "pins": [
+        "U1.3(SDA)"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "U1.4(VSS)",
+        "U1.5(EXP)",
+        "C3.2",
+        "C1.2"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "C2",
+      "why": "归 imu-icm-42670-p：10nF 去耦，对应手册第 19 页图 5 里 VDDIO 的 C3（10nF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 U2 比离 U1 近。"
+    },
+    {
+      "ref": "C4",
+      "why": "归 imu-icm-42670-p：100nF 去耦，对应手册第 19 页图 5 里 VDD 的 C1（0.1uF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 VDD 脚约 3.5mm、离 U1 约 6mm。"
+    },
+    {
+      "ref": "C7",
+      "why": "归 buck-sy8088：输出电容 10uF，手册第 1 页典型应用的 COUT；第 7 页要求不小于 10uF。它虽然也在 +3V3 上，但原图画在 L1 输出端。"
+    },
+    {
+      "ref": "C8",
+      "why": "归 mcu-esp32-c3-mini-1：1uF 去耦，原图和 C9、C11 并排画在 U3 第 3 脚的 3V3 线上，PCB 上三个里离该脚最近（约 2.1mm）。手册第 32 页在这个位置要的是 10uF，这里取值偏小。"
+    },
+    {
+      "ref": "C9",
+      "why": "归 mcu-esp32-c3-mini-1：100nF 去耦，对应手册第 32 页外围图 3V3 脚上的 C2（0.1uF）。原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 2.9mm。"
+    },
+    {
+      "ref": "C11",
+      "why": "归 mcu-esp32-c3-mini-1：10nF 去耦，原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 3.9mm，离两颗传感器 18mm 以上，只能是给 U3 的。手册第 32 页外围图只有 10uF 和 0.1uF，没有这颗，是原作者加的高频去耦。"
+    },
+    {
+      "ref": "D1",
+      "why": "+3V3 对地的静电管，画在 U3 的 3V3 旁边。主控手册第 32 页外围图没有它，第 30 页模组内部原理图里 VDD33 上已经有一颗静电管，所以主控不靠它工作。+3V3 是引到排针的公共电源，要不要加由整块板定。没有它自己的手册。"
+    },
+    {
+      "ref": "R7",
+      "why": "归 imu-icm-42670-p：AP_CS 经 0 欧接 +3V3。手册第 18 页表 9 要求用 I2C 时 AP_CS 接 VDDIO，图 5 也是这样接。只要求连通，不要求有电阻，但拿掉它片选就断了，所以收。"
+    },
+    {
+      "ref": "R17",
+      "why": "I2C 时钟线的 10k 上拉，U1、U2、U3 和排针共用，一条总线只要一组，由整块板放。画在排针那一块，不在哪颗传感器旁边。注意它同时是 GPIO8 的上拉，主控手册第 13 页表 6 要求下载模式时 GPIO8 为 1，拿掉 R17 要另外上拉。"
+    },
+    {
+      "ref": "R18",
+      "why": "I2C 数据线的 10k 上拉，理由同 R17，几颗芯片和排针共用，由整块板放。"
+    },
+    {
+      "ref": "TP2",
+      "why": "ICM-42670-P 的 INT2 测试点，没有电路功能。中断脚从模块引出，要不要放测试点由整块板定。"
+    },
+    {
+      "ref": "U2",
+      "why": "归 imu-icm-42670-p：核心传感器，原图“I2C Bus Sensors”那一块的下半部分。AD0 和 FSYNC 直接接地，INT1 没接，INT2 只到测试点。"
+    }
+  ],
+  "source_texts": [
+    "I2C Bus Sensors",
+    "Address: 0x70 (1110000b)",
+    "Address: 0x68 (1101000b)"
+  ],
+  "ports": [
+    {
+      "net": "VDD",
+      "role": "power_in",
+      "required": true,
+      "min_v": 1.62,
+      "max_v": 3.6,
+      "max_ma": 0.9,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 3
+        }
+      ],
+      "basis": "第 3 页表 3：供电 1.62～3.6V；电流取普通模式测量期间平均电流的最大值 900µA，瞬时峰值手册没给"
+    },
+    {
+      "net": "SCL",
+      "role": "signal_bidir",
+      "required": true,
+      "interfaces": [
+        "i2c"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "总线要有上拉",
+        "上拉接到和 VDD 相同的电压"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 3
+        },
+        {
+          "source": "ds",
+          "page": 6
+        }
+      ],
+      "basis": "手册没有单独给这个脚的电压上限，这里按上拉接 VDD（第 6 页图 6）取 VDD 的最高值 3.6V，实际不要超过当时的 VDD。第 3 页表 3：低电平不高于 0.42VDD，高电平不低于 0.7VDD。第 6 页要求外接上拉，举例 10kΩ"
+    },
+    {
+      "net": "SDA",
+      "role": "signal_bidir",
+      "required": true,
+      "interfaces": [
+        "i2c"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "总线要有上拉",
+        "上拉接到和 VDD 相同的电压"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 3
+        },
+        {
+          "source": "ds",
+          "page": 6
+        }
+      ],
+      "basis": "手册没有单独给这个脚的电压上限，这里按上拉接 VDD（第 6 页图 6）取 VDD 的最高值 3.6V，实际不要超过当时的 VDD。第 3 页表 3：低电平不高于 0.42VDD，高电平不低于 0.7VDD。第 6 页要求外接上拉，举例 10kΩ"
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "addr",
+      "kind": "note",
+      "text": "I2C 地址 0x70"
+    },
+    {
+      "id": "pullup",
+      "kind": "note",
+      "text": "SCL、SDA 的上拉由外部提供"
+    },
+    {
+      "id": "decap",
+      "kind": "note",
+      "text": "{C3} 紧靠 {U1} 的 VDD、VSS 放"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "Datasheet SHTC3",
+      "mpn": "SHTC3-TR-2.5KS",
+      "version": "Version 4 – December 2022",
+      "pages": [
+        6
+      ],
+      "url": "https://sensirion.com/file/datasheet_shtc3"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "U1 的型号写全为 SHTC3-TR-2.5KS",
+      "why": "原图只写了 SHTC3。2500 片一盘的包装，手册第 9 页表 17 的订货号是 3.000.047，立创库里这个订货号对应的型号就是它"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "360867b37bf7ae9519ce2a61070cb0f75122a83ff9bb8a12d80ff581d2989848",
+    "delegated": true
+  }
+}

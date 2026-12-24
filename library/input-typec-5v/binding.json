@@ -1,0 +1,142 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:37.807Z",
+  "circuit": "e058cc118257056d3dc7c9803385d7e2eb51a2a502e33472498cdb5f50ed4543",
+  "parts": [
+    {
+      "ref": "R4",
+      "lcsc": "C25905",
+      "mpn": "0402WGF5101TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "5.1kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF5101TCE，5.1kΩ 1% 0402，基础库，和原作者填的编号相同",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R6",
+      "lcsc": "C25905",
+      "mpn": "0402WGF5101TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "5.1kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "和 R4 同一颗",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "D7",
+      "lcsc": "C178260",
+      "mpn": "SMF6.0A",
+      "manufacturer": "晶导微电子",
+      "package": "SOD-123FL",
+      "class": "Extended Part",
+      "why": "SMF6.0A，工作电压 6V、击穿 6.67～7.37V、19.4A 时最高 10.3V（手册第 2 页）；SOD-123FL，非停产，手册看过。这个电压档搜到的都是扩展库，没有基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "K",
+          "library_name": "C"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "A"
+        }
+      ],
+      "pins_why": "手册第 1 页 PINNING 表：1 脚 Cathode、2 脚 Anode。立创符号 1 脚名 C（Cathode）、2 脚名 A，和模块的 1(K)、2(A) 一致"
+    },
+    {
+      "ref": "D5",
+      "lcsc": "C383211",
+      "mpn": "LESD5D5.0CT1G",
+      "manufacturer": "LRC(乐山无线电)",
+      "package": "SOD-523",
+      "class": "Extended Part",
+      "why": "型号完全相同，乐山无线电原厂，和原作者填的编号相同；基础库没有",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "A1"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "A2"
+        }
+      ],
+      "pins_why": "手册第 1 页内部图是背对背双向结构，两脚不分正负，按编号对"
+    },
+    {
+      "ref": "D8",
+      "lcsc": "C383211",
+      "mpn": "LESD5D5.0CT1G",
+      "manufacturer": "LRC(乐山无线电)",
+      "package": "SOD-523",
+      "class": "Extended Part",
+      "why": "和 D5 同一颗",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "A1"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "A2"
+        }
+      ],
+      "pins_why": "手册第 1 页内部图是背对背双向结构，两脚不分正负，按编号对"
+    },
+    {
+      "ref": "D6",
+      "lcsc": "C8598",
+      "mpn": "B5819W SL",
+      "manufacturer": "CJ(江苏长电/长晶)",
+      "package": "SOD-123",
+      "class": "Basic Part",
+      "why": "长电 B5819W SL，SOD-123，基础库，和原作者填的编号相同",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "K",
+          "library_name": "-"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "A",
+          "library_name": "+"
+        }
+      ],
+      "pins_why": "手册第 1 页：丝印横条一侧是负极，图上标 -，另一侧标 +。立创符号 1 脚名 -、2 脚名 +，对应模块的 1(K)、2(A)"
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:29.784Z",
+  "circuit": "17f025c76dabd4aa9588ef2833131e6a702d2e58ee39c489fd4eb52b3a47403f",
+  "parts": [
+    {
+      "ref": "U6",
+      "lcsc": "C424093",
+      "mpn": "MCP73831T-2ACI/OT",
+      "manufacturer": "MICROCHIP(美国微芯)",
+      "package": "SOT-23-5",
+      "class": "Extended Part",
+      "why": "型号完全相同",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "STAT"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "VSS"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "VBAT"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "VDD"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "PROG"
+        }
+      ]
+    },
+    {
+      "ref": "C15",
+      "lcsc": "C19666",
+      "mpn": "CL10A475KO8NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "4.7uF",
+      "tolerance": "±10%",
+      "voltage": "16V",
+      "dielectric": "X5R",
+      "why": "三星 CL10A475KO8NNNC，4.7uF 16V 0603 X5R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C16",
+      "lcsc": "C19666",
+      "mpn": "CL10A475KO8NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "4.7uF",
+      "tolerance": "±10%",
+      "voltage": "16V",
+      "dielectric": "X5R",
+      "why": "和 C15 用同一颗，少一种料",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R9",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1002TCE，10kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R14",
+      "lcsc": "C11702",
+      "mpn": "0402WGF1001TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "1kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1001TCE，1kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "D3",
+      "lcsc": "C2286",
+      "mpn": "KT-0603R",
+      "manufacturer": "KENTO",
+      "package": "0603",
+      "class": "Basic Part",
+      "color": "红色",
+      "why": "KENTO KT-0603R，红色 0603，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "2",
+          "name": "K"
+        },
+        {
+          "module": "2",
+          "library": "1",
+          "name": "A"
+        }
+      ],
+      "pins_why": "KT-0603R 手册第 2 页外形图：① 是正极，② 是负极。原图符号 1 脚是负极（K），所以 1、2 要对调"
+    }
+  ]
+}

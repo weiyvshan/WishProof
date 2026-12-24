@@ -1,0 +1,588 @@
+{
+  "format": 1,
+  "id": "can-tja1051",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "通信",
+    "function": "TJA1051T/3 高速 CAN 收发，5V 供电，逻辑电平由 VIO 跟随主控（2.8～5.5V，可直接接 3.3V 主控），带静默模式和可选的分裂式终端",
+    "core": "U1",
+    "not_for": [
+      "只有 3.3V、没有 5V 的板子：VCC 必须 4.5～5.5V",
+      "要靠总线唤醒的低功耗节点：没有待机模式",
+      "总线和主控之间要隔离的场合：这颗芯片不带隔离"
+    ],
+    "notes": [
+      {
+        "text": "VIO 的去耦电容，手册图 6 接到地，这里照手册。应用笔记图 17 和布局清单改为接到 VCC，说能提高抗干扰能力；对抗干扰要求高时可以考虑改接",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ah",
+            "page": 23
+          },
+          {
+            "source": "ah",
+            "page": 83
+          }
+        ]
+      },
+      {
+        "text": "手册图 6 没标电容和终端电阻的数值，数值取自应用笔记：VCC 去耦 47～100nF，终端每颗 60Ω（或 62Ω），中点电容 4.7～47nF",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ah",
+            "page": 23
+          },
+          {
+            "source": "ah",
+            "page": 71
+          },
+          {
+            "source": "ah",
+            "page": 75
+          }
+        ]
+      },
+      {
+        "text": "应用笔记希望两颗终端电阻之间相差小于 1%。±1% 的料最坏会相差约 2%，对辐射要求高时换 0.1% 的",
+        "cite": [
+          {
+            "source": "ah",
+            "page": 75
+          }
+        ]
+      },
+      {
+        "text": "终端电阻只在总线两端的节点贴。中间节点要不要另加约 1.3kΩ 的弱终端，由整条总线的负载决定（总负载保持 45～65Ω）",
+        "cite": [
+          {
+            "source": "ah",
+            "page": 23
+          },
+          {
+            "source": "ah",
+            "page": 78
+          }
+        ]
+      },
+      {
+        "text": "没有收总线静电保护管：手册的典型应用没有画，应用笔记说芯片总线脚能承受 ±8kV（IEC 61000-4-2），一般不用另加；要求更高时在接插件旁加 CAN 专用的保护管",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ah",
+            "page": 77
+          }
+        ]
+      },
+      {
+        "text": "应用笔记还建议 CANH、CANL 各加一颗约 100pF 的对地电容，靠近接插件，提高抗瞬态和静电能力；500kbit/s 时要小于 100pF。手册的典型应用没有画，这里没有收",
+        "cite": [
+          {
+            "source": "ah",
+            "page": 75
+          },
+          {
+            "source": "ah",
+            "page": 77
+          }
+        ]
+      },
+      {
+        "text": "最高速率：CAN FD 数据段到 5 Mbit/s",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 1
+          }
+        ]
+      },
+      {
+        "text": "TXD 持续为低会触发超时、关掉发送，所以速率有下限：手册写 20 kbit/s，应用笔记按最多连续 11 个显性位算是 40 kbit/s，保守按 40 kbit/s",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          },
+          {
+            "source": "ah",
+            "page": 20
+          }
+        ]
+      },
+      {
+        "text": "VCC 低于 4.5V 就可能触发欠压、从总线上断开；差分输出幅度是按 4.75～5.25V 给的，5V 电源要留够余量",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 6
+          },
+          {
+            "source": "ds",
+            "page": 8
+          },
+          {
+            "source": "ds",
+            "page": 9
+          }
+        ]
+      },
+      {
+        "text": "5 脚的功能随后缀变：T/3 是 VIO，T 是空脚，T/E 是使能 EN，三种不能互换",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 4
+          },
+          {
+            "source": "ds",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "NXP 产品页给这个型号的新一代推荐是 TJA1057GT/3J，页面没有写停产（2026-12-25 查）",
+        "url": "https://www.nxp.com/products/TJA1051"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "kind": "ic",
+      "mpn": "TJA1051T/3/1J",
+      "package": "SO8",
+      "source_ref": "手册第 13 页图 6 的 TJA1051T/3"
+    },
+    {
+      "ref": "C1",
+      "kind": "capacitor",
+      "value": "100nF",
+      "package": "0603",
+      "tolerance": "10%",
+      "voltage_v": 16,
+      "dielectric": "X7R",
+      "assumed": [
+        "value",
+        "package",
+        "tolerance",
+        "voltage_v",
+        "dielectric"
+      ],
+      "source_ref": "手册第 13 页图 6 的 VCC 引脚旁对地的电容（不是标 (1) 的那颗）"
+    },
+    {
+      "ref": "C2",
+      "kind": "capacitor",
+      "value": "100nF",
+      "package": "0603",
+      "tolerance": "10%",
+      "voltage_v": 16,
+      "dielectric": "X7R",
+      "assumed": [
+        "value",
+        "package",
+        "tolerance",
+        "voltage_v",
+        "dielectric"
+      ],
+      "source_ref": "手册第 13 页图 6 的 VIO 引脚旁对地的电容"
+    },
+    {
+      "ref": "R1",
+      "kind": "resistor",
+      "value": "60.4Ω",
+      "package": "0603",
+      "tolerance": "1%",
+      "assumed": [
+        "value",
+        "package",
+        "tolerance"
+      ],
+      "optional": "这个节点不在总线末端时不贴（R1、R2、C3 要么都贴，要么都不贴）。整条总线只在两端各有一组",
+      "source_ref": "手册第 13 页图 6 的 CANH 到终端中点的电阻"
+    },
+    {
+      "ref": "R2",
+      "kind": "resistor",
+      "value": "60.4Ω",
+      "package": "0603",
+      "tolerance": "1%",
+      "assumed": [
+        "value",
+        "package",
+        "tolerance"
+      ],
+      "optional": "这个节点不在总线末端时不贴（R1、R2、C3 要么都贴，要么都不贴）。整条总线只在两端各有一组",
+      "source_ref": "手册第 13 页图 6 的终端中点到 CANL 的电阻"
+    },
+    {
+      "ref": "C3",
+      "kind": "capacitor",
+      "value": "4.7nF",
+      "package": "0603",
+      "tolerance": "10%",
+      "voltage_v": 50,
+      "dielectric": "X7R",
+      "assumed": [
+        "value",
+        "package",
+        "tolerance",
+        "voltage_v",
+        "dielectric"
+      ],
+      "optional": "这个节点不在总线末端时不贴（R1、R2、C3 要么都贴，要么都不贴）。整条总线只在两端各有一组",
+      "source_ref": "手册第 13 页图 6 的终端中点对地的电容"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VCC",
+      "kind": "power",
+      "pins": [
+        "U1.3(VCC)",
+        "C1.1"
+      ]
+    },
+    {
+      "name": "VIO",
+      "kind": "power",
+      "pins": [
+        "U1.5(VIO)",
+        "C2.1"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "pins": [
+        "U1.2(GND)",
+        "C1.2",
+        "C2.2",
+        "C3.2"
+      ]
+    },
+    {
+      "name": "TXD",
+      "kind": "signal",
+      "pins": [
+        "U1.1(TXD)"
+      ]
+    },
+    {
+      "name": "RXD",
+      "kind": "signal",
+      "pins": [
+        "U1.4(RXD)"
+      ]
+    },
+    {
+      "name": "S",
+      "kind": "signal",
+      "pins": [
+        "U1.8(S)"
+      ]
+    },
+    {
+      "name": "CANH",
+      "kind": "signal",
+      "pins": [
+        "U1.7(CANH)",
+        "R1.1"
+      ]
+    },
+    {
+      "name": "CANL",
+      "kind": "signal",
+      "pins": [
+        "U1.6(CANL)",
+        "R2.2"
+      ]
+    },
+    {
+      "name": "CAN_SPLIT",
+      "kind": "signal",
+      "pins": [
+        "R1.2",
+        "R2.1",
+        "C3.1"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "图 6 的 5V 稳压器输出旁标 (1) 的电容",
+      "why": "手册注明可选、由稳压器决定，归供电模块。对它的要求写在 VCC 端口的 needs"
+    },
+    {
+      "ref": "图 6 的 3V 稳压器输出旁标 (1) 的电容",
+      "why": "手册注明可选、由稳压器决定，归供电模块"
+    }
+  ],
+  "ports": [
+    {
+      "net": "VCC",
+      "role": "power_in",
+      "required": true,
+      "min_v": 4.5,
+      "max_v": 5.5,
+      "max_ma": 110,
+      "needs": [
+        "5V 电源的输出端要有稳压器要求的大电容。应用笔记按 500kbit/s、总线短路、允许跌 0.5V 算约 10uF，稳压器响应快可以更小"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 8
+        },
+        {
+          "source": "ah",
+          "page": 73
+        }
+      ],
+      "basis": "电压、电流在手册第 8 页：110mA 是总线短路时的最大值，正常发显性位最大 70mA。大电容的算法在应用笔记第 73 页"
+    },
+    {
+      "net": "VIO",
+      "role": "power_in",
+      "required": true,
+      "min_v": 2.8,
+      "max_v": 5.5,
+      "max_ma": 0.5,
+      "needs": [
+        "接主控的 IO 供电，和 TXD、RXD、S 另一头的电平一致"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 8
+        },
+        {
+          "source": "ds",
+          "page": 6
+        }
+      ],
+      "basis": "电压和电流（最大 500uA）在第 8 页，接主控供电在第 6 页"
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "TXD",
+      "role": "signal_in",
+      "interfaces": [
+        "can"
+      ],
+      "required": true,
+      "min_v": 0,
+      "max_v": 5.5,
+      "needs": [
+        "接主控 CAN 控制器的发送脚，不是总线",
+        "高电平不低于 0.7×VIO，低电平不高于 0.3×VIO"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 8
+        },
+        {
+          "source": "ds",
+          "page": 13
+        }
+      ],
+      "basis": "门限在第 8 页，随 VIO 变；上限按 VIO 的最高推荐值 5.5V 写，实际电平要和 VIO 一致。接法在第 13 页图 6"
+    },
+    {
+      "net": "RXD",
+      "role": "signal_out",
+      "interfaces": [
+        "can"
+      ],
+      "required": true,
+      "min_v": 0,
+      "max_v": 5.5,
+      "needs": [
+        "接主控 CAN 控制器的接收脚，不是总线"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 6
+        },
+        {
+          "source": "ds",
+          "page": 8
+        },
+        {
+          "source": "ds",
+          "page": 13
+        }
+      ],
+      "basis": "输出高电平跟随 VIO（第 6 页），上限按 VIO 的最高推荐值 5.5V 写（第 8 页）；VIO 接 3.3V 时就是 3.3V。接法在第 13 页图 6"
+    },
+    {
+      "net": "S",
+      "role": "signal_in",
+      "interfaces": [
+        "control",
+        "gpio"
+      ],
+      "required": false,
+      "min_v": 0,
+      "max_v": 5.5,
+      "needs": [
+        "低电平正常收发，高电平静默（只收不发）。不用静默模式时接地，或者悬空（芯片内部有下拉）"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 5
+        },
+        {
+          "source": "ds",
+          "page": 6
+        },
+        {
+          "source": "ds",
+          "page": 8
+        },
+        {
+          "source": "ds",
+          "page": 13
+        }
+      ],
+      "basis": "模式在第 5 页，内部下拉在第 6 页，门限在第 8 页（随 VIO 变，上限按 VIO 最高推荐值写），由主控控制的接法在第 13 页图 6"
+    },
+    {
+      "net": "CANH",
+      "role": "signal_bidir",
+      "interfaces": [
+        "can"
+      ],
+      "required": true,
+      "min_v": -30,
+      "max_v": 30,
+      "needs": [
+        "接总线的 CANH，和 CANL 成对走线"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 9
+        },
+        {
+          "source": "ds",
+          "page": 8
+        }
+      ],
+      "basis": "±30V 是第 9 页接收门限有保证的总线电压范围，不是绝对最大值（±58V，第 7 页）。自己发显性位时输出 2.75～4.5V（第 8 页）"
+    },
+    {
+      "net": "CANL",
+      "role": "signal_bidir",
+      "interfaces": [
+        "can"
+      ],
+      "required": true,
+      "min_v": -30,
+      "max_v": 30,
+      "needs": [
+        "接总线的 CANL，和 CANH 成对走线"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 9
+        },
+        {
+          "source": "ds",
+          "page": 8
+        }
+      ],
+      "basis": "±30V 是第 9 页接收门限有保证的总线电压范围，不是绝对最大值（±58V，第 7 页）。自己发显性位时输出 0.5～2.25V（第 8 页）"
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "term",
+      "kind": "note",
+      "text": "{R1}、{R2}、{C3}：只在总线两端的节点贴"
+    },
+    {
+      "id": "mode",
+      "kind": "note",
+      "text": "S 低或悬空：正常收发；S 高：静默，只收不发"
+    },
+    {
+      "id": "vio",
+      "kind": "note",
+      "text": "VIO 接主控的 IO 供电"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ds",
+      "role": "primary",
+      "type": "datasheet",
+      "title": "TJA1051 High-speed CAN transceiver",
+      "url": "https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf",
+      "mpn": "TJA1051T/3",
+      "version": "Rev. 9（2017-11-28）",
+      "pages": [
+        13
+      ]
+    },
+    {
+      "id": "ah",
+      "role": "support",
+      "type": "datasheet",
+      "title": "AH1014 Application Hints - Standalone high speed CAN transceiver TJA1042 / TJA1043 / TJA1048 / TJA1051",
+      "url": "https://www.nxp.com/docs/en/supporting-information/AH1014.pdf",
+      "mpn": "TJA1051/3（应用笔记 AH1014）",
+      "version": "Rev. 01.50（2020-12-11）",
+      "pages": [
+        23
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "照手册第 13 页图 6 抄成连接表，只取收发器和它的去耦、终端，原理图重新排版",
+      "why": "做成单独的模块；电源和主控由别的模块提供"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "C1 取 100nF，C2 取 100nF，C3 取 4.7nF，R1、R2 取 60.4Ω 1%",
+      "why": "手册图 6 没标数值。取自应用笔记 AH1014：C1 在第 71 页的 47～100nF 内，C2、C3 照第 23 页图 17 的例子（图 17 的 C2 接在 VIO 和 VCC 之间，这里照手册图 6 接在 VIO 和地之间）；R1、R2 是 60Ω 在 E96 系列里最接近的值，第 75 页希望两颗的偏差小于 1%"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "C1、C2 的耐压写 16V，C3 写 50V",
+      "why": "手册和应用笔记都没写耐压。C1、C2 按电源最高 5.5V 留余量；C3 在总线中点，总线可能误碰 12V、24V 电源，所以取高"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "0a6e0af9dd3b62e32096b418b4f535144cc6ff42c98e00061a327efd4bf88053",
+    "delegated": true
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:31.884Z",
+  "circuit": "76ee34d4699a8e98f00cf35e09b22caeb91ceba4164cfc633f4dc952a4b35e85",
+  "parts": [
+    {
+      "ref": "U5",
+      "lcsc": "C479072",
+      "mpn": "SY8088IAAC",
+      "manufacturer": "Silergy(矽力杰)",
+      "package": "SOT-23-5",
+      "class": "Extended Part",
+      "why": "型号完全相同",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "EN"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "GND"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "LX"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "IN"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "FB"
+        }
+      ]
+    },
+    {
+      "ref": "L1",
+      "lcsc": "C370436",
+      "mpn": "SPH4018H2R2MT",
+      "manufacturer": "Sunlord(顺络)",
+      "package": "SMD,4x4mm",
+      "class": "Extended Part",
+      "value": "2.2uH",
+      "tolerance": "±20%",
+      "why": "型号完全相同，顺络 2.2uH ±20%，饱和电流 3A",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C5",
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0805",
+      "class": "Basic Part",
+      "value": "10uF",
+      "tolerance": "±10%",
+      "voltage": "25V",
+      "dielectric": "X5R",
+      "why": "三星 CL21A106KAYNNNE，10uF 25V 0805 X5R ±10%，基础库，耐压高于要求的 16V",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C7",
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0805",
+      "class": "Basic Part",
+      "value": "10uF",
+      "tolerance": "±10%",
+      "voltage": "25V",
+      "dielectric": "X5R",
+      "why": "和 C5 用同一颗，少一种料",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C6",
+      "lcsc": "C1653",
+      "mpn": "CL10C220JB8NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "22pF",
+      "tolerance": "±5%",
+      "voltage": "50V",
+      "dielectric": "C0G",
+      "why": "三星 CL10C220JB8NNNC，22pF 50V 0603 C0G ±5%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1002TCE，10kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "lcsc": "C25741",
+      "mpn": "0402WGF1003TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "100kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1003TCE，100kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R3",
+      "lcsc": "C43473",
+      "mpn": "0402WGF2212TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Extended Part",
+      "value": "22.1kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF2212TCE，22.1kΩ ±1% 0402，扩展库；按系列料号搜到的只有这一颗",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

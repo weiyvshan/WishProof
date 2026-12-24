@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:33.951Z",
+  "circuit": "86febf7ed7d25fbc96f249b6ac74a53ab87ab95a34571ec4d7fbde06526b4499",
+  "parts": [
+    {
+      "ref": "U1",
+      "lcsc": "C194656",
+      "mpn": "SHTC3-TR-2.5KS",
+      "manufacturer": "Sensirion(瑞士盛思锐)",
+      "package": "DFN-4-EP(2x2)",
+      "class": "Extended Part",
+      "why": "型号完全相同，厂家是盛思锐，封装带中间焊盘，和手册一致；另一颗 C3664471 没写厂家，封装名也没有中间焊盘",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "VDD",
+          "library_name": "VCC"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "SCL"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "SDA"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "VSS"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "EXP",
+          "library_name": "ep"
+        }
+      ],
+      "pins_why": "SHTC3 手册第 6 页表 7：1 脚 VDD、2 脚 SCL、3 脚 SDA、4 脚 VSS，中间焊盘在内部接 VSS。立创符号的 1 脚叫 VCC，就是 VDD；5 脚叫 ep，就是中间焊盘。编号都相同，只是名字不一样"
+    },
+    {
+      "ref": "C3",
+      "lcsc": "C1525",
+      "mpn": "CL05B104KO5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "100nF",
+      "tolerance": "±10%",
+      "voltage": "16V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B104KO5NNNC，100nF 16V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "lcsc": "C15195",
+      "mpn": "CL05B103KB5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B103KB5NNNC，10nF 50V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

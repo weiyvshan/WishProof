@@ -1,0 +1,322 @@
+{
+  "format": 1,
+  "id": "charger-mcp73831",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "充电",
+    "function": "MCP73831-2 单节锂电池线性充电，充到 4.2V，电流由 PROG 电阻设为 100mA，带充电指示灯",
+    "core": "U6",
+    "not_for": [
+      "边充边用：没有电源路径管理，负载接在电池上会影响充电终止判断，要另加切换电路"
+    ],
+    "notes": [
+      {
+        "text": "充电电流要按电池容量定：手册建议取 1C，最多不超过 2C。默认 100mA 对应 100mAh 以上的电池，最小不能低于 50mAh；电池更小就加大 R9",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 17
+          }
+        ]
+      },
+      {
+        "text": "输入电压推荐从 VREG+0.3V（4.2V 型号是 4.5V）到 6V。原图的 USB 5V 先经过一颗肖特基二极管才到这里，USB 电压偏低时可能不够 4.5V",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 11
+          }
+        ]
+      },
+      {
+        "text": "输入能热插拔（USB、插头电源）时，手册要求在插座处加对地的瞬态抑制管。这个模块里没有，原图放在插座那边",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 18
+          }
+        ]
+      },
+      {
+        "text": "指示灯的限流电阻原图用 1kΩ，手册典型应用是 470Ω，灯会暗一些，不影响充电",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 1
+          }
+        ]
+      },
+      {
+        "text": "电流调大后芯片会发热：手册算例里 5V 输入、500mA 时这种小封装会进入热调节，实际充电电流会自动降下来",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 5
+          },
+          {
+            "source": "ds",
+            "page": 18
+          }
+        ]
+      },
+      {
+        "text": "没接电池时 VBAT 会被检测电流抬高约 0.1V，到 4.3V 左右；充电电流有约 ±10% 的误差",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 3
+          },
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U6",
+      "kind": "ic",
+      "package": "SOT-23-5",
+      "source_ref": "U6",
+      "mpn": "MCP73831T-2ACI/OT"
+    },
+    {
+      "ref": "C15",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "4.7uF",
+      "package": "0603",
+      "source_ref": "C15",
+      "tolerance": "10%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C16",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "4.7uF",
+      "package": "0603",
+      "source_ref": "C16",
+      "tolerance": "10%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "R9",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "source_ref": "R9"
+    },
+    {
+      "ref": "D3",
+      "kind": "led",
+      "package": "0603",
+      "source_ref": "D3",
+      "color": "红"
+    },
+    {
+      "ref": "R14",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "1kΩ",
+      "package": "0402",
+      "source_ref": "R14"
+    }
+  ],
+  "nets": [
+    {
+      "name": "STAT",
+      "kind": "signal",
+      "source_net": "Net-(R14-Pad1)",
+      "pins": [
+        "U6.1(STAT)",
+        "R14.1"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "U6.2(VSS)",
+        "C15.1",
+        "C16.2",
+        "R9.1"
+      ]
+    },
+    {
+      "name": "VBAT",
+      "kind": "power",
+      "source_net": "+BATT",
+      "pins": [
+        "U6.3(VBAT)",
+        "C16.1"
+      ]
+    },
+    {
+      "name": "VBUS",
+      "kind": "power",
+      "source_net": "VBUS",
+      "pins": [
+        "U6.4(VDD)",
+        "C15.2",
+        "D3.2(A)"
+      ]
+    },
+    {
+      "name": "PROG",
+      "kind": "signal",
+      "source_net": "Net-(R9-Pad2)",
+      "pins": [
+        "U6.5(PROG)",
+        "R9.2"
+      ]
+    },
+    {
+      "name": "LED_K",
+      "kind": "signal",
+      "source_net": "Net-(D3-Pad1)",
+      "pins": [
+        "D3.1(K)",
+        "R14.2"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "R15",
+      "why": "归 power-switch-dmg3415u：VBUS 对地 100k。拔掉 USB 后把 Q1 栅极拉到地，PMOS 才能导通，缺了它切换不可靠。画在“USB & Battery Switch”那一块，Q1 栅极旁边。"
+    }
+  ],
+  "source_texts": [
+    "Li-Ion Charge Management Controller",
+    "Red LED 0603"
+  ],
+  "ports": [
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "VBAT",
+      "role": "power_out",
+      "required": true,
+      "min_v": 0,
+      "max_v": 4.232,
+      "max_ma": {
+        "param": "charge_ma"
+      },
+      "cite": [
+        {
+          "source": "ds",
+          "page": 3
+        }
+      ],
+      "basis": "上限是第 3 页 4.2V 型号稳压值的最大值；下限取决于电池，电池放空时接近 0"
+    },
+    {
+      "net": "VBUS",
+      "role": "power_in",
+      "required": true,
+      "needs": [
+        "热插拔的输入要在插座处加瞬态抑制管"
+      ],
+      "min_v": 4.5,
+      "max_v": 6,
+      "max_ma": {
+        "param": "charge_ma"
+      },
+      "cite": [
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 3
+        }
+      ],
+      "basis": "电压是第 11 页的推荐范围（VREG+0.3V 到 6V）。电流按充电电流算，另有芯片自身最多 1.5mA（第 3 页）和指示灯几毫安"
+    }
+  ],
+  "params": [
+    {
+      "id": "charge_ma",
+      "unit": "mA",
+      "expr": "1000*1000/R9",
+      "default": 100,
+      "min": 15,
+      "max": 500,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 15
+        },
+        {
+          "source": "ds",
+          "page": 1
+        }
+      ],
+      "basis": "公式在第 15 页（IREG = 1000V/RPROG，千欧、毫安），允许范围 15～500mA 在第 1 页；还要按电池容量定，见说明"
+    }
+  ],
+  "texts": [
+    {
+      "id": "ichg",
+      "kind": "formula",
+      "text": "ICHG = 1000V / {R9.value} = {charge_ma}"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "MCP73831/2",
+      "mpn": "MCP73831T-2ACI/OT",
+      "version": "DS20001984G",
+      "pages": [
+        17
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "dda0af4ffe42b7bd8af7b89bf8f52c5cff3557fbc3ad738872d9ddcee1ca715f",
+    "delegated": true
+  }
+}

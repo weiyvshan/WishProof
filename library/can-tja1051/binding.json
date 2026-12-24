@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:35.940Z",
+  "circuit": "adebbb7f3c897d5903396b3de6c7146fc488d8e1e68c77fd64e5923a2473c69b",
+  "parts": [
+    {
+      "ref": "U1",
+      "lcsc": "C38695",
+      "mpn": "TJA1051T/3/1J",
+      "manufacturer": "NXP(恩智浦)",
+      "package": "SOIC-8-150mil",
+      "class": "Extended Part",
+      "why": "型号完全相同，NXP 原厂，SO8",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "TXD"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "GND"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "VCC"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "RXD"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "VIO"
+        },
+        {
+          "module": "6",
+          "library": "6",
+          "name": "CANL"
+        },
+        {
+          "module": "7",
+          "library": "7",
+          "name": "CANH"
+        },
+        {
+          "module": "8",
+          "library": "8",
+          "name": "S"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "lcsc": "C14663",
+      "mpn": "CC0603KRX7R9BB104",
+      "manufacturer": "YAGEO(国巨)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "100nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "国巨 CC0603KRX7R9BB104，100nF ±10% 50V X7R 0603，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "lcsc": "C14663",
+      "mpn": "CC0603KRX7R9BB104",
+      "manufacturer": "YAGEO(国巨)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "100nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "和 C1 用同一颗，少一种料",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C3",
+      "lcsc": "C53987",
+      "mpn": "0603B472K500NT",
+      "manufacturer": "FH(风华)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "4.7nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "风华 0603B472K500NT，4.7nF ±10% 50V X7R 0603，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C23090",
+      "mpn": "0603WAF604JT5E",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0603",
+      "class": "Extended Part",
+      "value": "60.4Ω",
+      "tolerance": "±1%",
+      "voltage": "75V",
+      "why": "厚声 0603WAF604JT5E，60.4Ω ±1% 0603，扩展库；基础库没有搜到 60Ω 左右的 0603 1% 电阻",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "lcsc": "C23090",
+      "mpn": "0603WAF604JT5E",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0603",
+      "class": "Extended Part",
+      "value": "60.4Ω",
+      "tolerance": "±1%",
+      "voltage": "75V",
+      "why": "和 R1 用同一颗，两颗要配对",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

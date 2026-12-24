@@ -1,0 +1,444 @@
+{
+  "format": 1,
+  "at": "2026-12-24T16:35:49.674Z",
+  "circuit": "b88c9b2816f6e83e13e8528ba22534b1891df124de9f3a3212369a22cc4907f2",
+  "parts": [
+    {
+      "ref": "U3",
+      "lcsc": "C2838502",
+      "mpn": "ESP32-C3-MINI-1-N4",
+      "manufacturer": "ESPRESSIF(乐鑫)",
+      "package": "SMD,16.6x13.2mm",
+      "class": "Extended Part",
+      "value": "2.4GHz",
+      "why": "型号完全相同",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1",
+          "name": "GND"
+        },
+        {
+          "module": "2",
+          "library": "2",
+          "name": "GND"
+        },
+        {
+          "module": "3",
+          "library": "3",
+          "name": "3V3"
+        },
+        {
+          "module": "4",
+          "library": "4",
+          "name": "NC"
+        },
+        {
+          "module": "5",
+          "library": "5",
+          "name": "GPIO2/ADC1_CH2",
+          "library_name": "IO2"
+        },
+        {
+          "module": "6",
+          "library": "6",
+          "name": "GPIO3/ADC1_CH3",
+          "library_name": "IO3"
+        },
+        {
+          "module": "7",
+          "library": "7",
+          "name": "NC"
+        },
+        {
+          "module": "8",
+          "library": "8",
+          "name": "EN/CHIP_PU",
+          "library_name": "EN"
+        },
+        {
+          "module": "9",
+          "library": "9",
+          "name": "NC"
+        },
+        {
+          "module": "10",
+          "library": "10",
+          "name": "NC"
+        },
+        {
+          "module": "11",
+          "library": "11",
+          "name": "GND"
+        },
+        {
+          "module": "12",
+          "library": "12",
+          "name": "GPIO0/ADC1_CH0/XTAL_32K_P",
+          "library_name": "IO0"
+        },
+        {
+          "module": "13",
+          "library": "13",
+          "name": "GPIO1/ADC1_CH1/XTAL_32K_N",
+          "library_name": "IO1"
+        },
+        {
+          "module": "14",
+          "library": "14",
+          "name": "GND"
+        },
+        {
+          "module": "15",
+          "library": "15",
+          "name": "NC"
+        },
+        {
+          "module": "16",
+          "library": "16",
+          "name": "GPIO10",
+          "library_name": "IO10"
+        },
+        {
+          "module": "17",
+          "library": "17",
+          "name": "NC"
+        },
+        {
+          "module": "18",
+          "library": "18",
+          "name": "GPIO4/ADC1_CH4",
+          "library_name": "IO4"
+        },
+        {
+          "module": "19",
+          "library": "19",
+          "name": "GPIO5/ADC2_CH0",
+          "library_name": "IO5"
+        },
+        {
+          "module": "20",
+          "library": "20",
+          "name": "GPIO6",
+          "library_name": "IO6"
+        },
+        {
+          "module": "21",
+          "library": "21",
+          "name": "GPIO7",
+          "library_name": "IO7"
+        },
+        {
+          "module": "22",
+          "library": "22",
+          "name": "GPIO8",
+          "library_name": "IO8"
+        },
+        {
+          "module": "23",
+          "library": "23",
+          "name": "GPIO9",
+          "library_name": "IO9"
+        },
+        {
+          "module": "24",
+          "library": "24",
+          "name": "NC"
+        },
+        {
+          "module": "25",
+          "library": "25",
+          "name": "NC"
+        },
+        {
+          "module": "26",
+          "library": "26",
+          "name": "GPIO18/USB_D-",
+          "library_name": "IO18"
+        },
+        {
+          "module": "27",
+          "library": "27",
+          "name": "GPIO19/USB_D+",
+          "library_name": "IO19"
+        },
+        {
+          "module": "28",
+          "library": "28",
+          "name": "NC"
+        },
+        {
+          "module": "29",
+          "library": "29",
+          "name": "NC"
+        },
+        {
+          "module": "30",
+          "library": "30",
+          "name": "GPIO20/U0RXD",
+          "library_name": "RXD0"
+        },
+        {
+          "module": "31",
+          "library": "31",
+          "name": "GPIO21/U0TXD",
+          "library_name": "TXD0"
+        },
+        {
+          "module": "32",
+          "library": "32",
+          "name": "NC"
+        },
+        {
+          "module": "33",
+          "library": "33",
+          "name": "NC"
+        },
+        {
+          "module": "34",
+          "library": "34",
+          "name": "NC"
+        },
+        {
+          "module": "35",
+          "library": "35",
+          "name": "NC"
+        },
+        {
+          "module": "36",
+          "library": "36",
+          "name": "GND"
+        }
+      ],
+      "extra": [
+        {
+          "library": "37",
+          "net": "GND"
+        },
+        {
+          "library": "38",
+          "net": "GND"
+        },
+        {
+          "library": "39",
+          "net": "GND"
+        },
+        {
+          "library": "40",
+          "net": "GND"
+        },
+        {
+          "library": "41",
+          "net": "GND"
+        },
+        {
+          "library": "42",
+          "net": "GND"
+        },
+        {
+          "library": "43",
+          "net": "GND"
+        },
+        {
+          "library": "44",
+          "net": "GND"
+        },
+        {
+          "library": "45",
+          "net": "GND"
+        },
+        {
+          "library": "46",
+          "net": "GND"
+        },
+        {
+          "library": "47",
+          "net": "GND"
+        },
+        {
+          "library": "48",
+          "net": "GND"
+        },
+        {
+          "library": "49",
+          "net": "GND"
+        },
+        {
+          "library": "50",
+          "net": "GND"
+        },
+        {
+          "library": "51",
+          "net": "GND"
+        },
+        {
+          "library": "52",
+          "net": "GND"
+        },
+        {
+          "library": "53",
+          "net": "GND"
+        }
+      ],
+      "pins_why": "手册第 11 页表 3 逐脚对过：1～36 脚编号相同，只是名字写法不同，立创用手册的名称（IO2、RXD0、EN），原图用功能名（GPIO2/ADC1_CH2、GPIO20/U0RXD、EN/CHIP_PU）。37～53 脚原图符号没画，表 3 写明 36-53 都是 GND，第 10 页管脚布局图里 49 是中间散热焊盘，50～53 是四角，所以都接 GND"
+    },
+    {
+      "ref": "R8",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "厚声 0402WGF1002TCE，10kΩ ±1% 0402，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R20",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "和 R8 用同一颗，少一种料",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "R21",
+      "lcsc": "C25744",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10kΩ",
+      "tolerance": "±1%",
+      "voltage": "50V",
+      "why": "和 R8 用同一颗，少一种料",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C10",
+      "lcsc": "C52923",
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "1uF",
+      "tolerance": "±10%",
+      "voltage": "25V",
+      "dielectric": "X5R",
+      "why": "三星 CL05A105KA5NQNC，1uF 25V 0402 X5R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C9",
+      "lcsc": "C1525",
+      "mpn": "CL05B104KO5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "100nF",
+      "tolerance": "±10%",
+      "voltage": "16V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B104KO5NNNC，100nF 16V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C8",
+      "lcsc": "C96446",
+      "mpn": "CL10A106MA8NRNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0603",
+      "class": "Basic Part",
+      "value": "10uF",
+      "tolerance": "±20%",
+      "voltage": "25V",
+      "dielectric": "X5R",
+      "why": "三星 CL10A106MA8NRNC，10uF 25V 0603 X5R ±20%，基础库；耐压不低于原图的 16V",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    },
+    {
+      "ref": "C11",
+      "lcsc": "C15195",
+      "mpn": "CL05B103KB5NNNC",
+      "manufacturer": "SAMSUNG(三星)",
+      "package": "0402",
+      "class": "Basic Part",
+      "value": "10nF",
+      "tolerance": "±10%",
+      "voltage": "50V",
+      "dielectric": "X7R",
+      "why": "三星 CL05B103KB5NNNC，10nF 50V 0402 X7R ±10%，基础库",
+      "pins": [
+        {
+          "module": "1",
+          "library": "1"
+        },
+        {
+          "module": "2",
+          "library": "2"
+        }
+      ]
+    }
+  ]
+}

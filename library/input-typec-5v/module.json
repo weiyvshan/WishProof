@@ -1,0 +1,419 @@
+{
+  "format": 1,
+  "id": "input-typec-5v",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "取电",
+    "function": "USB-C 设备端取 5V：CC1、CC2 各 5.1k 下拉，VBUS 加瞬态抑制管、串肖特基防倒灌，D+、D- 加静电管；不含插座",
+    "not_for": [
+      "取 5V 以上的电压：没有 PD 协商",
+      "取 500mA 以上：没有检测 CC 电压，不知道电源能不能给到 1.5A、3A",
+      "USB 2.0 高速（480Mbps）：D5、D8 的结电容太大",
+      "往外供电：CC 只有下拉，VBUS 串了二极管"
+    ],
+    "notes": [
+      {
+        "text": "默认只能按 500mA 用。5.1k 下拉只表明自己是用电的设备，不会让电源多给电；电源能给多少由它在 CC 上的上拉表示，分默认（USB 2.0 是 500mA）、1.5A、3A 三档。要用后两档，得另加电路读 CC 电压",
+        "cite": [
+          {
+            "source": "ds-cc",
+            "page": 12
+          }
+        ]
+      },
+      {
+        "text": "接电脑的 USB 口时，枚举完成之前只能取 100mA；没接数据线就不会枚举，按规矩一直只能取 100mA（依据是解读文章，没有对过规范原文）。充电器没有这个限制",
+        "url": "https://www.beyondlogic.org/usbnutshell/usb2.shtml"
+      },
+      {
+        "text": "D7 换成 SMF6.0A：工作电压 6V，击穿电压 6.67～7.37V，19.4A（10/1000us）时最高钳到 10.3V。它挡的是尖峰，保证不了后级低于 6V：原图后级 SY8088 的绝对最大电压就是 6V，插座到后级之间要有输入电容",
+        "cite": [
+          {
+            "source": "ds-tvs",
+            "page": 2
+          },
+          {
+            "source": "ds-buck",
+            "page": 3
+          }
+        ]
+      },
+      {
+        "text": "D7 在 6V 时漏电最大 400uA，正常 5V 时会小一些，手册没给数。对 USB 挂起电流要求严的产品要实测",
+        "cite": [
+          {
+            "source": "ds-tvs",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "D5、D8 的结电容典型 15pF。按 45Ω 源阻抗估算，时间常数约 0.7ns，全速 12Mbps 每位 83ns，够用；高速 480Mbps 每位只有 2ns，不能用",
+        "cite": [
+          {
+            "source": "ds-esd",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "D6 有压降：1A 时最大 0.6V，曲线上 0.5A 约 0.4V。USB 电压偏低时，后面要 4.5V 以上的电路（如给锂电池充电）可能不够",
+        "cite": [
+          {
+            "source": "ds-diode",
+            "page": 1
+          },
+          {
+            "source": "ds-diode",
+            "page": 2
+          }
+        ]
+      },
+      {
+        "text": "VBUS 上插入瞬间充电的电容，USB 2.0 限制在 10uF 以内，后级输入电容要一起算（依据是解读文章，没有对过规范原文）",
+        "url": "https://www.beyondlogic.org/usbnutshell/usb2.shtml"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "R4",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "5.1kΩ",
+      "package": "0402",
+      "source_ref": "R4"
+    },
+    {
+      "ref": "R6",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "5.1kΩ",
+      "package": "0402",
+      "source_ref": "R6"
+    },
+    {
+      "ref": "D7",
+      "kind": "protection",
+      "package": "SOD-123FL",
+      "source_ref": "D7",
+      "mpn": "SMF6.0A"
+    },
+    {
+      "ref": "D5",
+      "kind": "protection",
+      "package": "SOD-523",
+      "source_ref": "D5",
+      "mpn": "LESD5D5.0CT1G",
+      "optional": "不用 USB 数据时不贴"
+    },
+    {
+      "ref": "D8",
+      "kind": "protection",
+      "package": "SOD-523",
+      "source_ref": "D8",
+      "mpn": "LESD5D5.0CT1G",
+      "optional": "不用 USB 数据时不贴"
+    },
+    {
+      "ref": "D6",
+      "kind": "diode",
+      "package": "SOD-123",
+      "source_ref": "D6",
+      "mpn": "B5819W SL"
+    }
+  ],
+  "nets": [
+    {
+      "name": "CC2",
+      "kind": "signal",
+      "source_net": "Net-(J1-PadB5)",
+      "pins": [
+        "R4.1"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "R4.2",
+        "R6.2",
+        "D7.2(A)",
+        "D5.2(A2)",
+        "D8.2(A2)"
+      ]
+    },
+    {
+      "name": "CC1",
+      "kind": "signal",
+      "source_net": "Net-(J1-PadA5)",
+      "pins": [
+        "R6.1"
+      ]
+    },
+    {
+      "name": "VBUS_CONN",
+      "kind": "power",
+      "source_net": "Net-(D6-Pad2)",
+      "pins": [
+        "D7.1(K)",
+        "D6.2(A)"
+      ]
+    },
+    {
+      "name": "USB_D-",
+      "kind": "signal",
+      "source_net": "USB_D-",
+      "pins": [
+        "D5.1(A1)"
+      ]
+    },
+    {
+      "name": "USB_D+",
+      "kind": "signal",
+      "source_net": "USB_D+",
+      "pins": [
+        "D8.1(A1)"
+      ]
+    },
+    {
+      "name": "VBUS",
+      "kind": "power",
+      "source_net": "VBUS",
+      "pins": [
+        "D6.1(K)"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "C15",
+      "why": "归 charger-mcp73831：输入电容 4.7uF，手册第 11 页 3.1 节要求 VDD 对地至少 4.7uF。原图画在 U6 的 VDD 旁，PCB 上离第 4 脚约 2.3mm。"
+    },
+    {
+      "ref": "J1",
+      "why": "USB-C 插座，接插件不收。各板的插座型号和外形不同，由整块板决定。"
+    },
+    {
+      "ref": "R5",
+      "why": "插座外壳到地的 0 欧电阻，只跟 J1 的外壳脚相连，画在 J1 下方。外壳直接接地、经电阻电容接地还是悬空，由整块板的接地方案决定，跟插座走。材料里没有要求它的手册。"
+    },
+    {
+      "ref": "R15",
+      "why": "归 power-switch-dmg3415u：VBUS 对地 100k。拔掉 USB 后把 Q1 栅极拉到地，PMOS 才能导通，缺了它切换不可靠。画在“USB & Battery Switch”那一块，Q1 栅极旁边。"
+    }
+  ],
+  "source_texts": [
+    "USB Type-C Connector"
+  ],
+  "ports": [
+    {
+      "net": "CC2",
+      "role": "passive",
+      "required": true
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "CC1",
+      "role": "passive",
+      "required": true
+    },
+    {
+      "net": "VBUS_CONN",
+      "role": "power_in",
+      "required": true,
+      "min_v": 4,
+      "max_v": 5.5,
+      "max_ma": 500,
+      "needs": [
+        "插座必须引出 CC1、CC2，分别接到本模块的 CC1、CC2，不能并在一起：没接好时，C 口电源不会输出 5V"
+      ],
+      "cite": [
+        {
+          "source": "ds-cc",
+          "page": 5
+        },
+        {
+          "source": "ds-cc",
+          "page": 11
+        },
+        {
+          "source": "ds-cc",
+          "page": 12
+        },
+        {
+          "source": "ds-tvs",
+          "page": 2
+        }
+      ],
+      "basis": "下限 4V 取自 TUSB320 手册第 5 页的系统 VBUS 推荐下限。上限 5.5V 按 USB 5V 电源的上限取，没有对过规范原文；D7 的工作电压是 6V（SMF6.0A 手册第 2 页）。500mA 是 USB 2.0 默认档（TUSB320 手册第 12 页），接电脑时枚举前只能取 100mA，这一条没有对过规范原文"
+    },
+    {
+      "net": "USB_D-",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "usb2"
+      ],
+      "min_v": 0,
+      "max_v": 5,
+      "cite": [
+        {
+          "source": "ds-esd",
+          "page": 2
+        }
+      ],
+      "basis": "上限是 D5 的工作电压。USB 信号本身是 0～3.6V。只适合全速和低速"
+    },
+    {
+      "net": "USB_D+",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "usb2"
+      ],
+      "min_v": 0,
+      "max_v": 5,
+      "cite": [
+        {
+          "source": "ds-esd",
+          "page": 2
+        }
+      ],
+      "basis": "上限是 D8 的工作电压。USB 信号本身是 0～3.6V。只适合全速和低速"
+    },
+    {
+      "net": "VBUS",
+      "role": "power_out",
+      "required": true,
+      "min_v": 3.4,
+      "max_v": 5.5,
+      "max_ma": 500,
+      "cite": [
+        {
+          "source": "ds-diode",
+          "page": 1
+        },
+        {
+          "source": "ds-diode",
+          "page": 2
+        },
+        {
+          "source": "ds-cc",
+          "page": 12
+        }
+      ],
+      "basis": "下限是输入 4V 减去 D6 最大压降 0.6V（1A 时，手册第 1 页），偏保守。上限按空载、不计压降取。电流受 USB 默认档 500mA 限制（TUSB320 手册第 12 页），不是二极管限制：D6 平均电流 1A，但 25℃ 时只能耗散 500mW，按最大压降算 1A 就超了"
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "cc",
+      "kind": "note",
+      "text": "{R4}、{R6} 是设备端下拉，插座的 CC1、CC2 要分别接上"
+    },
+    {
+      "id": "limit",
+      "kind": "note",
+      "text": "默认最多取 500mA；VBUS 比插座低一个 {D6} 的压降，0.5A 时约 0.4V"
+    },
+    {
+      "id": "data",
+      "kind": "note",
+      "text": "{D5}、{D8} 只护 USB 数据线，不用数据时不贴"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds-tvs",
+      "role": "support",
+      "type": "datasheet",
+      "title": "SMF Series（山东晶导微电子）",
+      "mpn": "SMF6.0A",
+      "version": "2020.10"
+    },
+    {
+      "id": "ds-esd",
+      "role": "support",
+      "type": "datasheet",
+      "title": "LESD5D5.0CT1G（乐山无线电）",
+      "mpn": "LESD5D5.0CT1G",
+      "version": "Rev.O"
+    },
+    {
+      "id": "ds-diode",
+      "role": "support",
+      "type": "datasheet",
+      "title": "B5817W-5819W（长电）",
+      "mpn": "B5819W SL",
+      "version": "D,Mar,2015"
+    },
+    {
+      "id": "ds-cc",
+      "role": "support",
+      "type": "datasheet",
+      "title": "TUSB320（只用来查 Type-C 的电流档位，模块里没有这颗芯片）",
+      "mpn": "TUSB320",
+      "version": "SLLSEN9F",
+      "pages": [
+        10
+      ]
+    },
+    {
+      "id": "ds-buck",
+      "role": "support",
+      "type": "datasheet",
+      "title": "SY8088（原图的后级，模块里没有）",
+      "mpn": "SY8088IAAC",
+      "version": "Rev. 0.1A"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "D7 从 LESD5D5.0CT1G（SOD-523，双向）换成 SMF6.0A（SOD-123FL，单向）：D7.1 改为负极 K，接 VBUS_CONN；D7.2 改为正极 A，接 GND",
+      "why": "原来那颗工作电压只有 5.0V，USB 电压可以到 5.5V，没有余量。SMF6.0A 工作电压 6V，手册第 1 页 1 脚是负极。同是 6V 的 SOD-523 小封装 ESD5Z6.0T1G 5A 时就到 12.4V，钳位差很多，所以用大一号的封装"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "D5、D8 标为可选：不用 USB 数据时不贴",
+      "why": "只取电时数据线不接，这两颗没有用"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "D6 的型号由 B5819W 写全为 B5819W SL",
+      "why": "原作者填的立创料就是长电的这颗，SL 是手册第 1 页写的 B5819W 丝印"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "92bb58c2b62a7ad64c65b67d4634782681ec6708609d363f1dd4265a526175e8",
+    "delegated": true
+  }
+}

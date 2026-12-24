@@ -1,0 +1,437 @@
+{
+  "format": 1,
+  "id": "buck-sy8088",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "降压",
+    "function": "SY8088 同步降压，输入 2.5～5.5V，输出由分压电阻设为 3.3V，最大 1A，EN 默认上拉开启并引出",
+    "core": "U5",
+    "not_for": [
+      "单节锂电池直接供电、又要求全程稳定 3.3V：满载时输入要比输出高 0.3V 左右，电池电压低了输出会跟着往下掉"
+    ],
+    "notes": [
+      {
+        "text": "C5、C7 都是标称 10uF，刚好是手册要求的下限（不小于 10uF，X5R 或更好），没有余量。陶瓷电容加上直流电压后实际容量会变小，负载跳变大时可以加大",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 2
+          },
+          {
+            "source": "ds",
+            "page": 7
+          }
+        ]
+      },
+      {
+        "text": "手册正文建议两颗反馈电阻都在 100kΩ～1MΩ，这里的 R3 是 22.1kΩ，低于这个范围；但手册表 1 给 3.3V 输出推荐的就是 100k、22.1k、22pF，原图和表 1 一致",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 7
+          }
+        ]
+      },
+      {
+        "text": "满载时的压差约 0.31V，按上管典型导通电阻 260mΩ 加电感直流电阻上限 50mΩ、1A 估算，芯片发热后会更大",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 4
+          },
+          {
+            "source": "ds-l1",
+            "page": 6
+          }
+        ]
+      },
+      {
+        "text": "布局：C5 紧贴 U5 的 IN 和 GND 脚，环路要小；L1、R2、R3 也靠近芯片；LX 的铜皮尽量小，反馈电阻和 FB 走线不要挨着 LX；GND 脚的铜皮尽量大，帮助散热",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 8
+          }
+        ]
+      },
+      {
+        "text": "EN 拉低关断后，芯片会通过内部约 50Ω 的电阻把输出放电。输出和别的 3.3V 电源并在一起时，不要只关这一路",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 1
+          },
+          {
+            "source": "ds",
+            "page": 4
+          }
+        ]
+      },
+      {
+        "text": "手册是初步规格（Preliminary Specification，Rev. 0.1A），量产前要找厂家要正式版核对",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 1
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U5",
+      "kind": "ic",
+      "package": "SOT-23-5",
+      "source_ref": "U5",
+      "mpn": "SY8088IAAC"
+    },
+    {
+      "ref": "C5",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "10uF",
+      "package": "0805",
+      "source_ref": "C5",
+      "tolerance": "10%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "L1",
+      "kind": "inductor",
+      "value": "2.2uH",
+      "package": "L_Bourns-SRN4018",
+      "source_ref": "L1",
+      "mpn": "SPH4018H2R2MT",
+      "tolerance": "20%",
+      "assumed": [
+        "tolerance"
+      ]
+    },
+    {
+      "ref": "C7",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "10uF",
+      "package": "0805",
+      "source_ref": "C7",
+      "tolerance": "10%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "R2",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "100kΩ",
+      "package": "0402",
+      "source_ref": "R2"
+    },
+    {
+      "ref": "R3",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "22.1kΩ",
+      "package": "0402",
+      "source_ref": "R3"
+    },
+    {
+      "ref": "C6",
+      "kind": "capacitor",
+      "voltage_v": 50,
+      "value": "22pF",
+      "package": "0603",
+      "source_ref": "C6",
+      "tolerance": "5%",
+      "dielectric": "C0G",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "R1",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "source_ref": "R1"
+    }
+  ],
+  "nets": [
+    {
+      "name": "EN",
+      "kind": "signal",
+      "source_net": "ENABLE",
+      "pins": [
+        "U5.1(EN)",
+        "R1.2"
+      ]
+    },
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "U5.2(GND)",
+        "C5.2",
+        "C7.2",
+        "R3.2"
+      ]
+    },
+    {
+      "name": "LX",
+      "kind": "signal",
+      "source_net": "/Buck_Coil",
+      "pins": [
+        "U5.3(LX)",
+        "L1.1"
+      ]
+    },
+    {
+      "name": "VIN",
+      "kind": "power",
+      "source_net": "+5V",
+      "pins": [
+        "U5.4(IN)",
+        "C5.1",
+        "R1.1"
+      ]
+    },
+    {
+      "name": "FB",
+      "kind": "signal",
+      "source_net": "Net-(C6-Pad2)",
+      "pins": [
+        "U5.5(FB)",
+        "R2.2",
+        "R3.1",
+        "C6.2"
+      ]
+    },
+    {
+      "name": "VOUT",
+      "kind": "power",
+      "source_net": "+3V3",
+      "pins": [
+        "L1.2",
+        "C7.1",
+        "R2.1",
+        "C6.1"
+      ]
+    }
+  ],
+  "no_connect": [],
+  "excluded": [
+    {
+      "ref": "C1",
+      "why": "归 sensor-shtc3：10nF 去耦，原图和 C3 并排画在 U1 的 VDD 线上，所以归 U1。手册第 6 页只要求 100nF，这颗是原作者多加的。PCB 上它在 U1 和 U2 之间，离 U1 的 VDD 约 2.5mm、离 U2 的 VDD 约 3.2mm，和图上画的一致。"
+    },
+    {
+      "ref": "C2",
+      "why": "归 imu-icm-42670-p：10nF 去耦，对应手册第 19 页图 5 里 VDDIO 的 C3（10nF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 U2 比离 U1 近。"
+    },
+    {
+      "ref": "C3",
+      "why": "归 sensor-shtc3：100nF 去耦，手册第 6 页要求 VDD 和 VSS 之间必须接 100nF 并尽量靠近，图 6 也画了。原图画在 U1 的 VDD 线上，PCB 上离第 1 脚约 1.5mm。"
+    },
+    {
+      "ref": "C4",
+      "why": "归 imu-icm-42670-p：100nF 去耦，对应手册第 19 页图 5 里 VDD 的 C1（0.1uF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 VDD 脚约 3.5mm、离 U1 约 6mm。"
+    },
+    {
+      "ref": "C8",
+      "why": "归 mcu-esp32-c3-mini-1：1uF 去耦，原图和 C9、C11 并排画在 U3 第 3 脚的 3V3 线上，PCB 上三个里离该脚最近（约 2.1mm）。手册第 32 页在这个位置要的是 10uF，这里取值偏小。"
+    },
+    {
+      "ref": "C9",
+      "why": "归 mcu-esp32-c3-mini-1：100nF 去耦，对应手册第 32 页外围图 3V3 脚上的 C2（0.1uF）。原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 2.9mm。"
+    },
+    {
+      "ref": "C11",
+      "why": "归 mcu-esp32-c3-mini-1：10nF 去耦，原图画在 U3 第 3 脚的 3V3 线上，PCB 上离该脚约 3.9mm，离两颗传感器 18mm 以上，只能是给 U3 的。手册第 32 页外围图只有 10uF 和 0.1uF，没有这颗，是原作者加的高频去耦。"
+    },
+    {
+      "ref": "D1",
+      "why": "+3V3 对地的静电管，画在 U3 的 3V3 旁边。主控手册第 32 页外围图没有它，第 30 页模组内部原理图里 VDD33 上已经有一颗静电管，所以主控不靠它工作。+3V3 是引到排针的公共电源，要不要加由整块板定。没有它自己的手册。"
+    }
+  ],
+  "source_texts": [
+    "DC/DC Buck Converter 3V3 Rails"
+  ],
+  "ports": [
+    {
+      "net": "EN",
+      "role": "signal_in",
+      "required": false,
+      "interfaces": [
+        "control"
+      ],
+      "min_v": 0,
+      "max_v": 5.5,
+      "needs": [
+        "不用时可以不接，R1 已经上拉到 VIN",
+        "关断要拉到 0.4V 以下，拉低的一方要能吸收约 0.55mA",
+        "用开漏输出或开关去拉；悬空时这里等于 VIN，不能直接接只耐 3.3V 的引脚",
+        "外加的高电平不要超过 VIN"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 2
+        },
+        {
+          "source": "ds",
+          "page": 3
+        },
+        {
+          "source": "ds",
+          "page": 4
+        }
+      ],
+      "basis": "上限按 VIN 的推荐上限取，EN 的绝对最大额定值是 VIN+0.6V（第 3 页）。高电平要 1.2V 以上、低电平要 0.4V 以下（第 4 页），不能悬空（第 2 页）。0.55mA 是 5.5V 除以 R1 的 10kΩ"
+    },
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "VIN",
+      "role": "power_in",
+      "required": true,
+      "min_v": 2.5,
+      "max_v": 5.5,
+      "max_ma": 1000,
+      "needs": [
+        "要稳住输出电压，满载时 VIN 至少比 VOUT 高 0.3V 左右"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 3
+        },
+        {
+          "source": "ds",
+          "page": 7
+        }
+      ],
+      "basis": "电压是第 3 页的推荐范围。电流按最坏情况取：降压电路的输入电流不超过输出电流，输入接近输出时两者相等，输出最大 1A（第 7 页）；5V 输入时会小一些"
+    },
+    {
+      "net": "VOUT",
+      "role": "power_out",
+      "required": true,
+      "min_v": {
+        "param": "vout"
+      },
+      "max_v": {
+        "param": "vout"
+      },
+      "max_ma": 1000,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 7
+        },
+        {
+          "source": "ds",
+          "page": 4
+        }
+      ],
+      "basis": "电压是按标称值算的；算上基准 591～609mV（第 4 页）和两颗 1% 电阻，3.3V 这档实际在 3.21～3.42V。输出电流最大 1A 在第 7 页"
+    }
+  ],
+  "params": [
+    {
+      "id": "vout",
+      "unit": "V",
+      "expr": "0.6*(1+R2/R3)",
+      "default": 3.315,
+      "min": 1.2,
+      "max": 3.32,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 2
+        },
+        {
+          "source": "ds",
+          "page": 7
+        }
+      ],
+      "basis": "公式和 0.6V 基准在第 2 页。手册没有写输出电压范围，这里按第 7 页表 1 给了推荐取值的 1.2V、1.8V、3.3V 三档取；3.3V 那档的 100k 和 22.1k 算出来是 3.315V，所以上限写 3.32V"
+    }
+  ],
+  "texts": [
+    {
+      "id": "vout",
+      "kind": "formula",
+      "text": "VOUT = 0.6V × (1 + {R2.value}/{R3.value}) = {vout}"
+    },
+    {
+      "id": "en",
+      "kind": "note",
+      "text": "EN 默认由 {R1} 上拉开启，拉到 0.4V 以下关断"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "SY8088I",
+      "mpn": "SY8088IAAC",
+      "version": "AN_SY8088I Rev. 0.1A",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "id": "ds-l1",
+      "role": "support",
+      "type": "datasheet",
+      "title": "SPH 系列绕线贴片功率电感",
+      "mpn": "SPH4018H2R2MT",
+      "version": "2025/6/3 修订"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "U5 的型号由 SY8088 写全为 SY8088IAAC",
+      "why": "手册第 1 页的订货型号只有 SY8088IAAC 这一种，SOT23-5 封装；第 2 页的引脚 1 EN、2 GND、3 LX、4 IN、5 FB 和原图一致"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "d46ce8702636f3674392bcccec26a55f4902ba3d7bad149a83c24c489db29fa2",
+    "delegated": true
+  }
+}

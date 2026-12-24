@@ -1,0 +1,1083 @@
+{
+  "format": 1,
+  "id": "mcu-esp32-c3-mini-1",
+  "version": 1,
+  "status": "usable",
+  "trust": "reference",
+  "card": {
+    "category": "主控",
+    "function": "ESP32-C3-MINI-1 最小系统：3V3 供电去耦，EN 用 10k/1uF 做上电延时，GPIO2、GPIO8 各带 10k 上拉，全部 IO 引出，用内置 USB 口",
+    "core": "U3",
+    "not_for": [
+      "要外接天线：那是 ESP32-C3-MINI-1U，型号、外形都不同",
+      "环境温度超过 85°C：N4 只到 85°C",
+      "IO 直接接 5V 信号：要另加电平转换"
+    ],
+    "notes": [
+      {
+        "text": "GPIO9 决定启动模式：复位时为高正常启动，为低进下载模式。芯片内部有弱上拉，默认为高。模块里没有按键，要手动进下载模式，得在 GPIO9 和地之间接一颗启动按键，按住它再复位。接别的电路时，复位那一刻不能把它拉低",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 12
+          },
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "GPIO8 是启动脚：进下载模式时必须为高，所以模块里加了 10k 上拉。复位时外部电路把它拉低，就进不了下载模式；正常启动时高低都可以",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "GPIO8 当 I2C 用时，模块里的 10k 要算进总上拉：总线再放一颗 10k，合起来是 5k；再放 4.7k，约 3.2k。另一根 I2C 线上没有这颗，两根线要一样大就分别算",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "GPIO2 也是启动脚：手册说它实际不控制启动模式，但管脚有毛刺，建议上拉，所以模块里加了 10k。复位时外部不要拉低；当模拟输入用时，这颗 10k 会影响读数，模拟信号改用 GPIO0、GPIO1、GPIO3、GPIO4",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 11
+          },
+          {
+            "source": "ds",
+            "page": 13
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "EN 不能悬空，模块里已有上拉。手册通常建议 10kΩ、1µF，但具体数值要按电源的上电时序和芯片的复位时序调整。复位按键接在 EN 和地之间",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 11
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "GPIO5 是 ADC2 的通道，出厂没有校准，部分芯片版本的 ADC2 不能用，不要拿它采模拟量",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 18
+          },
+          {
+            "source": "ds",
+            "page": 19
+          }
+        ]
+      },
+      {
+        "text": "上电时 ROM 日志默认从 GPIO21（U0TXD）和 USB 口打印出来，GPIO21 接了别的电路时要能承受",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 11
+          },
+          {
+            "source": "ds",
+            "page": 13
+          }
+        ]
+      },
+      {
+        "text": "USB 线直连模组。手册外围图在两根线上各留了一颗 0Ω 串联电阻和一颗不定值的对地电容，原图没有，模块照原图。GPIO18、GPIO19 和 USB 口共用，当普通 IO 用时就没有 USB 口了",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 17
+          },
+          {
+            "source": "ds",
+            "page": 32
+          }
+        ]
+      },
+      {
+        "text": "板子上天线那一头要留净空区，范围见手册提到的《ESP32-C3 硬件设计指南》",
+        "cite": [
+          {
+            "source": "ds",
+            "page": 10
+          },
+          {
+            "source": "ds",
+            "page": 36
+          }
+        ]
+      },
+      {
+        "text": "GPIO18（USB_D-）上电时会输出约 50µs 的高电平。当普通 IO 用时，不要直接驱动误动作会出问题的负载，如 MOS 管、继电器",
+        "cite": [
+          {
+            "source": "chip",
+            "page": 18
+          }
+        ]
+      },
+      {
+        "text": "ESP32-C3-MINI-1-N4 在手册里已标为不推荐用于新设计（NRND），现行手册推荐 N4X（同样到 85℃）和 H4X（到 105℃），换用时要核对 ESP-IDF 版本。这里照原板保留 N4",
+        "cite": [
+          {
+            "source": "ds23",
+            "page": 3
+          },
+          {
+            "source": "ds23",
+            "page": 4
+          }
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "U3",
+      "kind": "module",
+      "package": "ESP32-C3-MINI-1",
+      "source_ref": "U3",
+      "mpn": "ESP32-C3-MINI-1-N4"
+    },
+    {
+      "ref": "R8",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "source_ref": "R8"
+    },
+    {
+      "ref": "C10",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "1uF",
+      "package": "0402",
+      "source_ref": "C10",
+      "tolerance": "10%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C9",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "100nF",
+      "package": "0402",
+      "source_ref": "C9",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C8",
+      "kind": "capacitor",
+      "voltage_v": 16,
+      "value": "10uF",
+      "package": "0603",
+      "source_ref": "C8",
+      "tolerance": "20%",
+      "dielectric": "X5R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "C11",
+      "kind": "capacitor",
+      "voltage_v": 10,
+      "value": "10nF",
+      "package": "0402",
+      "source_ref": "C11",
+      "tolerance": "10%",
+      "dielectric": "X7R",
+      "assumed": [
+        "tolerance",
+        "dielectric"
+      ]
+    },
+    {
+      "ref": "R20",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "added": "GPIO2 上拉到 3V3：手册第 13 页表 6 注 2 建议上拉，第 32 页外围图是 R9 10K"
+    },
+    {
+      "ref": "R21",
+      "kind": "resistor",
+      "tolerance": "1%",
+      "value": "10kΩ",
+      "package": "0402",
+      "added": "GPIO8 上拉到 3V3：手册第 13 页表 6 下载模式要求为 1，第 32 页外围图是 R8 10K"
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "kind": "ground",
+      "source_net": "GND",
+      "pins": [
+        "U3.1(GND)",
+        "U3.2(GND)",
+        "U3.11(GND)",
+        "U3.14(GND)",
+        "U3.36(GND)",
+        "C10.2",
+        "C9.2",
+        "C8.2",
+        "C11.2"
+      ]
+    },
+    {
+      "name": "3V3",
+      "kind": "power",
+      "source_net": "+3V3",
+      "pins": [
+        "U3.3(3V3)",
+        "R8.1",
+        "C9.1",
+        "C8.1",
+        "C11.1",
+        "R20.1",
+        "R21.1"
+      ]
+    },
+    {
+      "name": "GPIO2",
+      "kind": "signal",
+      "source_net": "IO2",
+      "pins": [
+        "U3.5(GPIO2/ADC1_CH2)",
+        "R20.2"
+      ]
+    },
+    {
+      "name": "GPIO3",
+      "kind": "signal",
+      "source_net": "IO3",
+      "pins": [
+        "U3.6(GPIO3/ADC1_CH3)"
+      ]
+    },
+    {
+      "name": "EN",
+      "kind": "signal",
+      "source_net": "CHIP_PU",
+      "pins": [
+        "U3.8(EN/CHIP_PU)",
+        "R8.2",
+        "C10.1"
+      ]
+    },
+    {
+      "name": "GPIO0",
+      "kind": "signal",
+      "source_net": "IO0",
+      "pins": [
+        "U3.12(GPIO0/ADC1_CH0/XTAL_32K_P)"
+      ]
+    },
+    {
+      "name": "GPIO1",
+      "kind": "signal",
+      "source_net": "IO1",
+      "pins": [
+        "U3.13(GPIO1/ADC1_CH1/XTAL_32K_N)"
+      ]
+    },
+    {
+      "name": "GPIO10",
+      "kind": "signal",
+      "source_net": "IO10_SDA",
+      "pins": [
+        "U3.16(GPIO10)"
+      ]
+    },
+    {
+      "name": "GPIO4",
+      "kind": "signal",
+      "source_net": "IO4",
+      "pins": [
+        "U3.18(GPIO4/ADC1_CH4)"
+      ]
+    },
+    {
+      "name": "GPIO5",
+      "kind": "signal",
+      "source_net": "IO5",
+      "pins": [
+        "U3.19(GPIO5/ADC2_CH0)"
+      ]
+    },
+    {
+      "name": "GPIO6",
+      "kind": "signal",
+      "source_net": "IO6",
+      "pins": [
+        "U3.20(GPIO6)"
+      ]
+    },
+    {
+      "name": "GPIO7",
+      "kind": "signal",
+      "source_net": "IO7",
+      "pins": [
+        "U3.21(GPIO7)"
+      ]
+    },
+    {
+      "name": "GPIO8",
+      "kind": "signal",
+      "source_net": "IO8_SCL",
+      "pins": [
+        "U3.22(GPIO8)",
+        "R21.2"
+      ]
+    },
+    {
+      "name": "GPIO9",
+      "kind": "signal",
+      "source_net": "IO9_BOOT",
+      "pins": [
+        "U3.23(GPIO9)"
+      ]
+    },
+    {
+      "name": "USB_D-",
+      "kind": "signal",
+      "source_net": "USB_D-",
+      "pins": [
+        "U3.26(GPIO18/USB_D-)"
+      ]
+    },
+    {
+      "name": "USB_D+",
+      "kind": "signal",
+      "source_net": "USB_D+",
+      "pins": [
+        "U3.27(GPIO19/USB_D+)"
+      ]
+    },
+    {
+      "name": "GPIO20",
+      "kind": "signal",
+      "source_net": "IO20_RX",
+      "pins": [
+        "U3.30(GPIO20/U0RXD)"
+      ]
+    },
+    {
+      "name": "GPIO21",
+      "kind": "signal",
+      "source_net": "IO21_TX",
+      "pins": [
+        "U3.31(GPIO21/U0TXD)"
+      ]
+    }
+  ],
+  "no_connect": [
+    "U3.4(NC)",
+    "U3.7(NC)",
+    "U3.9(NC)",
+    "U3.10(NC)",
+    "U3.15(NC)",
+    "U3.17(NC)",
+    "U3.24(NC)",
+    "U3.25(NC)",
+    "U3.28(NC)",
+    "U3.29(NC)",
+    "U3.32(NC)",
+    "U3.33(NC)",
+    "U3.34(NC)",
+    "U3.35(NC)"
+  ],
+  "excluded": [
+    {
+      "ref": "C1",
+      "why": "归 sensor-shtc3：10nF 去耦，原图和 C3 并排画在 U1 的 VDD 线上，所以归 U1。手册第 6 页只要求 100nF，这颗是原作者多加的。PCB 上它在 U1 和 U2 之间，离 U1 的 VDD 约 2.5mm、离 U2 的 VDD 约 3.2mm，和图上画的一致。"
+    },
+    {
+      "ref": "C2",
+      "why": "归 imu-icm-42670-p：10nF 去耦，对应手册第 19 页图 5 里 VDDIO 的 C3（10nF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 U2 比离 U1 近。"
+    },
+    {
+      "ref": "C3",
+      "why": "归 sensor-shtc3：100nF 去耦，手册第 6 页要求 VDD 和 VSS 之间必须接 100nF 并尽量靠近，图 6 也画了。原图画在 U1 的 VDD 线上，PCB 上离第 1 脚约 1.5mm。"
+    },
+    {
+      "ref": "C4",
+      "why": "归 imu-icm-42670-p：100nF 去耦，对应手册第 19 页图 5 里 VDD 的 C1（0.1uF），第 20 页表 10 也列了。原图画在 U2 的 VDD、VDDIO 共用线上，PCB 上离 VDD 脚约 3.5mm、离 U1 约 6mm。"
+    },
+    {
+      "ref": "C7",
+      "why": "归 buck-sy8088：输出电容 10uF，手册第 1 页典型应用的 COUT；第 7 页要求不小于 10uF。它虽然也在 +3V3 上，但原图画在 L1 输出端。"
+    },
+    {
+      "ref": "C12",
+      "why": "Y1 的负载电容，跟晶振走。原图标 DNP，主控手册第 32 页对应的 C7 标着 NC。"
+    },
+    {
+      "ref": "C13",
+      "why": "Y1 的负载电容，跟晶振走。原图标 DNP，主控手册第 32 页对应的 C8 标着 NC。"
+    },
+    {
+      "ref": "C14",
+      "why": "SW2 上的 1nF 消抖电容，跟按键走。旁边写着“Do not populate!”，并且勾了不进 BOM，看图是不贴的。"
+    },
+    {
+      "ref": "D1",
+      "why": "+3V3 对地的静电管，画在 U3 的 3V3 旁边。主控手册第 32 页外围图没有它，第 30 页模组内部原理图里 VDD33 上已经有一颗静电管，所以主控不靠它工作。+3V3 是引到排针的公共电源，要不要加由整块板定。没有它自己的手册。"
+    },
+    {
+      "ref": "D5",
+      "why": "归 input-typec-5v：D- 对地的静电管，画在 J1 和 USB_D- 端口之间。主控手册第 32 页的 USB 外围没有静电管，是原作者为保护外露接口加的；插座会被人手碰到，应当保留。LESD5D5.0CT1G 手册第 1 页写明用于静电防护。"
+    },
+    {
+      "ref": "D8",
+      "why": "归 input-typec-5v：D+ 对地的静电管，理由同 D5，画在 J1 和 USB_D+ 端口之间。"
+    },
+    {
+      "ref": "R12",
+      "why": "并在 Y1 两端的电阻，跟晶振走。原图标 DNP，主控手册第 32 页对应的 R7 标着 NC。"
+    },
+    {
+      "ref": "R17",
+      "why": "I2C 时钟线的 10k 上拉，U1、U2、U3 和排针共用，一条总线只要一组，由整块板放。画在排针那一块，不在哪颗传感器旁边。它在原图里同时是 GPIO8 的上拉，主控手册第 13 页表 6 要求下载模式时 GPIO8 为 1；模块里已经补了 R21 做这件事。"
+    },
+    {
+      "ref": "R18",
+      "why": "I2C 数据线的 10k 上拉，理由同 R17，几颗芯片和排针共用，由整块板放。"
+    },
+    {
+      "ref": "R19",
+      "why": "GPIO9 的 10k 上拉，画在按键那一块、SW2 旁边。主控手册第 12 页表 4 写明 GPIO9 默认内部弱上拉、值为 1，第 32 页外围图也没有给它加外部上拉，所以不是主控必需的，跟按键走。"
+    },
+    {
+      "ref": "SW1",
+      "why": "复位按键，给人操作的。接在 CHIP_PU 和地之间，不按时不起作用，模块把 EN 引出来就能接。"
+    },
+    {
+      "ref": "SW2",
+      "why": "启动按键，给人操作的。接在 IO9_BOOT 和地之间，模块把 IO9 引出来就能接。"
+    },
+    {
+      "ref": "U1",
+      "why": "归 sensor-shtc3：核心传感器，原图“I2C Bus Sensors”那一块的上半部分。"
+    },
+    {
+      "ref": "Y1",
+      "why": "外部 32.768kHz 晶振，可选。原图写着“Do Not Populate”，主控手册第 32 页外围图也标着 NC（不贴）。"
+    }
+  ],
+  "source_texts": [
+    "ESP32-C3-MINI-1 Module"
+  ],
+  "ports": [
+    {
+      "net": "GND",
+      "role": "ground",
+      "required": true
+    },
+    {
+      "net": "3V3",
+      "role": "power_in",
+      "required": true,
+      "min_v": 3,
+      "max_v": 3.6,
+      "max_ma": 500,
+      "needs": [
+        "电源至少能供 500mA",
+        "电压任何时候都不超过 3.6V"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 21
+        }
+      ],
+      "basis": "电压和供电能力在第 20 页表 10：3.0～3.6V，外部电源至少 0.5A；3.6V 同时是表 9 的绝对最大值，没有余量。第 21 页表 12 的发射峰值是 350mA。IO 往外供的电流另算"
+    },
+    {
+      "net": "GPIO2",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "复位时不要拉低"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 13
+        },
+        {
+          "source": "ds",
+          "page": 16
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：FSPIQ，第 16 页：SPI2 的固定脚。还是 ADC1_CH2，但有 10k 上拉，没列 analog。启动要求在第 13 页表 6"
+    },
+    {
+      "net": "GPIO3",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "analog"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：ADC1_CH3"
+    },
+    {
+      "net": "EN",
+      "role": "signal_in",
+      "required": false,
+      "interfaces": [
+        "control"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        }
+      ],
+      "basis": "电压在第 20 页表 11：高于 0.75×VDD 释放复位，低于 0.25×VDD 复位，最高 VDD+0.3V，按 3.3V 供电是 3.6V；最低写 0V。第 11 页：高电平使能，不能浮空"
+    },
+    {
+      "net": "GPIO0",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "analog"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：ADC1_CH0；接 32.768kHz 晶振时占用"
+    },
+    {
+      "net": "GPIO1",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "analog"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：ADC1_CH1；接 32.768kHz 晶振时占用"
+    },
+    {
+      "net": "GPIO10",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 16
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：FSPICS0"
+    },
+    {
+      "net": "GPIO4",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "analog",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 16
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：ADC1_CH4、JTAG 的 MTMS、FSPIHD（四线 SPI 才用）"
+    },
+    {
+      "net": "GPIO5",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 16
+        },
+        {
+          "source": "ds",
+          "page": 19
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：JTAG 的 MTDI、FSPIWP（四线 SPI 才用）。还是 ADC2_CH0，第 19 页说部分芯片版本不能用，没列 analog"
+    },
+    {
+      "net": "GPIO6",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 16
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：FSPICLK、JTAG 的 MTCK"
+    },
+    {
+      "net": "GPIO7",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "spi"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 16
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：FSPID、JTAG 的 MTDO"
+    },
+    {
+      "net": "GPIO8",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "复位时不能拉低，否则进不了下载模式",
+        "当 I2C 用时，模块里的 10k 上拉要算进总上拉"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 13
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：只有 GPIO 功能。启动要求在第 13 页表 6"
+    },
+    {
+      "net": "GPIO9",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "needs": [
+        "要手动进下载模式，得接一颗到地的启动按键",
+        "正常启动时，复位那一刻不能拉低"
+      ],
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 12
+        },
+        {
+          "source": "ds",
+          "page": 13
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：只有 GPIO 功能。启动要求在第 13 页表 6，内部弱上拉在第 12 页表 4"
+    },
+    {
+      "net": "USB_D-",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "usb2",
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 17
+        },
+        {
+          "source": "chip",
+          "page": 18
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：GPIO18、USB_D-；第 17 页：USB 2.0 全速，最高 12Mbit/s",
+      "needs": [
+        "上电时会输出约 50µs 的高电平，当普通 IO 用时外部要能承受"
+      ]
+    },
+    {
+      "net": "USB_D+",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "usb2",
+        "gpio"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 17
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：GPIO19、USB_D+；第 17 页：USB 2.0 全速，最高 12Mbit/s"
+    },
+    {
+      "net": "GPIO20",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "uart"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 15
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：U0RXD"
+    },
+    {
+      "net": "GPIO21",
+      "role": "signal_bidir",
+      "required": false,
+      "interfaces": [
+        "gpio",
+        "uart"
+      ],
+      "min_v": 0,
+      "max_v": 3.6,
+      "cite": [
+        {
+          "source": "ds",
+          "page": 20
+        },
+        {
+          "source": "ds",
+          "page": 11
+        },
+        {
+          "source": "ds",
+          "page": 13
+        },
+        {
+          "source": "ds",
+          "page": 15
+        }
+      ],
+      "basis": "电压在第 20 页表 11：输入最高 VDD+0.3V，按 3.3V 供电是 3.6V，供电低时跟着降；最低写 0V。第 11 页表 3：U0TXD。上电时默认打印 ROM 日志，见第 13 页"
+    }
+  ],
+  "params": [],
+  "texts": [
+    {
+      "id": "en-rc",
+      "kind": "formula",
+      "text": "EN 延时 τ = {R8.value} × {C10.value} = 10ms"
+    },
+    {
+      "id": "boot",
+      "kind": "note",
+      "text": "GPIO9 接启动按键到地，按住再复位进下载模式"
+    },
+    {
+      "id": "strap",
+      "kind": "note",
+      "text": "GPIO2、GPIO8 是启动脚，复位时外部不要拉低"
+    },
+    {
+      "id": "i2c",
+      "kind": "note",
+      "text": "GPIO8 当 I2C 用时，{R21} 要算进总上拉"
+    }
+  ],
+  "sources": [
+    {
+      "id": "board",
+      "role": "primary",
+      "type": "project",
+      "title": "hardware/esp-rust-board/esp-rust-board",
+      "url": "https://github.com/esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "license": "CERN-OHL-P-2.0",
+      "attribution": "Espressif（原理图标题栏）"
+    },
+    {
+      "id": "ds",
+      "role": "support",
+      "type": "datasheet",
+      "title": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+      "mpn": "ESP32-C3-MINI-1-N4",
+      "version": "v1.7",
+      "pages": [
+        32
+      ]
+    },
+    {
+      "id": "chip",
+      "role": "support",
+      "type": "datasheet",
+      "title": "ESP32-C3 系列芯片技术规格书",
+      "mpn": "ESP32-C3FH4",
+      "version": "v2.5",
+      "pages": [
+        18
+      ],
+      "url": "https://documentation.espressif.com/esp32-c3_datasheet_cn.pdf"
+    },
+    {
+      "id": "ds23",
+      "role": "support",
+      "type": "datasheet",
+      "title": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+      "mpn": "ESP32-C3-MINI-1-N4",
+      "version": "v2.3",
+      "pages": [
+        3,
+        4
+      ],
+      "url": "https://documentation.espressif.com/esp32-c3-mini-1_datasheet_cn.pdf"
+    }
+  ],
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "what": "从提交 efe1e8ad5c6dbc23b4365fef35af27545bc1381d 切出，原理图重新排版",
+      "why": "做成单独的模块"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "U3 的型号写成 ESP32-C3-MINI-1-N4",
+      "why": "原图只写了 ESP32-C3-MINI-1。原作者填的立创编号对应的就是 N4，手册第 3 页也有这个订购代码"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "C8 从 1uF 改成 10uF，封装从 0402 改成 0603",
+      "why": "手册第 32 页外围图的 3V3 去耦是 10uF 加 0.1uF，原图偏小。换 0603 是因为查到的 0402 基础库 10uF 只有 6.3V，保不住原来的 16V 耐压"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "补 R20，10kΩ，接在 GPIO2 和 3V3 之间",
+      "why": "手册第 13 页表 6 注 2 建议 GPIO2 上拉，第 32 页外围图也有这颗；原图没有"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "补 R21，10kΩ，接在 GPIO8 和 3V3 之间",
+      "why": "手册第 13 页表 6 要求进下载模式时 GPIO8 为 1，第 32 页外围图也有这颗。原图靠 I2C 总线的 R17 上拉，模块单独用时就没有了"
+    }
+  ],
+  "approval": {
+    "by": "子代理",
+    "words": "你在每完成一步时可以开一个子代理来替我审核",
+    "at": "2026-12-25",
+    "sha256": "66b69c7ac70d60644de60e7ced894a2d64f0c33b842788269ea1a9bcdec61d50",
+    "delegated": true
+  }
+}
