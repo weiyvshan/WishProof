@@ -32,15 +32,15 @@ export function parseSexpr(text) {
   return top[0]
 }
 
-const children = (node, key) => node.filter(item => Array.isArray(item) && item[0] === key)
-const child = (node, key) => node.find(item => Array.isArray(item) && item[0] === key)
+export const children = (node, key) => node.filter(item => Array.isArray(item) && item[0] === key)
+export const child = (node, key) => node.find(item => Array.isArray(item) && item[0] === key)
 const text = (node, key) => child(node, key)?.[1]
 
 function expect(root, head, file) {
   if (root[0] !== head) throw new LedgerError('BAD_KICAD', `${file} 不是 KiCad 6 以上的 ${head} 文件（开头是 ${String(root[0]).slice(0, 30)}）`)
 }
 
-function properties(node) {
+export function properties(node) {
   return Object.fromEntries(children(node, 'property').map(item => {
     // KiCad 9 可以写成 (property private "名称" "值")。
     const [key, value] = item[1] === 'private' ? [item[2], item[3]] : [item[1], item[2]]
@@ -243,7 +243,7 @@ export function drawnAreas(files, symbols) {
 }
 
 /**
- * 按层次展开整份原理图，每次放置一条：[{ref, value, footprint, fields, dnp?, no_bom?, file, sheet, sheet_name?, at}]，不含电源符号和还没编号的。
+ * 按层次展开整份原理图，每次放置一条：[{ref, value, footprint, fields, dnp?, no_bom?, file, sheet, sheet_name?, uuid, at}]，不含电源符号和还没编号的。
  * file、sheet、at 是画在哪个文件、哪次放置的图页、什么位置；sheet_name 只有子图才有。
  * 位号按“工程名＋放置路径”取：同一张图被别的工程用过、或子图删掉过，符号里会留着旧位号，不能算进来。
  * @param {Map<string, string>} files 文件名（相对工程目录，/ 分隔）→ 内容
@@ -267,7 +267,7 @@ export function placedSymbols(files, roots, { project, locate }) {
       // KiCad 6 把位号集中写在顶层图的 symbol_instances 里，路径以符号自己的编号结尾。
       const ref = text(placed ?? [], 'reference') ?? legacy.get(`${legacyPath}/${text(node, 'uuid')}`) ?? props.Reference ?? ''
       if (ref === '' || ref.startsWith('#') || ref.endsWith('?')) continue
-      out.push({ ref, value: props.Value ?? '', footprint: props.Footprint ?? '', fields: userFields(props), ...marks(above.dnp || text(node, 'dnp') === 'yes' || saysNotPlaced(props.Value ?? '') || fieldNotPlaced(userFields(props)), above.no_bom || text(node, 'in_bom') === 'no'), file: name, sheet: path, ...(above.name === undefined ? {} : { sheet_name: above.name }), at: point(child(node, 'at')) ?? [NaN, NaN] })
+      out.push({ ref, value: props.Value ?? '', footprint: props.Footprint ?? '', fields: userFields(props), ...marks(above.dnp || text(node, 'dnp') === 'yes' || saysNotPlaced(props.Value ?? '') || fieldNotPlaced(userFields(props)), above.no_bom || text(node, 'in_bom') === 'no'), file: name, sheet: path, uuid: text(node, 'uuid'), ...(above.name === undefined ? {} : { sheet_name: above.name }), at: point(child(node, 'at')) ?? [NaN, NaN] })
     }
     for (const sheet of children(root, 'sheet')) {
       const props = properties(sheet)

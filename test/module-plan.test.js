@@ -139,6 +139,16 @@ test('从分配到草稿：先给材料，核对两份，按定稿切；没收�
   assert.deepEqual(data.parts.map(item => item.ref), ['U1', 'C1'])
   assert.deepEqual(data.excluded, [{ ref: 'C2', why: '归 mcu-a：a 看到 C2 画在 U2 旁' }, { ref: 'J1', why: 'a 说 J1 是共用的' }, { ref: 'R1', why: 'a 说 R1 是共用的' }, { ref: 'U2', why: '归 mcu-a：a 看到 U2 画在 U2 旁' }].sort((x, y) => board().parts.findIndex(item => item.ref === x.ref) - board().parts.findIndex(item => item.ref === y.ref)))
   assert.deepEqual(data.source_texts, ['Sensor', 'Address: 0x70'])
+  // 有事等用户定的模块不能切；定了的、别的模块的不拦。
+  const base = { ...final, settled: [{ refs: ['C1', 'C2'], why: '看图' }] }
+  const questions = [{ refs: ['C1'], ask: '换不换？', why: 'x', suggest: 'x' }, { refs: ['C2'], ask: '别的模块的', why: 'x', suggest: 'x' }]
+  await put('final.json', { ...base, questions })
+  await assert.rejects(cutPlanned({ from, plan: file, id: 'sensor-a', out: join(from, 'o2') }), /sensor-a 还有 1 件事等用户定，定了再切：换不换？/u)
+  await put('final.json', { ...base, questions, reviews: [{ topic: '换不换？', words: '按建议', at: '2026-12-25' }] })
+  assert.equal((await cutPlanned({ from, plan: file, id: 'sensor-a', out: join(from, 'o2') })).parts, 2)
+  await put('final.json', { ...base, questions, reviews: [{ topic: '换吗？', words: '按建议', at: '2026-12-25' }] })
+  assert.match((await planModules({ from, plan: file })).problems.join(), /reviews 里的“换吗？”对不上任何模块或问题/u)
+  await put('final.json', base)
   await assert.rejects(cutPlanned({ from, plan: file, id: 'nope', out }), /分配表里没有 nope，有这些：sensor-a、mcu-a/u)
   await assert.rejects(cutPlanned({ from, plan: file, out }), { code: 'BAD_ARGS' })
   await assert.rejects(planModules({}), { code: 'BAD_ARGS' })

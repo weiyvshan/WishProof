@@ -30,6 +30,8 @@ export const PLAN_SCHEMA = {
     left: list(['ref', 'why'], { ref: TEXT, why: TEXT }, { description: '不收进任何模块的器件，接插件也写在这里' }),
     drafts: { type: 'array', items: TEXT, description: '定稿才写：两份独立分配的文件，相对这个文件的路径' },
     settled: list(['refs', 'why'], { refs: { type: 'array', minItems: 1, items: TEXT }, why: { ...TEXT, description: '看了图或手册的什么，所以这样定' } }, { description: '定稿才写：两份分配不同的器件，怎么查清的' }),
+    questions: list(['refs', 'ask', 'why', 'suggest'], { refs: { type: 'array', minItems: 1, items: TEXT }, ask: { ...TEXT, description: '一句话问清楚要定什么' }, why: { ...TEXT, description: '依据，手册写到第几页' }, suggest: { ...TEXT, description: '建议怎么定' } }, { description: '定稿才写：要用户定的事，如原图和手册不一样。审核页里单独列出来' }),
+    reviews: list(['topic', 'words', 'at'], { topic: { ...TEXT, description: '模块的 id、questions 里的 ask，或者 left（不收的器件）' }, words: { ...TEXT, description: '用户怎么说的，照抄' }, at: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, refs: { type: 'array', items: TEXT, description: '审的时候有哪些器件；之后变了就要重新审' } }, { description: '用户审过的结论，由 AI 照用户的回复记下来' }),
   },
 }
 
@@ -128,6 +130,7 @@ export function checkPlan(netlist, plan, drafts) {
   else if (comparePlans(...drafts).length === 0 && [...owners(drafts[0])].every(([ref, { why }]) => owners(drafts[1]).get(ref).why === why)) problems.push('两份分配连理由都一样，不是各自做的')
 
   problems.push(...checkCuttable(netlist, plan))
+  for (const { topic } of plan.reviews ?? []) if (refsOf(plan, topic) === undefined && !plan.questions?.some(item => item.ask === topic)) problems.push(`reviews 里的“${topic}”对不上任何模块或问题：问法改了就要重新问用户`)
   const final = owners(plan)
   const differs = drafts.map(draft => new Set(comparePlans(plan, draft).map(({ ref }) => ref)))
   const split = drafts.length === 2 ? comparePlans(...drafts) : []
@@ -156,6 +159,15 @@ export function checkPlan(netlist, plan, drafts) {
   return { ok: problems.length === 0, problems, disagreements, against_drawing: against }
 }
 
+const refsOf = (plan, topic) => (topic === 'left' ? plan.left : plan.modules.find(module => module.id === topic)?.parts)?.map(part => part.ref)
+/** 用户对这一项的结论。审过之后器件变了的不算，返回时带 stale。 */
+export function reviewOf(plan, topic) {
+  const review = plan.reviews?.findLast(item => item.topic === topic)
+  if (review === undefined) return undefined
+  const now = refsOf(plan, topic)
+  return review.refs !== undefined && now !== undefined && [...review.refs].sort().join() !== [...now].sort().join() ? { ...review, stale: true } : review
+}
+
 /** 定稿里的一个模块 → 切模块要的内容。没收的器件都带上理由，切的时候挑出像属于它的写进模块。 */
 export function planRequest(plan, id) {
   const module = plan.modules.find(item => item.id === id)
@@ -169,7 +181,7 @@ export function planRequest(plan, id) {
   }
 }
 
-async function readPlan(file) {
+export async function readPlan(file) {
   const plan = await readJson(resolve(file))
   if (plan?.drafts !== undefined && !(Array.isArray(plan.drafts) && plan.drafts.every(item => typeof item === 'string'))) throw bad('drafts 要写成两个文件的路径')
   const drafts = await Promise.all((plan?.drafts ?? []).map(item => readJson(resolve(dirname(resolve(file)), item))))
@@ -202,5 +214,8 @@ export async function cutPlanned({ from, plan: file, id, out }, options) {
   const { plan, drafts } = await readPlan(file)
   const { ok, problems } = checkPlan(await readNetlist(from), plan, drafts)
   if (!ok) throw bad(`分配表还没定下来：${problems.join('；')}`)
+  const mine = new Set(refsOf(plan, id))
+  const open = (plan.questions ?? []).filter(item => item.refs.some(ref => mine.has(ref)) && reviewOf(plan, item.ask) === undefined)
+  if (open.length > 0) throw bad(`${id} 还有 ${open.length} 件事等用户定，定了再切：${open.map(item => item.ask).join('；')}`)
   return cutDraft({ from, request: planRequest(plan, id), out }, options)
 }

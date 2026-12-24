@@ -1,0 +1,100 @@
+// 给人看的审核页：原理图按模块涂色，点器件看归属和理由，要用户定的事单独列出来。
+// 一个 HTML 文件，双击就能开，不联网；里面有别人的原理图，和分配表放在一起，不提交。
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join, relative, resolve } from 'node:path'
+import { drawSheets } from './kicad-draw.js'
+import { samePart } from './kicad-import.js'
+import { sheetLocator, localSource } from './kicad-source.js'
+import { placedSymbols } from './kicad.js'
+import { LedgerError } from './ledger.js'
+import { checkModule } from './library.js'
+import { homeArea, readJson, readNetlist } from './module-cut.js'
+import { checkPlan, readPlan, reviewOf } from './module-plan.js'
+
+const PAGE = new URL('./module-review.html', import.meta.url)
+const squash = text => text.toUpperCase().replace(/[^A-Z0-9]/gu, '')
+const ROLE = { power_in: '电源输入', power_out: '电源输出', ground: '地', signal_in: '信号输入', signal_out: '信号输出', signal_bidir: '信号双向', open_drain: '开漏输出', passive: '其他' }
+
+/** 草稿里给人看的部分；没有草稿时是 undefined。 */
+async function readDraft(folder, netlist) {
+  const data = await readFile(join(folder, 'module.json'), 'utf8').then(JSON.parse, (error) => { if (error.code === 'ENOENT') return undefined; throw error })
+  if (data === undefined) return undefined
+  const mine = new Set(data.parts.map(part => part.source_ref))
+  const outside = net => netlist.parts.filter(part => !mine.has(part.ref) && part.pins.some(pin => pin.net === net)).map(part => part.ref)
+  const { errors, gaps } = checkModule(data)
+  return {
+    ports: data.ports.map((port) => {
+      const refs = outside(data.nets.find(net => net.name === port.net)?.source_net)
+      return { net: port.net, role: ROLE[port.role], outside: port.role === 'ground' || refs.length === 0 ? '' : `原图接 ${refs.slice(0, 6).join('、')}${refs.length > 6 ? ' 等' : ''}` }
+    }),
+    notes: data.card.notes.map(note => ({ text: note.text, page: note.cite?.[0]?.page })),
+    gaps: [...errors, ...gaps],
+  }
+}
+
+/** 页面要的全部数据。 */
+export function reviewData({ netlist, plan, drafts, sheets, books = [], modules = new Map() }) {
+  const { problems, disagreements } = checkPlan(netlist, plan, drafts)
+  const values = Object.fromEntries(netlist.parts.map(part => [part.ref, part.value]))
+  const owner = new Map([...plan.modules.flatMap(module => module.parts.map(part => [part.ref, { ...part, module: module.id }])), ...plan.left.map(part => [part.ref, part])])
+  const keyed = books.map(file => ({ file, name: file.split('/').at(-1).replace(/\.pdf$/iu, ''), keys: [squash(file.split('/').at(-1).replace(/\.pdf$/iu, ''))] }))
+  /** 模块的手册：按核心芯片的数值栏对文件名。 */
+  const bookOf = module => module?.core && keyed.find(book => samePart(values[module.core] ?? '', book.name))?.file
+  for (const module of plan.modules) if (module.category === '主控') for (const book of keyed) if (book.file === bookOf(module)) book.main = true
+  const said = (topic) => { const review = reviewOf(plan, topic); return review && { words: review.words, at: review.at, stale: review.stale === true } }
+  const { source } = netlist
+  return {
+    title: source.name,
+    key: `${source.commit ?? ''}:${source.project ?? source.name}`,
+    count: netlist.parts.length,
+    values,
+    books: keyed,
+    problems,
+    disagreements: disagreements.map(({ ref, settled }) => ({ ref, settled })),
+    modules: plan.modules.map((module) => {
+      const refs = new Set(module.parts.map(part => part.ref))
+      const area = homeArea(netlist, refs, module.core)
+      return {
+        id: module.id,
+        short: `${module.category} ${module.core ? values[module.core] || module.core : module.id.split('-').slice(1).join('-').toUpperCase()}`,
+        function: module.function,
+        core: module.core,
+        book: bookOf(module),
+        parts: module.parts.map(({ ref, why }) => ({ ref, why })),
+        // 只列原作者画在同一块里的：接在同一条电源上的太多，全列出来反而看不过来。
+        near: (area?.refs ?? []).filter(ref => !refs.has(ref) && owner.has(ref)).map((ref) => { const mine = owner.get(ref); return { ref, why: mine.module ? `归 ${mine.module}。${mine.why}` : mine.why } }),
+        draft: modules.get(module.id),
+        review: said(module.id),
+      }
+    }),
+    left: plan.left.map(({ ref, why }) => ({ ref, why })),
+    leftReview: said('left'),
+    questions: (plan.questions ?? []).map((question) => { const id = question.refs.map(ref => owner.get(ref)?.module).find(Boolean); return { ...question, review: said(question.ask), module: id, book: bookOf(plan.modules.find(module => module.id === id)) } }),
+    sheets,
+  }
+}
+
+/** 数据写进页面。JSON 放在 script 标签里，里面的 < 要换掉，免得提前结束标签。 */
+export const fillPage = (page, data) => page.replace('__DATA__', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
+
+/**
+ * 生成审核页，默认放在分配表旁边。
+ * @param {{from: string, plan: string, library?: string, out?: string}} options from 是 wishproof kicad 的结果目录；library 是放草稿的目录
+ */
+export async function reviewModules({ from, plan: file, library = 'library-draft', out }) {
+  if (file === undefined) throw new LedgerError('BAD_ARGS', '缺少 --plan（分配表定稿）')
+  const netlist = await readNetlist(from)
+  const { plan, drafts } = await readPlan(file)
+  const target = resolve(out ?? join(dirname(resolve(file)), 'review.html'))
+  const { name } = (await readJson(join(resolve(from), 'import.json'))).source
+  const source = await localSource(join(resolve(from), 'source'), { project: name })
+  const files = new Map(source.files.filter(([item]) => item.endsWith('.kicad_sch')).map(([item, data]) => [item, data.toString('utf8')]))
+  const sheets = drawSheets(files, placedSymbols(files, source.roots, { project: name, locate: sheetLocator(source.files) }))
+  const books = (await readdir(join(resolve(from), 'datasheets')).catch(() => [])).filter(item => /\.pdf$/iu.test(item))
+    .map(item => relative(dirname(target), join(resolve(from), 'datasheets', item)).replaceAll('\\', '/').split('/').map(encodeURIComponent).join('/'))
+  const modules = new Map()
+  for (const { id } of plan.modules ?? []) { const draft = await readDraft(join(resolve(library), id), netlist); if (draft) modules.set(id, draft) }
+  const data = reviewData({ netlist, plan, drafts, sheets, books, modules })
+  await writeFile(target, fillPage(await readFile(PAGE, 'utf8'), data))
+  return { page: target, modules: data.modules.length, questions: data.questions.length, drafts: [...modules.keys()], ...(data.problems.length > 0 ? { problems: data.problems } : {}) }
+}

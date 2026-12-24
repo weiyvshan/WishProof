@@ -10,6 +10,7 @@ import { importKicad } from './kicad-import.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { checkFolder } from './module-cut.js'
 import { cutPlanned, planModules } from './module-plan.js'
+import { reviewModules } from './module-review.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
 import { statsMarkdown, statsWish } from './stats.js'
 
@@ -26,6 +27,7 @@ const USAGE = `用法：
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
   wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
   wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
+  wishproof module review --from <kicad 的结果目录> --plan <分配表定稿> [--out <文件>]       # 生成给人看的审核页：原理图按模块涂色，点器件看理由
   wishproof module check --dir <模块目录> [--from <kicad 的结果目录>]                       # 检查模块；给了 --from 再逐引脚核对回原网表
   wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
                        # 读结构图，把板框、开槽、安装孔转成契约的约束；整张图纸时先列候选，再带 --pick <编号> [--features 1,3 或 none] 跑
@@ -112,8 +114,9 @@ async function kicad(argv) {
 async function moduleCommand([action, ...rest]) {
   if (action === 'plan') return planModules({ from: option(rest, '--from'), plan: option(rest, '--plan') })
   if (action === 'cut') return cutPlanned({ from: option(rest, '--from'), plan: option(rest, '--plan'), id: option(rest, '--id'), out: option(rest, '--out') })
+  if (action === 'review') return reviewModules({ from: option(rest, '--from'), plan: option(rest, '--plan'), library: option(rest, '--library'), out: option(rest, '--out') })
   if (action === 'check') return checkFolder({ dir: projectDir(rest), from: option(rest, '--from') })
-  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut 或 check')
+  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut、review 或 check')
 }
 
 // 数字参数：没给时是 undefined，写错时报出来。
