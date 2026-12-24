@@ -1,21 +1,25 @@
-// 闸门 core：核心器件由用户拍板。分两步：
+// 闸门 core：核心器件由用户拍板。模块库里有批准过的模块时，先按系统预算筛一遍、由用户挑（见 module-use.js），
+// 剩下的功能块再分两步：
 // 1. candidates：Agent 给每个核心器件列出候选和理由，程序到嘉立创系统器件库里核对每个 C 编号，
 //    查库里的符号和封装（引脚共用编号、丝印太细），对着系统预算的电源轨核对每个候选的电压限值，
 //    存成 wish/core-candidates.md 给用户看：不合适的候选不让用户看到，免得选了之后画到一半才退回；
 // 2. choices：用户选定后，Agent 交回选的是哪个和用户同意的原话。选的必须在候选里。
 // 通过后写 wish/core.json，选型闸门据此核对：芯片和模组只能用用户选定的。
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { checkPackages } from '../package-check.js'
 import { readBudget } from './budget.js'
+import { runLedger } from '../ledger.js'
+import { checkValue } from '../library.js'
+import { checkNeeds, keepModules, matchModules, MODULE_CHOICES_SCHEMA, MODULES_JSON, NEEDS_SCHEMA } from '../module-use.js'
 import { RATING_MARGIN } from './module.js'
 import { sameMpn } from './selection.js'
 
 const WITHSTAND_PERCENT = Math.round((1 - RATING_MARGIN) * 100)
 
 export const CORE_INSTRUCTIONS = `以资深硬件工程师的身份，给每个核心器件列出候选，交回 candidates。核心器件由用户拍板，你只给候选和理由。
-- 核心器件是决定方案的器件：芯片和模组一定算（库里位号前缀是 U 的），接插件、电池座、功率器件这类换了就要改电路或板型的也列进来。外围阻容不算，选型时由你定。
+- 核心器件是决定方案的器件：芯片和模组一定算（库里位号前缀是 U 的），接插件、电池座、功率器件这类换了就要改电路或板型的也列进来。外围阻容不算，选型时由你定。接插件最后定：先定芯片（或模块），再按它们要引出的信号、电压和电流挑，用了模块的还要满足模块端口的 needs。
 - 每个核心器件一条：block（系统预算里的模块名）、role（在模块里的作用）、options（候选）、recommend（你推荐的那个的 C 编号）。
 - options 一般给 2~3 个，每个写 lcsc、mpn、reason。reason 对着契约约束和系统预算写：关键参数（电压范围、电流、封装）满足到什么程度，和别的候选比好在哪、差在哪。参数以原厂手册为准，手册里的写页码。
 - limits 写这个候选接到哪条电源轨、手册上的电压限值，程序对着系统预算里那条轨的电压核对，不合适的候选直接退回、不给用户看。每条写 rail（预算里的电源轨名）、kind、max_v、page（手册页码），kind 为 supply 时另写 min_v：
@@ -101,6 +105,19 @@ export const CHOICES_SCHEMA = {
     },
   },
 }
+
+const NEEDS_INSTRUCTIONS = `先看模块库里有没有现成的模块。模块是从开源工程或手册整理、核对并批准过的一项功能（核心芯片加外围），用了它就不用再给这块选芯片、画外围。
+给系统预算里的每个功能块写一条 module_needs，照着预算写，不要猜：
+- category 是功能分类；都不合适写 null 并在 why 里说明，不要硬套。
+- power 写这块接哪些电源轨：从轨上取电写 power_in，往轨上供电写 power_out（充电模块往电池充电也写 power_out），max_ma 写最多取多少、要能供多少。预算里这块有负载、由它产生的轨都要写到。
+- interfaces 写这块必须有的接口，没有写空数组。
+程序按分类、电压、电流、接口筛，筛掉的写明原因。`
+
+const PICK_INSTRUCTIONS = `库里有合适的模块。现在停下来，把每个功能块能用哪些模块原样讲给用户：做什么、核心芯片、不适用的情况、外部要满足什么、能调什么；waiting 里写着“代审”的要如实说。给出你的推荐和理由，由用户逐个选定。
+- 用户没有回答之前不要交 module_choices，也不要替用户选。不想用库里的，module 写 null，那块照旧由你给候选芯片。
+- 选中模块就等于定了它的核心芯片，不再问一次。
+- cautions 是要提醒用户的。misses 是筛掉的和原因，用户问起时照实说。
+- returned 是这一步被退回的原因，先讲给用户。需求变了、要重新筛，就重交 module_needs。`
 
 const CANDIDATES_JSON = 'wish/core-candidates.json'
 const CANDIDATES_MD = 'wish/core-candidates.md'
@@ -256,7 +273,7 @@ function renderCandidates(contract, candidates) {
   return lines.join('\n')
 }
 
-function renderCore(contract, parts) {
+function renderCore(contract, parts, kept = []) {
   return [
     '# 核心器件',
     '',
@@ -266,6 +283,7 @@ function renderCore(contract, parts) {
     '|---|---|---|---|---|---|---|---|---|',
     ...parts.map(part => row([part.block, part.role, part.library.mpn, part.lcsc, part.library.manufacturer, part.library.footprint, part.recommended ? '是' : '否', part.reason, part.approvedBy])),
     '',
+    ...(kept.length > 0 ? ['## 用了模块库里的模块', '', '| 功能块 | 模块 | 版本 | 副本 | 说明 |', '|---|---|---|---|---|', ...kept.map(item => row([item.block, item.id, `第 ${item.version} 版`, item.dir, [item.private && '私有', item.delegated && '代审通过，用户还没亲自确认'].filter(Boolean).join('，')])), ''] : []),
   ].join('\n')
 }
 
@@ -323,24 +341,130 @@ function checkChoices(data, candidates) {
 
 /**
  * 构造 core 闸门的执行器。
- * @param {{library: {getByLcscIds(ids: string[]): Promise<object[]>}}} options
+ * @param {{library: {getByLcscIds(ids: string[]): Promise<object[]>}, modules?: () => Promise<{modules: object[]}>}} options
+ *   modules 扫模块库；不给，或库里没有批准过的模块时，不经过挑模块这一步
  */
-export function createCoreRunner({ library }) {
+export function createCoreRunner({ library, modules }) {
   return async function core({ projectDir, contract, data }) {
+    const budget = await readBudget(projectDir)
+    const all = modules === undefined || budget === undefined ? [] : (await modules()).modules
+    const stock = all.filter(item => item.data.status === 'usable')
+    const written = await readJson(projectDir, MODULES_JSON)
+    const matched = budget !== undefined && written?.revision === contract.revision ? written : undefined
+    // 库和预算随时会变：每次都拿存下的需求重新筛，不用上次的结果。
+    const outdatedNeeds = matched === undefined ? [] : checkNeeds({ module_needs: matched.needs }, budget)
+    const matches = matched === undefined || outdatedNeeds.length > 0 ? [] : matchModules(matched.needs, stock, budget)
+    const open = matches.filter(item => item.fits.length > 0)
+    const covered = (matched?.chosen ?? []).filter(item => item.module !== null)
+    const lost = covered.flatMap(({ block, module, version }) => {
+      const item = matches.find(entry => entry.block === block)
+      const fit = item?.fits.find(entry => entry.id === module)
+      if (fit !== undefined && fit.version === version) return []
+      if (fit) return [`“${block}”选的 ${module} 是第 ${version} 版，库里现在是第 ${fit.version} 版：把新的讲给用户，重新选`]
+      const why = item?.misses.find(entry => entry.id === module)?.why ?? [all.find(entry => entry.id === module)?.data.retired?.reason ?? '库里找不到了']
+      return [`“${block}”选的 ${module} 现在不能用了：${why.join('；')}。告诉用户，重新选`]
+    })
+    const failed = contract.gates?.core
+    const returned = failed?.status === 'fail' ? { returned: failed.note ?? failed.evidence } : {}
+    const save = async value => { await mkdir(join(projectDir, 'wish'), { recursive: true }); await writeFile(join(projectDir, MODULES_JSON), `${JSON.stringify({ revision: contract.revision, ...(budget?.at ? { budget_at: budget.at } : {}), ...value }, null, 2)}\n`, 'utf8') }
+    const askNeeds = rejected => ({
+      needs: {
+        stage: 'modules', instructions: NEEDS_INSTRUCTIONS, schema: NEEDS_SCHEMA,
+        blocks: budget.blocks.map(({ name, function: does }) => ({ name, function: does })),
+        rails: (budget.rails ?? []).map(({ name, min_v: low, max_v: high }) => ({ name, min_v: low, max_v: high })),
+        library: [...new Set(stock.map(item => item.data.card.category))].map(category => ({ category, modules: stock.filter(item => item.data.card.category === category).map(item => item.id) })),
+        ...(rejected !== undefined ? { rejected } : {}),
+        ...(written ? { previous: { revision: written.revision, module_needs: written.needs } } : {}),
+        hint: '用 run 交回：{"data":{"core":{"module_needs":[{"block":"充电","category":"充电","power":[{"role":"power_in","rail":"VBUS","max_ma":600}],"interfaces":[]}]}}}',
+      },
+    })
+    const askPick = (rejected, list = matches) => ({
+      needs: {
+        stage: 'choose_module', instructions: PICK_INSTRUCTIONS, schema: MODULE_CHOICES_SCHEMA, matches: list, ...returned,
+        ...(rejected !== undefined ? { rejected } : {}),
+        hint: '停在这里：把 matches 讲给用户，等用户选定。用户回答后用 run 交回：{"data":{"core":{"module_choices":[{"block":"充电","module":"charger-...","approved_by":"用户原话"}]}}}，不用库里的 module 写 null',
+      },
+    })
+    /** 用户选定后：把模块的芯片算进核心器件，副本存进工程，记进契约。 */
+    const finish = async (parts) => {
+      const chosen = covered.map(item => ({ ...item, module: stock.find(entry => entry.id === item.module) }))
+      const used = chosen.flatMap(({ block, module, approved_by: approvedBy }) => module.data.parts.filter(part => !part.dnp).map(part => ({ block, module, approvedBy, kind: part.kind, ref: part.ref, lcsc: module.binding.parts.find(item => item.ref === part.ref).lcsc })))
+      const chips = used.filter(part => ['ic', 'module'].includes(part.kind))
+      let found = []
+      try {
+        if (used.length > 0) found = await library.getByLcscIds([...new Set(used.map(part => part.lcsc))])
+      } catch (error) {
+        if (error instanceof EdaError) return { blocked: `模块里的器件要在嘉立创系统器件库里核对，但${error.message}` }
+        throw error
+      }
+      const devices = new Map(found.map(device => [device.lcsc, device]))
+      // 外围的料停产也算：放过去的话，选型那步既不让用、又不让换。
+      const gone = used.filter(chip => devices.get(chip.lcsc) === undefined || devices.get(chip.lcsc).flags.includes('discontinued'))
+      if (gone.length > 0) return { problems: gone.map(chip => `模块 ${chip.module.id} 的 ${chip.ref}（${chip.lcsc}）在系统库里没有了或已停产。告诉用户，重交 module_needs，换一个模块或者这块不用库里的（module 写 null）`) }
+      const settled = [...parts, ...chips.map(chip => ({ block: chip.block, role: `模块 ${chip.module.id} 的 ${chip.ref}`, lcsc: chip.lcsc, mpn: devices.get(chip.lcsc).mpn, reason: `用模块 ${chip.module.id} 第 ${chip.module.data.version} 版`, recommended: true, from_module: chip.module.id, approvedBy: chip.approvedBy, library: devices.get(chip.lcsc) }))]
+      const kept = await keepModules(projectDir, chosen)
+      if (kept.length > 0 || contract.modules !== undefined) await runLedger('modules', { project_dir: projectDir, modules: kept })
+      await mkdir(join(projectDir, 'wish'), { recursive: true })
+      await writeFile(join(projectDir, CORE_JSON), `${JSON.stringify({ revision: contract.revision, at: new Date().toISOString(), parts: settled, ...(kept.length > 0 ? { modules: kept } : {}) }, null, 2)}\n`, 'utf8')
+      await writeFile(join(projectDir, CORE_MD), renderCore(contract, settled, kept), 'utf8')
+      // 选择用一次就作废：以后不管为什么重做这一步，都重新问用户，不会悄悄用回同一个。
+      if (matched !== undefined) await save({ needs: matched.needs, matches })
+      const other = settled.filter(part => !part.recommended).length
+      return {
+        status: 'pass',
+        evidence: CORE_MD,
+        note: `${kept.length > 0 ? `用了模块库里的 ${kept.length} 个模块：${kept.map(item => `${item.block} 用 ${item.id} 第 ${item.version} 版`).join('、')}；` : ''}${settled.length} 个核心器件由用户选定${other > 0 ? `，其中 ${other} 个不是推荐项` : '，都是推荐项'}；库存和价格未核对`,
+      }
+    }
+
+    if (data !== null && typeof data === 'object' && data.module_needs !== undefined && stock.length > 0) {
+      const problems = checkNeeds(data, budget)
+      if (problems.length > 0) return askNeeds(problems)
+      const fresh = matchModules(data.module_needs, stock, budget)
+      // 重挑模块，后面选过的芯片就不算数了。
+      await rm(join(projectDir, CANDIDATES_JSON), { force: true })
+      await save({ needs: data.module_needs, matches: fresh })
+      return fresh.every(item => item.fits.length === 0) ? core({ projectDir, contract }) : askPick(undefined, fresh)
+    }
+    if (stock.length > 0 && matched === undefined) return askNeeds(data === undefined ? undefined : ['先看模块库：交 module_needs'])
+    // 预算重做过，电流可能调小了：只比够不够查不出来，对着新的重写一遍。
+    if (stock.length > 0 && matched?.budget_at !== undefined && matched.budget_at !== budget.at) return askNeeds(['系统预算重做过：对着新的预算把 module_needs 核对一遍再交，previous 是上次写的'])
+    if (stock.length > 0 && outdatedNeeds.length > 0) return askNeeds(outdatedNeeds.map(problem => `系统预算改过，需求要跟着改：${problem}`))
+    if (data !== null && typeof data === 'object' && data.module_choices !== undefined && stock.length > 0) {
+      const problems = []
+      checkValue(data, MODULE_CHOICES_SCHEMA, '', problems)
+      for (const choice of problems.length > 0 ? [] : data.module_choices) {
+        const item = open.find(entry => entry.block === choice.block.trim())
+        if (item === undefined) problems.push(`“${choice.block}”没有可选的模块`)
+        else if (choice.module !== null && !item.fits.some(fit => fit.id === choice.module)) problems.push(`“${choice.block}”不能用 ${choice.module}，合适的有 ${item.fits.map(fit => fit.id).join('、')}`)
+      }
+      if (problems.length === 0) for (const item of open) { const count = data.module_choices.filter(choice => choice.block.trim() === item.block).length; if (count !== 1) problems.push(count === 0 ? `“${item.block}”还没有选，不用库里的也要写 null` : `“${item.block}”选了 ${count} 次`) }
+      if (problems.length > 0) return askPick(problems)
+      await rm(join(projectDir, CANDIDATES_JSON), { force: true })
+      await save({ needs: matched.needs, matches, chosen: data.module_choices.map(choice => ({ ...choice, block: choice.block.trim(), ...(choice.module === null ? {} : { version: stock.find(entry => entry.id === choice.module).data.version }) })) })
+      return core({ projectDir, contract })
+    }
+    if (matched?.chosen === undefined && open.length > 0) return askPick(data === undefined ? undefined : ['先等用户选定模块：交 module_choices'])
+
     const saved = await readJson(projectDir, CANDIDATES_JSON)
-    // 候选要是这一版核对过的：改版后器件可能不再合适，重新给一遍。
-    const current = saved?.revision === contract.revision ? saved.candidates : undefined
+    // 候选要是这一版核对过的：改版后器件可能不再合适，重新给一遍。预算重做过的也对着新的再核对一次。
+    const outdated = saved?.revision === contract.revision ? checkCandidates({ candidates: plain(saved.candidates) }, budget) : []
+    const current = saved?.revision === contract.revision && outdated.length === 0 ? saved.candidates : undefined
+    const shut = matches.filter(item => item.fits.length === 0 && item.misses.length > 0).map(({ block, misses }) => ({ block, misses }))
     const previous = await readCore(projectDir)
 
     const askCandidates = rejected => ({
       needs: {
         stage: 'candidates',
         instructions: CORE_INSTRUCTIONS,
-        schema: CANDIDATES_SCHEMA,
+        schema: covered.length > 0 ? { ...CANDIDATES_SCHEMA, properties: { candidates: { ...CANDIDATES_SCHEMA.properties.candidates, minItems: 0 } } } : CANDIDATES_SCHEMA,
+        ...returned,
+        ...(shut.length > 0 ? { module_misses: shut, module_misses_note: '这些功能块在模块库里有同类的，都不合适，原因写在这里，告诉用户。需求写错了就重交 module_needs' } : {}),
         ...(rejected !== undefined ? { rejected } : {}),
         ...(saved !== undefined ? { previous: { revision: saved.revision, candidates: plain(saved.candidates), ...(previous ? { chosen: previous.parts.map(part => ({ block: part.block, role: part.role, lcsc: part.lcsc })) } : {}) } } : {}),
         hint: rejected !== undefined
           ? '候选被退回，按 rejected 逐条改正后，用 run 重新交回全部 candidates：{"data":{"core":{"candidates":[...]}}}'
+          : covered.length > 0 ? `这些功能块已经用了模块库里的：${covered.map(item => `${item.block}（${item.module}）`).join('、')}，模块里的芯片不用再给候选。只给其余功能块的核心器件和接插件列候选（模块对接插件的要求见它的 needs）；没有剩下的就交空数组：{"data":{"core":{"candidates":[]}}}`
           : '按 instructions 给每个核心器件列候选，用 run 交回：{"data":{"core":{"candidates":[...]}}}。有 previous 时是上一版的候选和用户当时选的，只改受需求变更影响的器件',
       },
     })
@@ -358,6 +482,15 @@ export function createCoreRunner({ library }) {
       },
     })
 
+    if (lost.length > 0) {
+      // 选好的模块变了：之前的选择作废，候选也要跟着重来，不然少了的那块没人补芯片。
+      await rm(join(projectDir, CANDIDATES_JSON), { force: true })
+      await save({ needs: matched.needs, matches })
+      if (open.length > 0) return askPick(lost)
+      covered.length = 0
+      return askCandidates(lost)
+    }
+    if (outdated.length > 0 && data?.candidates === undefined) return askCandidates(outdated)
     if (data === undefined) return current === undefined ? askCandidates() : askChoices(current)
     if (data === null || typeof data !== 'object' || Array.isArray(data)) return askCandidates(['需要 {"candidates":[...]}，或候选核对过之后的 {"choices":[...]}'])
     const keys = Object.keys(data)
@@ -366,8 +499,9 @@ export function createCoreRunner({ library }) {
     }
 
     if (data.candidates !== undefined) {
+      if (Array.isArray(data.candidates) && data.candidates.length === 0 && covered.length > 0) { const done = await finish([]); return done.problems ? askCandidates(done.problems) : done }
       if (!Array.isArray(data.candidates) || data.candidates.length === 0) return askCandidates(['candidates 至少一个核心器件'])
-      const shape = checkCandidates(data, await readBudget(projectDir))
+      const shape = checkCandidates(data, budget)
       if (shape.length > 0) return askCandidates(shape)
       let result
       try {
@@ -398,13 +532,7 @@ export function createCoreRunner({ library }) {
       approvedBy,
       library: option.library,
     }))
-    await writeFile(join(projectDir, CORE_JSON), `${JSON.stringify({ revision: contract.revision, at: new Date().toISOString(), parts }, null, 2)}\n`, 'utf8')
-    await writeFile(join(projectDir, CORE_MD), renderCore(contract, parts), 'utf8')
-    const other = parts.filter(part => !part.recommended).length
-    return {
-      status: 'pass',
-      evidence: CORE_MD,
-      note: `${parts.length} 个核心器件由用户选定${other > 0 ? `，其中 ${other} 个不是推荐项` : '，都是推荐项'}；库存和价格未核对`,
-    }
+    const done = await finish(parts)
+    return done.problems ? askChoices(current, done.problems) : done
   }
 }

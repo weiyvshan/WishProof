@@ -31,7 +31,7 @@ export const PLAN_SCHEMA = {
     drafts: { type: 'array', items: TEXT, description: '定稿才写：两份独立分配的文件，相对这个文件的路径' },
     settled: list(['refs', 'why'], { refs: { type: 'array', minItems: 1, items: TEXT }, why: { ...TEXT, description: '看了图或手册的什么，所以这样定' } }, { description: '定稿才写：两份分配不同的器件，怎么查清的' }),
     questions: list(['refs', 'ask', 'why', 'suggest'], { refs: { type: 'array', minItems: 1, items: TEXT }, ask: { ...TEXT, description: '一句话问清楚要定什么' }, why: { ...TEXT, description: '依据，手册写到第几页' }, suggest: { ...TEXT, description: '建议怎么定' } }, { description: '定稿才写：要用户定的事，如原图和手册不一样。审核页里单独列出来' }),
-    reviews: list(['topic', 'words', 'at'], { topic: { ...TEXT, description: '模块的 id、questions 里的 ask，或者 left（不收的器件）' }, words: { ...TEXT, description: '用户怎么说的，照抄' }, at: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, refs: { type: 'array', items: TEXT, description: '审的时候有哪些器件；之后变了就要重新审' } }, { description: '用户审过的结论，由 AI 照用户的回复记下来' }),
+    reviews: list(['topic', 'words', 'at'], { topic: { ...TEXT, description: '模块的 id、questions 里的 ask，或者 left（不收的器件）' }, words: { ...TEXT, description: '用户怎么说的，照抄' }, at: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, delegated: { type: 'boolean', description: '用户授权先按建议做、还等他自己确认的' }, refs: { type: 'array', items: TEXT, description: '审的时候有哪些器件；之后变了就要重新审' } }, { description: '用户审过的结论，由 AI 照用户的回复记下来' }),
   },
 }
 

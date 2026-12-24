@@ -84,6 +84,7 @@ a, .link { color: var(--act); text-decoration: underline; text-underline-offset:
 .judge [data-v=ok][aria-pressed=true] { background: var(--ok); border-color: var(--ok); color: #fff; }
 .judge [data-v=bad][aria-pressed=true] { background: var(--bad); border-color: var(--bad); color: #fff; }
 textarea { width: 100%; margin-top: 8px; font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #b9c5cb; border-radius: 6px; resize: vertical; min-height: 56px; }
+.drawn { width: 100%; display: block; border: 1px solid var(--line); border-radius: 6px; }
 .plain { list-style: none; font-size: 13px; }
 .plain li { padding: 6px 0; border-top: 1px solid #eef2f4; }
 .ports { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 14px; font-size: 13px; }
@@ -140,7 +141,8 @@ try { judged = JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { /* 存不�
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(judged)) } catch { /* 同上 */ } progress() }
 const topics = [...modules.map(module => ({ id: 'm:' + module.id, title: `模块 ${module.id}`, review: module.review })), ...D.questions.map(question => ({ id: 'q:' + question.ask, title: question.ask, review: question.review })), { id: 'left', title: '不收的器件', review: D.leftReview }]
 /** 已经记进分配表、之后也没变的结论。 */
-const settled = id => { const review = topics.find(topic => topic.id === id)?.review; return review && !review.stale ? review : undefined }
+/** 代审入库的，分配审过也还要再确认一次。 */
+const settled = id => { if (byId.get(id.slice(2))?.draft?.approval?.delegated) return undefined; const review = topics.find(topic => topic.id === id)?.review; return review && !review.stale && !review.delegated ? review : undefined }
 for (const { id } of topics) if (settled(id) && !judged[id]?.again) delete judged[id]
 function progress() {
   const done = topics.filter(topic => judged[topic.id]?.v || settled(topic.id)).length
@@ -168,13 +170,13 @@ function judge(id, yes = '没问题', no = '有疑问') {
     button.setAttribute('aria-pressed', String(mine.v === v))
     return button
   })
-  return el('div', {}, old?.stale && el('p', { className: 'stale', textContent: `你在 ${old.at} 审过，之后器件变了，要重新看` }), el('div', { className: 'judge' }, buttons), note)
+  return el('div', {}, old?.stale && el('p', { className: 'stale', textContent: `你在 ${old.at} 审过，之后器件变了，要重新看` }), old?.delegated && el('p', { className: 'stale', textContent: '已经先按建议做了，等你确认' }), el('div', { className: 'judge' }, buttons), note)
 }
 $('copy').onclick = async () => {
   const lines = [`审核结果：${D.title}`]
   for (const { id, title } of topics) {
     const mine = judged[id]
-    if (mine?.v || mine?.note) lines.push(`- ${title}：${{ ok: id.startsWith('q:') ? '按建议' : '没问题', bad: id.startsWith('q:') ? '不按建议' : '有疑问' }[mine.v] ?? '没选'}${mine.note ? `。${mine.note}` : ''}`)
+    if (mine?.v || mine?.note) lines.push(`- ${title}：${{ ok: id.startsWith('q:') ? '按建议' : byId.get(id.slice(2))?.draft?.approval?.delegated ? '确认入库' : '没问题', bad: id.startsWith('q:') ? '不按建议' : byId.get(id.slice(2))?.draft?.approval?.delegated ? '退回' : '有疑问' }[mine.v] ?? '没选'}${mine.note ? `。${mine.note}` : ''}`)
   }
   const rest = topics.filter(({ id }) => !judged[id]?.v && !settled(id)).length
   if (rest > 0) lines.push(`- 还有 ${rest} 项没看`)
@@ -347,7 +349,7 @@ function pick(ref) {
 const chips = refs => el('div', { className: 'refs' }, refs.map(ref => el('button', { className: 'chip', textContent: ref, style: owner.get(ref)?.module ? `--c:${owner.get(ref).module.color}` : '', onclick: () => { if (!boxesOf([ref]).length || !current?.includes(ref)) mark(refs, ref); else mark(undefined, ref); fit([ref]) } })))
 function partRow(part, module, picked) {
   const why = el('div', { className: `why ${part.ref === picked ? '' : 'short'}` }, prose(part.why, module?.book))
-  const row = el('div', { className: `part-row ${part.ref === picked ? 'hot' : ''}`, style: module ? `--c:${module.color}` : '', role: 'button', tabIndex: 0 }, el('span', { className: 'id', textContent: part.ref }), el('div', {}, el('div', { className: 'val', textContent: value(part.ref) }), why))
+  const row = el('div', { className: `part-row ${part.ref === picked ? 'hot' : ''}`, style: module ? `--c:${module.color}` : '', role: 'button', tabIndex: 0 }, el('span', { className: 'id', textContent: part.ref }), el('div', {}, el('div', { className: 'val', textContent: [value(part.ref), module?.draft?.bound?.[part.ref] && `立创 ${module.draft.bound[part.ref]}`].filter(Boolean).join('，') }), why))
   const act = () => { document.querySelectorAll('.part-row.hot').forEach(item => item.classList.remove('hot')); row.classList.add('hot'); why.classList.remove('short'); mark(undefined, part.ref); if (!boxesOf([part.ref]).length) fit([part.ref]) }
   row.onclick = act
   row.onkeydown = (event) => { if (event.target === row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); act() } }
@@ -365,6 +367,7 @@ function head(title, note, back) {
 function badge(module) {
   const v = judged['m:' + module.id]?.v
   if (v) return el('span', { className: `state ${v}`, textContent: v === 'ok' ? '没问题' : '有疑问' })
+  if (module.draft?.approval?.delegated) return el('span', { className: 'state now', textContent: '代审过，等你确认' })
   if (settled('m:' + module.id)) return el('span', { className: 'state ok', textContent: '你审过了' })
   return el('span', { className: `state ${module.draft ? 'now' : ''}`, textContent: module.draft ? '先看这个' : `${module.parts.length} 个器件` })
 }
@@ -378,7 +381,7 @@ function showAll() {
   const ready = modules.filter(module => module.draft)
   $('body').replaceChildren(...[
     D.problems.length > 0 && el('div', { className: 'stop' }, `分配还没定下来：${D.problems.join('；')}`),
-    ready.length > 0 && section('已经切成草稿，等你审', '', el('div', { className: 'mods' }, ready.map(row))),
+    ready.length > 0 && section('已经画好的，先看这些', '', el('div', { className: 'mods' }, ready.map(row))),
     section(ready.length > 0 ? '还没切，先看分得对不对' : '模块', '', el('div', { className: 'mods' }, modules.filter(module => !module.draft).map(row))),
     section('其他', '', el('div', { className: 'mods' },
       el('button', { className: 'mod', style: '--c:#a9b5bb', onclick: () => showLeft() }, el('i', { className: 'swatch' }), el('b', { textContent: '不收的器件' }), el('span', { className: `state ${judged.left?.v ?? (settled('left') ? 'ok' : '')}`, textContent: { ok: '没问题', bad: '有疑问' }[judged.left?.v] ?? (settled('left') ? '你审过了' : `${D.left.length} 个`) }), el('span', { className: 'sub', textContent: '接插件、按键、共用上拉等，图上是灰色虚线框。' })))),
@@ -398,12 +401,15 @@ function showModule(id, picked) {
   const draft = module.draft
   $('body').replaceChildren(...[
     asks.length > 0 && section('要你定', `${asks.length} 处${asks.every(item => settled('q:' + item.ask)) ? '，都定了' : ''}`, asks.map(question)),
+    draft?.image && section('正式原理图', '嘉立创EDA 画的，编辑器检查和逐脚对网表都过了', el('a', { href: draft.image, target: '_blank', rel: 'noopener' }, el('img', { src: draft.picture, alt: `${module.short} 的原理图`, className: 'drawn' }))),
+    draft?.changes.length > 0 && section('和原图不一样的', '', el('ul', { className: 'plain' }, draft.changes.map(text => el('li', { textContent: text })))),
+    draft?.swapped?.length > 0 && section('引脚编号和原图不同', '照原图的编号接会接错，已按手册换好', el('ul', { className: 'plain' }, draft.swapped.map(item => el('li', {}, el('b', { textContent: `${item.ref}：` }), item.map.length > 160 ? `${item.map.slice(0, 160)}……` : item.map, el('div', { className: 'val', textContent: item.why }))))),
     section('收进来的', `${refs.length} 个，图上涂色`, el('div', { className: 'parts' }, module.parts.map(part => partRow(part, module, picked)))),
     near.length > 0 && section('在旁边但没收', `${near.length} 个，图上是虚线框`, el('div', { className: 'parts' }, near.map(part => partRow(part, owner.get(part.ref)?.module, picked)))),
     draft && section('对外的接口', '', el('div', { className: 'ports' }, draft.ports.flatMap(port => [el('b', { textContent: port.net }), el('span', { textContent: port.role }), el('span', { textContent: port.outside })]))),
     draft?.notes.length > 0 && section('用的时候要注意', '', el('ul', { className: 'plain' }, draft.notes.map(note => el('li', {}, note.text, note.page ? el('button', { className: 'link', textContent: `手册第 ${note.page} 页`, style: 'margin-left:6px', onclick: () => openBook(D.books.find(book => book.file === module.book), note.page) }) : undefined)))),
     draft?.gaps.length > 0 && section('还没填的', '后面几步会补，现在不用管', el('details', {}, el('summary', { textContent: `${draft.gaps.length} 项` }), el('ul', { className: 'plain' }, draft.gaps.map(gap => el('li', { textContent: gap }))))),
-    section('这个模块分得对吗', '', judge('m:' + id)),
+    draft?.approval?.delegated ? section('要不要入库', `${draft.approval.by}代审通过了，等你确认`, judge('m:' + id, '确认入库', '退回')) : section(draft?.image ? '可以入库吗' : '这个模块分得对吗', '', judge('m:' + id)),
   ].filter(Boolean))
   mark(undefined, picked)
   fit(refs)

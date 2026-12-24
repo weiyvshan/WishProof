@@ -4,7 +4,7 @@
 // 芯片的引脚有没有写全，这里查不了：模块里没有芯片的完整引脚表，要拿原网表和立创符号核对。
 import { createHash } from 'node:crypto'
 import { evaluate, ExprError } from './expr.js'
-import { CIRCUIT_SCHEMA, NET_KINDS } from './gates/schematic.js'
+import { CIRCUIT_SCHEMA, NET_KINDS } from './circuit-schema.js'
 
 /** 状态：草稿、可用、停用。 */
 export const MODULE_STATUS = ['draft', 'usable', 'retired']
@@ -82,7 +82,7 @@ export const MODULE_FILE_SCHEMA = object(['format', 'id', 'version', 'status', '
   status: { type: 'string', enum: MODULE_STATUS },
   trust: { type: 'string', enum: MODULE_TRUST },
   trust_basis: { ...TEXT, description: '可信度的依据，如实物照片或发布说明的链接；reference 不用写' },
-  approval: object(['by', 'words', 'at', 'sha256'], { by: TEXT, words: { ...TEXT, description: '用户同意的原话' }, at: DATE, sha256: { type: 'string', pattern: '^[0-9a-f]{64}$', description: '批准时的内容摘要，见 moduleDigest' } }),
+  approval: object(['by', 'words', 'at', 'sha256'], { by: TEXT, words: { ...TEXT, description: '用户同意的原话；代审的写用户授权代审的原话' }, delegated: { type: 'boolean', description: '用户授权别人代审的，等用户自己确认' }, at: DATE, sha256: { type: 'string', pattern: '^[0-9a-f]{64}$', description: '批准时的内容摘要，见 moduleDigest' } }),
   retired: object(['reason', 'at'], { reason: TEXT, at: DATE }),
   card: object(['category', 'function', 'not_for', 'notes'], {
     category: { type: 'string', enum: CATEGORIES },
@@ -186,7 +186,7 @@ export function checkValue(value, schema, at, problems) {
   } else if (Array.isArray(value)) {
     if (value.length < (schema.minItems ?? 0)) problems.push(`${at} 至少要 ${schema.minItems} 项`)
     value.forEach((item, index) => checkValue(item, schema.items, `${at}[${index}]`, problems))
-  } else if (typeof value === 'object') {
+  } else if (typeof value === 'object' && value !== null && schema.properties !== undefined) {
     const inside = at === '' ? '' : `${at}.`
     for (const key of schema.required) if (!Object.hasOwn(value, key)) problems.push(`${inside}${key} 没有写`)
     for (const [key, item] of Object.entries(value)) {

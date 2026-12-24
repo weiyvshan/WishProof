@@ -8,9 +8,12 @@ import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
 import { ACTIONS, LedgerError } from './ledger.js'
+import { bindModule } from './module-bind.js'
 import { checkFolder } from './module-cut.js'
+import { drawModule } from './module-draw.js'
 import { cutPlanned, planModules } from './module-plan.js'
 import { reviewModules } from './module-review.js'
+import { approveModule, editModule, listModules, retireModule } from './module-store.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
 import { statsMarkdown, statsWish } from './stats.js'
 
@@ -27,6 +30,12 @@ const USAGE = `用法：
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
   wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
   wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
+  wishproof module bind  --dir <模块目录> [--from <kicad 的结果目录>] [--args <JSON 文件>]     # 给每个器件对上立创的料：不给 --args 时返回要求和候选，给了就到库里核对
+  wishproof module draw  --dir <模块目录> [--args <JSON 文件>] [--check]                       # 画模块的正式原理图：不给 --args 时返回要画什么，--check 只在本地核对
+  wishproof module approve --dir <模块目录> --words <用户的原话> [--from <kicad 的结果目录>] [--private] [--delegate <谁代审>]   # 批准，换进模块库；代审过的再批准一次就是用户确认
+  wishproof module edit   --id <模块>                            # 把库里的模块拷成草稿来改，版本加一
+  wishproof module retire --id <模块> --reason <原因>            # 停用
+  wishproof module list                                          # 模块库里有什么
   wishproof module review --from <kicad 的结果目录> --plan <分配表定稿> [--out <文件>]       # 生成给人看的审核页：原理图按模块涂色，点器件看理由
   wishproof module check --dir <模块目录> [--from <kicad 的结果目录>]                       # 检查模块；给了 --from 再逐引脚核对回原网表
   wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
@@ -46,7 +55,11 @@ dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对
 
 function option(argv, name) {
   const index = argv.indexOf(name)
-  return index === -1 ? undefined : argv[index + 1]
+  if (index === -1) return undefined
+  // 漏写了值就报，不能把下一个参数当成值，也不能当成没写。
+  const value = argv[index + 1]
+  if (value === undefined || value.startsWith('--')) throw new LedgerError('BAD_ARGS', `${name} 后面没有写值`)
+  return value
 }
 
 async function readStdin() {
@@ -114,9 +127,15 @@ async function kicad(argv) {
 async function moduleCommand([action, ...rest]) {
   if (action === 'plan') return planModules({ from: option(rest, '--from'), plan: option(rest, '--plan') })
   if (action === 'cut') return cutPlanned({ from: option(rest, '--from'), plan: option(rest, '--plan'), id: option(rest, '--id'), out: option(rest, '--out') })
+  if (action === 'bind') return bindModule({ dir: projectDir(rest), from: option(rest, '--from'), choices: option(rest, '--args') === undefined ? undefined : await readArgs(rest) }, { library: editorLibrary({ session: option(rest, '--session') }) })
+  if (action === 'draw') return drawModule({ dir: projectDir(rest), drawing: option(rest, '--args') === undefined ? undefined : await readArgs(rest), check: rest.includes('--check') })
+  if (action === 'approve') { const by = option(rest, '--delegate'); return approveModule({ dir: projectDir(rest), words: option(rest, '--words'), from: option(rest, '--from'), private: rest.includes('--private'), ...(by === undefined ? {} : { by, delegated: true }) }) }
+  if (action === 'edit') return editModule({ id: option(rest, '--id') })
+  if (action === 'retire') return retireModule({ id: option(rest, '--id'), reason: option(rest, '--reason') })
+  if (action === 'list') return listModules()
   if (action === 'review') return reviewModules({ from: option(rest, '--from'), plan: option(rest, '--plan'), library: option(rest, '--library'), out: option(rest, '--out') })
   if (action === 'check') return checkFolder({ dir: projectDir(rest), from: option(rest, '--from') })
-  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut、review 或 check')
+  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut、check、bind、draw、review、approve、edit、retire 或 list')
 }
 
 // 数字参数：没给时是 undefined，写错时报出来。

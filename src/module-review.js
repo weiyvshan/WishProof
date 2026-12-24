@@ -8,21 +8,35 @@ import { sheetLocator, localSource } from './kicad-source.js'
 import { placedSymbols } from './kicad.js'
 import { LedgerError } from './ledger.js'
 import { checkModule } from './library.js'
+import { readBinding, renumbered } from './module-bind.js'
 import { homeArea, readJson, readNetlist } from './module-cut.js'
 import { checkPlan, readPlan, reviewOf } from './module-plan.js'
+import { LIBRARIES } from './module-store.js'
 
 const PAGE = new URL('./module-review.html', import.meta.url)
 const squash = text => text.toUpperCase().replace(/[^A-Z0-9]/gu, '')
 const ROLE = { power_in: '电源输入', power_out: '电源输出', ground: '地', signal_in: '信号输入', signal_out: '信号输出', signal_bidir: '信号双向', open_drain: '开漏输出', passive: '其他' }
 
-/** 草稿里给人看的部分；没有草稿时是 undefined。 */
-async function readDraft(folder, netlist) {
+const linkTo = (target, file) => relative(dirname(target), file).replaceAll('\\', '/').split('/').map(encodeURIComponent).join('/')
+
+/** 切好的模块里给人看的部分；没有时是 undefined。 */
+async function readDraft(folder, netlist, target) {
   const data = await readFile(join(folder, 'module.json'), 'utf8').then(JSON.parse, (error) => { if (error.code === 'ENOENT') return undefined; throw error })
   if (data === undefined) return undefined
   const mine = new Set(data.parts.map(part => part.source_ref))
   const outside = net => netlist.parts.filter(part => !mine.has(part.ref) && part.pins.some(pin => pin.net === net)).map(part => part.ref)
-  const { errors, gaps } = checkModule(data)
+  const { errors, gaps } = checkModule({ ...data, status: 'draft' })
+  const binding = await readBinding(folder, data)
+  const image = join(folder, 'schematic.png')
+  const drawn = await readFile(join(folder, 'drawn.json')).then(() => true, () => false)
+  const origin = new Map(data.parts.map(part => [part.ref, part.source_ref ?? part.ref]))
   return {
+    status: data.status,
+    ...(data.approval ? { approval: { by: data.approval.by, at: data.approval.at, delegated: data.approval.delegated === true } } : {}),
+    // 图嵌进页面，单独拿走这个文件也看得到；点开看的是原文件。
+    ...(drawn ? { image: linkTo(target, image), picture: `data:image/png;base64,${(await readFile(image)).toString('base64')}` } : {}),
+    changes: data.changes.slice(1).map(change => `${change.what}（${change.why}）`),
+    ...(binding && !binding.stale ? { bound: Object.fromEntries(binding.parts.map(part => [origin.get(part.ref), `${part.lcsc} ${part.mpn}`])), swapped: renumbered(binding.parts).map(({ ref, map }) => ({ ref, map, why: binding.parts.find(part => part.ref === ref).pins_why ?? '' })) } : {}),
     ports: data.ports.map((port) => {
       const refs = outside(data.nets.find(net => net.name === port.net)?.source_net)
       return { net: port.net, role: ROLE[port.role], outside: port.role === 'ground' || refs.length === 0 ? '' : `原图接 ${refs.slice(0, 6).join('、')}${refs.length > 6 ? ' 等' : ''}` }
@@ -41,7 +55,7 @@ export function reviewData({ netlist, plan, drafts, sheets, books = [], modules 
   /** 模块的手册：按核心芯片的数值栏对文件名。 */
   const bookOf = module => module?.core && keyed.find(book => samePart(values[module.core] ?? '', book.name))?.file
   for (const module of plan.modules) if (module.category === '主控') for (const book of keyed) if (book.file === bookOf(module)) book.main = true
-  const said = (topic) => { const review = reviewOf(plan, topic); return review && { words: review.words, at: review.at, stale: review.stale === true } }
+  const said = (topic) => { const review = reviewOf(plan, topic); return review && { words: review.words, at: review.at, stale: review.stale === true, ...(review.delegated ? { delegated: true } : {}) } }
   const { source } = netlist
   return {
     title: source.name,
@@ -81,7 +95,7 @@ export const fillPage = (page, data) => page.replace('__DATA__', () => JSON.stri
  * 生成审核页，默认放在分配表旁边。
  * @param {{from: string, plan: string, library?: string, out?: string}} options from 是 wishproof kicad 的结果目录；library 是放草稿的目录
  */
-export async function reviewModules({ from, plan: file, library = 'library-draft', out }) {
+export async function reviewModules({ from, plan: file, library = 'library-draft', out }, { libraries = LIBRARIES } = {}) {
   if (file === undefined) throw new LedgerError('BAD_ARGS', '缺少 --plan（分配表定稿）')
   const netlist = await readNetlist(from)
   const { plan, drafts } = await readPlan(file)
@@ -91,9 +105,10 @@ export async function reviewModules({ from, plan: file, library = 'library-draft
   const files = new Map(source.files.filter(([item]) => item.endsWith('.kicad_sch')).map(([item, data]) => [item, data.toString('utf8')]))
   const sheets = drawSheets(files, placedSymbols(files, source.roots, { project: name, locate: sheetLocator(source.files) }))
   const books = (await readdir(join(resolve(from), 'datasheets')).catch(() => [])).filter(item => /\.pdf$/iu.test(item))
-    .map(item => relative(dirname(target), join(resolve(from), 'datasheets', item)).replaceAll('\\', '/').split('/').map(encodeURIComponent).join('/'))
+    .map(item => linkTo(target, join(resolve(from), 'datasheets', item)))
   const modules = new Map()
-  for (const { id } of plan.modules ?? []) { const draft = await readDraft(join(resolve(library), id), netlist); if (draft) modules.set(id, draft) }
+  // 草稿优先：正在改的比库里的新。
+  for (const { id } of plan.modules ?? []) for (const dir of [resolve(library), ...libraries.map(item => item.dir)]) { const draft = modules.has(id) ? undefined : await readDraft(join(dir, id), netlist, target); if (draft) modules.set(id, draft) }
   const data = reviewData({ netlist, plan, drafts, sheets, books, modules })
   await writeFile(target, fillPage(await readFile(PAGE, 'utf8'), data))
   return { page: target, modules: data.modules.length, questions: data.questions.length, drafts: [...modules.keys()], ...(data.problems.length > 0 ? { problems: data.problems } : {}) }

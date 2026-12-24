@@ -4,7 +4,7 @@
 // 没起名的网络叫什么、电源从哪边来）一次列全，由调用者定，不猜。型号、电压、出处留成缺口，对着手册补。
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
-import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS } from './gates/schematic.js'
+import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS } from './circuit-schema.js'
 import { NETLIST_FORMAT, POWER_NET, samePart } from './kicad-import.js'
 import { isAutoNet } from './kicad.js'
 import { LedgerError } from './ledger.js'

@@ -8,10 +8,16 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { checkValue } from '../library.js'
+import { keptModules, mergeModules, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
+import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS, NET_NAME, PIN_REF, REF, ROTATIONS } from '../circuit-schema.js'
 import { buildPlan, LINE } from '../schematic-plan.js'
+import { readBudget } from './budget.js'
 import { removeAccount } from '../project-file.js'
 import { loadStyle, StyleError } from '../schematic-style.js'
 import { PAGE_SIZES } from '../layout.js'
+
+export { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS }
 
 /**
  * 给 Agent 的说明：字段和坐标的写法在这里；画成什么样（画图规范）来自风格文件，原样附在后面。
@@ -52,92 +58,6 @@ function fullInstructions(style) {
 ${style.rules}`
 }
 
-const REF = /^[A-Z]{1,6}\d{1,3}$/u
-const PIN_REF = /^([A-Z]{1,6}\d{1,3})\.([A-Za-z0-9_+-]+)$/u
-const NET_NAME = /^[A-Z0-9_+\-./]{1,30}$/u
-export const NET_KINDS = ['signal', 'power', 'ground', 'analog_ground']
-const ROTATIONS = [0, 90, 180, 270]
-
-/** 没写 kind 时按网络名推断画法。 */
-export function inferNetKind(name) {
-  if (/^AGND/u.test(name)) return 'analog_ground'
-  if (/^(GND|DGND|PGND|SGND|VSS)/u.test(name)) return 'ground'
-  if (/^(VCC|VDD|VBUS|VBAT|VIN|VSYS)/u.test(name) || /^\+?\d+(\.\d+)?V\d*$/u.test(name) || /^\d+V\d+$/u.test(name)) return 'power'
-  return 'signal'
-}
-
-const POINT = { type: 'array', minItems: 2, maxItems: 2, items: { type: 'integer' } }
-const TEXT_ITEM = { type: 'object', additionalProperties: false, required: ['text', 'at'], properties: { text: { type: 'string', minLength: 1, maxLength: 60 }, at: { ...POINT, description: '文字左下角' } } }
-
-export const CIRCUIT_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['page', 'components', 'blocks', 'nets', 'wires'],
-  properties: {
-    page: { type: 'string', enum: Object.keys(PAGE_SIZES), description: '图幅' },
-    components: {
-      type: 'array',
-      minItems: 1,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['ref', 'lcsc', 'x', 'y', 'attrs'],
-        properties: {
-          ref: { type: 'string', pattern: REF.source },
-          lcsc: { type: 'string', pattern: '^C\\d+$' },
-          x: { type: 'integer', description: '锚点横坐标，5 的倍数' },
-          y: { type: 'integer', description: '锚点纵坐标，5 的倍数，Y 向上' },
-          rotation: { type: 'integer', enum: ROTATIONS, description: '顺时针旋转角度（与编辑器显示一致），缺省 0' },
-          mirror: { type: 'boolean', description: '水平镜像（先旋转后镜像），缺省 false' },
-          dnp: { type: 'boolean', description: '预留、不贴，画成灰色；缺省 false' },
-          attrs: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['designator', 'name'],
-            properties: { designator: POINT, name: POINT, vertical: { type: 'boolean', description: '第二行转 90° 竖着写，缺省 false' } },
-            description: '位号文字和第二行文字（有取值的显示取值，其余显示型号）的左下角',
-          },
-        },
-      },
-    },
-    blocks: {
-      type: 'array',
-      minItems: 1,
-      description: '功能块，按信号从左到右的顺序',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['name', 'refs', 'frame'],
-        properties: {
-          name: { type: 'string', minLength: 1, maxLength: 30, description: '框右下角的标题' },
-          notes: { type: 'array', maxItems: 3, items: TEXT_ITEM, description: '说明：工作条件、关键行为，写在所说明的电路旁' },
-          formulas: { type: 'array', maxItems: 3, items: TEXT_ITEM, description: '计算公式，代入实际取值，写在所说明的电路旁' },
-          refs: { type: 'array', minItems: 1, items: { type: 'string', pattern: REF.source }, description: '这块的器件位号' },
-          frame: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'integer' }, description: '框的 [minX, minY, maxX, maxY]' },
-        },
-      },
-    },
-    nets: {
-      type: 'array',
-      minItems: 1,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['name', 'pins'],
-        properties: {
-          name: { type: 'string', pattern: NET_NAME.source },
-          kind: { type: 'string', enum: NET_KINDS, description: '画法；省略时按网络名推断' },
-          pins: { type: 'array', minItems: 2, items: { type: 'string', pattern: PIN_REF.source } },
-        },
-      },
-    },
-    no_connect: { type: 'array', items: { type: 'string', pattern: PIN_REF.source } },
-    wires: { type: 'array', description: '导线，每根是一串拐点，只横竖走', items: { type: 'array', minItems: 2, items: POINT } },
-    labels: { type: 'array', description: '网络标签，放在引出短线的外端', items: { type: 'object', additionalProperties: false, required: ['net', 'at'], properties: { net: { type: 'string', pattern: NET_NAME.source }, at: POINT } } },
-    flags: { type: 'array', description: '电源、地符号，放在引线末端', items: { type: 'object', additionalProperties: false, required: ['net', 'at'], properties: { net: { type: 'string', pattern: NET_NAME.source }, at: POINT } } },
-  },
-}
-
 /** 第一步交的：连接关系。 */
 export const CONNECTIONS_SCHEMA = {
   type: 'object',
@@ -168,6 +88,11 @@ export const DRAWING_SCHEMA = (() => {
 
 const CONNECTION_KEYS = ['components', 'nets', 'no_connect']
 const DRAWING_KEYS = ['page', 'blocks', 'wires', 'labels', 'flags']
+
+const MODULE_NOTE = `
+用了模块库里模块的功能块（modules 里列着）：模块里的器件和内部连接由程序展开，不要写进 components 和 nets，也不要用它们占掉的位号（refs 里列着）。
+- components、nets、no_connect 只写模块以外的器件；网络可以先只写一个模块外的引脚，模块的端口并进来后再核对。没有模块外的器件时写空数组。
+- modules 写每个模块的端口接到工程的哪个网络，如 [{"block":"充电","ports":{"VBUS":"VBUS","VBAT":"VBAT","GND":"GND"}}]。必接的都要写；可选的不接就不写。`
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
 const CONNECTIONS_JSON = 'wish/schematic-connections.json'
@@ -221,8 +146,9 @@ function selectedParts(selection) {
 /**
  * 本地核对电路连接关系。返回 {problems, circuit}；circuit 里网络名已转大写。
  * symbols：{C编号: {pins: [{number, name}], error?}}。
+ * single 是可以只有一个引脚的网络：单独画一个模块时，对外的端口就是这样。
  */
-export function checkCircuit(data, parts, symbols, { scope } = {}) {
+export function checkCircuit(data, parts, symbols, { scope, single = new Set() } = {}) {
   const problems = []
   // scope 为 connections 时只核对连接关系：位号、料号和数量、网络、引脚；坐标和画法不看。
   const drawing = scope !== 'connections'
@@ -294,7 +220,7 @@ export function checkCircuit(data, parts, symbols, { scope } = {}) {
     names.add(name)
     for (const key of Object.keys(net)) if (!['name', 'kind', 'pins'].includes(key)) problems.push(`网络 ${name} 有不认识的字段 ${key}`)
     if (net.kind !== undefined && !NET_KINDS.includes(net.kind)) { problems.push(`网络 ${name} 的 kind 只能是 ${NET_KINDS.join(' / ')}`); continue }
-    if (!Array.isArray(net.pins) || net.pins.length < 2) { problems.push(`网络 ${name} 至少要连两个引脚`); continue }
+    if (!Array.isArray(net.pins) || net.pins.length < (single.has(name) ? 1 : 2)) { problems.push(`网络 ${name} 至少要连两个引脚`); continue }
     const pins = net.pins.filter(pin => take(pin, `网络 ${name}`))
     nets.push({ name, kind: net.kind ?? inferNetKind(name), pins })
   }
@@ -419,14 +345,29 @@ const withoutNamed = circuit => ({ ...circuit, nets: circuit.nets.map(({ named, 
 const describe = violation => `${violation.rule}（${violation.type}）：${(violation.primitives ?? []).map(p => (p.designator ? `${p.designator}.${p.name}` : p.name)).join('、')}`
 
 /**
- * 构造 erc 闸门的执行器。
- * @param {{editor: {symbols: Function, draw: Function}}} options
+ * 编辑器检查里要管的。只接一个引脚的端口网络（单独画模块时才有），引出的短线会各报一条悬空警告，这是预期的；
+ * 线头有没有标签本地核对过，连接还要逐脚对网表。多出来的照样算问题。
  */
-export function createErcRunner({ editor }) {
+function unexpected(violations, circuit) {
+  const loose = circuit.nets.filter(net => net.pins.length === 1).length
+  const dangling = violations.filter(item => item.rule === 'SHOWDANDLING' && item.type === 'warn')
+  return dangling.length <= loose ? violations.filter(item => !dangling.includes(item)) : violations
+}
+
+/**
+ * 构造 erc 闸门的执行器。
+ * @param {{editor: {symbols: Function, draw: Function}, single?: Set<string>}} options single 见 checkCircuit
+ */
+export function createErcRunner({ editor, single }) {
   return Object.assign(async function erc({ projectDir, contract, data, check = false }) {
     const selection = await readJson(projectDir, 'wish/selection.json')
     if (selection === undefined) return { blocked: '缺 wish/selection.json，先过选型闸门' }
     const parts = selectedParts(selection)
+    const { kept, blocked } = await keptModules(projectDir, contract)
+    if (blocked) return { blocked }
+    const use = kept.length > 0 ? await readUse(projectDir) : undefined
+    if (kept.length > 0 && use === undefined) return { blocked: '用了模块库里的模块，但缺 wish/module-use.json：重过一次选型闸门' }
+    if (kept.some(item => !use.modules.some(({ block, id, version }) => block === item.block && id === item.id && version === item.version))) return { blocked: 'wish/module-use.json 和契约里的模块对不上（选型以后换过模块）：把 selection 登记为 fail，重过一次选型' }
     let style
     try {
       style = loadStyle()
@@ -445,23 +386,27 @@ export function createErcRunner({ editor }) {
     const previous = await readJson(projectDir, SCHEMATIC_JSON)
     const prior = previous?.circuit ? withoutNamed(previous.circuit) : undefined
     // 连接关系是照着选型表写的：这一版里核对过、选型表没变的才算数。
-    const basis = createHash('sha256').update(JSON.stringify([...parts.values()].map(part => [part.lcsc, part.qty]).sort())).digest('hex').slice(0, 16)
+    const basis = createHash('sha256').update(JSON.stringify([[...parts.values()].map(part => [part.lcsc, part.qty]).sort(), ...(kept.length > 0 ? [kept.map(item => [item.block, item.sha256]), use.modules] : [])])).digest('hex').slice(0, 16)
     const stored = await readJson(projectDir, CONNECTIONS_JSON)
     let fixed = stored?.revision === contract.revision && stored?.basis === basis ? stored : undefined
     const symbolOf = part => symbols[part.lcsc]
+    // 给 Agent 看的上一版连接关系去掉模块展开出来的，照抄才不会和展开的重复。
+    const expanded = new Set(Object.values(stored?.module_blocks ?? {}).flat())
+    const ownPins = pins => (pins ?? []).filter(pin => !expanded.has(pin.split('.')[0]))
 
     const needsConnections = rejected => ({
       needs: {
         stage: 'connections',
-        instructions: circuitInstructions(style, 'connections'),
-        schema: CONNECTIONS_SCHEMA,
+        instructions: `${circuitInstructions(style, 'connections')}${kept.length > 0 ? MODULE_NOTE : ''}`,
+        schema: kept.length > 0 ? { ...CONNECTIONS_SCHEMA, required: [...CONNECTIONS_SCHEMA.required, 'modules'], properties: { ...CONNECTIONS_SCHEMA.properties, modules: PORTS_SCHEMA } } : CONNECTIONS_SCHEMA,
+        ...(kept.length > 0 ? { modules: kept.map(({ block, id, data: module }) => ({ block, module: id, refs: Object.fromEntries(use.modules.find(item => item.block === block).parts.map(part => [part.ref, use.refs[`${block} ${part.ref}`]])), ports: module.ports.map(({ net, role, required, interfaces, needs: wants }) => ({ port: net, role, required, ...(interfaces ? { interfaces } : {}), ...(wants ? { needs: wants } : {}) })) })) } : {}),
         parts: [...parts.values()].map(part => ({
           ...part,
           pins: symbolOf(part)?.pins?.map(({ number, name }) => ({ number, name })) ?? [],
           ...(symbolOf(part)?.error ? { error: symbolOf(part).error } : {}),
         })),
         ...(rejected !== undefined ? { rejected } : {}),
-        ...(prior ? { previous: { revision: previous.revision, components: prior.components.map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets: prior.nets, no_connect: prior.no_connect } } : {}),
+        ...(prior ? { previous: { revision: previous.revision, components: prior.components.filter(({ ref }) => !expanded.has(ref)).map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets: prior.nets.map(net => ({ ...net, pins: ownPins(net.pins) })).filter(net => net.pins.length > 0), no_connect: ownPins(prior.no_connect) } } : {}),
         hint: rejected !== undefined
           ? '被退回了：按 rejected 逐条改连接关系，用 run 重新交回：{"data":{"erc":{"components":[...],"nets":[...],"no_connect":[...]}}}'
           : '先交连接关系：按 instructions 写出器件位号、网络和有意悬空的引脚，用 run 交回：{"data":{"erc":{"components":[{"ref":"U1","lcsc":"C123"}],"nets":[...],"no_connect":[...]}}}。核对通过后再编排原理图。有 previous 时是上一版，只改受影响的部分',
@@ -472,6 +417,7 @@ export function createErcRunner({ editor }) {
         stage: 'drawing',
         instructions: circuitInstructions(style, 'drawing'),
         schema: DRAWING_SCHEMA,
+        ...(kept.length > 0 ? { module_blocks: connections.module_blocks, module_texts: moduleTexts(kept, use) } : {}),
         connections: { path: CONNECTIONS_JSON, components: connections.components, nets: connections.nets, no_connect: connections.no_connect },
         parts: [...parts.values()].map(part => ({
           ...part,
@@ -492,10 +438,28 @@ export function createErcRunner({ editor }) {
     const connecting = data.nets !== undefined || data.no_connect !== undefined
     const drawingGiven = DRAWING_KEYS.some(key => data[key] !== undefined)
     let full = data
-    if (connecting) {
+    if (connecting && kept.length > 0) {
+      if (drawingGiven) return needsConnections(['用了模块时分两步交：先只交 components、nets、no_connect 和 modules，展开核对后再交画法'])
+      const wrong = []
+      checkValue(data.modules ?? null, PORTS_SCHEMA, 'modules', wrong)
+      if (!Array.isArray(data.nets) || !Array.isArray(data.components)) wrong.push('components、nets 要写成数组，模块以外没有就写空数组')
+      if (wrong.length > 0) return needsConnections(wrong)
+      const budget = await readBudget(projectDir)
+      const merged = mergeModules(data, kept, use.modules, data.modules, use.refs, new Map((budget?.rails ?? []).map(rail => [rail.name.trim().toUpperCase(), rail])))
+      if (merged.problems.length > 0) return needsConnections(merged.problems)
+      const { problems, circuit: connected } = checkCircuit(merged.circuit, parts, symbols, { scope: 'connections', single })
+      // 选型时写了不放或换了料、选型表里却还留着：只报数量不对，会让人把它补到图上。
+      const dropped = kept.flatMap(({ block, binding }) => { const now = use.modules.find(item => item.block === block).parts; return binding.parts.filter(part => now.find(item => item.ref === part.ref)?.lcsc !== part.lcsc).map(part => ({ block, ref: part.ref, lcsc: part.lcsc })) })
+      const hints = dropped.filter(({ lcsc }) => problems.some(problem => problem.startsWith(`${lcsc}（`))).map(({ block, ref, lcsc }) => `“${block}”的 ${ref}（${lcsc}）选型时写了不放或换了料：它要是还留在选型表里，把 selection 登记为 fail，从 parts 里删掉，不要补到图上`)
+      if (problems.length > 0) return needsConnections([...problems, ...hints])
+      fixed = { revision: contract.revision, basis, at: new Date().toISOString(), components: connected.components.map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets: connected.nets, no_connect: connected.no_connect, module_blocks: merged.blocks }
+      if (check) return { checked: { stage: 'connections', note: `展开模块后连接关系没有问题：${fixed.components.length} 个器件、${fixed.nets.length} 个网络。预检不固定连接关系` } }
+      await writeWish(projectDir, 'schematic-connections.json', fixed)
+      return needsDrawing(fixed, undefined, '模块已经展开，连接关系核对通过。')
+    } else if (connecting) {
       // 连接关系单独核对：位号、料号和数量、网络、引脚。
       const subset = { components: Array.isArray(data.components) ? data.components.map(c => ({ ref: c?.ref, lcsc: c?.lcsc, ...(c?.dnp !== undefined ? { dnp: c.dnp } : {}) })) : data.components, nets: data.nets, ...(data.no_connect !== undefined ? { no_connect: data.no_connect } : {}) }
-      const { problems, circuit: connected } = checkCircuit(subset, parts, symbols, { scope: 'connections' })
+      const { problems, circuit: connected } = checkCircuit(subset, parts, symbols, { scope: 'connections', single })
       if (problems.length > 0) return needsConnections(problems)
       fixed = { revision: contract.revision, basis, at: new Date().toISOString(), components: connected.components.map(({ ref, lcsc, dnp }) => ({ ref, lcsc, ...(dnp ? { dnp } : {}) })), nets: connected.nets, no_connect: connected.no_connect }
       if (check && !drawingGiven) return { checked: { stage: 'connections', note: `连接关系没有问题：${fixed.components.length} 个器件、${fixed.nets.length} 个网络。预检不固定连接关系` } }
@@ -520,7 +484,7 @@ export function createErcRunner({ editor }) {
       full = { ...data, components: given.map(c => ({ ...c, lcsc: byRef.get(c.ref).lcsc, ...(byRef.get(c.ref).dnp ? { dnp: true } : {}) })), nets: fixed.nets.map(({ name, kind, pins }) => ({ name, kind, pins })), no_connect: fixed.no_connect }
     }
 
-    const { problems, circuit } = checkCircuit(full, parts, symbols)
+    const { problems, circuit } = checkCircuit(full, parts, symbols, { single })
     if (problems.length > 0) return needsDrawing(fixed, problems)
     const { plan, problems: drawing, named } = planDrawing(circuit, symbols, parts, style)
     if (drawing.length > 0) return needsDrawing(fixed, drawing)
@@ -553,8 +517,8 @@ export function createErcRunner({ editor }) {
     }
     const revision = contract.revision
     // 中途出错时要删的图元未必删完，把它们并进来，下次重画一起删（已删掉的再删一次无害）。
-    const kept = drawn.error !== undefined ? remove : {}
-    const merge = (key, ids) => [...new Set([...(kept[key] ?? []), ...ids])]
+    const undone = drawn.error !== undefined ? remove : {}
+    const merge = (key, ids) => [...new Set([...(undone[key] ?? []), ...ids])]
     const created = {
       components: merge('components', Object.values(drawn.created?.components ?? {})),
       wires: merge('wires', drawn.created?.wires ?? []),
@@ -582,8 +546,9 @@ export function createErcRunner({ editor }) {
     const exported = await saveProjectFile(projectDir, revision, drawn)
     const evidence = `wish/erc-r${revision}.json`
     await writeWish(projectDir, `erc-r${revision}.json`, { revision, project: drawn.project.projectName, saved: drawn.saved, ...(exported.project_file ? { project_file: exported.project_file } : {}), violations: drawn.drc })
-    if (drawn.drc.length > 0) {
-      return { status: 'fail', evidence, note: `编辑器原理图检查有 ${drawn.drc.length} 项：${drawn.drc.slice(0, 5).map(describe).join('；')}${exported.warning ?? ''}` }
+    const wrong = unexpected(drawn.drc, circuit)
+    if (wrong.length > 0) {
+      return { status: 'fail', evidence, note: `编辑器原理图检查有 ${wrong.length} 项：${wrong.slice(0, 5).map(describe).join('；')}${exported.warning ?? ''}` }
     }
     return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
   }, { check: true })

@@ -83,9 +83,13 @@ test('审核页：一个文件，带上图、归属、理由、手册和要定�
   assert.ok(!(await readFile(join(from, 'plan', 'review.html'), 'utf8')).includes('__DATA__'))
 
   // 切好的草稿：接口、注意事项、还缺什么。
-  await put('lib/sensor-x/module.json', { parts: [{ ref: 'U1', source_ref: 'U1' }, { ref: 'R1', source_ref: 'R1' }], nets: [{ name: 'A', source_net: 'A' }], ports: [{ net: 'A', role: 'signal_in' }], card: { notes: [{ text: '远离热源', cite: [{ source: 'ds', page: 2 }] }] } })
+  await put('lib/sensor-x/module.json', { parts: [{ ref: 'U1', source_ref: 'U1' }, { ref: 'R1', source_ref: 'R1' }], nets: [{ name: 'A', source_net: 'A' }], ports: [{ net: 'A', role: 'signal_in' }], no_connect: [], changes: [], card: { notes: [{ text: '远离热源', cite: [{ source: 'ds', page: 2 }] }] } })
   assert.deepEqual((await reviewModules(options)).drafts, ['sensor-x'])
+  await put('lib/sensor-x/drawn.json', {})
+  await put('lib/sensor-x/schematic.png', '')
+  await reviewModules(options)
   const { draft } = (await dataOf(join(from, 'plan', 'review.html'))).modules[0]
+  assert.deepEqual([draft.picture, draft.image, draft.approval, draft.bound], ['data:image/png;base64,', '../lib/sensor-x/schematic.png', undefined, undefined])
   assert.deepEqual([draft.ports, draft.notes], [[{ net: 'A', role: '信号输入', outside: '原图接 R2' }], [{ text: '远离热源', page: 2 }]])
   assert.ok(draft.gaps.length > 0)
 

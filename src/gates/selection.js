@@ -7,7 +7,9 @@
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { EdaError } from '../eda.js'
+import { checkValue } from '../library.js'
 import { checkPackages } from '../package-check.js'
+import { assignRefs, checkSelected, keptModules, outgrown, previousSetup, readNeeds, readUse, SETUP_SCHEMA, setupBrief, setUpModules, writeUse } from '../module-use.js'
 import { readBudget } from './budget.js'
 
 export const SELECTION_INSTRUCTIONS = `以资深硬件工程师的身份，为需求契约里的每个功能块选定器件，交回 parts。
@@ -150,7 +152,8 @@ async function checkDatasheet(projectDir, file) {
   return undefined
 }
 
-async function checkLibrary(projectDir, parts, library, core) {
+const LOCKED = '是模块带来的，不能单独换：把 core 登记为 fail，重新挑模块，或者这块不用库里的'
+async function checkLibrary(projectDir, parts, library, core, fromModules = new Set()) {
   const approved = core === undefined ? undefined : new Set(core.parts.map(part => part.lcsc))
   const ids = [...new Set(parts.map(part => part.lcsc))]
   const devices = new Map((await library.getByLcscIds(ids)).map(device => [device.lcsc, device]))
@@ -165,7 +168,7 @@ async function checkLibrary(projectDir, parts, library, core) {
       continue
     }
     if (device.flags.includes('community')) problems.push(`${at}：是 C99 社区器件，换系统库里的器件`)
-    if (device.flags.includes('discontinued')) problems.push(`${at}：已停产（${device.lcscName}），换一个型号`)
+    if (device.flags.includes('discontinued')) problems.push(`${at}：已停产（${device.lcscName}），${fromModules.has(part.lcsc) ? LOCKED : '换一个型号'}`)
     if (!sameMpn(part.mpn, device.mpn)) problems.push(`${at}：型号对不上，库里这个编号是 ${device.mpn}（${device.manufacturer}）`)
     if (device.needsDatasheet && approved !== undefined && !approved.has(part.lcsc)) {
       problems.push(`${at}：位号前缀是 ${device.designator}，芯片和模组要由用户选定，这个不在用户选定的核心器件里。用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 给候选、请用户选`)
@@ -178,7 +181,7 @@ async function checkLibrary(projectDir, parts, library, core) {
       if (bad !== undefined) problems.push(`${at}：${bad}`)
     }
     for (const problem of packages.get(part.lcsc) ?? []) {
-      problems.push(`${at}：${problem}${approved?.has(part.lcsc) ? '。这是用户选定的核心器件：用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选' : ''}`)
+      problems.push(`${at}：${problem}${approved?.has(part.lcsc) ? '。这是用户选定的核心器件：用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选' : fromModules.has(part.lcsc) ? `。${LOCKED}` : ''}`)
     }
     rows.push({ ...part, library: device })
   }
@@ -215,6 +218,12 @@ function renderMarkdown(contract, rows) {
   return lines.join('\n')
 }
 
+const MODULE_NOTE = `
+用了模块库里模块的功能块（modules 里列着）：
+- 模块的器件照样写进 parts，lcsc、mpn、value、数量照 modules 里的，block 写功能块名，constraints、basis、datasheet 由你补；一样都不能少，也不能换；写进 omit 的、被 values 换掉的不写。模块以外的器件（接插件等）另写。
+- 可调的（params）要改时，在 modules 里写 values：哪颗、新取值、对应的 C 编号，程序重算并核对范围；parts 里写新的那颗。
+- 模块对外部的每条要求（needs）都要在 modules 里答复：由哪个功能块的什么器件满足，或为什么这块板不需要。`
+
 async function previousSelection(projectDir) {
   const raw = await readFile(join(projectDir, EVIDENCE_JSON), 'utf8').catch(() => undefined)
   if (raw === undefined) return undefined
@@ -225,20 +234,24 @@ async function previousSelection(projectDir) {
 
 /**
  * 构造 selection 闸门的执行器。
- * @param {{library: {getByLcscIds(ids: string[]): Promise<object[]>}}} options
+ * @param {{library: {getByLcscIds(ids: string[]): Promise<object[]>, details(ids: string[]): Promise<object[]>}}} options
  */
 export function createSelectionRunner({ library }) {
   return async function selection({ projectDir, contract, data }) {
     const budget = await readBudget(projectDir)
     const core = await readCore(projectDir)
+    const { kept, blocked } = await keptModules(projectDir, contract)
+    if (blocked) return { blocked }
+    const lastUse = kept.length > 0 ? await readUse(projectDir) : undefined
     const needs = async rejected => ({
       needs: {
-        instructions: SELECTION_INSTRUCTIONS,
-        schema: SELECTION_SCHEMA,
+        instructions: kept.length > 0 ? `${SELECTION_INSTRUCTIONS}${MODULE_NOTE}` : SELECTION_INSTRUCTIONS,
+        schema: kept.length > 0 ? { ...SELECTION_SCHEMA, properties: { ...SELECTION_SCHEMA.properties, modules: SETUP_SCHEMA } } : SELECTION_SCHEMA,
+        ...(kept.length > 0 ? { module_parts: setupBrief(kept) } : {}),
         ...(budget !== undefined ? { modules: budget.blocks.map(block => block.name) } : {}),
         ...(core !== undefined ? { core: core.parts.map(part => ({ block: part.block, role: part.role, lcsc: part.lcsc, mpn: part.mpn })) } : {}),
         ...(rejected !== undefined ? { rejected } : {}),
-        ...(await previousSelection(projectDir).then(previous => (previous ? { previous } : {}))),
+        ...(await previousSelection(projectDir).then(previous => (previous ? { previous: { ...previous, ...(lastUse ? { modules: previousSetup(kept, lastUse) } : {}) } } : {}))),
         hint: rejected !== undefined
           ? '选型被退回，按 rejected 逐条改正后，用 run 重新交回全部 parts：{"data":{"selection":{"parts":[...]}}}'
           : '按 instructions 选型，用 run 交回：{"data":{"selection":{"parts":[...]}}}。有 previous 时是上一版的选型，只改受需求变更影响的器件',
@@ -246,7 +259,9 @@ export function createSelectionRunner({ library }) {
     })
     if (data === undefined) return needs()
 
-    const shape = checkShape(data)
+    const { modules: setup, ...plain } = data !== null && typeof data === 'object' ? data : {}
+    const shape = checkShape(kept.length > 0 && data !== null && typeof data === 'object' ? plain : data)
+    if (kept.length > 0 && setup !== undefined) checkValue(setup, SETUP_SCHEMA, 'modules', shape)
     if (shape.length > 0) return needs(shape)
     const constraints = checkConstraints(data.parts, contract)
     if (constraints.length > 0) return needs(constraints)
@@ -254,14 +269,31 @@ export function createSelectionRunner({ library }) {
     if (upstream.length > 0) return needs(upstream)
 
     let checked
+    let used = []
     try {
-      checked = await checkLibrary(projectDir, data.parts, library, core)
+      if (kept.length > 0) {
+        const wants = await readNeeds(projectDir)
+        const grown = outgrown(kept, wants, budget)
+        if (grown.length > 0) return needs(grown.map(problem => `挑模块时写的需求和现在的预算对不上：${problem}。把 core 登记为 fail，重交 module_needs`))
+        const wanted = [...new Set((setup ?? []).flatMap(item => (item.values ?? []).map(value => value.lcsc)))]
+        const result = setUpModules(kept, setup, wanted.length > 0 ? await library.details(wanted) : [], { needs: wants, rails: new Map((budget?.rails ?? []).map(rail => [rail.name.trim(), rail])) })
+        used = result.used
+        const missing = [...result.problems, ...checkSelected(used, data.parts)]
+        if (missing.length > 0) return needs(missing)
+      }
+      checked = await checkLibrary(projectDir, data.parts, library, core, new Set(kept.flatMap(item => item.binding.parts.map(part => part.lcsc))))
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `选型要在嘉立创系统器件库里核对 C 编号，但${error.message}` }
       throw error
     }
     if (checked.problems.length > 0) return needs(checked.problems)
 
+    if (kept.length > 0) {
+      // 上一版里 Agent 自己的器件用掉的位号要让开，不然同一个位号前后是两颗器件。
+      const drawn = JSON.parse(await readFile(join(projectDir, 'wish', 'schematic-connections.json'), 'utf8').catch(() => 'null'))
+      const expanded = new Set(Object.values(drawn?.module_blocks ?? {}).flat())
+      await writeUse(projectDir, { revision: contract.revision, modules: used, refs: assignRefs(used, lastUse?.refs, (drawn?.components ?? []).map(item => item.ref).filter(ref => !expanded.has(ref))) })
+    }
     await mkdir(join(projectDir, 'wish'), { recursive: true })
     const saved = { revision: contract.revision, at: new Date().toISOString(), parts: checked.rows }
     await writeFile(join(projectDir, EVIDENCE_JSON), `${JSON.stringify(saved, null, 2)}\n`, 'utf8')

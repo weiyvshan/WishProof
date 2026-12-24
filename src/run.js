@@ -19,7 +19,9 @@ import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { mechanicalBlock } from './fixed.js'
-import { GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
+import { ACTIONS, GATES, KINDS, LedgerError, SOURCES, readContract, runLedger } from './ledger.js'
+import { scanLibrary } from './module-store.js'
+import { moduleWarnings } from './module-use.js'
 import { countRules, projectNames } from './stats.js'
 import { CODE_VERSION } from './version.js'
 
@@ -68,7 +70,7 @@ export function defaultRunners({ session } = {}) {
   const library = editorLibrary({ session })
   return {
     budget: createBudgetRunner(),
-    core: createCoreRunner({ library }),
+    core: createCoreRunner({ library, modules: scanLibrary }),
     selection: createSelectionRunner({ library }),
     erc: createErcRunner({ editor: schematic }),
     netlist: createNetlistRunner({ editor: schematic }),
@@ -92,6 +94,7 @@ export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist',
  */
 export async function agentLedger(action, args = {}) {
   const { by, ...rest } = args
+  if (!ACTIONS.includes(action)) throw new LedgerError('BAD_ACTION', `action 只能是 ${ACTIONS.join(' / ')}`)
   if (action === 'gate' && rest.status === 'pass' && AUTOMATED_GATES.includes(rest.gate)) {
     throw new LedgerError('NOT_MANUAL', `闸门 ${rest.gate} 由 run 核对并登记，不能手工登记通过：用 run 把数据交给它`)
   }
@@ -297,7 +300,15 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
   }
 }
 
-export async function runWish({ project_dir: projectDir, wish, items, data: given, data_file: dataFile, runners = defaultRunners() }) {
+export async function runWish(args) {
+  const result = await advance(args)
+  // 用过的模块停用、有新版、找不到了：不管停在哪一步都要提醒，做完的工程也一样。
+  const contract = await readContract(args.project_dir).catch(() => undefined)
+  const warnings = contract === undefined ? [] : await moduleWarnings(contract, args.scan)
+  return warnings.length > 0 ? { ...result, module_warnings: warnings } : result
+}
+
+async function advance({ project_dir: projectDir, wish, items, data: given, data_file: dataFile, runners = defaultRunners() }) {
   const data = await loadData(projectDir, given, dataFile)
   let contract = await readContract(projectDir).catch((error) => {
     if (error instanceof LedgerError && error.code === 'NO_CONTRACT') return undefined

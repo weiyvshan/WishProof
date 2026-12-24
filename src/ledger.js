@@ -146,6 +146,7 @@ export function renderMarkdown(contract) {
     '|---|---|---|',
     ...summary.gates.map(gate => `| ${gate.gate} | ${gate.state}${gate.manual ? '（手工核对，程序没有查）' : ''}${gate.passedAt ? `（第 ${gate.passedAt} 版的结果）` : ''}${gate.redo ? `（${gate.redo} 重做了，要重跑）` : ''} | ${gate.evidence ?? ''} |`),
     '',
+    ...(contract.modules?.length > 0 ? ['## 用了模块库里的模块', '', '| 功能块 | 模块 | 版本 | 副本 |', '|---|---|---|---|', ...contract.modules.map(item => `| ${item.block} | ${item.id}${item.private ? '（私有）' : ''} | 第 ${item.version} 版 | ${item.dir} |`), ''] : []),
     '## 版本记录',
     '',
     ...contract.history.map(entry => `- 第 ${entry.revision} 版（${entry.at}）：${entry.reason}`),
@@ -260,6 +261,20 @@ const handlers = {
       ...(by === 'manual' && approvedBy !== '' ? { approvedBy } : {}),
       ...(args.note ? { note: args.note } : {}),
       ...(invalidated.length > 0 ? { invalidated } : {}),
+    }
+    return contract
+  },
+
+  // 用了模块库里的哪些模块。只由 core 闸门在用户选定后登记，不在 ACTIONS 里，Agent 不能手工改。
+  async modules(args) {
+    const contract = await load(args.project_dir)
+    if (args.modules.length > 0) contract.modules = args.modules
+    else delete contract.modules
+    // 选型和后面几步都是照着旧模块做的，带到这一版的结论也不算数了。
+    const at = new Date().toISOString()
+    for (const later of GATES.slice(GATES.indexOf('core') + 1)) {
+      const record = contract.gates[later]
+      if (record?.revision === contract.revision && ['pass', 'waived'].includes(record.status)) record.redo ??= { gate: 'core', at }
     }
     return contract
   },

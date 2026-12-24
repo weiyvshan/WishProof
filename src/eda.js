@@ -181,8 +181,34 @@ export function normalizeDevice(raw) {
   }
 }
 
+const known = value => (value === undefined || value === '' || value === '-' ? undefined : String(value))
+/** 器件的规格参数。库里没写的字段是 undefined。 */
+export function normalizeDetails(raw) {
+  const other = raw?.otherProperty ?? {}
+  return {
+    ...normalizeDevice(raw),
+    tolerance: known(other.Tolerance),
+    voltage: known(other['Voltage Rating']) ?? known(other['Voltage-Supply(Max)']),
+    dielectric: known(other['Temperature Coefficient']),
+    color: known(other['Illumination Color']),
+    pins: raw?.pins,
+    ...(raw?.pinsError ? { pinsError: raw.pinsError } : {}),
+  }
+}
+
 const GET_CODE = `const r = await eda.lib_Device.getByLcscIds(ARGS.ids);
 return [].concat(r || []).map(i => ({ name: i.name, supplierId: i.supplierId, manufacturer: i.manufacturer, footprintName: i.footprintName, otherProperty: i.otherProperty }));`
+
+const DETAILS_CODE = `const out = [];
+for (const d of [].concat((await eda.lib_Device.getByLcscIds(ARGS.ids)) || [])) {
+  const item = { name: d.name, supplierId: d.supplierId, manufacturer: d.manufacturer, footprintName: d.footprintName, otherProperty: d.otherProperty };
+  try {
+    const g = await eda.lib_Symbol.getGeometry(d.symbol.uuid, d.symbol.libraryUuid);
+    item.pins = g.pins.map(p => ({ number: String(p.pinNumber), name: String(p.pinName == null ? '' : p.pinName) }));
+  } catch (e) { item.pinsError = String((e && e.message) || e); }
+  out.push(item);
+}
+return out;`
 
 const SEARCH_CODE = `const a = ARGS;
 const r = await eda.lib_Device.search(a.key, undefined, undefined, undefined, a.size, a.page);
@@ -198,6 +224,12 @@ export function editorLibrary({ session } = {}) {
       if (ids.length === 0) return []
       const raw = await invoke(GET_CODE, { ids }, { session })
       return raw.map(normalizeDevice)
+    },
+    /** 取器件的规格参数和符号的每个引脚：在 getByLcscIds 的字段上加 tolerance、voltage、dielectric、color、pins。 */
+    async details(ids) {
+      if (ids.length === 0) return []
+      const raw = await invoke(DETAILS_CODE, { ids }, { session })
+      return raw.map(normalizeDetails)
     },
     /** 按 C 编号读符号的引脚号和封装丝印的线宽，选型时查封装问题用：{C编号: {pins?, silk?}}。 */
     async packages(ids) {

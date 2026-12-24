@@ -70,6 +70,17 @@ async function renderPackage(projectDir, contract) {
     lines.push('## 核心器件（用户选定）', '', '| 模块 | 用途 | 型号 | C 编号 | 是否推荐项 |', '|---|---|---|---|---|',
       ...core.parts.map(part => row([part.block, part.role, part.mpn, part.lcsc, part.recommended ? '是' : '否'])), '')
   }
+  if (contract.modules?.length > 0) {
+    const use = await readJson(projectDir, 'wish/module-use.json')
+    lines.push('## 用了模块库里的模块', '', '| 功能块 | 模块 | 版本 | 说明 |', '|---|---|---|---|',
+      ...contract.modules.map(item => row([item.block, item.id, `第 ${item.version} 版`, [item.delegated && '代审通过，用户还没有亲自确认', item.private && '私有模块，公开工程前要处理'].filter(Boolean).join('；')])), '',
+      '模块里的器件和连接由程序照模块展开，没有改动。可调的参数和外部要满足的条件：', '',
+      ...(use?.modules ?? []).flatMap(item => [
+        ...item.params.map(param => `- ${item.block}：${param.id} = ${param.value}${param.unit}`),
+        ...item.omitted.map(part => `- ${item.block}：没有放可选的 ${part.ref}，${part.why}`),
+        ...item.needs.map(need => `- ${item.block} 要求“${need.need}”：${need.how}`),
+      ]), '')
+  }
   if (modules !== undefined) {
     lines.push('## 模块', '', '| 模块 | 位号 | 芯片引脚 | 额定值 | 外围计算 |', '|---|---|---|---|---|',
       ...modules.modules.map(module => row([module.name, module.refs.join(' '), `${module.pins.length} 个`, `${module.ratings.length} 项`, `${module.calcs.length} 条`])), '',
