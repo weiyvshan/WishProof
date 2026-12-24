@@ -7,6 +7,9 @@ export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost
 export const SOURCES = ['user', 'derived', 'assumed']
 // 出制造文件前必须在当前版本上通过的闸门，顺序即执行顺序。
 export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
+/** 改版时不能单独保留的：左边重做，右边的结论对的就是旧东西。别的闸门要不要重做由 Agent 判断。 */
+// 制造文件的几个闸门要对着这一版读回的板查，所以连带 geometry；它只读板子，不改。
+const FOLLOWS = { erc: ['netlist'], drc: ['geometry', 'dfm', 'bom', 'export'], dfm: ['geometry', 'export'], bom: ['geometry', 'export'], export: ['geometry'] }
 export const GATE_STATUS = ['pass', 'fail', 'waived']
 export const ACTIONS = ['init', 'upsert', 'lock', 'revise', 'gate', 'status']
 
@@ -197,8 +200,10 @@ const handlers = {
   async revise(args) {
     const contract = await load(args.project_dir)
     if (typeof args.reason !== 'string' || args.reason.trim() === '') fail('BAD_ARGS', 'revise 需要 reason（用户提出的变更）')
-    const affects = args.affects ?? GATES
-    for (const gate of affects) if (!GATES.includes(gate)) fail('BAD_ARGS', `不认识的闸门 ${gate}`)
+    const given = args.affects ?? GATES
+    for (const gate of given) if (!GATES.includes(gate)) fail('BAD_ARGS', `不认识的闸门 ${gate}`)
+    // 只写了 drc 时，读回和制造文件还是旧板子的：照着它做出来的闸门一起失效。
+    const affects = GATES.filter(gate => given.includes(gate) || given.some(from => FOLLOWS[from]?.includes(gate)))
     const previous = contract.revision
     contract.revision += 1
     const unlock = { unlockApprovedBy: args.unlock_approved_by }

@@ -100,7 +100,7 @@ export const contractTool = {
     ids: { type: 'array', items: { type: 'string' }, description: 'lock：要锁定的约束编号' },
     remove: { type: 'array', items: { type: 'string' }, description: 'revise：要删除的约束编号' },
     reason: { type: 'string', description: 'revise：用户提出变更的原话' },
-    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效' },
+    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效。写了 drc，读回和制造文件的几个闸门自动一起失效' },
     unlock_approved_by: { type: 'string', description: '修改或删除锁定约束时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
     status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },

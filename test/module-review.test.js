@@ -118,3 +118,21 @@ test('写进页面的数据原样读得回来', () => {
   assert.deepEqual(JSON.parse(fillPage('<<__DATA__>>', data).slice(2, -2)), data)
   assert.ok(!fillPage('__DATA__', data).includes('<'))
 })
+
+test('审核页：库里已有旧版时，标出这一版新加、改过的说明和要求', async (t) => {
+  const { from, put, plan } = await folder(t)
+  await put('plan/final.json', { ...plan('a'), drafts: ['a.json', 'b.json'] })
+  const module = (version, notes, needs, more = {}) => ({ id: 'sensor-x', version, parts: [{ ref: 'U1', source_ref: 'U1', mpn: 'X' }], nets: [{ name: 'A', source_net: 'A' }], ports: [{ net: 'A', role: 'signal_in', needs }], no_connect: [], sources: [{ id: 'ds', mpn: 'X' }, { id: 'guide', mpn: 'Y', title: '设计指南' }], card: { core: 'U1', notes }, ...more })
+  await mkdir(join(from, 'old', 'sensor-x'), { recursive: true })
+  await put('old/sensor-x/module.json', module(1, [{ text: '远离热源' }, { text: '旧的' }], ['要上拉'], { changes: [{ what: '切出', why: 'x' }] }))
+  await put('lib/sensor-x/module.json', module(2, [{ text: '远离热源' }, { text: '铣槽', stage: ['choose', 'layout'], cite: [{ source: 'guide', page: 8 }] }], ['要上拉', '接 3.3V'], { changes: [{ what: '切出', why: 'x' }, { what: '补说明', why: 'y' }] }))
+  const file = join(from, 'plan', 'review.html')
+  const draftOf = async (libraries) => { await reviewModules({ from, plan: join(from, 'plan', 'final.json'), library: join(from, 'lib') }, { libraries }); return (await dataOf(file)).modules[0].draft }
+  const draft = await draftOf([{ dir: join(from, 'old') }])
+  assert.deepEqual(draft.update, { from: 1, to: 2, same: false, why: ['补说明'] })
+  assert.deepEqual(draft.needs, ['A：接 3.3V'])
+  assert.deepEqual(draft.notes, [{ text: '远离热源' }, { text: '铣槽', from: '设计指南 第 8 页', stage: '挑模块、布局布线', fresh: true }])
+  // 库里没有旧版的，和以前一样。
+  const alone = await draftOf([])
+  assert.deepEqual([alone.update, alone.needs, alone.notes.some(note => note.fresh)], [undefined, undefined, false])
+})

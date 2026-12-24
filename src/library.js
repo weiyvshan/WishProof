@@ -11,6 +11,12 @@ export const MODULE_STATUS = ['draft', 'usable', 'retired']
 /** 可信度，从低到高：仅参考、来源做过实物、已打样、已实测。后两级只算自己用这个模块做的板。 */
 export const MODULE_TRUST = ['reference', 'source_built', 'prototyped', 'measured']
 export const CATEGORIES = ['取电', '充电', '降压', '线性稳压', '主控', '传感器', '通信', '保护']
+/** 传感器测什么。同样是传感器，六轴测不了温湿度，挑模块时要分开。 */
+export const MEASURES = ['温度', '湿度', '加速度', '角速度', '磁场', '气压', '光照', '气体', '距离', '电流']
+/** 注意事项在哪一步要用上：挑模块、选型和原理图、布局布线、交付（下单、固件、样板实测）。 */
+export const NOTE_STAGES = ['choose', 'circuit', 'layout', 'deliver']
+/** 给人看的步骤名。 */
+export const STAGE_NAMES = { choose: '挑模块', circuit: '原理图', layout: '布局布线', deliver: '下单和调试' }
 /** 能收进公开库的许可证（SPDX 标识）。 */
 export const LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'CERN-OHL-P-2.0', 'CC-BY-3.0', 'CC-BY-4.0']
 
@@ -86,10 +92,11 @@ export const MODULE_FILE_SCHEMA = object(['format', 'id', 'version', 'status', '
   retired: object(['reason', 'at'], { reason: TEXT, at: DATE }),
   card: object(['category', 'function', 'not_for', 'notes'], {
     category: { type: 'string', enum: CATEGORIES },
+    measures: list({ type: 'string', enum: MEASURES }, { minItems: 1, description: '传感器测什么；芯片内部用来校准的不算' }),
     function: { ...TEXT, description: '一句话说明做什么，带上接法' },
     core: { type: 'string', pattern: REF, description: '核心芯片的位号；没有核心芯片的不写' },
     not_for: list(TEXT, { description: '不适用的情况' }),
-    notes: list(object(['text'], { text: TEXT, when: { ...TEXT, description: '适用条件' }, url: TEXT, cite: CITE }), { description: '注意事项' }),
+    notes: list(object(['text'], { text: TEXT, when: { ...TEXT, description: '适用条件' }, stage: list({ type: 'string', enum: NOTE_STAGES }, { minItems: 1, description: 'choose 挑模块时就要知道的（会改板子外形、供电、契约的）| circuit 选型和原理图 | layout 布局布线 | deliver 下单、固件、样板实测。程序在那一步带给 Agent；不写的按 circuit 算' }), url: TEXT, cite: CITE }), { description: '注意事项' }),
   }),
   parts: list(object(['ref', 'kind'], {
     ref: { type: 'string', pattern: REF, description: '沿用原图的位号' },

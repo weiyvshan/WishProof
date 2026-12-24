@@ -402,15 +402,22 @@ function showModule(id, picked) {
   head(module.short, module.function, true)
   const asks = D.questions.filter(item => item.module === id)
   const draft = module.draft
+  const attention = [
+    draft?.needs?.length > 0 && section('新增：外部要满足', '', el('ul', { className: 'plain' }, draft.needs.map(text => el('li', { textContent: text })))),
+    draft?.notes.length > 0 && section('用的时候要注意', draft.notes.some(note => note.fresh) ? `标“新”的是这一版加的或改过的，共 ${draft.notes.filter(note => note.fresh).length} 条` : '', el('ul', { className: 'plain' }, [...draft.notes].sort((a, b) => (b.fresh === true) - (a.fresh === true)).map(note => el('li', {}, note.fresh ? el('span', { className: 'state now', textContent: '新', style: 'margin-right:6px' }) : undefined, note.stage ? el('b', { textContent: `${note.stage}：` }) : undefined, note.text, note.from ? el('span', { className: 'val', textContent: `（${note.from}）` }) : undefined, note.page ? el('button', { className: 'link', textContent: `手册第 ${note.page} 页`, style: 'margin-left:6px', onclick: () => openBook(D.books.find(book => book.file === module.book), note.page) }) : undefined)))),
+  ]
   $('body').replaceChildren(...[
     asks.length > 0 && section('要你定', `${asks.length} 处${asks.every(item => settled('q:' + item.ask)) ? '，都定了' : ''}`, asks.map(question)),
+    draft?.update && section(`第 ${draft.update.to} 版改了什么`, draft.update.same ? `电路和用料跟库里的第 ${draft.update.from} 版一样` : `和库里的第 ${draft.update.from} 版比，电路或用料有变`, el('ul', { className: 'plain' }, draft.update.why.map(text => el('li', { textContent: text })))),
+    // 出新版时先看说明：多半只有它变了。
+    ...(draft?.update ? attention : []),
     draft?.image && section('正式原理图', '嘉立创EDA 画的，编辑器检查和逐脚对网表都过了', el('a', { href: draft.image, target: '_blank', rel: 'noopener' }, el('img', { src: draft.picture, alt: `${module.short} 的原理图`, className: 'drawn' }))),
     draft?.changes.length > 0 && section('和原图不一样的', '', el('ul', { className: 'plain' }, draft.changes.map(text => el('li', { textContent: text })))),
     draft?.swapped?.length > 0 && section('引脚编号和原图不同', '照原图的编号接会接错，已按手册换好', el('ul', { className: 'plain' }, draft.swapped.map(item => el('li', {}, el('b', { textContent: `${item.ref}：` }), item.map.length > 160 ? `${item.map.slice(0, 160)}……` : item.map, el('div', { className: 'val', textContent: item.why }))))),
     section('收进来的', `${refs.length} 个，图上涂色`, el('div', { className: 'parts' }, module.parts.map(part => partRow(part, module, picked)))),
     near.length > 0 && section('在旁边但没收', `${near.length} 个，图上是虚线框`, el('div', { className: 'parts' }, near.map(part => partRow(part, owner.get(part.ref)?.module, picked)))),
     draft && section('对外的接口', '', el('div', { className: 'ports' }, draft.ports.flatMap(port => [el('b', { textContent: port.net }), el('span', { textContent: port.role }), el('span', { textContent: port.outside })]))),
-    draft?.notes.length > 0 && section('用的时候要注意', '', el('ul', { className: 'plain' }, draft.notes.map(note => el('li', {}, note.text, note.page ? el('button', { className: 'link', textContent: `手册第 ${note.page} 页`, style: 'margin-left:6px', onclick: () => openBook(D.books.find(book => book.file === module.book), note.page) }) : undefined)))),
+    ...(draft?.update ? [] : attention),
     draft?.gaps.length > 0 && section('还没填的', '后面几步会补，现在不用管', el('details', {}, el('summary', { textContent: `${draft.gaps.length} 项` }), el('ul', { className: 'plain' }, draft.gaps.map(gap => el('li', { textContent: gap }))))),
     draft?.waiting ? section('要不要入库', draft.approval?.delegated ? `${draft.approval.by}代审通过了，等你确认` : '', judge('m:' + id, '确认入库', '退回')) : section(draft?.image ? '可以入库吗' : '这个模块分得对吗', '', judge('m:' + id)),
   ].filter(Boolean))

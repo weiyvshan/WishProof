@@ -10,13 +10,13 @@ import { createSelectionRunner } from '../src/gates/selection.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkModule, moduleDigest } from '../src/library.js'
 import { circuitDigest } from '../src/module-bind.js'
-import { assignRefs, checkNeeds, matchModules, mergeModules, misfit, moduleTexts, moduleWarnings, setUpModules } from '../src/module-use.js'
+import { assignRefs, checkNeeds, matchModules, mergeModules, misfit, moduleNotes, moduleTexts, outgrown, moduleWarnings, setUpModules } from '../src/module-use.js'
 import { agentLedger, runWish } from '../src/run.js'
 
 /** 编造的充电模块：充电电流由 R9 调，发光管可以不放，立创符号的正负极编号和模块相反。 */
 const charger = () => ({
   format: 1, id: 'charger-x', version: 2, status: 'usable', trust: 'reference',
-  card: { category: '充电', function: '单节锂电充电', core: 'U6', not_for: ['边充边用'], notes: [] },
+  card: { category: '充电', function: '单节锂电充电', core: 'U6', not_for: ['边充边用'], notes: [{ text: '没标步骤的' }, { text: 'USB 要 1A', stage: ['choose'] }, { text: 'U6 的热从 R9 旁边走，别学 U61', when: '画板时', stage: ['layout'] }] },
   parts: [
     { ref: 'U6', kind: 'ic', mpn: 'X831', package: 'SOT-23-5', source_ref: 'U6' },
     { ref: 'R9', kind: 'resistor', value: '10kΩ', tolerance: '1%', package: '0402', source_ref: 'R9' },
@@ -73,6 +73,23 @@ test('筛模块：电流看能不能调到，电池只比最高电压；不合�
   const at = (low, high) => misfit(need(), buck, new Map([...rails(), ['VBAT', { min_v: low, max_v: high }]]))
   assert.deepEqual([at(3.2, 3.4), at(1.75, 1.85)], [[], []])
   assert.match(at(4.9, 5.1).join(), /能调 1\.2～3\.32V，VBAT 要 4\.9～5\.1V/u)
+})
+
+test('筛传感器：要测的它测不了就不合适；没写测什么的提醒去看手册', () => {
+  const sensor = measures => change(charger, (data) => { data.card.category = '传感器'; if (measures) data.card.measures = measures; data.ports = data.ports.filter(port => port.role !== 'power_out'); data.params = []; data.ports[0].max_ma = 1 })
+  const want = { block: '充电', category: '传感器', measures: ['温度', '湿度'], power: [{ role: 'power_in', rail: 'VBUS', max_ma: 1 }], interfaces: [] }
+  assert.deepEqual(misfit(want, sensor(['温度', '湿度']), rails()), [])
+  assert.deepEqual(misfit(want, sensor(['加速度', '角速度']), rails()), ['测的是加速度、角速度，不测温度、湿度'])
+  assert.deepEqual(misfit(want, sensor(['温度']), rails()), ['测的是温度，不测湿度'])
+  const [{ fits }] = matchModules([want], [{ id: 'old', data: sensor() }], budget())
+  assert.match(fits[0].cautions.join(), /没写测什么，对着手册确认能测温度、湿度/u)
+  const problems = (needs, options) => checkNeeds({ module_needs: [needs, { block: 'USB/插座', category: null, why: 'x', power: [], interfaces: [] }] }, budget(), options).join()
+  assert.match(problems({ ...want, measures: undefined }), /measures/u)
+  const { measures: _measures, ...silent } = want
+  assert.match(problems(silent), /“充电”是传感器，要写 measures/u)
+  assert.match(problems(need({ measures: ['温度'] })), /不是传感器，不写 measures/u)
+  // 以前挑好的没有这一项，重过选型时不为它退回。
+  assert.doesNotMatch(outgrown([{ block: '充电' }], new Map([['充电', silent]]), budget()).join(), /measures/u)
 })
 
 test('需求要写全：每个功能块、预算里接着的每条轨', () => {
@@ -327,6 +344,7 @@ test('core 闸门：先挑模块，用户选定后不再问它的芯片；剩下
   assert.match((await run({ core: { candidates: [] } })).rejected.join(), /先看模块库/u)
   const pick = await run({ core: NEEDS })
   assert.deepEqual([pick.stage, pick.matches[0].fits[0].id], ['choose_module', 'charger-x'])
+  assert.deepEqual(pick.matches[0].fits[0].notes, ['USB 要 1A'])
   assert.equal((await run()).stage, 'choose_module', '等用户的时候再跑还停在这里')
   for (const [choices, pattern] of [[[], /还没有选/u], [[{ block: '充电', module: 'nope', approved_by: 'x' }], /合适的有 charger-x/u], [[{ block: 'USB/插座', module: null, approved_by: 'x' }], /没有可选的模块/u]]) assert.match((await run({ core: { module_choices: choices } })).rejected.join(), pattern)
   const next = await run({ core: { module_choices: [{ block: '充电', module: 'charger-x', approved_by: '用库里的' }] } })
@@ -375,6 +393,8 @@ test('选型和连接：模块的料一样不能少，端口接好后程序展�
   const asked = await run()
   const needsFile = JSON.parse(await readFile(join(dir, 'wish', 'needs-selection.json'), 'utf8'))
   assert.deepEqual([asked.gate, needsFile.module_parts[0].parts.length, needsFile.schema.properties.modules !== undefined], ['selection', 3, true])
+  // 注意事项各在各的步骤带出来：没标的算选型和原理图这一步。
+  assert.deepEqual(needsFile.module_parts[0].notes, ['没标步骤的'])
   assert.match((await run({ selection: { parts: parts.slice(0, 2), modules: setup } })).rejected.join(), /D3 是 C3，要 1 个，选型表里有 0 个/u)
   assert.match((await run({ selection: { parts } })).rejected.join(), /要求外部满足这些/u)
   const erc = createErcRunner({ editor: { symbols: async () => Object.fromEntries([['C1', 9], ['C2', 2], ['C3', 2], ['C5', 3]].map(([id, n]) => [id, { pins: Array.from({ length: n }, (_, i) => ({ number: String(i + 1), name: '', side: 'left', x: 0, y: i * 10 })), bbox: { minX: 0, minY: 0, maxX: 1, maxY: 1 } }])) } })
@@ -383,13 +403,20 @@ test('选型和连接：模块的料一样不能少，端口接好后程序展�
   const passed = await go({ selection: { parts, modules: setup } })
   assert.equal(passed.gate, 'erc')
   const brief = JSON.parse(await readFile(join(dir, 'wish', 'needs-erc.json'), 'utf8'))
+  // 布局那一步的位号换成工程里的；不是模块里的位号不动。
+  assert.deepEqual(await moduleNotes(dir, await readContract(dir), 'layout'), [{ block: '充电', module: 'charger-x 第 2 版', notes: ['画板时：U1 的热从 R1 旁边走，别学 U61'] }])
+  assert.deepEqual(await moduleNotes(dir, await readContract(dir), 'deliver'), [])
   assert.deepEqual([brief.modules[0].refs, brief.modules[0].ports.length], [{ U6: 'U1', R9: 'R1', D3: 'D1' }, 5])
+  assert.deepEqual(brief.module_notes, [{ block: '充电', module: 'charger-x 第 2 版', notes: ['没标步骤的'] }], '连接关系这一步也带')
   assert.match((await go({ erc: rest() })).rejected.join(), /modules/u)
   // 写了不放、选型表里却还留着的：说清楚要从选型表里删，不是补到图上。
   const useFile = join(dir, 'wish', 'module-use.json')
   const whole = await readFile(useFile, 'utf8')
   await writeFile(useFile, JSON.stringify(change(() => JSON.parse(whole), (value) => { value.modules[0].parts = value.modules[0].parts.filter(part => part.ref !== 'D3') })))
   assert.match((await go({ erc: { ...rest(), modules: PORTS() } })).rejected.join('；'), /“充电”的 D3（C3）选型时写了不放或换了料.*从 parts 里删掉，不要补到图上/u)
+  // 没放的器件不能留着模块里的位号：板上可能另有一颗同名的。
+  await writeFile(useFile, JSON.stringify(change(() => JSON.parse(whole), (value) => { value.modules[0].parts = value.modules[0].parts.filter(part => part.ref !== 'R9') })))
+  assert.match((await moduleNotes(dir, await readContract(dir), 'layout'))[0].notes[0], /U1 的热从 （没放的 R9） 旁边走/u)
   await writeFile(useFile, whole)
   assert.match((await go({ erc: { ...rest(), modules: [{ block: '充电', ports: { VBUS: 'VBUS' } }] } })).rejected.join(), /VBAT、GND 必须接/u)
   const drawn = await go({ erc: { ...rest(), modules: PORTS() } })

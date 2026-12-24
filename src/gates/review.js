@@ -5,6 +5,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { GATES } from '../ledger.js'
+import { RATING_KINDS } from './module.js'
 
 const REVIEW_JSON = 'wish/review.json'
 const REVIEW_MD = 'wish/review.md'
@@ -41,7 +42,8 @@ async function readJson(projectDir, file) {
 /** 余量最紧的几项额定值。 */
 function tightest(modules, count = 5) {
   return modules.modules
-    .flatMap(module => module.ratings.map(rating => ({ module: module.name, ...rating, usage: rating.actual / rating.rated })))
+    // 保护管的工作电压不留余量，占用高是正常的，不跟别的比。
+    .flatMap(module => module.ratings.filter(rating => rating.kind !== 'standoff').map(rating => ({ module: module.name, ...rating, usage: rating.actual / rating.rated })))
     .sort((a, b) => b.usage - a.usage)
     .slice(0, count)
 }
@@ -86,7 +88,7 @@ async function renderPackage(projectDir, contract) {
       ...modules.modules.map(module => row([module.name, module.refs.join(' '), `${module.pins.length} 个`, `${module.ratings.length} 项`, `${module.calcs.length} 条`])), '',
       '余量最紧的几项：', '',
       '| 模块 | 器件 | 项目 | 额定 | 实际 | 占用 |', '|---|---|---|---|---|---|',
-      ...tightest(modules).map(item => row([item.module, item.ref, { voltage: '电压', current: '电流', power: '功率' }[item.kind], `${item.rated}${item.unit}`, `${item.actual}${item.unit}`, `${Math.round(item.usage * 100)}%`])), '',
+      ...tightest(modules).map(item => row([item.module, item.ref, RATING_KINDS[item.kind], `${item.rated}${item.unit}`, `${item.actual}${item.unit}`, `${Math.round(item.usage * 100)}%`])), '',
       '外围计算：', '',
       '| 模块 | 计算 | 结果 | 目标 |', '|---|---|---|---|',
       ...modules.modules.flatMap(module => module.calcs.map(calc => row([module.name, calc.name, `${calc.computed ?? calc.result}${calc.unit}`, calc.min !== undefined || calc.max !== undefined ? `${calc.min ?? ''}~${calc.max ?? ''}${calc.unit}` : '']))), '')

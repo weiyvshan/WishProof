@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { EdaError } from './eda.js'
 import { editorSchematic } from './eda-schematic.js'
 import { CIRCUIT_SCHEMA, circuitInstructions, createErcRunner, createNetlistRunner } from './gates/schematic.js'
-import { checkModule, checkValue, moduleDigest, renderText, splitPin } from './library.js'
+import { checkModule, checkValue, moduleDigest, renderText, splitPin, STAGE_NAMES } from './library.js'
 import { bindingDigest, readBinding, onlyDraft } from './module-bind.js'
 import { bad, readJson } from './module-cut.js'
 import { pageGeometry } from './layout.js'
@@ -116,9 +116,9 @@ export function moduleMarkdown(data) {
   }).join('、')
   const primary = data.sources.find(source => source.role === 'primary')
   return [
-    `# ${data.id}`, '', data.card.function, '', '![原理图](schematic.png)', '',
+    `# ${data.id}`, '', `${data.card.function}${data.card.measures ? `。测${data.card.measures.join('、')}` : ''}`, '', '![原理图](schematic.png)', '',
     ...(data.card.not_for.length > 0 ? ['**不适用：**', '', ...data.card.not_for.map(item => `- ${item}`), ''] : []),
-    ...(data.card.notes.length > 0 ? ['**注意：**', '', ...data.card.notes.map(note => `- ${note.when ? `${note.when}：` : ''}${note.text}${cites(note) ? `（${cites(note)}）` : ''}`), ''] : []),
+    ...(data.card.notes.length > 0 ? ['**注意：**', '', ...data.card.notes.map(note => `- ${note.stage ? `【${note.stage.map(stage => STAGE_NAMES[stage]).join('、')}】` : ''}${note.when ? `${note.when}：` : ''}${note.text}${cites(note) ? `（${cites(note)}）` : ''}`), ''] : []),
     '## 对外的端口', '', ...table(['端口', '类型', '必接', '电压 V', '最大电流 mA', '外部要满足', '出处'], data.ports.map(port => [port.net, ROLE[port.role], port.required ? '是' : '', port.min_v === undefined ? '' : `${limit(port.min_v)}～${limit(port.max_v)}`, limit(port.max_ma), (port.needs ?? []).join('；'), cites(port) || port.basis])),
     ...(data.params.length > 0 ? ['## 可以调的', '', ...table(['参数', '算式', '现在', '允许范围', '出处'], data.params.map(param => [param.id, param.expr, `${param.default}${param.unit}`, `${param.min}～${param.max}${param.unit}`, cites(param) || param.basis]))] : []),
     '## 器件', '', ...table(['位号', '型号或取值', '封装', '其他'], data.parts.map(part => [part.ref, part.mpn ?? part.value ?? part.color, part.package, [part.tolerance, part.voltage_v && `≥${part.voltage_v}V`, part.dielectric, part.color && part.mpn && part.color, part.dnp && '不贴', part.optional].filter(Boolean).join('，')])),

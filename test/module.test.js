@@ -136,6 +136,23 @@ test('模块检查：器件要有额定值，电容按两端的实际压差，�
   assert.match(rejected((d) => { d.modules[0].ratings[0].rated = 6.3 }), /实际 5.25V，超过额定 6.3V 留 20% 余量后的 5.04V/)
 })
 
+test('模块检查：保护管的工作电压不留 20% 余量，但不能超过；别的器件不能这么写', () => {
+  // 把 C1 当成接在 VBUS 上的瞬态抑制管。
+  const check = (rated, library) => {
+    const data = good()
+    data.modules[0].ratings[0] = { ref: 'C1', kind: 'standoff', rated, actual: 5.25, unit: 'V', basis: 'x' }
+    const selection = { ...SELECTION, parts: SELECTION.parts.map(item => (item.lcsc === 'C10' ? { ...item, library: { ...item.library, ...library } } : item)) }
+    return checkModules(data, { ...GIVEN, selection }).problems.join('\n')
+  }
+  assert.doesNotMatch(check(6, { standoff_v: 6 }), /工作电压|余量/)
+  assert.match(check(5, { standoff_v: 5 }), /实际 5\.25V，超过工作电压 5V/)
+  assert.match(check(6, { standoff_v: 5 }), /写的是 6V，器件库里写的是 5V/)
+  assert.match(check(6, { lcscName: '4.7uF 16V' }), /standoff 只用于.*C1 在器件库里没有写工作电压/)
+  // 名字里带“ESD 保护”的收发器不是保护管；以前存下的选型表没有工作电压，按二极管类的名字认。
+  assert.match(check(6, { designator: 'U', lcscName: '±15kV ESD保护 RS-485收发器' }), /standoff 只用于/)
+  assert.doesNotMatch(check(6, { designator: 'D', lcscName: '单向TVS 6V截止' }), /standoff/)
+})
+
 test('模块检查：算式重算对不上、超出目标、变量没用上都退回；有芯片没计算要写原因', () => {
   assert.match(rejected((d) => { d.modules[1].calcs[0].result = 3.4 }), /按算式算出来是 0.34，交回的 result 是 3.4，对不上/)
   assert.match(rejected((d) => { d.modules[0].calcs[0].min = 2 }), /结果 1.35V 小于下限 2V/)

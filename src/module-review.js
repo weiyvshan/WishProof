@@ -7,8 +7,8 @@ import { samePart } from './kicad-import.js'
 import { sheetLocator, localSource } from './kicad-source.js'
 import { placedSymbols } from './kicad.js'
 import { LedgerError } from './ledger.js'
-import { checkModule } from './library.js'
-import { readBinding, renumbered } from './module-bind.js'
+import { checkModule, STAGE_NAMES } from './library.js'
+import { bindingDigest, circuitDigest, readBinding, renumbered } from './module-bind.js'
 import { homeArea, readJson, readNetlist } from './module-cut.js'
 import { checkPlan, readPlan, reviewOf } from './module-plan.js'
 import { LIBRARIES } from './module-store.js'
@@ -19,14 +19,34 @@ const ROLE = { power_in: '电源输入', power_out: '电源输出', ground: '地
 
 const linkTo = (target, file) => relative(dirname(target), file).replaceAll('\\', '/').split('/').map(encodeURIComponent).join('/')
 
+/** 库里已有的旧版：改了什么要让人一眼看出来。看的就是库里那份，或库里没有时是 undefined。 */
+async function inLibrary(folder, data, binding, libraries) {
+  for (const { dir } of libraries) {
+    const old = join(dir, String(data.id))
+    if (data.id === undefined || resolve(old) === resolve(folder)) continue
+    const found = await readFile(join(old, 'module.json'), 'utf8').then(JSON.parse).catch(() => undefined)
+    if (found === undefined) continue
+    const bound = await readBinding(old, found).catch(() => undefined)
+    return {
+      version: found.version,
+      changes: found.changes.length,
+      same: circuitDigest(found) === circuitDigest(data) && bound !== undefined && binding !== undefined && bindingDigest(bound) === bindingDigest(binding),
+      notes: new Set(found.card.notes.map(note => note.text)),
+      needs: new Set(found.ports.flatMap(port => (port.needs ?? []).map(need => `${port.net}：${need}`))),
+    }
+  }
+  return undefined
+}
+
 /** 切好的模块里给人看的部分；没有时是 undefined。 */
-async function readDraft(folder, netlist, target) {
+async function readDraft(folder, netlist, target, libraries = []) {
   const data = await readFile(join(folder, 'module.json'), 'utf8').then(JSON.parse, (error) => { if (error.code === 'ENOENT') return undefined; throw error })
   if (data === undefined) return undefined
   const mine = new Set(data.parts.map(part => part.source_ref))
   const outside = net => netlist.parts.filter(part => !mine.has(part.ref) && part.pins.some(pin => pin.net === net)).map(part => part.ref)
   const { errors, gaps } = checkModule({ ...data, status: 'draft' })
   const binding = await readBinding(folder, data)
+  const before = await inLibrary(folder, data, binding, libraries)
   const image = join(folder, 'schematic.png')
   const drawn = await readFile(join(folder, 'drawn.json')).then(() => true, () => false)
   const origin = new Map(data.parts.map(part => [part.ref, part.source_ref ?? part.ref]))
@@ -37,13 +57,21 @@ async function readDraft(folder, netlist, target) {
     waiting: drawn && (data.approval === undefined || data.approval.delegated === true),
     // 图嵌进页面，单独拿走这个文件也看得到；点开看的是原文件。
     ...(drawn ? { image: linkTo(target, image), picture: `data:image/png;base64,${(await readFile(image)).toString('base64')}` } : {}),
+    ...(before ? { update: { from: before.version, to: data.version, same: before.same, why: data.changes.slice(before.changes).map(change => change.what) } } : {}),
     changes: data.changes.slice(1).map(change => `${change.what}（${change.why}）`),
     ...(binding && !binding.stale ? { bound: Object.fromEntries(binding.parts.map(part => [origin.get(part.ref), `${part.lcsc} ${part.mpn}`])), swapped: renumbered(binding.parts).map(({ ref, map }) => ({ ref, map, why: binding.parts.find(part => part.ref === ref).pins_why ?? '' })) } : {}),
     ports: data.ports.map((port) => {
       const refs = outside(data.nets.find(net => net.name === port.net)?.source_net)
       return { net: port.net, role: ROLE[port.role], outside: port.role === 'ground' || refs.length === 0 ? '' : `原图接 ${refs.slice(0, 6).join('、')}${refs.length > 6 ? ' 等' : ''}` }
     }),
-    notes: data.card.notes.map(note => ({ text: note.text, page: note.cite?.[0]?.page })),
+    notes: data.card.notes.map((note) => {
+      const cite = note.cite?.[0]
+      const source = cite && data.sources?.find(item => item.id === cite.source)
+      // 页面上的手册只有核心芯片那一本；出自别的资料的写出名字，不给能点的页码。
+      const other = source?.mpn !== undefined && source.mpn !== data.parts.find(part => part.ref === data.card.core)?.mpn
+      return { text: note.text, ...(other ? { from: `${source.title ?? source.mpn} 第 ${cite.page} 页` } : { page: cite?.page }), ...(note.stage ? { stage: note.stage.map(item => STAGE_NAMES[item]).join('、') } : {}), ...(before && !before.notes.has(note.text) ? { fresh: true } : {}) }
+    }),
+    ...(before ? { needs: data.ports.flatMap(port => (port.needs ?? []).map(need => `${port.net}：${need}`)).filter(need => !before.needs.has(need)) } : {}),
     gaps: [...errors, ...gaps],
   }
 }
@@ -110,7 +138,7 @@ export async function reviewModules({ from, plan: file, library = 'library-draft
     .map(item => linkTo(target, join(resolve(from), 'datasheets', item)))
   const modules = new Map()
   // 草稿优先：正在改的比库里的新。
-  for (const { id } of plan.modules ?? []) for (const dir of [resolve(library), ...libraries.map(item => item.dir)]) { const draft = modules.has(id) ? undefined : await readDraft(join(dir, id), netlist, target); if (draft) modules.set(id, draft) }
+  for (const { id } of plan.modules ?? []) for (const dir of [resolve(library), ...libraries.map(item => item.dir)]) { const draft = modules.has(id) ? undefined : await readDraft(join(dir, id), netlist, target, libraries); if (draft) modules.set(id, draft) }
   const data = reviewData({ netlist, plan, drafts, sheets, books, modules })
   await writeFile(target, fillPage(await readFile(PAGE, 'utf8'), data))
   return { page: target, modules: data.modules.length, questions: data.questions.length, drafts: [...modules.keys()], ...(data.problems.length > 0 ? { problems: data.problems } : {}) }

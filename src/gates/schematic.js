@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { checkValue } from '../library.js'
-import { keptModules, mergeModules, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
+import { keptModules, mergeModules, moduleNotes, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
 import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS, NET_NAME, PIN_REF, REF, ROTATIONS } from '../circuit-schema.js'
 import { buildPlan, LINE } from '../schematic-plan.js'
 import { readBudget } from './budget.js'
@@ -394,12 +394,14 @@ export function createErcRunner({ editor, single }) {
     const expanded = new Set(Object.values(stored?.module_blocks ?? {}).flat())
     const ownPins = pins => (pins ?? []).filter(pin => !expanded.has(pin.split('.')[0]))
 
+    const notesHere = await moduleNotes(projectDir, contract, 'circuit')
     const needsConnections = rejected => ({
       needs: {
         stage: 'connections',
         instructions: `${circuitInstructions(style, 'connections')}${kept.length > 0 ? MODULE_NOTE : ''}`,
         schema: kept.length > 0 ? { ...CONNECTIONS_SCHEMA, required: [...CONNECTIONS_SCHEMA.required, 'modules'], properties: { ...CONNECTIONS_SCHEMA.properties, modules: PORTS_SCHEMA } } : CONNECTIONS_SCHEMA,
         ...(kept.length > 0 ? { modules: kept.map(({ block, id, data: module }) => ({ block, module: id, refs: Object.fromEntries(use.modules.find(item => item.block === block).parts.map(part => [part.ref, use.refs[`${block} ${part.ref}`]])), ports: module.ports.map(({ net, role, required, interfaces, needs: wants }) => ({ port: net, role, required, ...(interfaces ? { interfaces } : {}), ...(wants ? { needs: wants } : {}) })) })) } : {}),
+        ...(notesHere.length > 0 ? { module_notes: notesHere } : {}),
         parts: [...parts.values()].map(part => ({
           ...part,
           pins: symbolOf(part)?.pins?.map(({ number, name }) => ({ number, name })) ?? [],

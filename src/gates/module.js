@@ -10,6 +10,10 @@ import { readBudget } from './budget.js'
 
 /** 额定值要留的余量：实际值不超过额定值的 1 - RATING_MARGIN。 */
 export const RATING_MARGIN = 0.2
+/** 库里的器件是不是瞬态抑制管、静电保护管：只有它们写着工作电压。工作电压就是长期能加的电压，不另留余量。以前存下的选型表没有这一项，看是不是二极管类、名字里写着 TVS 或 ESD。 */
+export const isClamp = device => device?.standoff_v !== undefined || (/^(D|TVS|ESD)/u.test(device?.designator ?? '') && /TVS|ESD/u.test(device?.lcscName ?? ''))
+/** 填的工作电压比库里写的还高，多半是看错了行。返回问题；库里没写时不比。 */
+export const standoffProblem = (value, device) => (device?.standoff_v !== undefined && value > device.standoff_v * 1.01 ? `工作电压写的是 ${value}V，器件库里写的是 ${device.standoff_v}V，对着手册再看一遍` : undefined)
 /** 重算的结果和交回的结果允许差多少（相对误差）。 */
 const CALC_TOLERANCE = 0.01
 // 芯片引脚没写下限时，按常见的绝对最大额定值下限算。
@@ -20,13 +24,15 @@ export const MODULE_INSTRUCTIONS = `以资深硬件工程师的身份，对着�
 - nets：每个网络的电压范围。写 net、min_v、max_v（伏，对地）、basis（怎么得出的）。电源网络另写 rail（系统预算里的电源轨名），范围不能超出那条轨。地网络不用写，按 0V 算。
 - modules：系统预算里的每个模块一条，写 name、refs（这个模块的全部位号）。每个位号恰好属于一个模块，模块里器件的料号和数量要和选型表里这个模块的一致。
 - pins：模块里每颗芯片（选型表里要附手册的器件）的每个引脚一条：ref、pin（引脚号）、name（手册里的引脚名）、use（在这块板上做什么；悬空的写为什么可以悬空）、max_v（手册允许加在这个引脚上的最高电压）、page（手册页码）。下限不是 ${PIN_MIN_V}V 的另写 min_v。程序拿这个引脚实际接的网络的电压来对。
-- ratings：器件的额定值和实际值。写 ref、kind（voltage / current / power）、rated、actual、unit、basis（额定值的出处，实际值怎么算的）。芯片以外的每个器件至少一条；电容必须有一条 voltage，actual 不能小于它两端网络的最大压差。实际值不能超过额定值的 ${Math.round((1 - RATING_MARGIN) * 100)}%。
+- ratings：器件的额定值和实际值。写 ref、kind（voltage / current / power；瞬态抑制管、静电保护管的工作电压 VRWM 写 standoff）、rated、actual、unit、basis（额定值的出处，实际值怎么算的）。芯片以外的每个器件至少一条；电容必须有一条 voltage，actual 不能小于它两端网络的最大压差。实际值不能超过额定值的 ${Math.round((1 - RATING_MARGIN) * 100)}%；standoff 是按长期加这个电压定的，不超过就行。保护管的钳位电压和后级耐压比过没有，写进 basis。
 - calcs：外围计算（充电电流、分压、定时、限流、滤波截止频率等）。写 name、expr（算式）、values（算式里每个变量的取值，用基本单位：欧、法、伏、安、秒）、result、unit、basis（公式出自手册哪一页）。有设计目标的写 min、max。算式只能用数字、变量、+ - * / ^、括号和 ln、log10、exp、sqrt、abs、min、max、pi；程序重算一遍，和 result 差 ${CALC_TOLERANCE * 100}% 以上就退回。有芯片的模块没有任何计算时，在 no_calc 里写原因。
 - loads：这个模块用实际器件算出来的电流，系统预算里它在哪几条轨上有负载，这里就各写一条：rail、typ_ma、max_ma、basis。整板的总电流由下一个闸门按这里的数重算。
 - verdict：这个模块过不过。ok 是通过。器件不合适、余量不够、引脚电压超了而改外围解决不了的，写 reselect，并在 issue 里写清问题，back_to 写退回到哪一步：selection（换外围或普通器件）或 core（要换用户选定的核心器件）。不要为了通过而改小实际值。
 - 手册里查不到的数不要编：停下来告诉用户缺什么。`
 
 const NUMBER = { type: 'number' }
+/** 额定值的种类 → 给人看的名字。 */
+export const RATING_KINDS = { voltage: '电压', standoff: '工作电压', current: '电流', power: '功率' }
 
 export const MODULE_SCHEMA = {
   type: 'object',
@@ -67,7 +73,7 @@ export const MODULE_SCHEMA = {
               type: 'object',
               additionalProperties: false,
               required: ['ref', 'kind', 'rated', 'actual', 'unit', 'basis'],
-              properties: { ref: { type: 'string' }, kind: { type: 'string', enum: ['voltage', 'current', 'power'] }, rated: NUMBER, actual: NUMBER, unit: { type: 'string' }, basis: { type: 'string' } },
+              properties: { ref: { type: 'string' }, kind: { type: 'string', enum: Object.keys(RATING_KINDS) }, rated: NUMBER, actual: NUMBER, unit: { type: 'string' }, basis: { type: 'string' } },
             },
           },
           calcs: {
@@ -213,7 +219,7 @@ function stress(component, volts) {
 }
 
 function checkModule(module, at, context, problems) {
-  const { wiring, volts, chips, budget } = context
+  const { wiring, volts, chips, clamps, budget } = context
   const failing = module.verdict === 'reselect'
   const refs = new Set(module.refs)
   const own = ref => refs.has(ref)
@@ -248,12 +254,17 @@ function checkModule(module, at, context, problems) {
     rated.set(rating.ref, [...(rated.get(rating.ref) ?? []), rating])
     if (rating.rated <= 0 || rating.actual < 0) { problems.push(`${where}：rated 要大于 0，actual 不能小于 0`); return }
     if (failing) return
-    if (rating.kind === 'voltage') {
+    const clamp = rating.kind === 'standoff'
+    if (clamp && !clamps.has(rating.ref)) { problems.push(`${where}：standoff 只用于瞬态抑制管、静电保护管，${rating.ref} 在器件库里没有写工作电压，程序认不出它是。不是就写成 voltage；确实是，告诉用户，换一颗库里写着工作电压的`); return }
+    const overstated = clamp && standoffProblem(rating.rated, clamps.get(rating.ref))
+    if (overstated) { problems.push(`${where}：${overstated}`); return }
+    if (clamp || rating.kind === 'voltage') {
       const real = stress(wiring.components.get(rating.ref), volts)
       if (rating.actual < real - 0.01) problems.push(`${where}：actual 写的是 ${rating.actual}${rating.unit}，但它两端的网络最大压差是 ${round(real)}V，按实际的写`)
     }
-    const limit = rating.rated * (1 - RATING_MARGIN)
-    if (rating.actual > limit + EPS) problems.push(`${where}：实际 ${rating.actual}${rating.unit}，超过额定 ${rating.rated}${rating.unit} 留 ${Math.round(RATING_MARGIN * 100)}% 余量后的 ${round(limit)}${rating.unit}。换器件就把这个模块的 verdict 写成 reselect`)
+    const limit = clamp ? rating.rated : rating.rated * (1 - RATING_MARGIN)
+    if (clamp && rating.actual > limit + EPS) problems.push(`${where}：实际 ${rating.actual}${rating.unit}，超过工作电压 ${rating.rated}${rating.unit}，平时就会漏电甚至导通。换工作电压更高的，把这个模块的 verdict 写成 reselect`)
+    else if (rating.actual > limit + EPS) problems.push(`${where}：实际 ${rating.actual}${rating.unit}，超过额定 ${rating.rated}${rating.unit} 留 ${Math.round(RATING_MARGIN * 100)}% 余量后的 ${round(limit)}${rating.unit}。换器件就把这个模块的 verdict 写成 reselect`)
   })
   for (const ref of module.refs) {
     if (chips.has(ref)) continue
@@ -357,7 +368,9 @@ export function checkModules(data, { circuit, selection, budget }) {
   // 要逐个引脚核对的芯片：选型表里要附手册的器件。
   const needsSheet = new Set(selection.parts.filter(part => part.library?.needsDatasheet).map(part => part.lcsc))
   const chips = new Set([...wiring.components.values()].filter(component => needsSheet.has(component.lcsc)).map(component => component.ref))
-  const context = { wiring, volts, chips, budget }
+  const clampDevices = new Map(selection.parts.filter(part => isClamp(part.library)).map(part => [part.lcsc, part.library]))
+  const clamps = new Map([...wiring.components.values()].filter(component => clampDevices.has(component.lcsc)).map(component => [component.ref, clampDevices.get(component.lcsc)]))
+  const context = { wiring, volts, chips, clamps, budget }
   const modules = data.modules.map((module, index) => ({ ...module, calcs: checkModule(module, `modules[${index}]（${module.name}）`, context, problems) }))
   return { problems, modules, volts, chips }
 }
@@ -394,7 +407,7 @@ function renderMarkdown(contract, data, checked, circuit) {
     }
     if (module.ratings.length > 0) {
       lines.push('| 器件 | 项目 | 额定 | 实际 | 占用 | 依据 |', '|---|---|---|---|---|---|',
-        ...module.ratings.map(rating => row([rating.ref, { voltage: '电压', current: '电流', power: '功率' }[rating.kind], `${rating.rated}${rating.unit}`, `${rating.actual}${rating.unit}`, `${Math.round(rating.actual / rating.rated * 100)}%`, rating.basis])), '')
+        ...module.ratings.map(rating => row([rating.ref, RATING_KINDS[rating.kind], `${rating.rated}${rating.unit}`, `${rating.actual}${rating.unit}`, `${Math.round(rating.actual / rating.rated * 100)}%`, rating.basis])), '')
     }
     if (module.calcs.length > 0) {
       lines.push('| 计算 | 算式 | 取值 | 交回的结果 | 程序重算 | 目标 | 依据 |', '|---|---|---|---|---|---|---|',

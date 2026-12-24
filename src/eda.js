@@ -175,6 +175,8 @@ export function normalizeDevice(raw) {
     value: other.Value === undefined ? undefined : String(other.Value),
     datasheet: String(other.Datasheet ?? ''),
     designator,
+    // 瞬态抑制管、静电保护管才有：长期能加的工作电压（伏）。库里写成“6V”；没有的不写。
+    ...(Number.parseFloat(other['Reverse Stand-Off Voltage (Vrwm)']) > 0 ? { standoff_v: Number.parseFloat(other['Reverse Stand-Off Voltage (Vrwm)']) } : {}),
     key: KEY_PREFIX.test(designator) && !/LED/iu.test(lcscName),
     needsDatasheet: DATASHEET_PREFIX.test(designator),
     flags,

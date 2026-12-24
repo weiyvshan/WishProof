@@ -16,9 +16,10 @@ import { countColors, mirrorPng } from '../png-crop.js'
 import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
-import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
+import { moduleNotes } from '../module-use.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
@@ -224,17 +225,18 @@ function pcbCoords(rules, stage, layers = 2) {
 
 function pcbPlacement(rules) {
   return `布局：
+- 有 module_notes 时，里面是所用模块的布局布线要求，位号已经换成这块板的，逐条做到；要改板子外形的先问用户、改契约。
 - 先放位置由结构决定的器件：连接器、开关、指示灯放在板边、朝外；板边连接器的外框要伸出板框时把位号列进 board.overhang。
 - 按功能块分区，跟着信号流向摆（电源输入 → 电源变换 → 主电路 → 输出），同一功能块的器件挨在一起。芯片的外围器件按数据手册的典型应用和 Layout 建议摆。
 - 每个芯片电源脚的去耦电容紧贴这个引脚，小容量的最近。反馈、定时这类高阻节点的器件贴着芯片引脚，走线短。
 - 同类器件方向一致、排列整齐。器件外框（bbox，含丝印）之间至少留 ${rules.body} mil，不能共用丝印线，斜对着的按直线距离算；焊盘离板边至少 ${rules.edge} mil。parts 里带 slots 的器件有定位孔，别的器件的焊盘离它至少 ${rules.slot} mil，要从旁边出线的焊盘给走线留出绕开它的通道。
 - 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。器件之间给走线留出通道：两个焊盘之间要穿一条线，焊盘边到边至少要 ${rules.clearance * 2 + 10} mil（线宽 10 mil、两边各 ${rules.clearance} mil 间距）。
 位号丝印（和布局一起定，摆器件时就给位号留出位置）：
-- parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是字高，缺省 ${LABEL_DEFAULT.size} mil，最小 ${rules.labelSize} mil。
-- 文字框的大小：parts 的 label.length 是字高 ${LABEL_DEFAULT.size} mil 时文字的长度；字高 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
+- parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是编辑器的字号，缺省 ${LABEL_DEFAULT.size}，最小 ${rules.labelSize}。字号不是印出来的高度：${rules.labelFull} 印出来约 1 mm（嘉立创写的下限），${rules.labelSize} 约 ${printedHeight(rules.labelSize).toFixed(2)} mm，只在放不下时用。
+- 文字框的大小：parts 的 label.length 是字号 ${LABEL_DEFAULT.size} 时文字的长度；字号 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
 - 位号放在自己器件外框的旁边（距离不超过 ${rules.labelFar} mil，并且不比离别的器件更近），不压任何器件的外框（贴上器件就被盖住），离焊盘和板边至少 ${rules.labelGap} mil，不压过孔的孔，位号之间不重叠。走线上面可以放丝印。
 - 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号放在同一侧并对齐：横排的位号在同一条水平线上（文字框下边或中心的 y 相同），竖排的位号左边、中心或右边的 x 相同。
-- 光靠位号看不出怎么接、怎么用的，在 texts 里加丝印文字：没有防反接的电源和电池插座标“+”“-”，按键标名字（RST、BOOT）。{text, x, y, rotation, size}，坐标、朝向、字高的规则和位号一样，只印在顶面；画之前按每个字约 0.6 倍字高估长度，画完按实际的文字框再查。size 是编辑器的字号，大写字母印出来约是它的 0.56 倍再加笔画 6 mil：这些字是给用的人看的，写 60，印出来约 1 mm。
+- 光靠位号看不出怎么接、怎么用的，在 texts 里加丝印文字：没有防反接的电源和电池插座标“+”“-”，按键标名字（RST、BOOT）。{text, x, y, rotation, size}，坐标、朝向、字号的规则和位号一样，只印在顶面；画之前按每个字约 0.6 倍字号估长度，画完按实际的文字框再查。这些字是给用的人看的，字号用 ${rules.labelFull}，放不下就挪器件，不要缩小。
 - 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。
 正反面：
 - sides.allowed 是契约允许放的面。只许放顶面时全部放顶面；放不下就停下来告诉用户，由用户选加大板子还是改成两面放，改了契约再继续，不要自己放到底面。
@@ -246,6 +248,7 @@ function pcbPlacement(rules) {
 
 function pcbRouting(rules, layers = 2) {
   const text = `布线：
+- 有 module_notes 时，里面是所用模块的布局布线要求，位号已经换成这块板的，逐条做到；做不到的告诉用户。
 - 顺序：关键信号（反馈、定时、复位）→ 电源 → 普通信号 → 最后覆铜。电流大于 1 A 的主干在布局时就留出通道。
 - tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
@@ -309,7 +312,7 @@ export const PCB_SCHEMA = {
             type: 'object',
             additionalProperties: false,
             required: ['x', 'y'],
-            properties: { x: { type: 'number' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字高，缺省 ${LABEL_DEFAULT.size} mil` } },
+            properties: { x: { type: 'number' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字号，缺省 ${LABEL_DEFAULT.size}` } },
             description: '位号丝印：x、y 是文字框的中心（板上的绝对坐标），rotation 0 横写、90 竖写（从下往上）',
           },
         },
@@ -318,7 +321,7 @@ export const PCB_SCHEMA = {
     texts: {
       type: 'array',
       description: '自己加的顶层丝印文字：电池插座的 +、-，按键名，板名和版本',
-      items: { type: 'object', additionalProperties: false, required: ['text', 'x', 'y'], properties: { text: { type: 'string', description: '只写一行' }, x: { type: 'number', description: '文字框中心' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字高，缺省 ${LABEL_DEFAULT.size} mil` } } },
+      items: { type: 'object', additionalProperties: false, required: ['text', 'x', 'y'], properties: { text: { type: 'string', description: '只写一行' }, x: { type: 'number', description: '文字框中心' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字号，缺省 ${LABEL_DEFAULT.size}` } } },
     },
     tracks: {
       type: 'array',
@@ -483,7 +486,7 @@ const brief = part => ({
   pads: part.pads.map(({ number, net, layer, x, y, rot, shape, w, h }) => ({ number, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
   // 封装里不带铜的定位孔、槽孔：圆是 {x, y, r}，其余是 {points}。
   ...(part.slots?.length > 0 ? { slots: part.slots } : {}),
-  // 位号丝印在默认字高下的长度（沿文字方向，含笔画）。
+  // 位号丝印在默认字号下的长度（沿文字方向，含笔画）。
   ...(part.label ? { label: { text: part.label.text, length: labelLength(part.label, LABEL_DEFAULT.size) } } : {}),
 })
 
@@ -541,6 +544,13 @@ const sidesHint = ({ allowed, from, zones, waived, backs }) => ({
     ...(Object.keys(backs).length > 0 ? { backs: Object.entries(backs).map(([ref, id]) => `${ref} 背面可以放元件（契约 ${id}）`) } : {}),
   },
 })
+
+/** 有文字印出来不到 1 mm 时照实写：放不下缩小了字号的，下单前要让用户知道。 */
+function smallText(board, rules) {
+  const small = [...(board.labels ?? []), ...(board.texts ?? [])].filter(item => item.size < rules.labelFull)
+  if (small.length === 0) return ''
+  return `。${small.length} 处丝印文字印出来不到 1 mm，最小约 ${printedHeight(Math.min(...small.map(item => item.size))).toFixed(2)} mm，低于嘉立创写的下限，可能看不清，下单前告诉用户`
+}
 
 // 结果里写明底面放了哪些、为什么。
 function sidesSummary(board, plan, { waived }) {
@@ -709,6 +719,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     }
     // 板型的名字和提醒跟层数有关：层数改了（两层改四层）就按现在的层数重新拼。
     const profile = assemble(fixed.profile.features, layerTotal)
+    const notesHere = await moduleNotes(projectDir, contract, 'layout')
+    const moduleHint = notesHere.length > 0 ? { module_notes: notesHere } : {}
     const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
     if (guide instanceof Error) return { blocked: guide.message }
     const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
@@ -729,6 +741,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
         ...sidesHint(sides),
+        ...moduleHint,
         parts: Object.values(parts).map(brief),
         nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
@@ -750,6 +763,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           placement: { path: PLACEMENT_JSON, board: placed.board, ...(placed.texts?.length > 0 ? { texts: placed.texts } : {}) },
           ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
+          ...moduleHint,
           components: resolved.comps.map(comp => ({ ref: comp.ref, ...(comp.layer === 2 ? { side: 'bottom' } : {}), box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
           ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
@@ -779,6 +793,10 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
       const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
       if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
+      // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
+      const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
+      placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))
+      if (placed.texts) placed.texts = placed.texts.map(sized)
       placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
       if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放` } }
       if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
@@ -892,7 +910,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }

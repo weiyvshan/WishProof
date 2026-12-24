@@ -24,7 +24,8 @@ export const PCB_RULES = {
   pourNeck: 6,        // 覆铜上连着两大块铜的铜条最窄宽度，和最细走线一样（按 1 mil 的格子量，是约数）
   pourIsland: 2500,   // 小于这个面积（平方 mil）的覆铜碎片不算数，编辑器自己会去掉
   body: 4,            // 相邻器件外框（含丝印）之间，对角按直线距离（编辑器默认 3.937，即 0.1 mm，V4.1.140 实测；V4.1.128 是 0）
-  labelSize: 40,      // 位号丝印最小字高，约 1 mm（保守取值，不是从嘉立创博客里来的；下单前以板厂工艺为准）
+  labelSize: 40,      // 丝印文字最小字号，印出来约 0.72 mm，见 printedHeight；不到 labelFull 的照实告诉用户
+  labelFull: 60,      // 缺省字号，印出来约 1 mm：嘉立创工艺页写的字符高度下限是 1 mm
   silkWidth: 6,       // 丝印最细线宽，约 0.15 mm（制造文件里核对；下单前以板厂工艺为准）
   labelGap: 4,        // 位号丝印到焊盘、板边的最小距离
   labelFar: 40,       // 位号丝印到自己器件外框的最大距离，约 1 mm
@@ -268,7 +269,9 @@ export function widthForCurrent(amps) {
 
 // ---------- 位号丝印 ----------
 
-export const LABEL_DEFAULT = { size: 45, stroke: 8 }
+export const LABEL_DEFAULT = { size: PCB_RULES.labelFull, stroke: 8 }
+/** 字号换成印出来的大写字母高度（毫米），笔画 6 mil。V4.1.140 从 Gerber 里量的：字号 40 高 0.72 mm，45 高 0.79 mm，60 高 1.0 mm。 */
+export const printedHeight = size => (size * 0.557 + 6) * 0.0254
 
 /**
  * 位号文字换一个字高之后的长度。measured：{size, length}，在编辑器里量到的字高和长度（含笔画）。
@@ -906,7 +909,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
       const where = `${name} [${label.box.join(', ')}]`
       const kind = what => `${label.text === undefined ? 'label' : 'text'}_${what}`
       if (label.rotation !== 0 && label.rotation !== 90) add(kind('direction'), `${name}转了 ${label.rotation}°：只用 0（从下往上看是正的）或 90（从右往左看是正的），整板不出现倒着的字`)
-      if (label.size < rules.labelSize - TOL) add(kind('size'), `${name}字高 ${label.size} mil，小于 ${rules.labelSize} mil，印出来看不清`)
+      if (label.size < rules.labelSize - TOL) add(kind('size'), `${name}字号 ${label.size}，小于 ${rules.labelSize}：印出来只有约 ${printedHeight(label.size).toFixed(2)} mm 高，看不清`)
       const onCutout = region?.cutouts.find(cutout => cutout.points.some(([px, py]) => px > x0 && px < x1 && py > y0 && py < y1) || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].some((corner, i, all) => segmentPolygon(corner, all[(i + 1) % 4], cutout.points) <= 0))
       if (onCutout) add(kind('off_board'), `${where} 压到${onCutout.id}，字会缺`)
       if (region ? boxInsideGap(region.outer, label.box) < rules.labelGap - TOL : x0 < rules.labelGap - TOL || y0 < rules.labelGap - TOL || x1 > W - rules.labelGap + TOL || y1 > H - rules.labelGap + TOL) add(kind('off_board'), `${where} 离板边不到 ${rules.labelGap} mil 或伸出板外`)
