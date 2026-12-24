@@ -3,6 +3,10 @@ node_modules/
 # 导入的 KiCad 工程和分析结果：别人的设计，不提交
 imports/
 
+# 模块库：没批准的草稿和不能公开的模块，不提交
+library-draft/
+library-private/
+
 *.tmp
 .tmp/
 
