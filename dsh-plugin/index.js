@@ -6,6 +6,7 @@ import { isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchDatasheet } from '../src/datasheet.js'
 import { doctor } from '../src/doctor.js'
+import { UNIT_NAMES, importDxf } from '../src/dxf.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { importKicad } from '../src/kicad-import.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
@@ -269,6 +270,29 @@ export function createKicadTool({ run = importKicad } = {}) {
   }
 }
 
+/** `wish_dxf` 的定义：读结构图，把板框、开槽、安装孔转成契约的约束。 */
+export const dxfTool = {
+  name: 'wish_dxf',
+  description: '读结构工程师给的 DXF 图，把板框、板内开槽和安装孔转成契约的约束（items），不用照着图手抄坐标。只读图，不改契约，不用编辑器；在 <project_dir>/wish/ 里写预览图 dxf-preview.svg 和记录 dxf-import.json。返回 state：converted 转好了，把尺寸、孔、槽和预览图给用户核对，确认后再交进契约；choose 图里有几个可能的板框（图框、几个视图），把 candidates 和预览图给用户选，带 pick 再调；choose_features 板框里的圆和图形不一定要开孔开槽，问清用户后带 pick 和 features 再调。不要替用户选。',
+  parameters: {
+    project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
+    file: { type: 'string', required: true, description: 'DXF 文件的绝对路径（文本格式）' },
+    unit: { type: 'string', enum: Object.keys(UNIT_NAMES), description: '图的长度单位。文件里写了就不用给；没写时会报 NEED_UNIT，要问用户' },
+    layer: { type: 'string', description: '只看这个图层。板框单独画在一层上时用' },
+    pick: { type: 'number', description: 'choose 时用户选定的编号' },
+    features: { type: 'array', items: { type: 'number' }, description: 'choose_features 时用户选定的编号，如 [1, 3]；一个都不要写空数组' },
+    scale: { type: 'number', description: '图纸按比例画时换回实际尺寸要乘的数：图上按 2:1 放大画的写 0.5。默认 1' },
+    hole_max: { type: 'number', description: '直径不超过这个数（毫米）的圆当成安装孔，更大的当成开槽。默认 6.3' },
+  },
+  output: textOutput,
+  execute(args) {
+    return asResult(() => {
+      for (const name of ['project_dir', 'file']) if (typeof args[name] !== 'string' || !isAbsolute(args[name])) throw new LedgerError('BAD_ARGS', `${name} 要是绝对路径`)
+      return importDxf(args)
+    })
+  },
+}
+
 const STATS_TOP = 10 // 每个闸门默认只列条数最多的几条规则，免得返回太长被宿主截断
 
 /** `wish_info` 的定义：只读，查运行环境和运行记录。probe、version 在测试时换成假的。 */
@@ -300,7 +324,7 @@ export const infoTool = createInfoTool()
 export const kicadTool = createKicadTool()
 
 /** 插件注册的全部工具。 */
-export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, kicadTool]
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, kicadTool, dxfTool]
 
 // 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
 // 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。

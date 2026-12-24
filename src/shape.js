@@ -6,15 +6,21 @@ import { inPolygon, segmentSegment } from './pcb-check.js'
 const SAGITTA = 0.2 // mil
 const round = value => Math.round(value * 1000) / 1000
 
+/** 起点、终点、转角（度，正为逆时针）决定的圆。 */
+export function arcCircle([sx, sy], [ex, ey], angle) {
+  const theta = (angle * Math.PI) / 180
+  const chord = Math.hypot(ex - sx, ey - sy)
+  const radius = chord / (2 * Math.sin(Math.abs(theta) / 2))
+  const offset = radius * Math.cos(theta / 2) * Math.sign(theta)
+  return { cx: (sx + ex) / 2 - ((ey - sy) / chord) * offset, cy: (sy + ey) / 2 + ((ex - sx) / chord) * offset, radius }
+}
+
 /** 圆弧展开成折线上的点（不含起点，含终点）。angle 是角度，正为逆时针。 */
 export function arcPoints([sx, sy], [ex, ey], angle, sagitta = SAGITTA) {
   const theta = (angle * Math.PI) / 180
   const chord = Math.hypot(ex - sx, ey - sy)
   if (chord < 1e-9 || Math.abs(theta) < 1e-6) return [[ex, ey]]
-  const radius = chord / (2 * Math.sin(Math.abs(theta) / 2))
-  const offset = radius * Math.cos(theta / 2) * Math.sign(theta)
-  const cx = (sx + ex) / 2 - ((ey - sy) / chord) * offset
-  const cy = (sy + ey) / 2 + ((ex - sx) / chord) * offset
+  const { cx, cy, radius } = arcCircle([sx, sy], [ex, ey], angle)
   return sweep(cx, cy, radius, Math.atan2(sy - cy, sx - cx), theta, sagitta).slice(0, -1).concat([[ex, ey]])
 }
 
@@ -92,7 +98,7 @@ export function selfTouching(points) {
 }
 
 /**
- * 逆时针的一圈顶点 [{x, y, fillet?, chamfer?}] 写成源数组：带 fillet 的角倒圆（半径），带 chamfer 的角切掉（沿两边各退这么多）。
+ * 逆时针的一圈顶点 [{x, y, arc?, fillet?, chamfer?}] 写成源数组：arc 是从这个顶点到下一个顶点的弧的转角（度，正为逆时针），没有就是直线；带 fillet 的角倒圆（半径），带 chamfer 的角切掉（沿两边各退这么多）。
  * 返回 {source}，角太大、边不够长时返回 {problem: 顶点序号}。
  */
 export function pathSource(vertices) {
@@ -107,12 +113,17 @@ export function pathSource(vertices) {
     const unit = ([x, y]) => { const length = Math.hypot(x, y); return [x / length, y / length] }
     return { turn, cut, a: unit(a), b: unit(b), length: Math.hypot(...b) }
   })
+  // 圆角、倒角两边都要是直线。
+  for (let i = 0; i < n; i++) if (turns[i].cut > 0 && (vertices[i].arc || vertices[(i + n - 1) % n].arc)) return { problem: i }
   for (let i = 0; i < n; i++) if (turns[i].cut + turns[(i + 1) % n].cut > turns[i].length + 1e-6) return { problem: turns[i].cut > 0 ? i : (i + 1) % n }
   const out = []
   let mode
   const lineTo = (x, y) => { if (out.length > 0 && mode !== 'L') { out.push('L'); mode = 'L' } out.push(round(x), round(y)) }
+  const arcTo = (angle, x, y) => { out.push('ARC', round(angle), round(x), round(y)); mode = 'ARC' }
   vertices.forEach((vertex, i) => {
     const { turn, cut, a, b } = turns[i]
+    const bend = i > 0 && vertices[i - 1].arc
+    if (bend) return arcTo(bend, vertex.x, vertex.y)
     if (cut < 1e-9 || Math.abs(turn) < 1e-9) return lineTo(vertex.x, vertex.y)
     lineTo(vertex.x - a[0] * cut, vertex.y - a[1] * cut)
     const [x, y] = [vertex.x + b[0] * cut, vertex.y + b[1] * cut]
@@ -120,7 +131,8 @@ export function pathSource(vertices) {
   })
   // 圆角接圆角、中间没有直边时，前一段弧的终点就是下一段的起点，去掉长度为 0 的直线。
   const start = [out[0], out[1]]
-  lineTo(start[0], start[1])
+  if (vertices[n - 1].arc) arcTo(vertices[n - 1].arc, start[0], start[1])
+  else lineTo(start[0], start[1])
   return { source: dropZero(out) }
 }
 
@@ -140,6 +152,36 @@ function dropZero(source) {
     ;[px, py] = [x, y]
   }
   return out
+}
+
+/** 把一圈带弧的顶点倒过来走，形状不变。 */
+export function reversePath(vertices) {
+  const n = vertices.length
+  return vertices.map((_, k) => {
+    const { arc: _arc, ...vertex } = vertices[n - 1 - k]
+    const arc = vertices[(2 * n - 2 - k) % n].arc
+    return { ...vertex, ...(arc ? { arc: -arc } : {}) }
+  })
+}
+
+/** 一圈带弧的顶点的外接矩形；弧鼓出去的部分按圆算，不按展开的折线算。 */
+export function pathBounds(vertices) {
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  const see = (x, y) => { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y) }
+  vertices.forEach(({ x, y, arc }, i) => {
+    see(x, y)
+    if (!arc) return
+    const next = vertices[(i + 1) % vertices.length]
+    const { cx, cy, radius } = arcCircle([x, y], [next.x, next.y], arc)
+    const start = Math.atan2(y - cy, x - cx)
+    for (let quarter = 0; quarter < 4; quarter++) {
+      const angle = (quarter * Math.PI) / 2
+      // 从起点沿转的方向走到这个方向，要转多少；不超过整段弧就经过它
+      const sweepTo = (((angle - start) * Math.sign(arc)) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)
+      if (sweepTo <= Math.abs(arc) * Math.PI / 180) see(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle))
+    }
+  })
+  return box
 }
 
 /** 圆的板框：编辑器的折线用两段半圆拼。 */

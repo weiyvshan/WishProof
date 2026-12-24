@@ -1,12 +1,12 @@
 // 板框：契约里要的是什么样的板框，读回来的是不是那个样子。纯计算，不碰编辑器。
 // 认不出的形状不能悄悄画成矩形，认不出的尺寸不能悄悄跳过，都要说出来。
 import { segmentSegment } from './pcb-check.js'
-import { area, bounds, circleSource, contourDifference, flatten, insideContour, pathSource, selfTouching } from './shape.js'
+import { area, bounds, circleSource, contourDifference, flatten, insideContour, pathBounds, pathSource, reversePath, selfTouching } from './shape.js'
 
 const MIL_PER_MM = 1 / 0.0254
 const MIN_WALL = 12 // 开槽离板边、离别的开槽至少这么多（mil），和铜到板边同一档；太窄的边板厂铣不出来，以板厂工艺为准
 
-export const SHAPE_FORMAT = '板框的写法（毫米，原点在板子外接矩形的左下角）：“50x30mm，圆角 R3”“圆形，直径 40mm”“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”“开槽 20x2mm @ (25,15)”，别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,30) (0,30)”'
+export const SHAPE_FORMAT = '板框的写法（毫米，原点在板子外接矩形的左下角）：“50x30mm，圆角 R3”“圆形，直径 40mm”“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”“开槽 20x2mm @ (25,15)”，别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,30) (0,30)”，弧线边写转角和终点“(47,0) 弧90 (50,3)”；有 DXF 结构图时用 wishproof dxf 转'
 
 // 长乘宽，至少一处写着毫米；后面可以再乘一个板厚（50x30x1.6mm 是 50 × 30，不是 30 × 1.6）。
 const SIZE = /(?<![\d.])(\d+(?:\.\d+)?)\s*(mm|毫米)?\s*[x×*]\s*(\d+(?:\.\d+)?)(?![\d.])\s*(mm|毫米)?(?:\s*[x×*]\s*\d+(?:\.\d+)?\s*(mm|毫米)?)?/giu
@@ -56,6 +56,8 @@ const NUM = '(\\d+(?:\\.\\d+)?)'
 const MM = '\\s*(?:mm|毫米)?'
 const ALONE = '(?![\\d.]|\\s*(?:mm|毫米)?\\s*[x×*])' // 后面不能跟着乘号，不然是长乘宽里的数
 const POINT = /\(\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*\)/giu
+// 轮廓的顶点；前面写“弧90”的，从上一个顶点到它是转 90° 的圆弧（正为逆时针）。
+const PATH_POINT = /(?:弧\s*(-?\d+(?:\.\d+)?)\s*(?:°|度)?\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*\)/giu
 const CORNER_NAMES = { 左下: 0, 右下: 1, 右上: 2, 左上: 3 }
 const FILLET = new RegExp(`((?:[左右][上下]角?[和,及]?\\s*)+)?(?:倒?圆角\\s*(?:半径)?\\s*:?\\s*R?\\s*${NUM}${ALONE}|\\bR\\s*${NUM}${MM}\\s*(?:的)?圆角|\\bR\\s*${NUM}${ALONE})${MM}`, 'giu')
 const CHAMFER = new RegExp(`((?:[左右][上下]角?[和,及]?\\s*)+)?(?:倒角|切角|斜角)\\s*:?\\s*C?\\s*${NUM}${ALONE}${MM}`, 'giu')
@@ -83,8 +85,21 @@ function readNotch(text) {
   return { side: SIDES[side[1]], from: SIDES[measure[1]], offset: Number(measure[2]), width, depth }
 }
 
-/** 开槽：矩形（长x宽）或圆（直径），可以有几个中心。 */
+/** 顶点列表写成 [{x, y, arc?}]（毫米）；最后又写一遍起点的（收尾是弧时要这样写）去掉重复的。 */
+function readPath(text) {
+  const vertices = []
+  for (const match of text.matchAll(PATH_POINT)) {
+    if (match[1] !== undefined && vertices.length > 0 && Number(match[1]) !== 0) vertices.at(-1).arc = Number(match[1])
+    vertices.push({ x: Number(match[2]), y: Number(match[3]) })
+  }
+  const [start, end] = [vertices[0], vertices.at(-1)]
+  if (vertices.length > 2 && Math.hypot(start.x - end.x, start.y - end.y) < 1e-6) vertices.pop()
+  return vertices.length >= 3 || (vertices.length === 2 && vertices.some(vertex => vertex.arc)) ? vertices : undefined
+}
+
+/** 开槽：矩形（长x宽）或圆（直径），可以有几个中心；别的形状写顶点。 */
 function readCutouts(text) {
+  if (PATH_WORD.test(text)) { const path = readPath(text); return path && [{ path }] }
   const centers = [...text.matchAll(POINT)].map(match => [Number(match[1]), Number(match[2])])
   const rest = text.replace(POINT, ' ')
   const box = rectangle(rest)
@@ -95,10 +110,10 @@ function readCutouts(text) {
 
 /** 板框本体：圆、顶点列表，或长乘宽；带上圆角、倒角。认不出时各项为空。 */
 function readBody(text) {
-  const points = [...text.matchAll(POINT)].map(match => [Number(match[1]), Number(match[2])])
-  const rest = text.replace(POINT, ' ')
+  const rest = text.replace(PATH_POINT, ' ')
   const body = { corners: [], problems: [] }
-  if (points.length >= 3 && PATH_WORD.test(text)) body.points = points
+  const path = PATH_WORD.test(text) ? readPath(text) : undefined
+  if (path) body.points = path
   else if (ROUND_BOARD.test(rest)) {
     const diameter = first(DIAMETER_OF.exec(rest)) ?? 2 * first(RADIUS_OF.exec(rest))
     if (diameter > 0) body.diameter = diameter
@@ -225,13 +240,16 @@ function buildShape(body, notches, cutouts, fail) {
     outer = circleSource(mil(body.diameter) / 2, mil(body.diameter) / 2, mil(body.diameter) / 2)
     for (const notch of notches) fail(notch.item, '圆形板框上的缺口程序画不出来')
   } else {
-    let points = body.points ?? [[0, 0], [body.size.width, 0], [body.size.width, body.size.height], [0, body.size.height]]
-    const box = bounds(points)
+    let points = body.points ?? [[0, 0], [body.size.width, 0], [body.size.width, body.size.height], [0, body.size.height]].map(([x, y]) => ({ x, y }))
+    const box = pathBounds(points).map(value => Math.round(value * 1000) / 1000)
     size = sized(box[2] - box[0], box[3] - box[1])
-    if (Math.abs(box[0]) > 1e-6 || Math.abs(box[1]) > 1e-6) { fail(item, `轮廓最左的 x 和最下的 y 都要是 0，现在是 (${box[0]}, ${box[1]})`); return { size, shape: undefined } }
-    if (Math.abs(area(points)) < 1e-6 || selfTouching(points)) { fail(item, '轮廓的边相交或重合，围不成一块板'); return { size, shape: undefined } }
-    if (area(points) < 0) points = [...points].reverse()
-    const vertices = points.map(([x, y]) => ({ x: mil(x), y: mil(y) }))
+    if (points.some(vertex => Math.abs(vertex.arc ?? 0) >= 360)) { fail(item, '弧的转角要小于 360°'); return { size, shape: undefined } }
+    // 弧鼓出去的位置是算出来的，留一点取整的误差
+    if (Math.abs(box[0]) > 0.002 || Math.abs(box[1]) > 0.002) { fail(item, `轮廓最左的 x 和最下的 y 都要是 0，现在是 (${box[0]}, ${box[1]})`); return { size, shape: undefined } }
+    const rough = flatten(pathSource(points).source, 0.005)
+    if (rough === undefined || Math.abs(area(rough)) < 1e-6 || selfTouching(rough)) { fail(item, '轮廓的边相交或重合，围不成一块板'); return { size, shape: undefined } }
+    if (area(rough) < 0) points = reversePath(points)
+    const vertices = points.map(({ x, y, arc }) => ({ x: mil(x), y: mil(y), ...(arc ? { arc } : {}) }))
     for (const corner of body.corners) {
       const targets = corner.at.length === 0 ? vertices : corner.at.map((index) => {
         const [cx, cy] = [[0, 0], [size.width, 0], [size.width, size.height], [0, size.height]][index]
@@ -242,16 +260,19 @@ function buildShape(body, notches, cutouts, fail) {
     }
     for (const notch of notches) if (!cutNotch(vertices, notch, size)) fail(notch.item, '缺口超出了这条边，或者和别的缺口、拐角重叠')
     const path = pathSource(vertices)
-    if (path.problem !== undefined) { fail(item, '圆角或倒角太大，边不够长'); return { size, shape: undefined } }
+    if (path.problem !== undefined) { fail(item, vertices.some(vertex => vertex.arc) ? '圆角或倒角太大，或者挨着弧线边：挨着弧线的圆角直接写成弧' : '圆角或倒角太大，边不够长'); return { size, shape: undefined } }
     outer = path.source
   }
   const flat = flatten(outer)
   if (selfTouching(flat)) fail(item, '圆角、倒角或缺口互相碰上了，围不成一块板')
   const done = []
-  for (const { item: from, x, y, width, height, diameter } of cutouts) {
+  for (const { item: from, x: givenX, y: givenY, width, height, diameter, path } of cutouts) {
+    const around = path && pathBounds(path)
+    const [x, y] = path ? [(around[0] + around[2]) / 2, (around[1] + around[3]) / 2].map(value => Math.round(value * 100) / 100) : [givenX, givenY]
     const id = `开槽 ${from.id} 第 ${done.filter(other => other.from === from.id).length + 1} 个`
-    const source = diameter !== undefined ? ['CIRCLE', mil(x), mil(y), mil(diameter) / 2] : pathSource([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({ x: mil(x + (sx * width) / 2), y: mil(y + (sy * height) / 2) }))).source
+    const source = path ? pathSource(path.map(vertex => ({ ...vertex, x: mil(vertex.x), y: mil(vertex.y) }))).source : diameter !== undefined ? ['CIRCLE', mil(x), mil(y), mil(diameter) / 2] : pathSource([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({ x: mil(x + (sx * width) / 2), y: mil(y + (sy * height) / 2) }))).source
     const points = flatten(source)
+    if (points === undefined || selfTouching(points)) { fail(from, `${id}的边相交或重合，围不成一圈`); continue }
     if (!points.every(point => insideContour(point, flat)) || contourGap(points, flat) < MIN_WALL) fail(from, `第 ${done.filter(other => other.from === from.id).length + 1} 个（中心 (${x}, ${y})）离板边不到 ${Math.round(MIN_WALL * 2.54) / 100} mm 或在板子外面`)
     else if (done.some(other => insideContour(points[0], other.points) || insideContour(other.points[0], points) || contourGap(points, other.points) < MIN_WALL)) fail(from, `${id}和别的开槽挨得太近`)
     done.push({ id, from: from.id, source: source.map(value => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value)), points })
@@ -279,6 +300,7 @@ function cutNotch(vertices, { side, from, offset, width, depth }, size) {
   for (let i = 0; i < vertices.length; i++) {
     const a = vertices[i]
     const b = vertices[(i + 1) % vertices.length]
+    if (a.arc) continue
     if (Math.abs(a[axis] - edge) > 0.01 || Math.abs(b[axis] - edge) > 0.01) continue
     if (Math.min(a[along], b[along]) >= low || Math.max(a[along], b[along]) <= high) continue
     const make = (position, value) => ({ [axis]: value, [along]: position })

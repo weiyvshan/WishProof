@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fetchDatasheet } from './datasheet.js'
 import { doctor } from './doctor.js'
+import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
 import { ACTIONS, LedgerError } from './ledger.js'
@@ -21,6 +22,8 @@ const USAGE = `用法：
   wishproof kicad      --dir <结果目录> --src <KiCad 工程目录或文件> [--project <工程名>]        # 导入嘉立创EDA，逐引脚核对，出网表和分析报告
   wishproof kicad      --dir <结果目录> --repo <GitHub 仓库> [--commit <提交号>] [--path <仓库里的目录>] [--project <工程名>]
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
+  wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
+                       # 读结构图，把板框、开槽、安装孔转成契约的约束；整张图纸时先列候选，再带 --pick <编号> [--features 1,3 或 none] 跑
   wishproof stats    --dir <工程目录> [--dir <另一个工程>...] [--top 10] [--md]   # 统计运行记录：每个闸门交了几次、退回的问题按规则各多少条；--md 输出给人看的表
   wishproof doctor                                              # 编辑器连没连上、现在是哪一版代码（code）
 
@@ -101,6 +104,31 @@ async function kicad(argv) {
   return importKicad({ dir: projectDir(argv), src: option(argv, '--src'), repo: option(argv, '--repo'), commit: option(argv, '--commit'), path: option(argv, '--path'), project: option(argv, '--project'), fresh: argv.includes('--fresh') })
 }
 
+// 数字参数：没给时是 undefined，写错时报出来。
+function numeric(argv, name) {
+  const value = option(argv, name)
+  if (value === undefined) return undefined
+  if (value.trim() === '' || !Number.isFinite(Number(value))) throw new LedgerError('BAD_ARGS', `${name} 要写数`)
+  return Number(value)
+}
+
+async function dxf(argv) {
+  const dir = projectDir(argv)
+  const file = option(argv, '--file')
+  if (file === undefined) throw new LedgerError('BAD_ARGS', '缺少 --file')
+  const features = option(argv, '--features')
+  return importDxf({
+    project_dir: dir,
+    file: resolve(file),
+    unit: option(argv, '--unit'),
+    layer: option(argv, '--layer'),
+    pick: numeric(argv, '--pick'),
+    features: features === undefined ? undefined : features === 'none' ? [] : features.split(',').map(Number),
+    scale: numeric(argv, '--scale'),
+    hole_max: numeric(argv, '--hole-max'),
+  })
+}
+
 async function answer(argv) {
   return answerWish({ ...(await readArgs(argv)), project_dir: projectDir(argv) })
 }
@@ -129,6 +157,7 @@ async function main() {
   if (command === 'lib') return lib(rest)
   if (command === 'datasheet') return datasheet(rest)
   if (command === 'kicad') return kicad(rest)
+  if (command === 'dxf') return dxf(rest)
   if (command === 'stats') return stats(rest)
   if (command === 'doctor') return doctor()
   process.stderr.write(`${USAGE}\n`)
