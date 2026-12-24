@@ -119,7 +119,7 @@ function overlaps([a, b], [c, d]) {
  * 网络标签：at 是引出线外端，inner 是这段线的里端，dir 是从里往外的方向。文字在线的上方（竖线在左侧）。
  * 朝右的短线按风格：outer 时文字右端对齐外端，inner 时从离里端 gap 处写起；其余方向从外端往里写。
  */
-function labelAt(net, [x, y], dir, inner, { textAt = 'outer', gap = 10 } = {}) {
+export function labelAt(net, [x, y], dir, inner, { textAt = 'outer', gap = 10 } = {}) {
   const width = textWidth(net)
   // 网络名的字比框里的说明小，约 8 高，离线 1：相邻引脚（间距 10）各挂一个标签也不压到上面那根线。
   const across = (at, sign) => (sign > 0 ? { min: at + 1, max: at + 1 + LABEL_HEIGHT } : { min: at - 1 - LABEL_HEIGHT, max: at - 1 })
@@ -138,7 +138,7 @@ function labelAt(net, [x, y], dir, inner, { textAt = 'outer', gap = 10 } = {}) {
 }
 
 /** 电源、地符号占的地方：从锚点沿 dir 伸出符号和网络名。 */
-function flagBox([x, y], dir, net, ground) {
+export function flagBox([x, y], dir, net, ground) {
   // 网络名的字每个约 4.7（按导出图量），地符号的横杠宽 20，两头挨到别的线看着像短路。
   const half = Math.max(ground ? 10 : 7, textWidth(net) * 0.47)
   switch (dir) {
@@ -170,7 +170,7 @@ export function frameLayout(block, pad = loadStyle().config.frame.pad) {
  *  nets, no_connect, wires: [[[x, y], ...]], labels: [{net, at}], flags: [{net, at}]}。
  * symbols：{C编号: {bbox, pins, libraryUuid, deviceName}}。values：{C编号: 取值}，有取值的器件（电阻、电容）第二行显示取值，其余显示型号。
  * style：画图风格（loadStyle()），规范类的核对按它的参数来，退回时标“规范「条目名」：”。
- * 返回 {plan, problems, named, pins}：problems 是退回给 Agent 的问题；pins 是按图算出的各引脚网络（给网表对照用）。
+ * 返回 {plan, problems, named, pins, moves}：problems 是退回给 Agent 的问题；moves 是位号、型号文字能挪去的空位；pins 是按图算出的各引脚网络（给网表对照用）。
  */
 export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   const problems = []
@@ -430,6 +430,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
     boxes.forEach((other, j) => { if (j > i && rectsOverlap(item.box, other.box)) report(`${item.what}和 ${other.what}重叠`, j) })
   })
   problems.push(...plain)
+  const moves = [] // 能直接照着改的：{ref, attr, at}
   const moved = new Map() // 已经建议挪走的文字：后面的建议要避开它的新位置
   const free = (box, self) => !bodies.some(c => rectsOverlap(box, c.body)) && !segs.some(s => crossesRect(s, box))
     && !boxes.some((other, j) => j !== self && rectsOverlap(box, moved.get(j) ?? other.box))
@@ -443,7 +444,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
     // 第二行竖着写时，两行不分上下。
     const stacked = pair !== -1 && !item.vertical && !boxes[pair].vertical
     const spot = body && region ? freeSpot(item, body, region, box => free(box, i), stacked ? (moved.get(pair) ?? boxes[pair].box) : undefined, S.attrs.lineGap) : undefined
-    if (spot !== undefined) moved.set(i, spot.box)
+    if (spot !== undefined) { moved.set(i, spot.box); moves.push({ ref: item.ref, attr: item.attr, at: spot.at }) }
     problems.push(...messages.map((message, n) => (n === 0 && spot !== undefined ? `${message}：attrs.${item.attr} 可改成 [${spot.at.join(', ')}]，那里不压器件、导线和别的文字` : message)))
   }
 
@@ -488,7 +489,7 @@ export function buildPlan(circuit, symbols, values = {}, style = loadStyle()) {
   const { pins, issues } = traceNets(plan)
   problems.push(...issues)
   const named = [...new Set([...plan.labels, ...plan.flags].map(item => item.net))]
-  return { plan, problems: [...new Set(problems)], named, pins }
+  return { plan, problems: [...new Set(problems)], named, pins, moves }
 }
 
 /** 悬空的线头旁边最近的引脚：多半是差了一两格没接上，或者接错了点。 */

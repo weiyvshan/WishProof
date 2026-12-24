@@ -226,7 +226,7 @@ export async function keepModules(projectDir, chosen) {
     // 功能块的名字可能带斜杠、冒号，不能当文件夹名。
     const dir = `wish/modules/${i + 1}-${module.id}`
     await mkdir(join(projectDir, dir), { recursive: true })
-    for (const name of ['module.json', 'binding.json', 'LICENSE']) await cp(join(module.dir, name), join(projectDir, dir, name)).catch((error) => { if (error.code !== 'ENOENT') throw error })
+    for (const name of ['module.json', 'binding.json', 'drawing.json', 'LICENSE']) await cp(join(module.dir, name), join(projectDir, dir, name)).catch((error) => { if (error.code !== 'ENOENT') throw error })
     out.push({ block, id: module.id, version: module.data.version, sha256: moduleDigest(module.data, module.drawing), copy: copyDigest(module.data, module.binding), dir, ...(module.private ? { private: true } : {}), ...(module.data.approval?.delegated ? { delegated: true } : {}) })
   }
   return out
@@ -237,8 +237,9 @@ const readJson = async (projectDir, file) => { const raw = await readFile(join(p
 /** 工程里存的模块副本。缺文件、被改过的不能用，返回 blocked。 */
 export async function keptModules(projectDir, contract) {
   const kept = await Promise.all((contract.modules ?? []).map(async (entry) => {
-    const [data, binding] = await Promise.all(['module.json', 'binding.json'].map(name => readJson(projectDir, `${entry.dir}/${name}`).catch(() => undefined)))
-    return { ...entry, data, binding }
+    // 画法丢了、改了不影响电路，只是不能照搬。
+    const [data, binding, drawing] = await Promise.all(['module.json', 'binding.json', 'drawing.json'].map(name => readJson(projectDir, `${entry.dir}/${name}`).catch(() => undefined)))
+    return { ...entry, data, binding, drawing }
   }))
   const broken = kept.filter(({ data, binding, copy }) => data === undefined || binding === undefined || (copy !== undefined && copyDigest(data, binding) !== copy)).map(item => item.dir)
   return { kept, ...(broken.length > 0 ? { blocked: `模块副本 ${listed(broken)} 缺文件或被改过。副本不能改：要改电路就不用这个模块，自己画；要恢复就把 core 登记为 fail，重新选一次模块` } : {}) }

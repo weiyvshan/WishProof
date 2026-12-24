@@ -10,8 +10,9 @@ import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { checkValue } from '../library.js'
 import { keptModules, mergeModules, moduleNotes, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
+import { carryDrawing, PLACE_SCHEMA, placeModules } from '../module-carry.js'
 import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS, NET_NAME, PIN_REF, REF, ROTATIONS } from '../circuit-schema.js'
-import { buildPlan, LINE } from '../schematic-plan.js'
+import { buildPlan, LINE, placedShape } from '../schematic-plan.js'
 import { readBudget } from './budget.js'
 import { removeAccount } from '../project-file.js'
 import { loadStyle, StyleError } from '../schematic-style.js'
@@ -93,6 +94,12 @@ const MODULE_NOTE = `
 用了模块库里模块的功能块（modules 里列着）：模块里的器件和内部连接由程序展开，不要写进 components 和 nets，也不要用它们占掉的位号（refs 里列着）。
 - components、nets、no_connect 只写模块以外的器件；网络可以先只写一个模块外的引脚，模块的端口并进来后再核对。没有模块外的器件时写空数组。
 - modules 写每个模块的端口接到工程的哪个网络，如 [{"block":"充电","ports":{"VBUS":"VBUS","VBAT":"VBAT","GND":"GND"}}]。必接的都要写；可选的不接就不写。`
+
+const CARRY_NOTE = `
+用了模块库里模块的功能块，画法可以照搬：module_drawings 里 ready 为 true 的，位号、网络名已经换好，单独核对过，size 是它占的宽和高。
+- 照搬的写进 modules，如 [{"block":"充电","at":[30,480]}]，at 是它左下角放在图页的哪里；里面的器件、导线、标签、符号、说明文字都由程序放，不要再写进 components、wires、blocks。
+- 要和同排、同列的框对齐就写 frame，把 at 定在框里合适的位置。要在这个框里添模块以外的器件（插座、按键、上拉电阻），也把框写大，画在模块占的那块地方外面：器件照常写进 components 和 wires，位号列进这一条的 refs。
+- ready 为 false 的写了原因 why，这一块自己排；带了坐标的可以拿来改，坐标以框的左下角为原点。觉得照搬不合适的也可以自己排，不写进 modules 就行。`
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
 const CONNECTIONS_JSON = 'wish/schematic-connections.json'
@@ -318,16 +325,16 @@ function checkBlocks(blocks, components, problems) {
 
 /**
  * 按 Agent 的画法生成画图计划，并核对：画法和画图规范的问题（buildPlan），
- * 以及按图算出的连通关系与交回的连接关系是否一致。返回 {plan, problems, named}。
+ * 以及按图算出的连通关系与交回的连接关系是否一致。返回 {plan, problems, named, moves}。
  */
 export function planDrawing(circuit, symbols, parts = new Map(), style = loadStyle()) {
   const values = Object.fromEntries([...parts.values()].filter(part => part.value).map(part => [part.lcsc, part.value]))
-  const { plan, problems, named, pins } = buildPlan(circuit, symbols, values, style)
+  const { plan, problems, named, pins, moves } = buildPlan(circuit, symbols, values, style)
   const withNamed = { ...circuit, nets: circuit.nets.map(net => ({ ...net, named: named.includes(net.name) })) }
   const at = new Map(plan.components.flatMap(c => Object.entries(c.pins).map(([n, p]) => [`${c.ref}.${n}`, p])))
   // 网表差异里的引脚带上坐标，方便对着图改。
   const diffs = compareNetlist(withNamed, groupByRef(pins, circuit)).map(diff => diff.replace(/^([A-Z]{1,6}\d{1,3}\.[A-Za-z0-9_+-]+)(?= )/u, pin => (at.has(pin) ? `${pin}（在 (${at.get(pin).join(', ')})）` : pin)))
-  return { plan, problems: [...problems, ...diffs.map(diff => `连接：${diff}`)], named }
+  return { plan, problems: [...problems, ...diffs.map(diff => `连接：${diff}`)], named, moves }
 }
 
 function groupByRef(pins, circuit) {
@@ -395,6 +402,12 @@ export function createErcRunner({ editor, single }) {
     const ownPins = pins => (pins ?? []).filter(pin => !expanded.has(pin.split('.')[0]))
 
     const notesHere = await moduleNotes(projectDir, contract, 'circuit')
+    /** 模块的画法换成这个工程的样子；搬不了的写明原因。 */
+    const carry = connections => kept.map(item => carryDrawing(item, use, connections, symbols, {
+      check: circuit => planDrawing(circuit, symbols, parts, style),
+      // 不连接的引脚不接线，不算线的落点。
+      pinsAt: (components, noConnect) => components.flatMap(c => [...placedShape(symbols[c.lcsc], c.rotation, c.mirror).pins.values()].filter(pin => !noConnect.includes(`${c.ref}.${pin.number}`)).map(pin => `${c.x + pin.at[0]},${c.y + pin.at[1]}`)),
+    }, style))
     const needsConnections = rejected => ({
       needs: {
         stage: 'connections',
@@ -417,9 +430,9 @@ export function createErcRunner({ editor, single }) {
     const needsDrawing = (connections, rejected, note = '') => ({
       needs: {
         stage: 'drawing',
-        instructions: circuitInstructions(style, 'drawing'),
-        schema: DRAWING_SCHEMA,
-        ...(kept.length > 0 ? { module_blocks: connections.module_blocks, module_texts: moduleTexts(kept, use) } : {}),
+        instructions: `${circuitInstructions(style, 'drawing')}${kept.length > 0 ? CARRY_NOTE : ''}`,
+        schema: kept.length > 0 ? { ...DRAWING_SCHEMA, required: DRAWING_SCHEMA.required.filter(name => name !== 'blocks'), properties: { ...DRAWING_SCHEMA.properties, modules: PLACE_SCHEMA } } : DRAWING_SCHEMA,
+        ...(kept.length > 0 ? { module_blocks: connections.module_blocks, module_texts: moduleTexts(kept, use), module_drawings: carry(connections).map(({ block, ready, why, size, refs, ...drawing }) => (ready ? { block, ready, size, refs } : { block, ready, why, ...(size ? { size, refs, ...drawing } : {}) })) } : {}),
         connections: { path: CONNECTIONS_JSON, components: connections.components, nets: connections.nets, no_connect: connections.no_connect },
         parts: [...parts.values()].map(part => ({
           ...part,
@@ -469,9 +482,19 @@ export function createErcRunner({ editor, single }) {
       if (!drawingGiven) return needsDrawing(fixed, undefined, '连接关系核对通过。')
     } else {
       if (fixed === undefined) return needsConnections(['还没有固定连接关系：先交 components（ref、lcsc）、nets、no_connect，核对通过后再交画法'])
+      let drawing = data
+      if (data.modules !== undefined) {
+        const wrong = []
+        if (kept.length === 0) wrong.push('这个工程没有用模块库里的模块，不写 modules')
+        else checkValue(data.modules, PLACE_SCHEMA, 'modules', wrong)
+        if (wrong.length > 0) return needsDrawing(fixed, wrong)
+        const merged = placeModules(data, carry(fixed))
+        if (merged.problems.length > 0) return needsDrawing(fixed, merged.problems)
+        drawing = merged.data
+      }
       // 画法这一步：器件的料号和连接关系用固定的那份。
       const byRef = new Map(fixed.components.map(c => [c.ref, c]))
-      const given = Array.isArray(data.components) ? data.components : []
+      const given = Array.isArray(drawing.components) ? drawing.components : []
       const mismatch = []
       const seen = new Set()
       for (const c of given) {
@@ -483,7 +506,7 @@ export function createErcRunner({ editor, single }) {
       const unplaced = fixed.components.map(c => c.ref).filter(ref => !seen.has(ref))
       if (unplaced.length > 0) mismatch.push(`${unplaced.join('、')} 在连接关系里，components 里没有摆`)
       if (mismatch.length > 0) return needsDrawing(fixed, mismatch)
-      full = { ...data, components: given.map(c => ({ ...c, lcsc: byRef.get(c.ref).lcsc, ...(byRef.get(c.ref).dnp ? { dnp: true } : {}) })), nets: fixed.nets.map(({ name, kind, pins }) => ({ name, kind, pins })), no_connect: fixed.no_connect }
+      full = { ...drawing, components: given.map(c => ({ ...c, lcsc: byRef.get(c.ref).lcsc, ...(byRef.get(c.ref).dnp ? { dnp: true } : {}) })), nets: fixed.nets.map(({ name, kind, pins }) => ({ name, kind, pins })), no_connect: fixed.no_connect }
     }
 
     const { problems, circuit } = checkCircuit(full, parts, symbols, { single })
