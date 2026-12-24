@@ -9,6 +9,7 @@ import { evaluate } from './expr.js'
 import { CATEGORIES, checkValue, INTERFACES, MEASURES, moduleDigest, parseValue, renderText } from './library.js'
 import { checkSpec, modulePins } from './module-bind.js'
 import { scanLibrary } from './module-store.js'
+import { railFeeds } from './gates/budget.js'
 
 const TEXT = { type: 'string', minLength: 1 }
 const list = (required, properties, extra = {}) => ({ type: 'array', items: { type: 'object', additionalProperties: false, required, properties }, ...extra })
@@ -153,7 +154,7 @@ export function checkNeeds(data, budget, { measures = true } = {}) {
       // 分压检测这类零点几毫安以下的不算这块的电源；接错电压的到原理图那一步还会核对。
       loads.filter(load => load.max_ma >= 0.1).map(load => load.rail.trim()),
       // 它产生的轨，和它从哪条轨转换来的。
-      outputs.flatMap(rail => [rail.name.trim(), ...(rail.from ? [rail.from.trim()] : [])]),
+      outputs.flatMap(rail => [rail.name.trim(), ...railFeeds(rail).map(feed => feed.from)]),
     ]
     // 方向、电流和预算对不上，筛出来的就是错的。
     const less = (given, budgeted) => given < budgeted * 0.99 - EPS

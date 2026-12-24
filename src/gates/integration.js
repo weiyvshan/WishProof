@@ -5,7 +5,7 @@
 // 电流和连接都由程序从前面几步的结果里算，只有“哪个网络是预算里的哪个信号”要 Agent 交。只在本地核对。
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BUDGET_MARGIN, railTotals, readBudget } from './budget.js'
+import { BUDGET_MARGIN, railFeeds, railTotals, readBudget } from './budget.js'
 import { connectivity, readModules } from './module.js'
 
 export const INTEGRATION_INSTRUCTIONS = `整板集成检查。总电流和电源连接由程序核对；这一步只要你把跨模块的信号网络对到系统预算的信号上，交回 interfaces。
@@ -81,7 +81,7 @@ export function integrate({ circuit, budget, modules }) {
   for (const rail of budget.rails) {
     const name = rail.name.trim()
     // 做转换的模块碰这条轨是应该的：产生它的那个模块，和从它取电产生下一级的模块。
-    const converters = new Set([rail.block?.trim(), ...budget.rails.filter(child => child.from?.trim() === name).map(child => child.block.trim())])
+    const converters = new Set([rail.block?.trim(), ...budget.rails.filter(child => railFeeds(child).some(feed => feed.from === name)).map(child => child.block.trim())])
     for (const module of modules.modules.map(item => item.name.trim())) {
       if (onRail(module, name) && !converters.has(module) && !loads.some(load => load.block === module && load.rail === name)) {
         problems.push(`模块 ${module} 有器件接在电源轨 ${rail.name} 上，但系统预算和模块检查都没有算它在这条轨上的电流`)

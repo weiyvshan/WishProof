@@ -50,6 +50,55 @@ test('电流按电源树逐级汇总：线性按电流相等，开关电源按�
   assert.deepEqual(checkBudget(good(), CONTRACT).problems, [])
 })
 
+/** USB 和电池自动切换：VSYS 由 VBUS 或 VBAT 供电，再降压到 3.3V。 */
+const either = (change = () => {}) => {
+  const data = {
+    blocks: [
+      { name: '切换', function: 'USB 和电池二选一供电', constraints: ['I1', 'E1'] },
+      { name: '降压', function: '出 3.3V', constraints: ['E1'] },
+      { name: 'MCU', function: '读传感器', constraints: ['F1'] },
+    ],
+    rails: [
+      { name: 'VBUS', min_v: 4.75, max_v: 5.25, source: 'input', constraint: 'E1', capacity_ma: 500, capacity_basis: 'E1' },
+      { name: 'VBAT', min_v: 3.4, max_v: 4.2, source: 'input', constraint: 'E1', capacity_ma: 500, capacity_basis: '电池' },
+      { name: 'VSYS', min_v: 3.3, max_v: 5.25, source: 'direct', from: 'VBUS', or_from: [{ from: 'VBAT', source: 'direct' }], block: '切换', capacity_ma: 500, capacity_basis: '开关管' },
+      { name: '3V3', min_v: 3.2, max_v: 3.3, source: 'switching', from: 'VSYS', block: '降压', efficiency: 0.9, capacity_ma: 1000, capacity_basis: '降压芯片' },
+    ],
+    loads: [{ block: 'MCU', rail: '3V3', typ_ma: 80, max_ma: 297, basis: '手册' }, { block: '切换', rail: 'VBUS', typ_ma: 0.5, max_ma: 1, basis: '下拉' }],
+    signals: [],
+    pins: [],
+  }
+  change(data)
+  return data
+}
+
+test('几路里只有一路供电：每一路都按带得动全部负载算，不相加也不漏', () => {
+  assert.deepEqual(checkBudget(either(), CONTRACT).problems, [])
+  const totals = railTotals(either())
+  // 297mA × 3.3V ÷ (3.3V × 0.9) = 330mA，两路各自都要供得起
+  assert.equal(totals.get('VSYS').total, 330)
+  assert.deepEqual(totals.get('VBUS'), { direct: 1, downstream: 330, total: 331 })
+  assert.deepEqual(totals.get('VBAT'), { direct: 0, downstream: 330, total: 330 })
+  // 电池供不起就要报，不能因为插着 USB 时够用就放过。
+  assert.match(checkBudget(either((d) => { d.rails[1].capacity_ma = 400 }), CONTRACT).problems.join('\n'), /电源轨 VBAT：汇总电流 330mA/)
+  // 两路都从同一条轨来时，那条轨只算一份。
+  const shared = either((d) => { d.rails[1] = { name: 'VBAT', min_v: 3.4, max_v: 4.2, source: 'linear', from: 'VBUS', block: '切换', capacity_ma: 500, capacity_basis: 'x' } })
+  assert.equal(railTotals(shared).get('VBUS').total, 331)
+})
+
+test('几路里只有一路供电：写法和电压范围要核对每一路', () => {
+  const why = change => checkBudget(either(change), CONTRACT).problems.join('\n')
+  assert.match(why((d) => { d.rails[2].min_v = 4 }), /or_from\[0\]：由 VBAT 直通供电时最低只有 3.4V，VSYS 的 min_v 写了 4V/)
+  assert.match(why((d) => { d.rails[2].max_v = 6 }), /不会高于几路来源里最高的 5.25V/)
+  assert.match(why((d) => { d.rails[2].or_from = [] }), /or_from 要写成/)
+  assert.match(why((d) => { d.rails[2].or_from = [{ from: 'VBAT', block: '切换' }] }), /不认识的字段 block[\s\S]*source 没有写/)
+  assert.match(why((d) => { d.rails[2].or_from[0].from = 'VBUS' }), /上一级 VBUS 写了两次/)
+  assert.match(why((d) => { d.rails[2].or_from[0].from = '12V' }), /or_from\[0\]：from 要写上一级电源轨/)
+  assert.match(why((d) => { d.rails[2].or_from[0].source = 'switching' }), /or_from\[0\]：开关电源要写 efficiency/)
+  assert.match(why((d) => { d.rails[2].or_from[0] = { from: '3V3', source: 'switching', efficiency: 0.9 } }), /电源树成环了：VSYS → 3V3 → VSYS/)
+  assert.match(why((d) => { d.rails[0].or_from = [{ from: 'VBAT', source: 'direct' }] }), /输入电源不写 or_from/)
+})
+
 test('结构不对时逐条退回', () => {
   assert.match(checkBudget({ blocks: [] }, CONTRACT).problems.join('\n'), /blocks 至少一项[\s\S]*pins 要写成数组，没有就交空数组/)
   assert.match(rejected((d) => { d.extra = 1; d.loads[0].max_ma = -1; delete d.rails[0].capacity_basis }), /不认识的字段 extra[\s\S]*capacity_basis 没有写[\s\S]*max_ma 要写不小于 0 的数/)

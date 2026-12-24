@@ -1,7 +1,7 @@
 // 闸门 budget：系统预算。选型之前先把板子拆成模块，粗算电源树、电平和引脚分配，
 // 免得做到后面的模块才发现前面的要返工。数据由 Agent 用会话模型给出，这里负责核对：
 // 模块覆盖了每条功能和接口约束；电源树没有环、输入轨有契约出处、线性稳压的压差够；
-// 按电源树把各模块的最大电流逐级汇总，每条轨都留出余量；跨模块信号两端电平不一致时写了怎么处理；
+// 按电源树把各模块的最大电流逐级汇总，每条轨都留出余量，几路里只有一路供电的逐种情况算；跨模块信号两端电平不一致时写了怎么处理；
 // 引脚没有重复占用。只在本地核对，不碰编辑器。
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -17,14 +17,17 @@ export const BUDGET_INSTRUCTIONS = `以资深硬件工程师的身份，在选�
 - rails：电源轨。每条写 name、min_v、max_v（伏）、source、capacity_ma（这条轨能供出的电流，毫安）、capacity_basis（这个数的出处）。
   - source 为 input：板外来的电或电池，constraint 写规定它的约束编号。电池这类既充又放的电源写成 input，充电电流算作充电模块在充电输入轨上的负载。
   - source 为 linear（线性稳压、线性充电）、switching（开关电源，另写 efficiency，0~1）、direct（开关、二极管、保险丝直通）：from 写上一级电源轨，block 写做这个转换的模块。
+  - 几路电源里同一时刻只有一路给这条轨供电的（如 USB 和电池自动切换）：主要的一路照上面写，其余的写进 or_from，每路写 from、source（linear / switching / direct，switching 另写 efficiency），block 是做切换的那个模块。min_v、max_v 要把每一路供电时的电压都包进去。每一路都按带得动全部负载核对，不要再在 loads 里重复写切换过来的电流。
 - loads：每个模块在每条轨上的电流。写 block、rail、typ_ma、max_ma（毫安）、basis（怎么估出来的：手册的哪个参数，或计算式）。不耗电的模块也写一条，电流写 0，basis 说明原因。
-- 程序按电源树把 max_ma 逐级汇总：线性和直通按电流相等折算到上一级，开关电源按 输出电压 × 电流 ÷（输入最低电压 × 效率）折算。每条轨的汇总电流不能超过 capacity_ma 的 ${Math.round((1 - BUDGET_MARGIN) * 100)}%。线性稳压的输入最低电压要高于输出最高电压。
+- 程序按电源树把 max_ma 逐级汇总：线性和直通按电流相等折算到上一级，开关电源按 输出电压 × 电流 ÷（输入最低电压 × 效率）折算。每条轨的汇总电流不能超过 capacity_ma 的 ${Math.round((1 - BUDGET_MARGIN) * 100)}%。线性稳压的输入最低电压要高于输出最高电压。有 or_from 时，每种供电情况各算一遍，每条轨取最大的。
 - signals：跨模块的信号。写 name、from、to（模块）、from_rail、to_rail（两端各用哪条轨供电）。驱动端电压比接收端电源高 ${LEVEL_OVER_V}V 以上，或低于接收端电源的 ${LEVEL_VIH_RATIO} 倍时，shift 里写怎么处理（分压、电平转换、开漏上拉，或手册写明耐压的页码）。没有跨模块信号时交空数组。
 - pins：有 MCU 或多功能引脚的芯片时，写每个用到的引脚：block、pin（引脚名或引脚号）、function（用的是哪个复用功能）、signal（接的信号）。同一个模块的同一个引脚只能出现一次。没有这类芯片时交空数组。
 - 电流、电压拿不准的不要编：契约里没有的关键指标，先停下来问用户，用契约的 upsert 补上再做预算。`
 
 const NUMBER = { type: 'number', minimum: 0 }
 const SOURCES = ['input', 'linear', 'switching', 'direct']
+/** 供电情况最多算多少种：有 or_from 的轨各自的来源数相乘。 */
+const MAX_CASES = 64
 
 export const BUDGET_SCHEMA = {
   type: 'object',
@@ -61,6 +64,17 @@ export const BUDGET_SCHEMA = {
           from: { type: 'string', description: 'source 不是 input 时：上一级电源轨' },
           block: { type: 'string', description: 'source 不是 input 时：做这个转换的模块' },
           efficiency: { type: 'number', description: 'source 为 switching 时：效率，0~1' },
+          or_from: {
+            type: 'array',
+            minItems: 1,
+            description: '还能由哪几路供电；和 from 那一路同一时刻只有一路在供，如 USB 和电池自动切换',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['from', 'source'],
+              properties: { from: { type: 'string' }, source: { type: 'string', enum: ['linear', 'switching', 'direct'] }, efficiency: { type: 'number', description: 'source 为 switching 时：效率，0~1' } },
+            },
+          },
           capacity_ma: NUMBER,
           capacity_basis: { type: 'string' },
         },
@@ -111,6 +125,21 @@ const nonEmpty = value => typeof value === 'string' && value.trim() !== ''
 const amount = value => typeof value === 'number' && Number.isFinite(value) && value >= 0
 const round = value => Math.round(value * 100) / 100
 
+function checkOrShape(list, at, spec) {
+  if (!Array.isArray(list) || list.length === 0) return [`${at} 要写成 [{"from":"VBAT","source":"direct"}]，没有就不写`]
+  return list.flatMap((entry, i) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return [`${at}[${i}] 必须是对象`]
+    return [
+      ...Object.keys(entry).filter(key => !(key in spec.properties)).map(key => `${at}[${i}] 有不认识的字段 ${key}`),
+      ...spec.required.filter(key => !nonEmpty(entry[key])).map(key => `${at}[${i}].${key} 没有写`),
+      ...(entry.efficiency !== undefined && !amount(entry.efficiency) ? [`${at}[${i}].efficiency 要写不小于 0 的数`] : []),
+    ]
+  })
+}
+
+/** 一条轨能由哪几路供电：[{from, source, efficiency?}]，第一个是主要的。输入电源没有上一级，返回空的。 */
+export const railFeeds = rail => (rail.from === undefined ? [] : [{ from: rail.from, source: rail.source, efficiency: rail.efficiency }, ...(rail.or_from ?? [])].map(feed => ({ ...feed, from: feed.from.trim() })))
+
 function checkShape(data) {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return ['需要 {"blocks":[...],"rails":[...],"loads":[...],"signals":[...],"pins":[...]}']
   const problems = []
@@ -135,6 +164,8 @@ function checkShape(data) {
           if (spec.items.required.includes(field)) problems.push(`${at}.${field} 没有写`)
         } else if (type.type === 'number') {
           if (!amount(value)) problems.push(`${at}.${field} 要写不小于 0 的数`)
+        } else if (field === 'or_from') {
+          problems.push(...checkOrShape(value, `${at}.or_from`, type.items))
         } else if (type.type === 'array') {
           if (!Array.isArray(value) || value.length === 0 || !value.every(nonEmpty)) problems.push(`${at}.${field} 至少写一个约束编号`)
         } else if (!nonEmpty(value)) {
@@ -186,39 +217,52 @@ function checkRails(data, contract, blocks) {
     if (rail.source === 'input') {
       if (!nonEmpty(rail.constraint)) problems.push(`${at}：输入电源要在 constraint 里写规定它的约束编号；契约里没有就先问用户`)
       else if (contract.items[rail.constraint] === undefined) problems.push(`${at}：约束 ${rail.constraint} 不存在`)
-      for (const field of ['from', 'block', 'efficiency']) if (rail[field] !== undefined) problems.push(`${at}：输入电源不写 ${field}`)
+      for (const field of ['from', 'block', 'efficiency', 'or_from']) if (rail[field] !== undefined) problems.push(`${at}：输入电源不写 ${field}`)
       continue
     }
     if (rail.constraint !== undefined) problems.push(`${at}：只有输入电源写 constraint`)
-    const parent = rails.get(rail.from?.trim())
-    if (parent === undefined) problems.push(`${at}：from 要写上一级电源轨的名字`)
-    else if (parent === rail) problems.push(`${at}：from 不能是自己`)
+    if (!nonEmpty(rail.from)) { problems.push(`${at}：from 要写上一级电源轨的名字`); continue }
     if (!blocks.has(rail.block?.trim())) problems.push(`${at}：block 要写做这个转换的模块，${rail.block ?? '（没写）'} 不在 blocks 里`)
-    if (rail.source === 'switching') {
-      if (!(rail.efficiency > 0 && rail.efficiency <= 1)) problems.push(`${at}：开关电源要写 efficiency，大于 0、不超过 1`)
-    } else if (rail.efficiency !== undefined) {
-      problems.push(`${at}：只有开关电源写 efficiency`)
-    }
-    if (parent !== undefined && parent !== rail) {
-      if (rail.source === 'linear' && parent.min_v <= rail.max_v) {
-        problems.push(`${at}：线性稳压要有压差，${parent.name} 最低 ${parent.min_v}V，不高于输出最高 ${rail.max_v}V；换开关电源或改电压`)
+    const feeds = railFeeds(rail)
+    const either = feeds.length > 1
+    duplicates(feeds, feed => feed.from, `${at}：上一级`, problems)
+    const parents = feeds.map(feed => rails.get(feed.from))
+    feeds.forEach((feed, i) => {
+      const parent = parents[i]
+      const where = i === 0 ? at : `${at}：or_from[${i - 1}]`
+      if (parent === undefined) problems.push(`${where}：from 要写上一级电源轨的名字`)
+      else if (parent === rail) problems.push(`${where}：from 不能是自己`)
+      if (!SOURCES.includes(feed.source) || feed.source === 'input') problems.push(`${where}：source 只能是 linear / switching / direct`)
+      if (feed.source === 'switching') {
+        if (!(feed.efficiency > 0 && feed.efficiency <= 1)) problems.push(`${where}：开关电源要写 efficiency，大于 0、不超过 1`)
+      } else if (feed.efficiency !== undefined) {
+        problems.push(`${where}：只有开关电源写 efficiency`)
       }
-      if (rail.source === 'direct' && rail.max_v > parent.max_v) problems.push(`${at}：直通出来的电压不会高于 ${parent.name} 的 ${parent.max_v}V`)
+      if (parent === undefined || parent === rail) return
+      if (feed.source === 'linear' && parent.min_v <= rail.max_v) {
+        problems.push(`${where}：线性稳压要有压差，${parent.name} 最低 ${parent.min_v}V，不高于输出最高 ${rail.max_v}V；换开关电源或改电压`)
+      }
+      if (feed.source === 'direct' && !either && rail.max_v > parent.max_v) problems.push(`${where}：直通出来的电压不会高于 ${parent.name} 的 ${parent.max_v}V`)
+      // 只按一路写电压范围，切到另一路时后级拿到的电压就没人核对。
+      if (feed.source === 'direct' && either && rail.min_v > parent.min_v) problems.push(`${where}：由 ${parent.name} 直通供电时最低只有 ${parent.min_v}V，${rail.name} 的 min_v 写了 ${rail.min_v}V：电压范围要把每一路都包进去`)
+    })
+    if (either && parents.every(Boolean) && feeds.every(feed => feed.source === 'direct')) {
+      const top = Math.max(...parents.map(parent => parent.max_v))
+      if (rail.max_v > top) problems.push(`${at}：直通出来的电压不会高于几路来源里最高的 ${top}V`)
     }
   }
   if (problems.length > 0) return problems
-  // 电源树不能有环：从每条轨顺着 from 往上走，回到走过的轨就是环。
-  for (const rail of data.rails) {
-    const path = [rail.name]
-    for (let at = rail; at.source !== 'input';) {
-      at = rails.get(at.from.trim())
-      if (path.includes(at.name)) {
-        problems.push(`电源树成环了：${[...path, at.name].join(' → ')}`)
-        break
-      }
-      path.push(at.name)
+  // 电源树不能有环：从每条轨顺着每一路来源往上走，回到走过的轨就是环。
+  const climb = (rail, path) => {
+    for (const { from } of railFeeds(rail)) {
+      const parent = rails.get(from)
+      if (path.includes(parent.name)) problems.push(`电源树成环了：${[...path, parent.name].join(' → ')}`)
+      else climb(parent, [...path, parent.name])
     }
   }
+  for (const rail of data.rails) climb(rail, [rail.name])
+  const cases = data.rails.reduce((count, rail) => count * Math.max(1, railFeeds(rail).length), 1)
+  if (cases > MAX_CASES) problems.push(`or_from 组合出 ${cases} 种供电情况，最多算 ${MAX_CASES} 种：把实际不会出现的来源去掉`)
   return problems
 }
 
@@ -237,8 +281,23 @@ function checkLoads(data, blocks, rails) {
   return problems
 }
 
-/** 按电源树把各模块的最大电流逐级汇总到每条轨上，返回 Map<轨名, {direct, downstream, total}>（毫安）。 */
+/**
+ * 按电源树把各模块的最大电流逐级汇总到每条轨上，返回 Map<轨名, {direct, downstream, total}>（毫安）。
+ * 有的轨能由几路里的一路供电（or_from）：每种供电情况各算一遍，每条轨取汇总最大的那种，不是几路相加。
+ */
 export function railTotals(data) {
+  let cases = [new Map()]
+  for (const rail of data.rails) {
+    const feeds = railFeeds(rail)
+    if (feeds.length > 0) cases = cases.flatMap(chosen => feeds.map(feed => new Map([...chosen, [rail, feed]])))
+  }
+  const worst = new Map()
+  for (const chosen of cases) for (const [name, sum] of totalsWhen(data, chosen)) if (!(worst.get(name)?.total >= sum.total)) worst.set(name, sum)
+  return worst
+}
+
+/** 一种供电情况下的汇总。chosen：轨 → 这时由哪一路供电。 */
+function totalsWhen(data, chosen) {
   // 往上一级折算用没取整的数，免得逐级累积误差；给人看的三个数取整到 0.01mA，并保证 本级 + 下级 = 汇总。
   const exact = new Map()
   const total = (rail) => {
@@ -246,9 +305,10 @@ export function railTotals(data) {
     const direct = data.loads.filter(load => load.rail.trim() === rail.name.trim()).reduce((sum, load) => sum + load.max_ma, 0)
     let downstream = 0
     for (const child of data.rails) {
-      if (child.source === 'input' || child.from.trim() !== rail.name.trim()) continue
+      const feed = chosen.get(child)
+      if (feed?.from !== rail.name.trim()) continue
       const out = total(child).total
-      downstream += child.source === 'switching' ? out * child.max_v / (rail.min_v * child.efficiency) : out
+      downstream += feed.source === 'switching' ? out * child.max_v / (rail.min_v * feed.efficiency) : out
     }
     const entry = { direct, total: direct + downstream }
     exact.set(rail.name, entry)
@@ -342,10 +402,11 @@ function renderMarkdown(contract, data, totals) {
       const sum = totals.get(rail.name)
       const source = rail.source === 'input'
         ? `输入（${rail.constraint}）`
-        : `${rail.from} 经 ${rail.block}（${SOURCE_NAMES[rail.source]}${rail.source === 'switching' ? `，效率 ${rail.efficiency}` : ''}）`
+        : `${railFeeds(rail).map(feed => `${feed.from} 经 ${rail.block}（${SOURCE_NAMES[feed.source]}${feed.source === 'switching' ? `，效率 ${feed.efficiency}` : ''}）`).join(' 或 ')}`
       return row([rail.name, rail.min_v === rail.max_v ? `${rail.max_v}V` : `${rail.min_v}~${rail.max_v}V`, source, `${sum.direct}mA`, `${sum.downstream}mA`, `${sum.total}mA`, `${rail.capacity_ma}mA`, `${Math.round(sum.total / rail.capacity_ma * 100)}%`, rail.capacity_basis])
     }),
     '',
+    ...(data.rails.some(rail => railFeeds(rail).length > 1) ? ['写“或”的，同一时刻只有一路供电：每种情况各算一遍，表里是每条轨最大的那种，所以几条轨的数不一定同时出现。', ''] : []),
     '## 负载',
     '',
     '| 模块 | 电源轨 | 典型 | 最大 | 依据 |',
