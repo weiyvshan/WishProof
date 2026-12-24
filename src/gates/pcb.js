@@ -16,11 +16,13 @@ import { countColors, mirrorPng } from '../png-crop.js'
 import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
+import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
-import { moduleNotes } from '../module-use.js'
+import { assemblyNote, assemblyOf } from '../assembly.js'
+import { moduleNotes, standardOnly } from '../module-use.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
 
 const SCHEMATIC_JSON = 'wish/schematic.json'
@@ -226,6 +228,7 @@ function pcbCoords(rules, stage, layers = 2) {
 
 function pcbPlacement(rules) {
   return `布局：
+- 有 assembly 时，里面是贴片下单对板子的要求（选哪一种、要不要拼板）：现在就告诉用户，用户定了怎么拼、要改外形的，先写进契约再摆。
 - 有 module_notes 时，里面是所用模块的布局布线要求，位号已经换成这块板的，逐条做到；要改板子外形的先问用户、改契约。
 - 先放位置由结构决定的器件：连接器、开关、指示灯放在板边、朝外；板边连接器的外框要伸出板框时把位号列进 board.overhang。
 - 按功能块分区，跟着信号流向摆（电源输入 → 电源变换 → 主电路 → 输出），同一功能块的器件挨在一起。芯片的外围器件按数据手册的典型应用和 Layout 建议摆。
@@ -734,6 +737,10 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const profile = assemble(fixed.profile.features, layerTotal)
     const notesHere = await moduleNotes(projectDir, contract, 'layout')
     const moduleHint = notesHere.length > 0 ? { module_notes: notesHere } : {}
+    // 贴片下单的要求：会改板子外形、要拼板的，摆放之前就说。
+    const single = await standardOnly(projectDir, contract)
+    const assembly = (box, sides = {}) => assemblyOf({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, layers: layerTotal, ...sides, footprints: Object.values(parts), standardOnly: single }, contract)
+    const early = size ? assemblyNote(assembly(size), { width: size.width * MM_PER_MIL, height: size.height * MM_PER_MIL, ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}) }) : ''
     const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
     if (guide instanceof Error) return { blocked: guide.message }
     const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
@@ -754,6 +761,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         ...shapeHint(shape),
         ...fixedHint(places, stack.mounts),
         ...sidesHint(sides),
+        ...(early ? { assembly: early } : {}),
         ...moduleHint,
         parts: Object.values(parts).map(brief),
         nets: netList,
@@ -806,6 +814,8 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
       const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
       if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
+      const made = assembly(laid, { top: laid.comps.filter(comp => comp.layer === 1).length, bottom: laid.comps.filter(comp => comp.layer === 2).length })
+      if (made.problem) return needsPlacement([made.problem])
       // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
       const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
       placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))

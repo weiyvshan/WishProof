@@ -253,7 +253,7 @@ test('dfm、export：按画板时的摆放核对每一面；交付说明写两�
   const good = await createExportRunner({ editor: make() })({ projectDir: dir, contract })
   assert.equal(good.status, 'pass', good.note)
   assert.match(good.note, /画板时每个器件的面、位置和角度一致/u)
-  assert.match(good.note, /顶面 1 个器件、底面 1 个：两面都要贴，嘉立创要选标准型 PCBA.*70 × 70 mm 的要拼板.*贴片预览/u)
+  assert.match(good.note, /顶面 1 个器件、底面 1 个。要贴片的话，嘉立创要选标准型 PCBA（两面都要贴）.*不到最小的 70 × 70 mm，要拼板或加工艺边.*贴片预览/u)
   assert.match(good.note, /契约限制了元件高度（M4 底面元件限高：2mm）.*没有核对/u)
   await rm(dir, { recursive: true, force: true })
 })

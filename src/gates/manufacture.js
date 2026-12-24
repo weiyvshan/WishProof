@@ -12,8 +12,9 @@ import { fixedPlaces } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
-import { PCB_RULES, resolvePlan } from '../pcb-check.js'
-import { moduleNotes } from '../module-use.js'
+import { keepoutBoxes, PCB_RULES, resolvePlan } from '../pcb-check.js'
+import { assemblyNote, assemblyOf } from '../assembly.js'
+import { moduleNotes, standardOnly } from '../module-use.js'
 import { heightLimits } from '../sides.js'
 import { userSchematic } from '../user-schematic.js'
 import { layerCount } from './pcb.js'
@@ -66,17 +67,24 @@ async function placedBoard(projectDir) {
   return {
     planned: new Map(board.comps.map(comp => [comp.ref, { side: SIDE[comp.layer], x: mm(comp.x), y: mm(comp.y), rotation: comp.rotation }])),
     pads: board.pads.filter(pad => SIDE[pad.layer] !== undefined).map(pad => ({ id: pad.id, side: SIDE[pad.layer], x: mm(pad.x), y: mm(pad.y) })),
+    // 拼板的连接点要避开的：器件外框和天线净空。
+    boxes: board.comps.map(comp => comp.box.map(mm)),
+    antennas: keepoutBoxes(plan, []).filter(({ reason }) => /天线/u.test(reason)).map(({ box }) => box.map(mm)),
+    footprints: Object.values(parts).map(({ ref, footprint }) => ({ ref, footprint })),
     labels: [...new Set((board.labels ?? []).map(label => SIDE[label.layer]))],
   }
 }
 
-/** 双面贴片下单前要告诉用户的事；只有一面有器件时是空的。数字取自嘉立创的能力页（2026-12 查）。 */
-function twoSided({ planned, width, height }) {
+/** 贴片下单前要告诉用户的事：选哪一种、要不要拼板、底面器件的角度。 */
+function orderNote(board, contract, single) {
+  const { planned, width, height } = board
   const sides = [...(planned?.values() ?? [])].map(item => item.side)
   const bottom = sides.filter(side => side === 'B').length
-  if (bottom === 0) return ''
-  const small = Math.min(width, height) < 70 ? '，单板不到 70 × 70 mm 的要拼板' : ''
-  return `。顶面 ${sides.length - bottom} 个器件、底面 ${bottom} 个${bottom < sides.length ? `：两面都要贴，嘉立创要选标准型 PCBA（经济型只贴一面）${small}` : ''}。底面器件的角度，板厂的约定没有查到，下单前在贴片预览里逐个核对有极性的器件和芯片的 1 脚`
+  const found = assemblyOf({ width, height, layers: board.layers, top: sides.length - bottom, bottom, footprints: board.footprints, standardOnly: single }, contract)
+  const note = assemblyNote(found, { width, height, region: board.region, parts: board.boxes, antennas: board.antennas })
+  const order = `${note ? `。${note}` : ''}${found.problem ? `。${found.problem}` : ''}`
+  if (bottom === 0) return order
+  return `。顶面 ${sides.length - bottom} 个器件、底面 ${bottom} 个${order}。底面器件的角度，板厂的约定没有查到，下单前在贴片预览里逐个核对有极性的器件和芯片的 1 脚`
 }
 
 // 这一版 geometry 查过的板：尺寸换成毫米，带上过孔数和契约里的层数。
@@ -261,7 +269,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${twoSided(board)}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}${reminders.length > 0 ? `。所用模块要提醒用户的：${reminders.map(({ block, notes }) => `${block}：${notes.join('；')}`).join('。')}` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${orderNote(board, contract, await standardOnly(projectDir, contract))}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}${reminders.length > 0 ? `。所用模块要提醒用户的：${reminders.map(({ block, notes }) => `${block}：${notes.join('；')}`).join('。')}` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
     }
   }
 }

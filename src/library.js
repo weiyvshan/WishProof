@@ -112,6 +112,7 @@ export const MODULE_FILE_SCHEMA = object(['format', 'id', 'version', 'status', '
     assumed: list({ type: 'string', enum: Object.keys(FIELD_NAMES) }, { description: '原图没写、由我们补上的字段' }),
     dnp: { type: 'boolean', description: '原图标了不贴' },
     optional: { ...TEXT, description: '看场合决定放不放的器件：什么情况下不放' },
+    standard_only: { ...TEXT, description: '嘉立创只能用标准型贴片贴的器件：依据，如器件页的写法和查的日期' },
     source_ref: { ...TEXT, description: '原图里的位号；图上没标位号的，写是哪一个，如“VCC 旁的电容”' },
     added: { ...TEXT, description: '原图没有、后来补上的器件：依据' },
   }), { minItems: 1 }),

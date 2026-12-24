@@ -562,6 +562,17 @@ export async function moduleNotes(projectDir, contract, stage) {
   })
 }
 
+/** 用了的模块里只支持标准型贴片的器件，位号是工程里的：[{ref, why}]。 */
+export async function standardOnly(projectDir, contract) {
+  if (!(contract.modules?.length > 0)) return []
+  const { kept } = await keptModules(projectDir, contract)
+  const use = await readUse(projectDir)
+  return kept.flatMap(({ block, data }) => (data?.parts ?? []).flatMap((part) => {
+    const placed = use?.modules?.find(item => item.block === block)?.parts.some(item => item.ref === part.ref)
+    return part.standard_only !== undefined && placed ? [{ ref: use.refs[`${block} ${part.ref}`], why: part.standard_only }] : []
+  }))
+}
+
 export const USE_JSON = 'wish/module-use.json'
 export const readUse = projectDir => readJson(projectDir, USE_JSON)
 export async function writeUse(projectDir, value) {
