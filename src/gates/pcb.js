@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { toBoard, toParts } from '../eda-pcb.js'
-import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, mechanicalBlock } from '../fixed.js'
+import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
@@ -483,7 +483,8 @@ const hasCoordinates = ({ holes, ports }) => holes.length > 0 || ports.some(port
 // 结果里写明固定位置各核对了什么。
 function fixedSummary({ holes, ports }, plan) {
   const matched = ports.map(port => `${port.constraint} 对应 ${plan.board.fixed?.find(entry => entry.constraint === port.constraint)?.ref}`)
-  return `${holes.length > 0 ? `、${holes.length} 个安装孔` : ''}${matched.length > 0 ? `、固定位置的连接器（${matched.join('，')}）` : ''}`
+  const plated = holes.filter(hole => hole.plated).length
+  return `${holes.length > 0 ? `、${holes.length} 个安装孔${plated > 0 ? `（${plated} 个镀铜、接网络）` : ''}` : ''}${matched.length > 0 ? `、固定位置的连接器（${matched.join('，')}）` : ''}`
 }
 
 // 随说明下发的异形板框：坐标换成 mil。
@@ -499,12 +500,12 @@ function shapeHint(shape) {
 }
 
 // 随说明下发的固定位置：坐标换成 mil。
-function fixedHint({ holes, ports }) {
+function fixedHint({ holes, ports }, mounts) {
   if (holes.length + ports.length === 0) return {}
   return {
     fixed: {
-      note: '契约定死的位置，不能动。安装孔由程序画，不用写进计划；避让半径以内不放器件、不铺铜、不走线、不打过孔。连接器在 board.fixed 里写明是哪个器件；along 是沿板边方向的中心（外框的中心），front 是端面（外框朝外那条边）',
-      ...(holes.length > 0 ? { holes: holes.map(({ id, x, y, diameter, zone }) => ({ id, x, y, diameter, zone })) } : {}),
+      note: '契约定死的位置，不能动。安装孔由程序画，不用写进计划；避让半径以内不放器件；不镀铜的孔，这个圈里也不铺铜、不走线、不打过孔。带 pad 的是镀铜的孔，当成一个焊盘：同网络的覆铜会自己接上，哪层都没有同网络覆铜时要拉线，走线的点写 pad.id。连接器在 board.fixed 里写明是哪个器件；along 是沿板边方向的中心（外框的中心），front 是端面（外框朝外那条边）',
+      ...(holes.length > 0 ? { holes: holes.map(({ id, number, x, y, diameter, zone }) => { const pad = mounts.find(item => item.ref === number); return { id, x, y, diameter, zone, ...(pad ? { pad: { id: pad.id, net: pad.net, diameter: pad.w } } : {}) } }) } : {}),
       ...(ports.length > 0 ? { ports: ports.map(({ constraint, text, facing, along, front }) => ({ constraint, text, facing: `朝${SIDE_TEXT[facing]}`, ...(along !== undefined ? { [facing === 'left' || facing === 'right' ? 'along_y' : 'along_x']: Math.round(along * 10) / 10 } : {}), ...(front !== undefined ? { [facing === 'left' || facing === 'right' ? 'front_x' : 'front_y']: Math.round(front * 10) / 10 } : {}) })) } : {}),
     },
   }
@@ -531,9 +532,11 @@ function readBack(actual, { plan, contract, schematic, rules }) {
     const wrongSize = sizeProblem({ board }, size, shape !== undefined || hasCoordinates(places))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, pads: component.pads }]))
-    issues.push(...checkBoard(board, { rules, nets: boardNets(parts, schematic?.circuit) }))
+    const nets = boardNets(parts, schematic?.circuit)
+    issues.push(...checkBoard(board, { rules, nets }))
+    const mounts = holePads(places.holes, nets)
     const { assigned, problems } = assignPorts(plan, places.ports, toParts(actual.components))
-    issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...compareHoles(places.holes, board.holes), ...checkFixed(board, { holes: places.holes, assigned }))
+    issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...mounts.problems.map(message => ({ kind: 'hole_net', message })), ...compareHoles(places.holes, board.holes, mounts.pads), ...checkFixed(board, { holes: places.holes, assigned }))
     // 计划里的每块禁铺区，编辑器里都要有一块盖住它的禁止覆铜区域。
     if (board.regions !== undefined) {
       for (const keepout of keepouts) {
@@ -595,6 +598,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
     if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
     const nets = boardNets(parts, schematic.circuit)
+    const mounts = holePads(places.holes, nets)
+    if (mounts.problems.length > 0) return { blocked: `${mounts.problems.join('；')}。原理图里有的网络：${Object.entries(nets).map(([name, net]) => net.schematic ?? name).slice(0, 30).join('、')}。告诉用户，用 contract revise 改这条约束，或者改原理图` }
+    stack.mounts = mounts.pads
     const previous = await readJson(projectDir, PCB_JSON)
 
     // 布局之前先定板型：Agent 判断，程序核对后固定在 wish/pcb-profile.json，规范只下发适用的条目。
@@ -655,7 +661,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         schema: PLACEMENT_SCHEMA,
         ...boardHint,
         ...shapeHint(shape),
-        ...fixedHint(places),
+        ...fixedHint(places, stack.mounts),
         parts: Object.values(parts).map(brief),
         nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
@@ -676,7 +682,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
           schema: ROUTING_SCHEMA,
           placement: { path: PLACEMENT_JSON, board: placed.board },
           ...shapeHint(shape),
-        ...fixedHint(places),
+        ...fixedHint(places, stack.mounts),
           components: resolved.comps.map(comp => ({ ref: comp.ref, box: comp.box })),
           pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
           ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
@@ -727,7 +733,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       drawn = await editor.draw(projectDir, {
         board: { width: board.width, height: board.height, inset: rules.edge, ...(shape ? { outline: shape.outer, cutouts: shape.cutouts.map(cutout => cutout.source) } : {}) },
         layers: layerTotal,
-        holes: places.holes.map(({ number, x, y, diameter }) => ({ number, x, y, diameter })),
+        holes: places.holes.map(({ number, x, y, diameter }) => { const pad = stack.mounts.find(item => item.ref === number); return { number, x, y, diameter, ...(pad ? { net: pad.net, pad: pad.w } : {}) } }),
         components: board.comps.map(comp => ({
           ref: comp.ref,
           x: comp.x,

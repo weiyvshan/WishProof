@@ -373,7 +373,8 @@ function segmentToBox(a, b, box) {
   return best
 }
 
-export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
+// mounts：契约定的镀铜安装孔，当成板上的焊盘（见 fixed.js 的 holePads），走线可以写“WPH1.1”接到它。
+export function resolvePlan(plan, parts, nets, { layers = [1, 2], mounts = [] } = {}) {
   const problems = []
   const board = { width: plan?.board?.width, height: plan?.board?.height, comps: [], pads: [], slots: [], slotsUnknown: [], tracks: [], vias: [], pours: [], keepouts: [], currents: {}, currentFrom: {} }
   if (!finite(board.width) || !finite(board.height) || board.width <= 0 || board.height <= 0) {
@@ -412,6 +413,7 @@ export function resolvePlan(plan, parts, nets, { layers = [1, 2] } = {}) {
   for (const ref of Object.keys(parts)) if (!seen.has(ref)) problems.push(`${ref} 没有摆放`)
   for (const ref of overhang) if (!seen.has(ref)) problems.push(`board.overhang 里的 ${ref} 不在 components 里`)
 
+  board.pads.push(...mounts)
   const padById = new Map(board.pads.map(pad => [pad.id, pad]))
   const knownNet = (net, where) => {
     if (typeof net === 'string' && nets[net] !== undefined) return true
@@ -584,7 +586,8 @@ export function checkBoard(board, { rules = PCB_RULES, nets } = {}) {
       add('pad_edge', `焊盘 ${pad.id} 离板边不到 ${rules.edge} mil`)
     }
     for (const comp of board.comps) {
-      if (comp.ref === pad.ref) continue
+      // 安装孔的焊盘是圆的、很大，器件离它多远另外按圆算（checkFixed）
+      if (comp.ref === pad.ref || pad.mount) continue
       const b = comp.box
       if (Math.min(Math.min(x1, b[2]) - Math.max(x0, b[0]), Math.min(y1, b[3]) - Math.max(y0, b[1])) > TOL && pad.layer !== 2) {
         add('outline_on_pad', `${comp.ref} 的外框压到 ${pad.id} 的焊盘，把两个器件拉开`)

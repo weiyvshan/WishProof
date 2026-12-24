@@ -494,6 +494,50 @@ test('geometry：读回的板没问题才过；断头线、飞线都拦下', asy
   await rm(dir, { recursive: true, force: true })
 })
 
+test('镀铜的安装孔走 drc 和 geometry：当成焊盘查间距和连通，走线能接，读回核对网络', async () => {
+  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: '1mm @ (13.5,11)，焊盘 2mm，接 DIV' }]
+  const dir = await project(items)
+  const contract = await readContract(dir)
+  const run = (editor, data, from = contract) => createDrcRunner({ editor })({ projectDir: dir, contract: from, data })
+  const asked = await run(fakeEditor(), undefined)
+  assert.deepEqual([asked.needs.fixed.holes[0].pad.id, asked.needs.fixed.holes[0].pad.net], ['WPH1.1', 'MID'], '原理图里叫 DIV，板上叫 MID')
+  // 没有同网络的覆铜，不拉线就没布通
+  assert.match((await run(fakeEditor(), clone(PLAN))).needs.rejected.join('；'), /网络 MID 没布通.*WPH1\.1/u)
+  const plan = clone(PLAN)
+  const [hx, hy] = [13.5 / 0.0254, 11 / 0.0254]
+  plan.tracks.push({ net: 'MID', layer: 2, width: 10, points: ['WPH1.1', [hx, 270], [480, 270 - (hx - 480)], [225, 270 - (hx - 480)]] })
+  plan.vias = [{ net: 'MID', x: 225, y: 270 - (hx - 480) }]
+  plan.tracks.push({ net: 'MID', layer: 1, width: 10, points: [[225, 200], [225, 270 - (hx - 480)]] })
+  const editor = fakeEditor({ drawn: { created: { lines: 9, vias: 1, pours: 2, holes: 1 } } })
+  const good = await run(editor, clone(plan))
+  assert.equal(good.status, 'pass', JSON.stringify(good.needs?.rejected ?? good.note))
+  assert.match(good.note, /1 个安装孔（1 个镀铜、接网络）/u)
+  const [hole] = editor.calls.draw[0].holes
+  assert.deepEqual([hole.net, Math.round(hole.pad), Math.round(hole.diameter)], ['MID', 79, 39])
+  assert.deepEqual(editor.calls.draw[0].keepouts, [])
+  // 别的网络离焊盘太近
+  const close = clone(plan)
+  close.vias.push({ net: 'GND', x: hx - 45, y: hy })
+  assert.match((await run(fakeEditor(), close)).needs.rejected.join('；'), /WPH1\.1（MID）间距/u)
+
+  const geometry = async (change = {}) => {
+    const raw = rawFrom(plan)
+    const board = resolvePlan(plan, PARTS, NETS, { mounts: [{ id: 'WPH1.1', net: 'MID', layer: 12, x: hx, y: hy }] }).board
+    raw.copper.lines = board.tracks.map((track, index) => ({ id: `l${index}`, net: track.net, layer: track.layer, x1: track.x1, y1: track.y1, x2: track.x2, y2: track.y2, width: track.width }))
+    raw.copper.vias = board.vias.map((via, index) => ({ id: `v${index}`, net: via.net, x: via.x, y: via.y, hole: via.hole, diameter: via.diameter }))
+    raw.copper.holes = [{ number: 'WPH1', x: hx, y: hy, diameter: hole.diameter, plated: true, net: 'MID', shape: ['ELLIPSE', 78.7, 78.7], ...change }]
+    return createGeometryRunner({ editor: fakeEditor({ read: raw }) })({ projectDir: dir, contract })
+  }
+  const back = await geometry()
+  assert.equal(back.status, 'pass', back.note)
+  assert.match((await geometry({ net: 'GND' })).note, /接的是 GND，应接 MID/u)
+
+  // 原理图里没有这个网络：停下来，不画
+  const missing = { ...contract, items: { ...contract.items, M2: { ...contract.items.M2, value: '1mm @ (13.5,11)，焊盘 2mm，接 CHASSIS' } } }
+  assert.match((await run(fakeEditor(), clone(plan), missing)).blocked, /要接 CHASSIS：原理图里没有网络 CHASSIS。原理图里有的网络：.*DIV/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
 test('异形板：外框、焊盘、走线、过孔、位号都按轮廓和开槽算', () => {
   const region = { outer: [[0, 0], [600, 0], [600, 300], [400, 300], [400, 500], [0, 500]], cutouts: [{ id: '开槽 M2 第 1 个', points: [[100, 100], [200, 100], [200, 140], [100, 140]] }] }
   const board = change => ({ width: 600, height: 500, region, comps: [], pads: [], tracks: [], vias: [], pours: [], ...change })

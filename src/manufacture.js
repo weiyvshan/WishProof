@@ -276,7 +276,7 @@ function shapeIssues(outline, region, bare) {
  * - layer_extra：两层板的包里多出了内层（导出的不是这块板）。
  * - outline_open / outline_size / outline_shape：板框没闭合、尺寸和板子对不上、最外圈和契约的形状不一样（expect.region：毫米，相对板框左下角；没有时应为矩形），或缺开槽。
  * - drill_small / drill_off_board：孔径小于工艺下限、孔钻到板外。
- * - mount_hole：契约定的安装孔（expect.holes：[{id, x, y, diameter}]，毫米，相对板框左下角）不在非金属化钻孔文件里，或孔径不对。
+ * - mount_hole：契约定的安装孔（expect.holes：[{id, x, y, diameter, plated?}]，毫米，相对板框左下角）不在非金属化（plated 时是金属化）钻孔文件里，或孔径不对。
  * - via_count：过孔钻孔数和板上的过孔数不一致（导出的不是查过的那块板）。
  * - copper_width / silk_width：铜层、丝印层上有比下限更细的线。
  */
@@ -299,6 +299,7 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   }
   const outline = pack.layers.GKO
   const bare = pack.drills.filter(drill => drill.plated === false).flatMap(drill => drill.holes)
+  const plated = pack.drills.filter(drill => drill.plated === true).flatMap(drill => drill.holes)
   let board
   let region
   if (outline !== undefined) {
@@ -349,9 +350,10 @@ export function checkGerber(pack, expect = {}, { rules = PCB_RULES } = {}) {
   summary.holes = seen.size
   if (board !== undefined && expect.holes?.length > 0) {
     for (const hole of expect.holes) {
-      const found = bare.find(item => item.x2 === undefined && Math.hypot(item.x - board[0] - hole.x, item.y - board[1] - hole.y) <= 0.05)
+      const kind = hole.plated ? '金属化' : '非金属化'
+      const found = (hole.plated ? plated : bare).find(item => item.x2 === undefined && Math.hypot(item.x - board[0] - hole.x, item.y - board[1] - hole.y) <= 0.05)
       const where = `${hole.id}（(${round(hole.x)}, ${round(hole.y)}) mm、孔径 ${round(hole.diameter)} mm）`
-      if (found === undefined) issues.push({ kind: 'mount_hole', message: `非金属化钻孔文件里没有${where}` })
+      if (found === undefined) issues.push({ kind: 'mount_hole', message: `${kind}钻孔文件里没有${where}` })
       else if (Math.abs(found.diameter - hole.diameter) > 0.05) issues.push({ kind: 'mount_hole', message: `${where}在钻孔文件里的孔径是 ${round(found.diameter)} mm` })
     }
     summary.mountHoles = expect.holes.length

@@ -32,6 +32,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
 | 布局 | `pcb_PrimitiveComponent.modify(id, {x, y, rotation, layer})` | 移动、旋转、换到底层都生效，焊盘坐标和层跟着变 |
 | 板框 | `pcb_MathPolygon.createPolygon([...])` 后 `pcb_PrimitivePolyline.create('', 11, polygon, 10)` | 正常。板框必须用折线，不能用 `pcb_PrimitiveLine`。保存后工程文件里是第 11 层的一条 `POLY`，`path` 就是写进去的折线；封装的定位孔不在这一层，但导出 Gerber 时会画进板框层（`.GKO`） |
 | 安装孔 | `pcb_PrimitivePad.create(12, 'WPH1', x, y, 0, ['ELLIPSE', d, d], '', ['ROUND', d], 0, 0, 0, false, 0)` | 正常（V4.1.140）。焊盘和孔一样大、不金属化、不挂网络，DRC 不报；导出后在 `Drill_NPTH_Through.DRL` 里，孔径和坐标与写入的一致，不进板框层。`pcb_PrimitivePad.getAll()` 读得回来，但它连器件自己的焊盘也一起返回，要自己去掉 |
+| 镀铜的安装孔 | `pcb_PrimitivePad.create(12, 'WPH1', x, y, 0, ['ELLIPSE', D, D], 'GND', ['ROUND', d], 0, 0, 0, true, 0)` | 正常（V4.1.140）。原理图里没有这个焊盘，DRC 也不报网表不一致；同网络的覆铜重建时自己接上，飞线 0 条；再从原理图导入变更不会丢。导出后在 `Drill_PTH_Through.DRL` 里 |
 | 走线 | `pcb_PrimitiveLine.create(net, layer, x1, y1, x2, y2, width)` | 正常 |
 | 过孔 | `pcb_PrimitiveVia.create(net, x, y, holeDiameter, diameter)` | 正常，默认是通孔 |
 | 网络长度 | `pcb_Net.getNetLength(net)` | 两段线共 423.6 mil，数值对 |
@@ -110,7 +111,7 @@ B5（可制造性检查）没有现成接口：`pcb_Dfm` 只在私有化部署�
   - **末行多出的竖线。** 每行以 `|` 结尾，只有最后一行没有。去掉的记录里包含原来的最后一行（通常是 `POURED`）时，新的末行带着 `|`，也会被拒收，要去掉它。
 - 只去掉 `TEARDROP`、留着走线，写回后编辑器会按走线重新生成一批（95 条变 100 条，ID 全是新的）。所以把 `LINE`、`ARC`、`VIA`、`POLY`、`POUR`、`POURED`、`REGION` 一起去掉，写回后源码里泪滴是 0 条，可以当场核对。
 - 不清泪滴直接按 ID 删线重画，残留仍然存在：当前会话里看是 95 条，关窗口重开是 190 条。泪滴记录的 `refs` 写着它连的两个图元，多出来的 95 条都指向已经删掉的走线或过孔，可以用这个认残留。
-- 按上面的办法，用案例一的电路（器件间距按下一节拉开）连画两次都成功，DRC 0 项；关窗口重开后泪滴 93 条、没有残留、DRC 0 项。带两个安装孔的板同样连画两次，孔还是两个，器件的 81 个焊盘都在。已经有残留的板（190 条）也能清干净。四层板没有试。
+- 按上面的办法，用案例一的电路（器件间距按下一节拉开）连画两次都成功，DRC 0 项；关窗口重开后泪滴 93 条、没有残留、DRC 0 项。带两个安装孔的板同样连画两次，孔还是两个，器件的 81 个焊盘都在。已经有残留的板（190 条）也能清干净。四层板（案例二）连着画过两版，关窗口重开后 178 条，都指向还在的走线、过孔或焊盘，没有残留。查的时候要把器件焊盘的 ID（`getAllPinsByPrimitiveId`）也算进去，它们不在文档源码的顶层记录里。
 
 ## 器件间距（2026-12-24 实测，V4.1.140）
 

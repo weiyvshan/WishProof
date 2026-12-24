@@ -113,7 +113,7 @@ async function readCopper() {
   // 多层（12）上单独画的实心区域：板内开槽。封装自带的定位槽不在 getAll 里（V4.1.140 实测）。
   const cutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_ComplexPolygon().getSource());
   // 带孔的焊盘，本地再去掉器件自己的（getAll 会一起返回，V4.1.140 实测），剩下的是安装孔。
-  const holes = (await eda.pcb_PrimitivePad.getAll()).filter(q => q.getState_Hole()).map(q => { const h = q.getState_Hole(); return { number: String(q.getState_PadNumber()), x: q.getState_X(), y: q.getState_Y(), plated: q.getState_Metallization() !== false, ...(h[0] === 'ROUND' ? { diameter: h[1] } : {}) }; });
+  const holes = (await eda.pcb_PrimitivePad.getAll()).filter(q => q.getState_Hole()).map(q => { const h = q.getState_Hole(); return { number: String(q.getState_PadNumber()), x: q.getState_X(), y: q.getState_Y(), plated: q.getState_Metallization() !== false, ...(h[0] === 'ROUND' ? { diameter: h[1] } : {}), net: q.getState_Net() || '', shape: q.getState_Pad() }; });
   return { lines, arcs, outlineArcs, vias, polylines, pours, fills, regions, holes, cutouts };
 }
 `
@@ -221,8 +221,8 @@ try {
     const left = await api.getAllPrimitiveId();
     if (left.length) throw new Error('旧图元没删干净，还剩 ' + left.length + ' 个');
   }
-  // 程序以前画的安装孔：编号 WPH 加数字、不镀铜。getAll 会连器件自己的焊盘一起返回，用这个独有的编号认，别的一概不动。
-  const oldHoles = (await eda.pcb_PrimitivePad.getAll()).filter(q => /^WPH[0-9]+$/.test(String(q.getState_PadNumber())) && q.getState_Metallization() === false).map(q => q.getState_PrimitiveId());
+  // 程序以前画的安装孔：编号 WPH 加数字。getAll 会连器件自己的焊盘一起返回，用这个独有的编号认，别的一概不动。
+  const oldHoles = (await eda.pcb_PrimitivePad.getAll()).filter(q => /^WPH[0-9]+$/.test(String(q.getState_PadNumber()))).map(q => q.getState_PrimitiveId());
   if (oldHoles.length) await eda.pcb_PrimitivePad.delete(oldHoles);
   // 旧的开槽：画之前已经核对过，都是程序以前画的（见 outline）。
   const oldCutouts = (await eda.pcb_PrimitiveFill.getAll()).filter(q => q.getState_Layer() === 12).map(q => q.getState_PrimitiveId());
@@ -268,7 +268,7 @@ try {
     out.created.labels = labelled.length;
   }
   const known = new Set(await eda.pcb_Net.getAllNetsName());
-  const unknown = [...new Set([...ARGS.batches.flatMap(b => [...b.lines, ...b.vias]), ...ARGS.pours].map(x => x.net))].filter(net => !known.has(net));
+  const unknown = [...new Set([...ARGS.batches.flatMap(b => [...b.lines, ...b.vias]), ...ARGS.pours, ...(ARGS.holes || []).filter(h => h.net)].map(x => x.net))].filter(net => !known.has(net));
   if (unknown.length) throw new Error('板上没有这些网络：' + unknown.join('、'));
 
   enter('板框');
@@ -280,10 +280,11 @@ try {
     if (!(await eda.pcb_PrimitiveFill.create(12, eda.pcb_MathPolygon.createPolygon(source), '', 0, 0, false))) throw new Error('第 ' + (index + 1) + ' 个开槽没画出来');
     out.created.cutouts++;
   }
-  // 安装孔：和孔一样大、不镀铜、没有网络的通孔焊盘，导出后在非金属化钻孔文件里。
+  // 安装孔：不镀铜的是和孔一样大、没有网络的通孔焊盘，导出后在非金属化钻孔文件里；镀铜的带焊盘和网络，在金属化钻孔文件里。
   for (const h of ARGS.holes || []) {
     step = '安装孔';
-    const made = await eda.pcb_PrimitivePad.create(12, h.number, h.x, h.y, 0, ['ELLIPSE', h.diameter, h.diameter], '', ['ROUND', h.diameter], 0, 0, 0, false, 0);
+    const size = h.net ? h.pad : h.diameter;
+    const made = await eda.pcb_PrimitivePad.create(12, h.number, h.x, h.y, 0, ['ELLIPSE', size, size], h.net || '', ['ROUND', h.diameter], 0, 0, 0, Boolean(h.net), 0);
     if (!made) throw new Error(h.number + ' 没画出来');
     out.created.holes++;
   }
@@ -504,7 +505,9 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
   if (copper.holes !== undefined) {
     const own = components.flatMap(component => component.pads)
     const free = copper.holes.filter(hole => !own.some(pad => String(pad.number) === hole.number && Math.abs(pad.x - hole.x) <= 0.2 && Math.abs(pad.y - hole.y) <= 0.2))
-    board.holes = free.map(hole => ({ ...hole, x: hole.x - ox, y: hole.y - oy }))
+    board.holes = free.map(({ shape: copper, ...hole }) => ({ ...hole, x: hole.x - ox, y: hole.y - oy, ...(copper?.[0] === 'ELLIPSE' && Math.abs(copper[1] - copper[2]) < 0.1 ? { pad: copper[1] } : {}) }))
+    // 镀铜、挂着网络的也是焊盘：间距、连通和器件的焊盘一起查
+    for (const hole of board.holes) if (hole.plated && hole.net && hole.pad) board.pads.push({ id: `${hole.number}.1`, ref: hole.number, number: '1', net: hole.net, layer: 12, x: hole.x, y: hole.y, rot: 0, shape: 'ELLIPSE', w: hole.pad, h: hole.pad, hole: true, mount: true })
   }
   if (Array.isArray(copper.regions)) board.regions = copper.regions.filter(region => (region.rules || []).includes(7)).map(region => ({ layer: region.layer, box: [region.bbox.minX - ox, region.bbox.minY - oy, region.bbox.maxX - ox, region.bbox.maxY - oy].map(round) }))
   if (Array.isArray(copper.fills)) {

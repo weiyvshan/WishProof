@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, mechanicalBlock } from '../src/fixed.js'
+import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../src/fixed.js'
 import { placePart } from '../src/pcb-check.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
@@ -17,6 +17,39 @@ test('安装孔：认孔径、坐标和避让；没写避让时按铜到槽孔�
   assert.deepEqual(holesOf('安装孔', '无'), [])
   assert.deepEqual(holesOf('不要安装孔'), [])
   assert.deepEqual(holesOf('板子尺寸（含安装孔）', '50x30mm'), [])
+})
+
+test('镀铜的安装孔：写明焊盘和网络；没写全的、螺丝头比焊盘大的报出来', () => {
+  const plated = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => hole.plated && [hole.plated.net, mm(hole.plated.pad), mm(hole.diameter)]) }
+  assert.deepEqual(plated('安装孔', '3.2mm @ (5,5) (45,5)，焊盘 6mm，接 GND'), [['GND', 6, 3.2], ['GND', 6, 3.2]])
+  assert.deepEqual(plated('安装孔，接地', '3.2mm @ (5,5)，避让 6mm'), [['地', 6, 3.2]], '没写焊盘时和螺丝头一样大')
+  assert.deepEqual(plated('金属化安装孔', '3.2mm @ (5,5)，焊盘直径 6 mm，连接到 CHASSIS_GND'), [['CHASSIS_GND', 6, 3.2]])
+  assert.deepEqual(plated('安装孔', '3.2mm @ (5,5)，避让 6mm，不接地、不镀铜'), [undefined])
+  assert.deepEqual(plated('安装孔（非金属化）', '3.2mm @ (5,5)'), [undefined])
+  const why = value => fixedPlaces(contract(SIZE, ['M2', '安装孔', value])).problems.map(item => item.reason).join('；')
+  assert.match(why('3.2mm @ (5,5)，镀铜，焊盘 6mm'), /没有写接哪个网络/u)
+  assert.match(why('3.2mm @ (5,5)，焊盘 6mm'), /没有写接哪个网络/u)
+  assert.match(why('3.2mm @ (5,5)，焊盘 6mm，接外壳'), /没有写原理图里的网络名/u)
+  assert.match(why('3.2mm @ (5,5)，接 GND'), /没有写焊盘直径/u)
+  assert.match(why('3.2mm @ (5,5)，焊盘 3.5mm，接 GND'), /大得不够/u)
+  assert.match(why('3.2mm @ (5,5)，避让 7mm，焊盘 6mm，接 GND'), /螺丝头.*比焊盘 6 mm 大/u)
+  assert.match(why('3.2mm @ (3,5)，焊盘 6mm，接 GND'), /的焊盘离板边不到/u, '按焊盘的边算，不是孔的边')
+
+  const { holes } = places(['M2', '安装孔', '3.2mm @ (5,5)，焊盘 6mm，接地'], ['M4', '安装孔', '3.2mm @ (45,5)，避让 6mm'])
+  assert.deepEqual(holeKeepouts(holes, { width: 1968.5, height: 1181.1 }).map(item => item.id), ['安装孔 M4 第 1 个'], '镀铜的不挖开覆铜')
+  const nets = { $1N1: { kind: 'ground', schematic: 'GND' }, VCC: { kind: 'power' } }
+  const { pads, problems } = holePads(holes, nets)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(pads.map(pad => [pad.id, pad.net, pad.layer, mm(pad.w)]), [['WPH1.1', '$1N1', 12, 6]], '原理图的名字换成板上的')
+  assert.match(holePads(holes, { ...nets, AGND: { kind: 'ground' } }).problems[0], /有几个地网络（GND、AGND）/u)
+  assert.match(holePads(holes, { VCC: { kind: 'power' } }).problems[0], /契约 M2 .*没有地网络/u)
+
+  const actual = change => holes.map(({ x, y, diameter, plated: copper }) => (copper ? { x, y, diameter, plated: true, net: '$1N1', pad: copper.pad, ...change } : { x, y, diameter, plated: false }))
+  const compared = change => compareHoles(holes, actual(change), pads).map(issue => issue.kind)
+  assert.deepEqual(compared({}), [])
+  assert.deepEqual(compared({ net: 'VCC' }), ['hole_net'])
+  assert.deepEqual(compared({ plated: false }), ['hole_plated'])
+  assert.deepEqual(compared({ pad: 200 }), ['hole_size'])
 })
 
 test('连接器：几种写法都认；从右边、上边量的换算成坐标；没说位置的不算', () => {

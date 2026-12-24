@@ -2,6 +2,7 @@
 // 契约里用毫米，原点在板子左下角，X 向右、Y 向上；算出来的一律换成 mil。
 //
 // 安装孔：“3.2mm @ (4,4) (46,4)”，可以加“避让 6mm”（螺丝头或垫圈的直径，这个圈里不放器件、不铺铜）。
+//        要接地的写“3.2mm @ (4,4) (46,4)，焊盘 6mm，接 GND”：画成镀铜的孔，焊盘两面露铜，盖住螺丝头，挂在这个网络上。
 // 连接器：“朝左，中心离下边 15mm”，或“朝左，y=15mm，x=-1mm”。中心是沿板边方向的中心；
 //        朝左、朝右时 x 是端面（开口那一面）的位置，朝上、朝下时 y 是端面的位置，可以不写。
 import { HOLE_WORD, SHAPE_FORMAT, boardOutline, isHoleItem } from './outline.js'
@@ -28,6 +29,11 @@ const POINT = new RegExp(`\\(\\s*${N}\\s*(?:mm|毫米)?\\s*,\\s*${N}\\s*(?:mm|�
 const MEASURE = new RegExp(`(?:距离|离|距)\\s*板?子?([左右上下])\\s*(?:板边|边缘|侧|边)?\\s*(?:缘)?(?:的距离)?\\s*(?:是|为|=)?\\s*${N}\\s*(?:mm|毫米)?`, 'giu')
 const AXIS = new RegExp(`(?<![a-z])([xy])\\s*[=:]\\s*${N}\\s*(?:mm|毫米)?`, 'giu')
 const CLEAR = new RegExp(`避让(?:圈|区|直径)*\\s*${N}\\s*(?:mm|毫米)`, 'iu')
+const PAD = new RegExp(`(?:焊盘|铜环|铜盘)(?:外径|直径)?\\s*${N}\\s*(?:mm|毫米)`, 'iu')
+const NOT_PLATED = /(?:不|无需|不用|不需要|不要)\s*(?:接地|金属化|镀铜|沉铜|接\s*[A-Za-z_][\w+\-/.]*)|非金属化/giu
+const PLATED = /金属化|镀铜|沉铜/u
+const CHASSIS = /接\s*(?:到|至)?\s*(?:金属)?(?:外壳|机壳|壳|大地|保护地)/u // 说了接外壳，没说是原理图里的哪个网络
+const TO_NET = /接\s*(?:到|至)?\s*(?:(地)|([A-Za-z_][\w+\-/.]*))/u
 const LENGTH = new RegExp(`${N}\\s*(?:mm|毫米)`, 'iu')
 const COUNT = /(\d+)\s*(?:个|只|处)/u
 const PRODUCT = /\d+(?:\.\d+)?\s*(?:mm|毫米)?\s*[x×*]\s*\d+(?:\.\d+)?\s*(?:mm|毫米)?/giu
@@ -47,13 +53,26 @@ function readHoles(item) {
   const points = [...text.matchAll(POINT)].map(match => [Number(match[1]), Number(match[2])])
   if (points.length === 0) return { problem: `安装孔没有写坐标，${HOLE_FORMAT}` }
   const clear = CLEAR.exec(text)
-  const rest = text.replace(POINT, ' ').replace(CLEAR, ' ').replace(PRODUCT, ' ')
+  const pad = PAD.exec(text)
+  const wants = text.replace(NOT_PLATED, ' ')
+  const to = TO_NET.exec(wants)
+  const rest = text.replace(POINT, ' ').replace(CLEAR, ' ').replace(PAD, ' ').replace(PRODUCT, ' ')
   const diameter = Number(LENGTH.exec(rest)?.[1])
   if (!(diameter > 0)) return { problem: `安装孔没有写孔径（螺丝规格 M3 不是孔径），${HOLE_FORMAT}` }
   const count = COUNT.exec(rest)
   if (count && Number(count[1]) !== points.length) return { problem: `写了 ${count[1]} 个安装孔，坐标却有 ${points.length} 个` }
   if (clear && Number(clear[1]) < diameter) return { problem: `避让 ${clear[1]} mm 比孔径 ${diameter} mm 还小` }
-  return { points, diameter, clear: clear ? Number(clear[1]) : undefined }
+  if (to === null) {
+    if (CHASSIS.test(wants)) return { problem: '要接外壳的安装孔没有写原理图里的网络名，如“接 GND”“接 CHASSIS”' }
+    if (PLATED.test(wants) || pad) return { problem: '要镀铜的安装孔没有写接哪个网络，如“接 GND”；不接网络的就不要写镀铜和焊盘' }
+    return { points, diameter, clear: clear ? Number(clear[1]) : undefined }
+  }
+  // 焊盘没写时用避让的直径：螺丝头压着的地方都是铜
+  const copper = pad ? Number(pad[1]) : clear ? Number(clear[1]) : undefined
+  if (copper === undefined) return { problem: `要接网络的安装孔没有写焊盘直径，写成“${diameter}mm @ …，焊盘 6mm，接 ${to[2] ?? 'GND'}”` }
+  if (copper < diameter + 0.6) return { problem: `焊盘 ${copper} mm 比孔径 ${diameter} mm 大得不够，单边至少 0.3 mm` }
+  if (clear && Number(clear[1]) > copper + 1e-6) return { problem: `螺丝头（避让 ${clear[1]} mm）比焊盘 ${copper} mm 大，会压到焊盘外面的铜：焊盘至少要和它一样大` }
+  return { points, diameter, clear: undefined, plated: { net: to[2] ?? '地', pad: copper } }
 }
 
 /** 不是在说固定位置时返回 undefined。坐标可能要从右边、上边量，所以要板子尺寸（mil）。 */
@@ -84,7 +103,7 @@ function readPort(item, size) {
 
 /**
  * 契约里固定的位置。返回 {holes, ports, problems}，长度都是 mil：
- * holes：[{id, constraint, number, x, y, diameter, zone}]，zone 是避让圈的半径，number 是画到板上时的焊盘编号；
+ * holes：[{id, constraint, number, x, y, diameter, zone, plated?: {net, pad}}]，zone 是避让圈的半径，number 是画到板上时的焊盘编号；
  * ports：[{constraint, text, facing, along?, front?}]；
  * problems：写了但认不出、或本身就放不下的 [{id, text, reason}]。
  */
@@ -104,19 +123,20 @@ export function fixedPlaces(contract, rules = PCB_RULES) {
       if (read.problem !== undefined) { fail(read.problem); continue }
       if (size === undefined) { fail('写了坐标，但契约里没有板子尺寸，没法核对'); continue }
       const radius = mil(read.diameter) / 2
-      const zone = Math.max(read.clear !== undefined ? mil(read.clear) / 2 : 0, radius + rules.slot)
+      const copper = read.plated ? mil(read.plated.pad) / 2 : radius // 铜的外缘；不镀铜的就是孔边
+      const zone = read.plated ? copper + rules.clearance : Math.max(read.clear !== undefined ? mil(read.clear) / 2 : 0, radius + rules.slot)
       for (const [index, [px, py]] of read.points.entries()) {
         const [x, y] = [mil(px), mil(py)]
         const id = `安装孔 ${item.id} 第 ${index + 1} 个`
-        const keep = radius + rules.edge
-        if (region ? insideGap(region.outer, [x, y], [x, y]) < keep : x < keep || y < keep || x > size.width - keep || y > size.height - keep) fail(`第 ${index + 1} 个孔 (${px}, ${py}) 离板边不到 ${mm(rules.edge)} mm 或在板子外面（板子 ${mm(size.width)} × ${mm(size.height)} mm）`)
+        const keep = copper + rules.edge
+        if (region ? insideGap(region.outer, [x, y], [x, y]) < keep : x < keep || y < keep || x > size.width - keep || y > size.height - keep) fail(`第 ${index + 1} 个孔 (${px}, ${py})${read.plated ? '的焊盘' : ''}离板边不到 ${mm(rules.edge)} mm 或在板子外面（板子 ${mm(size.width)} × ${mm(size.height)} mm）`)
         for (const cutout of region?.cutouts ?? []) {
           const gap = Math.min(...cutout.points.map((point, i) => segmentSegment([x, y], [x, y], point, cutout.points[(i + 1) % cutout.points.length])))
           if (inPolygon(x, y, cutout.points) || gap < keep) fail(`第 ${index + 1} 个孔 (${px}, ${py}) 离${cutout.id}太近`)
         }
-        const near = holes.find(hole => Math.hypot(hole.x - x, hole.y - y) < hole.diameter / 2 + radius + rules.edge)
+        const near = holes.find(hole => Math.hypot(hole.x - x, hole.y - y) < hole.copper + copper + rules.edge)
         if (near) fail(`第 ${index + 1} 个孔 (${px}, ${py}) 和${near.id}挨得太近`)
-        holes.push({ id, constraint: item.id, number: `WPH${holes.length + 1}`, x: round(x), y: round(y), diameter: round(radius * 2), zone: round(zone) })
+        holes.push({ id, constraint: item.id, number: `WPH${holes.length + 1}`, x: round(x), y: round(y), diameter: round(radius * 2), zone: round(zone), copper, ...(read.plated ? { plated: { net: read.plated.net, pad: round(copper * 2) } } : {}) })
       }
       continue
     }
@@ -127,7 +147,32 @@ export function fixedPlaces(contract, rules = PCB_RULES) {
     if (port.problem !== undefined) fail(port.problem)
     else ports.push({ constraint: item.id, text, ...port })
   }
-  return { holes, ports, problems }
+  return { holes: holes.map(({ copper: _copper, ...hole }) => hole), ports, problems }
+}
+
+/**
+ * 镀铜的安装孔当成焊盘：两面都有铜，挂在契约写的网络上，编号“WPH1.1”，走线可以接到它。
+ * nets 是板上的网络（名字 → {kind, schematic?}）；契约里写的是原理图的名字，或只写“接地”。
+ * 返回 {pads, problems}。
+ */
+export function holePads(holes, nets) {
+  const pads = []
+  const problems = []
+  for (const hole of holes) {
+    if (!hole.plated) continue
+    const wanted = hole.plated.net
+    const names = Object.keys(nets)
+    const found = wanted === '地'
+      ? names.filter(name => nets[name].kind === 'ground')
+      : names.filter(name => [name, nets[name].schematic].some(value => value?.toLowerCase() === wanted.toLowerCase()))
+    if (found.length !== 1) {
+      const why = found.length === 0 ? `原理图里没有${wanted === '地' ? '地网络' : `网络 ${wanted}`}` : `有几个地网络（${found.map(name => nets[name].schematic ?? name).join('、')}），不知道接哪个`
+      if (!problems.some(problem => problem.startsWith(`契约 ${hole.constraint} `))) problems.push(`契约 ${hole.constraint} 的安装孔要接${wanted === '地' ? '地' : ` ${wanted}`}：${why}`)
+      continue
+    }
+    pads.push({ id: `${hole.number}.1`, ref: hole.number, number: '1', net: found[0], layer: 12, x: hole.x, y: hole.y, rot: 0, shape: 'ELLIPSE', w: hole.plated.pad, h: hole.plated.pad, hole: true, mount: true })
+  }
+  return { pads, problems }
 }
 
 /** 程序做不到、认不出的结构要求（板框和固定位置）。没有时返回 undefined，有时返回 {unsupported, reason}。 */
@@ -146,11 +191,11 @@ export function mechanicalBlock(contract) {
 }
 
 /**
- * 安装孔周围的禁铺区：就是避让圈，贯穿所有铜层。画成圆的：正方形的角会顶到板子的圆角，中间剩一条细铜。
+ * 不镀铜的安装孔周围的禁铺区：就是避让圈，贯穿所有铜层。画成圆的：正方形的角会顶到板子的圆角，中间剩一条细铜。
  * box 是它的外接矩形，裁到板框以内。
  */
 export function holeKeepouts(holes, { width, height }) {
-  return holes.map(({ id, x, y, zone }) => ({ id, reason: '安装孔', circle: { x, y, r: zone }, box: [Math.max(0, x - zone), Math.max(0, y - zone), Math.min(width, x + zone), Math.min(height, y + zone)].map(round) }))
+  return holes.filter(hole => !hole.plated).map(({ id, x, y, zone }) => ({ id, reason: '安装孔', circle: { x, y, r: zone }, box: [Math.max(0, x - zone), Math.max(0, y - zone), Math.min(width, x + zone), Math.min(height, y + zone)].map(round) }))
 }
 
 /** 封装上哪一侧伸出焊盘最多：卧式连接器的开口多半在这一侧。只用来提醒，不作判断。 */
@@ -256,8 +301,8 @@ export function checkFixed(board, { holes, assigned }) {
   return issues
 }
 
-/** 读回的安装孔和契约对数。actual：[{number, x, y, diameter?, plated}]，读不到时是 undefined。 */
-export function compareHoles(expected, actual) {
+/** 读回的安装孔和契约对数。actual：[{number, x, y, diameter?, plated, net?, pad?}]，读不到时是 undefined；pads 是 holePads 算出的镀铜孔应有的焊盘。 */
+export function compareHoles(expected, actual, pads = []) {
   if (actual === undefined) return expected.length > 0 ? [{ kind: 'hole_missing', message: '读不到板上的安装孔，没法和契约核对' }] : []
   const issues = []
   const left = [...actual]
@@ -267,7 +312,12 @@ export function compareHoles(expected, actual) {
     if (index === -1) { issues.push({ kind: 'hole_missing', message: `${where}在板上没有` }); continue }
     const [found] = left.splice(index, 1)
     if (found.diameter === undefined || Math.abs(found.diameter - hole.diameter) > FIXED_TOLERANCE.hole) issues.push({ kind: 'hole_size', message: `${where}板上的孔径是 ${found.diameter === undefined ? '读不出来的形状' : `${mm(found.diameter)} mm`}` })
-    if (found.plated !== false) issues.push({ kind: 'hole_plated', message: `${where}板上是金属化孔，应为不镀铜的孔` })
+    if (hole.plated) {
+      const want = pads.find(pad => pad.ref === hole.number)
+      if (found.plated !== true) issues.push({ kind: 'hole_plated', message: `${where}板上没有镀铜，应为接 ${want?.net ?? hole.plated.net} 的金属化孔` })
+      else if (want && found.net !== want.net) issues.push({ kind: 'hole_net', message: `${where}板上接的是 ${found.net || '（没有网络）'}，应接 ${want.net}` })
+      if (found.pad === undefined || Math.abs(found.pad - hole.plated.pad) > FIXED_TOLERANCE.hole) issues.push({ kind: 'hole_size', message: `${where}板上的焊盘是 ${found.pad === undefined ? '读不出来的形状' : `${mm(found.pad)} mm`}，应为 ${mm(hole.plated.pad)} mm` })
+    } else if (found.plated !== false) issues.push({ kind: 'hole_plated', message: `${where}板上是金属化孔，应为不镀铜的孔` })
   }
   for (const hole of left) issues.push({ kind: 'hole_extra', message: `板上 (${mm(hole.x)}, ${mm(hole.y)}) mm 多了一个契约里没有的孔` })
   return issues
