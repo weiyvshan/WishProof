@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "input-typec-5v",
-  "version": 1,
+  "version": 2,
   "status": "usable",
   "trust": "reference",
   "card": {
@@ -10,7 +10,7 @@
     "not_for": [
       "取 5V 以上的电压：没有 PD 协商",
       "取 500mA 以上：没有检测 CC 电压，不知道电源能不能给到 1.5A、3A",
-      "USB 2.0 高速（480Mbps）：D5、D8 的结电容太大",
+      "USB 2.0 高速（480Mbps）：没有按高速核对过",
       "往外供电：CC 只有下拉，VBUS 串了二极管"
     ],
     "notes": [
@@ -50,16 +50,24 @@
         ]
       },
       {
-        "text": "D5、D8 的结电容典型 15pF。按 45Ω 源阻抗估算，时间常数约 0.7ns，全速 12Mbps 每位 83ns，够用；高速 480Mbps 每位只有 2ns，不能用",
+        "text": "D5、D8 用低电容的 PESD5V0U1BA：结电容典型 2.9pF、最大 3.5pF，全速 12Mbps 没有影响。接触放电能扛 10kV；手册写明用于高速数据线，但模组的 USB 口只有全速，没有按高速核对过走线",
         "cite": [
           {
             "source": "ds-esd",
-            "page": 2
+            "page": 4
+          },
+          {
+            "source": "ds-esd",
+            "page": 3
+          },
+          {
+            "source": "ds-esd",
+            "page": 1
           }
         ]
       },
       {
-        "text": "D6 有压降：1A 时最大 0.6V，曲线上 0.5A 约 0.4V。USB 电压偏低时，后面要 4.5V 以上的电路（如给锂电池充电）可能不够",
+        "text": "D6 有压降：1A 时最大 0.6V，曲线上 0.5A 约 0.4V。后面要 4.5V 以上的电路（如给锂电池充电的 MCP73831），USB 偏低时接在 VBUS 上就不够，要改接在 VBUS_CONN 上，D7 照样护得到",
         "cite": [
           {
             "source": "ds-diode",
@@ -104,17 +112,17 @@
     {
       "ref": "D5",
       "kind": "protection",
-      "package": "SOD-523",
+      "package": "SOD-323",
       "source_ref": "D5",
-      "mpn": "LESD5D5.0CT1G",
+      "mpn": "PESD5V0U1BA,115",
       "optional": "不用 USB 数据时不贴"
     },
     {
       "ref": "D8",
       "kind": "protection",
-      "package": "SOD-523",
+      "package": "SOD-323",
       "source_ref": "D8",
-      "mpn": "LESD5D5.0CT1G",
+      "mpn": "PESD5V0U1BA,115",
       "optional": "不用 USB 数据时不贴"
     },
     {
@@ -268,7 +276,7 @@
       "cite": [
         {
           "source": "ds-esd",
-          "page": 2
+          "page": 4
         }
       ],
       "basis": "上限是 D5 的工作电压。USB 信号本身是 0～3.6V。只适合全速和低速"
@@ -285,7 +293,7 @@
       "cite": [
         {
           "source": "ds-esd",
-          "page": 2
+          "page": 4
         }
       ],
       "basis": "上限是 D8 的工作电压。USB 信号本身是 0～3.6V。只适合全速和低速"
@@ -355,9 +363,9 @@
       "id": "ds-esd",
       "role": "support",
       "type": "datasheet",
-      "title": "LESD5D5.0CT1G（乐山无线电）",
-      "mpn": "LESD5D5.0CT1G",
-      "version": "Rev.O"
+      "title": "PESD5V0U1BA（安世）",
+      "mpn": "PESD5V0U1BA,115",
+      "version": "1 April 2023"
     },
     {
       "id": "ds-diode",
@@ -407,12 +415,17 @@
       "date": "2026-12-25",
       "what": "D6 的型号由 B5819W 写全为 B5819W SL",
       "why": "原作者填的立创料就是长电的这颗，SL 是手册第 1 页写的 B5819W 丝印"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "D5、D8 从 LESD5D5.0CT1G（SOD-523）换成 PESD5V0U1BA,115（SOD-323），都是双向，两脚不分方向",
+      "why": "立创库里 SOD-523 这套封装的丝印只有 0.1mm、0.13mm，低于板厂 0.15mm 的下限，做出来的板子过不了制造检查。新的这颗封装合格，结电容也从 15pF 降到 2.9pF"
     }
   ],
   "approval": {
     "by": "用户",
-    "words": "模块 input-typec-5v：确认入库；Type-C 5V 上的静电管要不要换成耐压高一点的？：按建议；USB 数据线的两颗静电管收不收？：按建议",
+    "words": "确认入库",
     "at": "2026-12-25",
-    "sha256": "92bb58c2b62a7ad64c65b67d4634782681ec6708609d363f1dd4265a526175e8"
+    "sha256": "2688264ef212033bbf9012a2b432f90ce70edd9afd57393f63cca353df91b362"
   }
 }

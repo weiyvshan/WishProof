@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "at": "2026-12-24T16:35:37.807Z",
-  "circuit": "e058cc118257056d3dc7c9803385d7e2eb51a2a502e33472498cdb5f50ed4543",
+  "at": "2026-12-25T03:39:31.709Z",
+  "circuit": "1ba465d300edf6a05472a6927476ff63e8494a84482688ae04e04fac1d23c35c",
   "parts": [
     {
       "ref": "R4",
@@ -72,12 +72,12 @@
     },
     {
       "ref": "D5",
-      "lcsc": "C383211",
-      "mpn": "LESD5D5.0CT1G",
-      "manufacturer": "LRC(乐山无线电)",
-      "package": "SOD-523",
+      "lcsc": "C552574",
+      "mpn": "PESD5V0U1BA,115",
+      "manufacturer": "Nexperia(安世)",
+      "package": "SOD-323",
       "class": "Extended Part",
-      "why": "型号完全相同，乐山无线电原厂，和原作者填的编号相同；基础库没有",
+      "why": "型号完全相同，安世原厂。封装丝印和焊盘查过，合格",
       "pins": [
         {
           "module": "1",
@@ -90,16 +90,16 @@
           "name": "A2"
         }
       ],
-      "pins_why": "手册第 1 页内部图是背对背双向结构，两脚不分正负，按编号对"
+      "pins_why": "手册第 2 页表 2：双向结构，1、2 脚都是阴极，两脚不分正负，按编号对"
     },
     {
       "ref": "D8",
-      "lcsc": "C383211",
-      "mpn": "LESD5D5.0CT1G",
-      "manufacturer": "LRC(乐山无线电)",
-      "package": "SOD-523",
+      "lcsc": "C552574",
+      "mpn": "PESD5V0U1BA,115",
+      "manufacturer": "Nexperia(安世)",
+      "package": "SOD-323",
       "class": "Extended Part",
-      "why": "和 D5 同一颗",
+      "why": "型号完全相同，安世原厂。封装丝印和焊盘查过，合格",
       "pins": [
         {
           "module": "1",
@@ -112,7 +112,7 @@
           "name": "A2"
         }
       ],
-      "pins_why": "手册第 1 页内部图是背对背双向结构，两脚不分正负，按编号对"
+      "pins_why": "手册第 2 页表 2：双向结构，1、2 脚都是阴极，两脚不分正负，按编号对"
     },
     {
       "ref": "D6",
