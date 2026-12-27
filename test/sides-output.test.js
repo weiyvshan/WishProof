@@ -255,5 +255,16 @@ test('dfm、export：按画板时的摆放核对每一面；交付说明写两�
   assert.match(good.note, /画板时每个器件的面、位置和角度一致/u)
   assert.match(good.note, /顶面 1 个器件、底面 1 个。要贴片的话，嘉立创要选标准型 PCBA（两面都要贴）.*不到最小的 70 × 70 mm，要拼板或加工艺边.*贴片预览/u)
   assert.match(good.note, /契约限制了元件高度（M4 底面元件限高：2mm）.*没有核对/u)
+  assert.ok(!good.note.includes('位号图'))
+  await assert.rejects(readFile(join(dir, 'wish', 'out-r1', 'label-map-top.svg')))
+
+  // 有位号不印的，两面各一张位号图跟着制造文件一起交，校验和记进证据。
+  await put('pcb.json', { revision: 1, plan: { ...PLAN, components: PLAN.components.map(item => (item.ref === 'R1' ? { ...item, label: { hidden: true, auto: true } } : item)) } })
+  const mapped = await createExportRunner({ editor: make() })({ projectDir: dir, contract })
+  assert.equal(mapped.status, 'pass', mapped.note)
+  assert.match(mapped.note, /label-map-top\.svg、label-map-bottom\.svg。板上有 1 个器件没有印位号/u)
+  assert.match(await readFile(join(dir, 'wish', 'out-r1', 'label-map-top.svg'), 'utf8'), /黄底的 1 个/u)
+  assert.match(await readFile(join(dir, 'wish', 'out-r1', 'label-map-bottom.svg'), 'utf8'), />R2</u)
+  assert.equal(JSON.parse(await readFile(join(dir, mapped.evidence), 'utf8')).files.label_map_top.sha256.length, 64)
   await rm(dir, { recursive: true, force: true })
 })

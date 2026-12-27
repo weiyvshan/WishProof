@@ -5,7 +5,7 @@
 // - export：前面都过了，把整套制造文件（Gerber、BOM、贴片坐标）放到 wish/out-r<版本>/，再核对一遍并记下校验和。
 //   Gerber 用 dfm 查过的那一份（不重新导出，两份证据里的校验和才一致），BOM 和贴片坐标从编辑器导出。
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
 import { fixedPlaces } from '../fixed.js'
@@ -14,6 +14,7 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL, checkBom, checkGerber, checkPlacement, decodeText, parseTable, readGerberPackage, unzip } from '../manufacture.js'
 import { keepoutBoxes, PCB_RULES, resolvePlan } from '../pcb-check.js'
 import { boardView } from '../board-view.js'
+import { labelMaps } from '../label-map.js'
 import { assemblyNote, assemblyOf, placedRefs } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
 import { heightLimits } from '../sides.js'
@@ -59,11 +60,12 @@ async function fetchFiles(editor, projectDir, want) {
 const SIDE = { 1: 'T', 2: 'B' }
 
 // 画板时的摆放（wish/pcb.json 的计划加封装）：每个器件在哪一面、哪个位置，贴片焊盘在哪。geometry 已经核对过板和计划一致。
-async function placedBoard(projectDir) {
+async function placedBoard(projectDir, shape) {
   const plan = (await readJson(projectDir, 'wish/pcb.json'))?.plan
   const parts = (await readJson(projectDir, 'wish/pcb-parts.json'))?.parts
   if (plan?.components === undefined || parts === undefined) return {}
   const { board } = resolvePlan({ board: plan.board, components: plan.components }, parts, {})
+  if (shape) board.region = regionOf(shape)
   const mm = value => value * MM_PER_MIL
   return {
     // 要板厂贴的，按它们数两面各几个、有没有太小的封装。
@@ -74,6 +76,9 @@ async function placedBoard(projectDir) {
     boxes: board.comps.map(comp => comp.box.map(mm)),
     antennas: keepoutBoxes(plan, []).filter(({ reason }) => /天线/u.test(reason)).map(({ box }) => box.map(mm)),
     footprints: Object.values(parts).map(({ ref, footprint }) => ({ ref, footprint })),
+    // 有位号不印的板子要另交位号图。
+    maps: labelMaps(board),
+    hidden: board.labelsHidden?.size ?? 0,
     labels: [...new Set((board.labels ?? []).map(label => SIDE[label.layer]))],
   }
 }
@@ -97,7 +102,7 @@ async function checkedBoard(projectDir, contract) {
   const geometry = await readJson(projectDir, `wish/geometry-r${revision}.json`)
   if (geometry?.board?.width === undefined) return undefined
   const { shape } = boardOutline(contract)
-  return { ...(await placedBoard(projectDir)), ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}), width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter, plated }) => ({ id, ...(plated ? { plated: true } : {}), x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
+  return { ...(await placedBoard(projectDir, shape)), ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}), width: geometry.board.width * MM_PER_MIL, height: geometry.board.height * MM_PER_MIL, vias: geometry.checked?.vias, layers: layerCount(contract), holes: fixedPlaces(contract).holes.map(({ id, x, y, diameter, plated }) => ({ id, ...(plated ? { plated: true } : {}), x: x * MM_PER_MIL, y: y * MM_PER_MIL, diameter: diameter * MM_PER_MIL })) }
 }
 
 function inspectGerber(bytes, board, rules) {
@@ -270,6 +275,12 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
       files.aside = { file: `${dir}/self-supplied.csv`, bytes: table.length, sha256: sha256(table) }
       await writeOut(projectDir, files.aside.file, table)
     }
+    for (const name of ['top', 'bottom']) await rm(join(projectDir, dir, `label-map-${name}.svg`), { force: true })
+    for (const { name, svg } of board.maps ?? []) {
+      const file = `${dir}/label-map-${name}.svg`
+      files[`label_map_${name}`] = { file, bytes: Buffer.byteLength(svg), sha256: sha256(Buffer.from(svg, 'utf8')) }
+      await writeOut(projectDir, file, svg)
+    }
     const gerber = inspectGerber(fetched.files.gerber, board, rules)
     const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
     const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.refs, gerber.pack?.layers.GKO?.box, board.planned)
@@ -290,7 +301,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : [])].join('、')}。${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${orderNote(board, contract, await standardOnly(projectDir, contract))}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}${reminders.length > 0 ? `。所用模块要提醒用户的：${reminders.map(({ block, notes }) => `${block}：${notes.join('；')}`).join('。')}` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
+      note: `制造文件导出到 ${dir}/：${[...Object.values(names), ...(files.aside ? ['self-supplied.csv'] : []), ...(board.maps ?? []).map(({ name }) => `label-map-${name}.svg`)].join('、')}。${board.hidden > 0 ? `板上有 ${board.hidden} 个器件没有印位号，label-map 是标全位号的位号图，连同制造文件一起交给用户。` : ''}${reused ? 'Gerber 就是 dfm 查过的那一份，校验和相同。' : ''}Gerber（${gerber.summary.board.width} × ${gerber.summary.board.height} mm，${gerber.summary.holes} 个孔）、BOM（${bom.lines.length} 行）、贴片坐标（${placement.placed.length} 个器件，都在板框内）互相对得上，也和${design.source}${board.planned ? '、画板时每个器件的面、位置和角度' : ''}一致；校验和记在证据文件里${orderNote(board, contract, await standardOnly(projectDir, contract))}${limits.length > 0 ? `。契约限制了元件高度（${limits.join('；')}），程序没有元件高度的数据，没有核对，请用户对照手册` : ''}${asideNote(design)}${design.aside.length > 0 ? `，清单在 ${dir}/self-supplied.csv` : ''}${reminders.length > 0 ? `。所用模块要提醒用户的：${reminders.map(({ block, notes }) => `${block}：${notes.join('；')}`).join('。')}` : ''}。下单是用户的事：把这些文件交给用户，不要替用户下单`,
     }
   }
 }

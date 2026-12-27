@@ -72,7 +72,7 @@ async function readComponents() {
     labels = {};
     for (const a of await eda.pcb_PrimitiveAttribute.getAll()) {
       if (a.getState_Key() !== 'Designator') continue;
-      labels[a.getState_ParentPrimitiveId()] = { id: a.getState_PrimitiveId(), text: a.getState_Value(), layer: a.getState_Layer(), rotation: a.getState_Rotation() || 0, size: a.getState_FontSize(), width: a.getState_LineWidth(), visible: a.getState_ValueVisible() !== false, bbox: await eda.pcb_Primitive.getPrimitivesBBox([a.getState_PrimitiveId()]) };
+      labels[a.getState_ParentPrimitiveId()] = { id: a.getState_PrimitiveId(), text: a.getState_Value(), layer: a.getState_Layer(), rotation: a.getState_Rotation() || 0, size: a.getState_FontSize(), width: a.getState_LineWidth(), visible: a.getState_ValueVisible() !== false, bbox: await eda.pcb_Primitive.getPrimitivesBBox([a.getState_PrimitiveId()]).catch(() => undefined) }; // 不显示的可能量不到
     }
   } catch (e) { labels = undefined; }
   for (const c of await eda.pcb_PrimitiveComponent.getAll()) {
@@ -315,7 +315,8 @@ try {
     for (const a of await eda.pcb_PrimitiveAttribute.getAll()) if (a.getState_Key() === 'Designator') attrs[a.getState_ParentPrimitiveId()] = a.getState_PrimitiveId();
     for (const c of labelled) {
       if (!attrs[byRef[c.ref]]) throw new Error(c.ref + ' 在板上没有位号文字');
-      await eda.pcb_PrimitiveAttribute.modify(attrs[byRef[c.ref]], { x: c.label.x, y: c.label.y, rotation: c.label.rotation, fontSize: c.label.size, lineWidth: 6, alignMode: 5 });
+      if (c.label.hidden) { await eda.pcb_PrimitiveAttribute.modify(attrs[byRef[c.ref]], { valueVisible: false }); continue; }
+      await eda.pcb_PrimitiveAttribute.modify(attrs[byRef[c.ref]], { x: c.label.x, y: c.label.y, rotation: c.label.rotation, fontSize: c.label.size, lineWidth: 6, alignMode: 5, valueVisible: true });
     }
     out.created.labels = labelled.length;
   }
@@ -630,10 +631,10 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
       board.labels.push({
         ref: component.ref,
         layer,
-        box: [label.bbox.minX - ox, label.bbox.minY - oy, label.bbox.maxX - ox, label.bbox.maxY - oy].map(round),
+        ...(label.bbox ? { box: [label.bbox.minX - ox, label.bbox.minY - oy, label.bbox.maxX - ox, label.bbox.maxY - oy].map(round) } : {}),
         rotation: ((Math.round(label.rotation) % 360) + 360) % 360,
         size: label.size,
-        visible: label.visible !== false && label.layer === layer + 2, // 顶层丝印 3、底层丝印 4
+        visible: label.visible !== false && Boolean(label.bbox) && label.layer === layer + 2, // 顶层丝印 3、底层丝印 4
       })
     }
     board.comps.push({

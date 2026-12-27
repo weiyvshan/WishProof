@@ -296,6 +296,8 @@ test('封装读数差 0.1 mil 时沿用第一次记下的，差得多才换', ()
   again.R1.pads[0].net = 'NEW'
   again.C1.pads[0].x = -20
   const kept = steady(again, PARTS)
+  // 封装换了、位号又因为不印量不到大小时，沿用上次量的：长度只跟文字有关。
+  assert.deepEqual(steady({ R1: { ...PARTS.R1, footprint: '0402' } }, { R1: LABELLED.R1 }).R1.label, LABELLED.R1.label)
   assert.equal(kept.R1.pads[0].x, -30)
   assert.equal(kept.R1.pads[0].net, 'NEW')
   assert.equal(kept.C1.pads[0].x, -20)
@@ -1009,11 +1011,11 @@ test('位号丝印：换字高后的长度按实测的关系估', () => {
   assert.equal(labelLength({ size: 45, length: 41 }, 45), 41)
 })
 
-test('位号丝印：板上量得到文字大小的器件都要写 label，放好了不报', () => {
+test('位号丝印：放好了不报；没写 label 的留给程序放，没放的报出来', () => {
   assert.deepEqual(labelKinds(labelledPlan()), [])
-  const { problems } = resolvePlan({ ...labelledPlan(), components: PLAN.components }, LABELLED, NETS)
-  assert.equal(problems.filter(problem => /没写位号丝印/u.test(problem)).length, 4)
-  // 封装里没有位号尺寸（老工程、假编辑器）时不要求写，也不查。
+  assert.deepEqual(labelKinds({ ...labelledPlan(), components: PLAN.components }), Array(4).fill('label_missing'))
+  assert.equal(resolvePlan(labelledPlan({ R1: 'R1' }), LABELLED, NETS).problems.length, 1, '写得不对的退回')
+  // 封装里没有位号尺寸（老工程、假编辑器）时不放，也不查。
   assert.deepEqual(resolvePlan(PLAN, PARTS, NETS).problems, [])
 })
 
@@ -1054,9 +1056,142 @@ test('位号丝印：读回的位号按实际的文字框查；drc 把位置交�
   assert.ok(rejected.needs.rejected.some(message => /R1 的位号丝印.*压到焊盘/u.test(message)))
   const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: labelledPlan() })
   assert.equal(result.status, 'pass')
-  assert.match(result.note, /4 处丝印文字印出来不到 1 mm，最小约 0\.79 mm/u)
+  assert.match(result.note, /4 处丝印文字印出来不到 1 mm（J1（45）、.*，最小约 0\.79 mm/u)
   assert.deepEqual(editor.calls.draw[0].components.find(component => component.ref === 'R2').label, { x: 300, y: 146.5, rotation: 0, size: 45 })
   await rm(dir, { recursive: true, force: true })
+})
+
+test('位号丝印：不写 label 时由程序放；存档里带记号，再交时不当成指定的位置', async () => {
+  const dir = await project()
+  const editor = fakeEditor({ methods: { async footprints() { return clone(LABELLED) } } })
+  const run = async data => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data })
+  const read = async file => JSON.parse(await readFile(join(dir, 'wish', file), 'utf8'))
+  const { board, components, ...routing } = clone(PLAN)
+
+  const placed = await run({ board, components })
+  assert.equal(placed.needs.stage, 'routing')
+  assert.match(placed.needs.hint, /程序放了 4 个位号丝印/u)
+  assert.ok((await read('pcb-placement.json')).components.every(item => item.label === undefined), '固定的摆放里只记 Agent 定的')
+
+  const result = await run(routing)
+  assert.equal(result.status, 'pass')
+  const drawn = editor.calls.draw[0].components
+  assert.ok(drawn.every(item => Object.keys(item.label).join() === 'x,y,rotation,size'))
+  const stored = (await read('pcb.json')).plan.components
+  assert.deepEqual(stored.map(({ label: { auto, ...label } }) => label), drawn.map(item => item.label), '存档和画的一样')
+  assert.ok(stored.every(item => item.label.auto === true))
+
+  // 上一版发回来时不带程序放的；连同 auto 一起交回来也重新放，不当成指定的。
+  const again = await run(undefined)
+  assert.deepEqual(again.needs.previous.tracks, PLAN.tracks, '摆放没变，上一版的走线还发')
+  await rm(join(dir, 'wish', 'pcb-placement.json'))
+  assert.ok((await run(undefined)).needs.previous.components.every(item => item.label === undefined))
+  const moved = stored.map(item => (item.ref === 'C1' ? { ...item, y: 90 } : item))
+  assert.equal((await run({ board, components: moved })).needs.stage, 'routing')
+
+  const kept = await read('pcb-placement.json')
+  assert.ok(kept.components.every(item => item.label === undefined), '交回来带 auto 的不固定下来')
+
+  // 旧工程的计划里位号是 Agent 写的：去掉以后器件没动，上一版的走线照样能接着用。
+  const old = await read('pcb.json')
+  old.plan.components = old.plan.components.map(({ label: { auto, ...label }, ...item }) => ({ ...item, label }))
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify(old))
+  assert.deepEqual((await run({ board, components })).needs.previous.tracks, PLAN.tracks)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('位号丝印：放不下在摆放这一步就退回，不固定摆放；缩小了的点名', async () => {
+  const dir = await project()
+  let length = 700
+  const editor = fakeEditor({ methods: { async footprints() { const parts = clone(LABELLED); parts.C1.label.length = length; return parts } } })
+  const run = async (data, check) => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data, check })
+  const { board, components, ...routing } = clone(PLAN)
+  const stuck = await run({ board, components })
+  assert.equal(stuck.needs.stage, 'placement')
+  assert.match(stuck.needs.rejected[0], /^C1 的位号找不到地方放/u)
+  await assert.rejects(readFile(join(dir, 'wish', 'pcb-placement.json')))
+  // C1 的位号很长，60 放不下：摆放时、连走线一起预检时、画完都写明是它。
+  length = 300
+  assert.match((await run({ board, components })).needs.hint, /程序放了 4 个位号丝印，.*字号 \d\d/u)
+  assert.match((await run({ board, components, ...routing }, true)).checked.note, /程序放了 4 个位号丝印，.*字号 \d\d/u)
+  assert.match((await run(routing)).note, /印出来不到 1 mm（.*C1（\d\d）/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('位号丝印：放不下的要用户同意才不印；不印的在编辑器里隐藏、另出位号图，读回和以后再画都对得上', async () => {
+  const dir = await project()
+  // C1 的位号长得哪里都放不下。
+  const labelled = () => { const parts = clone(LABELLED); parts.C1.label.length = 700; return parts }
+  let parts = labelled()
+  const editor = fakeEditor({ methods: { async footprints() { return clone(parts) } } })
+  const run = async (data, check) => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data, check })
+  const { board, components, ...routing } = clone(PLAN)
+
+  const refused = (await run({ board, components })).needs.rejected
+  assert.match(refused[0], /^C1 的位号找不到地方放/u)
+  assert.match(refused.at(-1), /由用户选：加大板子、改成两面放，或者这些位号不印.*"source":"user".*放不下的可以不印/u)
+  // Agent 自己写不印不算数，也不能用假设代替。
+  assert.equal((await run({ board, components: components.map(item => (item.ref === 'C1' ? { ...item, label: { hidden: true } } : item)) })).needs.stage, 'placement')
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: 'R1 放不下可以不印' }] })
+  assert.match((await run({ board, components })).needs.rejected.at(-1), /契约 MF9 已经同意了一部分，不包括这几个/u)
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: '必须全部印，不允许省略' }] })
+  assert.match((await run({ board, components })).needs.rejected.at(-1), /契约 MF9 提到了位号不印，但写法程序认不准，当作没同意/u)
+
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: '放不下的可以不印' }] })
+  assert.match((await run({ board, components }, true)).checked.note, /程序放了 3 个位号丝印.*1 个位号放不下，按契约 MF9 不印：C1/u)
+  assert.equal((await run({ board, components })).needs.stage, 'routing')
+  const passed = await run(routing)
+  assert.equal(passed.status, 'pass', passed.note)
+  assert.match(passed.note, /1 个位号放不下，按契约 MF9 没有印：C1。位号图在 wish\/label-map-r1-top\.svg，/u)
+  assert.match(await readFile(join(dir, 'wish', 'label-map-r1-top.svg'), 'utf8'), /黄底的 1 个.*>C1</su)
+  assert.deepEqual(editor.calls.draw[0].components.find(item => item.ref === 'C1').label, { hidden: true })
+  const plan = JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8')).plan
+  assert.deepEqual(plan.components.find(item => item.ref === 'C1').label, { hidden: true, auto: true })
+
+  // 同一版重画时都放得下了：旧的位号图不留着。
+  parts = clone(LABELLED)
+  assert.equal((await run({ board, components, ...routing })).status, 'pass')
+  await assert.rejects(readFile(join(dir, 'wish', 'label-map-r1-top.svg')))
+  assert.equal(editor.calls.draw.at(-1).components.find(item => item.ref === 'C1').label.hidden, undefined)
+  parts = labelled()
+  assert.equal((await run({ board, components, ...routing })).status, 'pass')
+
+  // 读回：隐藏的位号量不到框；该不印的还显示着要报。
+  const raw = rawFrom(PLAN)
+  for (const component of raw.components) {
+    const label = editor.calls.draw[0].components.find(item => item.ref === component.ref).label
+    const own = parts[component.ref].label
+    const [w, h] = label.hidden ? [] : [labelLength(own, label.size), label.size]
+    component.label = { id: component.ref, text: component.ref, layer: 3, size: label.size ?? 45, width: 6, rotation: label.rotation ?? 0, visible: !label.hidden, ...(label.hidden ? {} : { bbox: label.rotation === 0 ? { minX: label.x - w / 2, maxX: label.x + w / 2, minY: label.y - h / 2, maxY: label.y + h / 2 } : { minX: label.x - h / 2, maxX: label.x + h / 2, minY: label.y - w / 2, maxY: label.y + w / 2 } }) }
+  }
+  const geometry = async () => createGeometryRunner({ editor: { read: async () => clone(raw) } })({ projectDir: dir, contract: await readContract(dir) })
+  assert.equal((await geometry()).status, 'pass', (await geometry()).note)
+  Object.assign(raw.components.find(item => item.ref === 'C1').label, { visible: true, bbox: { minX: 400, maxX: 440, minY: 400, maxY: 445 } })
+  assert.match((await geometry()).note, /C1 的位号定的是不印，编辑器里还显示着/u)
+
+  // 隐藏以后编辑器里量不到大小：沿用上次量的，不会当成“没有位号”就不管了。
+  parts = labelled()
+  delete parts.C1.label
+  assert.match((await run({ board, components })).needs.hint, /不印：C1/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('位号丝印：程序放的避开契约的安装孔，也放在异形板框里面', async () => {
+  const place = async (value, text, height = 500) => {
+    const dir = await project([...ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: value ?? '15.24mm x 12.7mm' }, ...(text ? [{ id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: text }] : [])])
+    const editor = fakeEditor({ methods: { async footprints() { return clone(LABELLED) } } })
+    const { board, components } = clone(PLAN)
+    const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: { board: { ...board, height }, components } })
+    await rm(dir, { recursive: true, force: true })
+    return result
+  }
+  // 孔就在 R2 位号本来会落的地方；缺掉的左上角正是 J1 位号本来会落的地方。
+  for (const result of [await place(undefined, '1mm @ (7.6,3.4)，避让 1mm'), await place('轮廓 (0,0) (15.24,0) (15.24,15.24) (7.1,15.24) (7.1,11.4) (0,11.4)', undefined, 600)]) {
+    const own = (result.needs.rejected ?? []).filter(message => /位号/u.test(message))
+    assert.deepEqual(own, [])
+    assert.deepEqual(result.needs.rejected, undefined)
+    assert.match(result.needs.stage === 'routing' ? result.needs.hint : '', /程序放了 4 个位号丝印/u)
+  }
 })
 
 test('位号丝印：排成一排的器件，位号要在同一侧并且对齐', () => {

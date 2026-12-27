@@ -7,7 +7,7 @@
 // geometry：从编辑器读回板上实际的图元，再做一遍本地检查（断头线、锐角、直角、未布通飞线）。
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
@@ -19,6 +19,8 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
+import { HIDE_FORMAT, hideWish, labelMaps } from '../label-map.js'
+import { placeLabels } from '../label-place.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
 import { itemCurrents } from '../ledger.js'
@@ -207,7 +209,7 @@ const FOUR_LAYER_GUIDE = `### 四层板怎么读下面的规范
 function pcbIntro(stage, layers = 2) {
   const boardName = layers === 4 ? '四层板' : '两层板'
   const common = '程序不替你摆放、不自动布线，只按你给的坐标画；画之前逐条预检，不符合的列在 rejected 里退回。只做到连通不算完成，下面的规则都要满足。'
-  if (stage === 'placement') return `以资深硬件工程师的身份，给这块${boardName}做布局。分两步：这一步先摆放——板框、每个器件摆在哪、朝哪、位号丝印放在哪；程序核对摆放并固定下来，再给出每个焊盘的绝对坐标，下一步照着布线。${common}`
+  if (stage === 'placement') return `以资深硬件工程师的身份，给这块${boardName}做布局。分两步：这一步先摆放——板框、每个器件摆在哪、朝哪；位号丝印由程序放，你给它留出地方；程序核对摆放并固定下来，再给出每个焊盘的绝对坐标，下一步照着布线。${common}`
   if (stage === 'routing') return `以资深硬件工程师的身份，给这块${boardName}布线：每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪，怎么覆铜。摆放已经核对并固定（wish/pcb-placement.json），pads 是每个焊盘摆好之后的绝对坐标，照着用，不用自己换算。布线时发现摆放要改，就重新交 board 和 components（有丝印文字时连 texts 一起），摆放重新核对固定后再交走线。${common}`
   return `以资深硬件工程师的身份，给这块${boardName}做布局和布线：每个器件摆在哪、朝哪，每条线从哪个焊盘出发、在哪拐弯、走哪一层，过孔打在哪。${common}`
 }
@@ -236,18 +238,19 @@ function pcbPlacement(rules) {
 - 每个芯片电源脚的去耦电容紧贴这个引脚，小容量的最近。反馈、定时这类高阻节点的器件贴着芯片引脚，走线短。
 - 同类器件方向一致、排列整齐。器件外框（bbox，含丝印）之间至少留 ${rules.body} mil，不能共用丝印线，斜对着的按直线距离算；焊盘离板边至少 ${rules.edge} mil。parts 里带 slots 的器件有定位孔，别的器件的焊盘离它至少 ${rules.slot} mil，要从旁边出线的焊盘给走线留出绕开它的通道。
 - 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。器件之间给走线留出通道：两个焊盘之间要穿一条线，焊盘边到边至少要 ${rules.clearance * 2 + 10} mil（线宽 10 mil、两边各 ${rules.clearance} mil 间距）。
-位号丝印（和布局一起定，摆器件时就给位号留出位置）：
-- parts 里带 label 的器件，components 里都要写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读），整板不出现倒着的字；size 是编辑器的字号，缺省 ${LABEL_DEFAULT.size}，最小 ${rules.labelSize}。字号不是印出来的高度：${rules.labelFull} 印出来约 1 mm（嘉立创写的下限），${rules.labelSize} 约 ${printedHeight(rules.labelSize).toFixed(2)} mm，只在放不下时用。
-- 文字框的大小：parts 的 label.length 是字号 ${LABEL_DEFAULT.size} 时文字的长度；字号 s 时长度约为 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。横写时框宽是长度、框高是字高，竖写时反过来。
-- 位号放在自己器件外框的旁边（距离不超过 ${rules.labelFar} mil，并且不比离别的器件更近），不压任何器件的外框（贴上器件就被盖住），离焊盘和板边至少 ${rules.labelGap} mil，不压过孔的孔，位号之间不重叠。走线上面可以放丝印。
-- 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号放在同一侧并对齐：横排的位号在同一条水平线上（文字框下边或中心的 y 相同），竖排的位号左边、中心或右边的 x 相同。
-- 光靠位号看不出怎么接、怎么用的，在 texts 里加丝印文字：没有防反接的电源和电池插座标“+”“-”，按键标名字（RST、BOOT）。{text, x, y, rotation, size}，坐标、朝向、字号的规则和位号一样，只印在顶面；画之前按每个字约 0.6 倍字号估长度，画完按实际的文字框再查。这些字是给用的人看的，字号用 ${rules.labelFull}，放不下就挪器件，不要缩小。
+位号丝印（由程序放，components 里不用写 label；摆器件时要给位号留出地方）：
+- 程序在每个器件的外框旁边找位置：离自己的外框不超过 ${rules.labelFar} mil、不比离别的器件更近，不压器件外框、焊盘、过孔的孔，不出板，位号之间不重叠。整板用一个主字号，最挤的地方统一用另一个小字号；${LABEL_DEFAULT.size} 印出来约 1 mm（嘉立创写的下限），器件挤得位号摆不整齐时整板缩小，最小 ${rules.labelSize}（约 ${printedHeight(rules.labelSize).toFixed(2)} mm）。位号尽量居中对着器件：横放的器件横写在上下，竖放的竖写在旁边，附近同类器件放在同一侧。布线之后知道过孔在哪了，会再放一遍避开孔。
+- 给位号留地方：每个器件至少有一侧空出一块。横写要深 ${rules.labelFull + 10} mil 左右、宽不小于 parts 的 label.length（字号 ${LABEL_DEFAULT.size} 时文字的长度）加 ${2 * rules.labelGap}；竖写反过来，深 label.length 加 10、宽 ${rules.labelFull + 2 * rules.labelGap}。走线上面可以放丝印，不用避开走线，过孔的孔要避开。
+- 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号要放在同一侧并对齐，所以这一侧要整排都空出来。字号 ${LABEL_DEFAULT.size} 要放得下，相邻器件的中心距还得不小于最长的 label.length 加 ${rules.labelGap}（横写），或不小于 ${rules.labelFull + rules.labelGap}（竖写）：竖着并排的小电阻电容挤在一起时，字会缩小。外框大小差得多的（0402 和 0805）不要紧挨着排成一排，位号对不齐。
+- 位号实在找不到地方时会退回，写明被什么挡着：挪开器件腾地方。板子塞满挪不开的，问用户要不要这些不印、另出位号图；没有用户同意不能不印。返回里说有位号缩小了的，想印清楚一些也是挪器件。
+- 只有非要放在某个位置时才写 label：{x, y, rotation, size}。x、y 是文字框中心的绝对坐标；rotation 只用 0（横写）或 90（竖写，从下往上读）；字号 s 时文字长约 (length − ${LABEL_DEFAULT.stroke}) × s ÷ ${LABEL_DEFAULT.size} + ${LABEL_DEFAULT.stroke}。程序照写的放，按上面的规则核对，挪了器件要跟着改；同一排其余的位号会跟它对齐。
+- 光靠位号看不出怎么接、怎么用的，在 texts 里加丝印文字：没有防反接的电源和电池插座标“+”“-”，按键标名字（RST、BOOT）。{text, x, y, rotation, size}，坐标、朝向、字号的写法和 label 一样，位置要自己定，只印在顶面；画之前按每个字约 0.6 倍字号估长度，画完按实际的文字框再查。这些字是给用的人看的，字号用 ${rules.labelFull}，放不下就挪器件，不要缩小。
 - 芯片电源网络上的去耦电容，最近的一颗离芯片这个网络的焊盘不超过 ${rules.decap} mil。
 正反面：
 - sides.allowed 是契约允许放的面。只许放顶面时全部放顶面；放不下就停下来告诉用户，由用户选加大板子还是改成两面放，改了契约再继续，不要自己放到底面。
 - 两面都可以放时，先放契约指定了面的器件，其余优先放顶面；顶面放不下，或者放底面明显更好（例如去耦电容正对着芯片的电源脚）时才放底面。放底面的器件写 side: "bottom"，并在 because 里写明契约哪一条要求的，或者为什么不放顶面。
 - 同一面的器件才比外框间距，贴片器件可以正背面重叠；通孔脚会穿到另一面，另一面的器件外框要避开它。4 只以上通孔脚的连接器，背面整块留空（要在背面焊接和返修），契约写明可以放的除外（sides.backs）。sides.zones 是契约定的禁放区，写着哪一面就管哪一面，没写的两面都管。
-- 底面的器件也要写位号，label 的坐标按从顶面看，rotation 同样只用 0、90：字由编辑器镜像，从背面看是正的。
+- 底面的器件也有位号，同样由程序放，占的是底面的地方。自己写 label 时坐标按从顶面看，rotation 同样只用 0、90：字由编辑器镜像，从背面看是正的。
 - 去耦电容放在芯片另一面时，除了直线距离，布线后还要查过孔：芯片电源脚经过孔到电容焊盘一共不超过 ${rules.decapPath} mil，电容和芯片的地脚 ${rules.decapGround} mil 以内都要有接地过孔。摆放时就在芯片的电源脚、地脚旁边给过孔留出位置。开关电源芯片的输入端至少一颗电容和芯片放同一面。`
 }
 
@@ -318,7 +321,7 @@ export const PCB_SCHEMA = {
             additionalProperties: false,
             required: ['x', 'y'],
             properties: { x: { type: 'number' }, y: { type: 'number' }, rotation: { type: 'integer', enum: [0, 90] }, size: { type: 'number', description: `字号，缺省 ${LABEL_DEFAULT.size}` } },
-            description: '位号丝印：x、y 是文字框的中心（板上的绝对坐标），rotation 0 横写、90 竖写（从下往上）',
+            description: '位号丝印，不写就由程序放；非要放在某处时才写：x、y 是文字框的中心（板上的绝对坐标），rotation 0 横写、90 竖写（从下往上）',
           },
         },
       },
@@ -389,6 +392,47 @@ const ROUTING_KEYS = ['tracks', 'vias', 'pours', 'keepouts', 'currents']
 /** 两份丝印文字合在一起，内容和位置都一样的只留一条。 */
 const mergeTexts = (...lists) => [...new Map(lists.flat().map(({ text, x, y }) => [JSON.stringify([text.trim(), x, y]), { text: text.trim(), x, y }])).values()]
 const pick = (plan, keys) => Object.fromEntries(keys.filter(key => plan?.[key] !== undefined).map(key => [key, plan[key]]))
+const withoutLabel = drop => plan => (Array.isArray(plan?.components) ? { ...plan, components: plan.components.map((item) => {
+  if (!drop(item?.label)) return item
+  const { label, ...rest } = item
+  return rest
+}) } : plan)
+// 程序放的位号不算计划的内容，每次重新放：收到计划、给 Agent 看上一版时都去掉。
+const withoutAuto = withoutLabel(label => label === null || label?.auto === true)
+// 位号在哪不影响走线：看上一版的走线能不能接着用时，指定的位置也不比。
+const withoutLabels = withoutLabel(label => label !== undefined)
+/** 把程序放好的位号写进计划，带 auto，存档和导出时看得到画的是什么。 */
+const withAuto = (plan, board) => {
+  const auto = new Map([...(board.labels ?? []).filter(label => label.auto).map(({ ref, x, y, rotation, size }) => [ref, { x, y, rotation, size, auto: true }]), ...[...(board.labelsHidden ?? [])].map(ref => [ref, { hidden: true, auto: true }])])
+  return { ...plan, components: plan.components.map(item => (auto.has(item.ref) ? { ...item, label: auto.get(item.ref) } : item)) }
+}
+/** 程序放位号的结果：放了几个，哪些放不下 1 mm 高的字。 */
+/** 不印的里面，挪开过孔就印得下的。 */
+const viaNote = (board) => {
+  const list = [...(board.labelsHiddenByVia ?? [])]
+  return list.length === 0 ? '' : `；其中 ${list.slice(0, 6).map(([ref, vias]) => `${ref} 是被 ${vias} 的过孔占的`).join('，')}，挪开过孔就能印`
+}
+function autoLabelNote(board, rules, hide) {
+  const auto = (board.labels ?? []).filter(label => label.auto)
+  const hidden = [...(board.labelsHidden ?? [])]
+  const left = hidden.length > 0 ? `${hidden.length} 个位号放不下，按契约 ${hide?.id} 不印：${hidden.slice(0, 20).join('、')}${hidden.length > 20 ? ' 等' : ''}${viaNote(board)}。画完另出位号图` : ''
+  if (auto.length === 0) return left
+  const small = auto.filter(label => label.size < rules.labelFull)
+  const bySize = [...new Set(small.map(label => label.size))].sort((a, b) => b - a).map(size => [size, small.filter(label => label.size === size).map(label => label.ref)])
+  const text = bySize.map(([size, refs]) => (refs.length === auto.length ? `全部用字号 ${size}` : `字号 ${size} 的有 ${refs.length} 个：${refs.slice(0, 12).join('、')}${refs.length > 12 ? ' 等' : ''}`)).join('；')
+  return `程序放了 ${auto.length} 个位号丝印${small.length > 0 ? `，${text}。字号 ${rules.labelFull} 印出来才有 1 mm，用小了是为了放得下、排得整齐。想印清楚一些：成排的把器件间距拉开，其余的把旁边的器件或过孔挪开` : ''}${left ? `。${left}` : ''}`
+}
+/** 有位号放不下时，告诉 Agent 挪不开了还能怎么办：不印要用户同意。 */
+function roomAdvice(issues, hide) {
+  if (!issues.some(issue => issue.kind === 'label_no_room' && !issue.message.includes('挪开过孔就行'))) return []
+  const now = [
+    hide.id === undefined ? '' : `契约 ${hide.id} 已经同意了一部分，不包括这几个，要加就改那一条`,
+    hide.unclear.length === 0 ? '' : `契约 ${hide.unclear.join('、')} 提到了位号不印，但写法程序认不准，当作没同意`,
+  ].filter(Boolean).join('；')
+  return [`位号放不下的，先挪器件腾地方。板子已经塞满、挪不开的，告诉用户是哪些，由用户选：加大板子、改成两面放，或者这些位号不印、另出一张标全位号的位号图。用户同意不印才能用 contract upsert 写进契约${now ? `（${now}）` : ''}：${HIDE_FORMAT}。写好后把摆放原样重交`]
+}
+/** 读回来只有程序放的位号有问题：文字的实际长度和估的不一样，重放一次就好。 */
+const onlyAuto = (issues, board) => issues.every(issue => issue.kind.startsWith('label_')) && (board.labels ?? []).length > 0 && board.labels.every(label => label.auto)
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 async function readJson(projectDir, relative) {
@@ -480,7 +524,8 @@ export function steady(parts, cached = {}) {
     const sameBox = same && Array.isArray(old.bbox) && old.bbox.length === part.bbox.length && part.bbox.every((value, index) => Math.abs(value - old.bbox[index]) <= 0.15)
     out[ref] = same
       ? { ...old, ...(sameBox ? {} : { bbox: part.bbox }), lcsc: part.lcsc, pads: old.pads.map((before, index) => ({ ...before, net: part.pads[index].net })), slots: part.slots, slotsUnknown: part.slotsUnknown, ...(part.label ? { label: part.label } : {}) }
-      : part
+      // 位号设成不印以后在编辑器里量不到大小：同一个封装的，用上次量的。
+      : part.label === undefined && old?.label !== undefined ? { ...part, label: old.label } : part
   }
   return out
 }
@@ -556,7 +601,8 @@ const sidesHint = ({ allowed, from, zones, waived, backs }) => ({
 function smallText(board, rules) {
   const small = [...(board.labels ?? []), ...(board.texts ?? [])].filter(item => item.size < rules.labelFull)
   if (small.length === 0) return ''
-  return `。${small.length} 处丝印文字印出来不到 1 mm，最小约 ${printedHeight(Math.min(...small.map(item => item.size))).toFixed(2)} mm，低于嘉立创写的下限，可能看不清，下单前告诉用户`
+  const names = small.map(item => `${item.text ?? item.ref}（${item.size}）`)
+  return `。${small.length} 处丝印文字印出来不到 1 mm（${names.slice(0, 12).join('、')}${names.length > 12 ? ' 等' : ''}，括号里是字号），最小约 ${printedHeight(Math.min(...small.map(item => item.size))).toFixed(2)} mm，低于嘉立创写的下限，可能看不清，下单前告诉用户`
 }
 
 // 结果里写明底面放了哪些、为什么。
@@ -600,6 +646,7 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
   const sides = boardSides(contract, size)
   const board = toBoard(actual, { overhang: plan.board?.overhang ?? [], keepouts, shape, texts: plan.texts ?? [] })
   board.currents = planCurrents(plan)
+  board.labelsHidden = new Set((plan.components ?? []).filter(item => item.label?.hidden).map(item => item.ref))
   const issues = []
   if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
   else {
@@ -646,12 +693,17 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const block = mechanicalBlock(contract)
     if (block !== undefined) return { blocked: block.reason }
     const places = fixedPlaces(contract, rules)
+    const hide = hideWish(contract) // 用户同意放不下的位号不印
     // 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。
     const resolve = (plan) => {
       const { board, problems } = resolvePlan(plan, parts, nets, stack)
       const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
       if (shape !== undefined) board.region = regionOf(shape)
-      if (problems.length === 0) board.keepouts.push(...holeKeepouts(places.holes, board))
+      if (problems.length === 0) {
+        board.keepouts.push(...holeKeepouts(places.holes, board))
+        // 没写坐标的位号在这里放。布线之后再算一次：过孔的位置这时才知道。
+        placeLabels(board, parts, { rules, holes: places.holes, hide })
+      }
       return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
     }
     const layerTotal = layers ?? 2
@@ -777,16 +829,16 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
         parts: Object.values(parts).map(brief),
         nets: netList,
         ...(rejected !== undefined ? { rejected } : {}),
-        ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(previous.plan, PLACEMENT_KEYS) } } : {}),
+        ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(withoutAuto(previous.plan), PLACEMENT_KEYS) } } : {}),
         hint: rejected !== undefined
           ? '被退回了：按 rejected 逐条改摆放，用 run 重新交回 board、components 和 texts（没有要加的文字时不写）：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}'
-          : `${fixedNote}先摆放：按 instructions 摆器件、放位号和要加的丝印文字，用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分`,
+          : `${fixedNote}先摆放：按 instructions 摆器件、放要加的丝印文字（位号由程序放），用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分；里面写着 label 的是当时指定的位置，挪了器件就去掉`,
       },
     })
     const needsRouting = (placed, rejected, note = '') => {
       const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
       const order = orderOf(resolved).note
-      const prior = previous?.plan && sameJson(pick(previous.plan, PLACEMENT_KEYS), pick(placed, PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
+      const prior = previous?.plan && sameJson(pick(withoutLabels(previous.plan), PLACEMENT_KEYS), pick(withoutLabels(placed), PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
       return {
         needs: {
           stage: 'routing',
@@ -817,7 +869,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const routing = ROUTING_KEYS.some(key => data[key] !== undefined)
     if (placing) {
       // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
-      const placed = pick(data, PLACEMENT_KEYS)
+      const placed = pick(withoutAuto(data), PLACEMENT_KEYS)
       // 摆放是整份替换的：漏写 texts 会把正负极这类文字悄悄去掉，所以要明说。
       const earlier = placement?.texts ?? previous?.plan?.texts ?? []
       if (placed.texts === undefined && earlier.length > 0) return needsPlacement([`上一次有丝印文字${earlier.map(({ text }) => `“${text}”`).join('、')}，这次没有写 texts：要留就一起交（原来的是 ${JSON.stringify(earlier)}），不要了就写空数组`])
@@ -826,19 +878,20 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       const wrongSize = sizeProblem(placed, size, shape !== undefined || hasCoordinates(places))
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
       const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
-      if (issues.length > 0) return needsPlacement(issues.map(issue => issue.message))
+      if (issues.length > 0) return needsPlacement([...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
       const order = orderOf(laid)
       if (order.problem) return needsPlacement([order.problem])
       // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
       const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
       placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))
       if (placed.texts) placed.texts = placed.texts.map(sized)
+      const labelled = autoLabelNote(laid, rules, hide)
       placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
-      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放${order.note ? `。${order.note}` : ''}` } }
+      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放${labelled ? `。${labelled}` : ''}${order.note ? `。${order.note}` : ''}` } }
       if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
-      if (!routing) return needsRouting(placement, undefined, '摆放核对通过。')
+      if (!routing) return needsRouting(placement, undefined, `摆放核对通过。${labelled ? `${labelled}。` : ''}`)
     } else if (placement === undefined) {
-      return needsPlacement(['还没有固定摆放：先交 board 和 components（含位号丝印），摆放核对通过后再交走线'])
+      return needsPlacement(['还没有固定摆放：先交 board 和 components，摆放核对通过后再交走线'])
     }
 
     data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
@@ -850,11 +903,13 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places)), orderOf(board).problem].filter(Boolean)
     if (late.length > 0) return needsPlacement(late)
     const issues = inspect()
-    if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
-    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}` } }
+    if (issues.length > 0) return needsRouting(placement, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
+    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
 
     const revision = contract.revision
+    data = withAuto(data, board)
     const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
+    for (const ref of board.labelsHidden ?? []) labels.set(ref, { hidden: true })
     // 板上可能还有的、程序以前画的文字。画到一半出错、没保存、超时，都说不清板上是哪一版，所以画之前先把这次的也记上，画成了才只留这次的。
     const planned = mergeTexts(board.texts ?? [])
     const oldTexts = mergeTexts(previous?.drawnTexts ?? previous?.plan?.texts ?? [])
@@ -906,6 +961,11 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const shots = await saveSides(projectDir, revision, drawn.sides)
     const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
     const exported = await saveProjectFile(projectDir, revision, drawn)
+    const maps = labelMaps(board)
+    // 同一版重画过的，上一次的位号图和板子对不上了。
+    for (const name of ['top', 'bottom']) await rm(join(projectDir, 'wish', `label-map-r${revision}-${name}.svg`), { force: true })
+    for (const { name, svg } of maps) await writeWish(projectDir, `label-map-r${revision}-${name}.svg`, svg)
+    const mapText = maps.length > 0 ? `。${board.labelsHidden.size} 个位号放不下，按契约 ${hide?.id} 没有印：${[...board.labelsHidden].join('、')}${viaNote(board)}。位号图在 ${maps.map(({ name }) => `wish/label-map-r${revision}-${name}.svg`).join('、')}，每个器件都标了位号，焊接、维修时对着看，告诉用户` : ''
 
     // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
     const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, rules, oldTexts }) : undefined
@@ -944,12 +1004,12 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (shape?.cutouts.length > 0 && drawn.created.cutouts !== shape.cutouts.length) failed.push(`契约里有 ${shape.cutouts.length} 个开槽，编辑器里只画出 ${drawn.created.cutouts ?? 0} 个`)
     if (places.holes.length > 0 && drawn.created.holes !== places.holes.length) failed.push(`契约里有 ${places.holes.length} 个安装孔，编辑器里只画出 ${drawn.created.holes ?? 0} 个`)
     if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
-    if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。改计划重交`)
+    if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。${onlyAuto(back.issues, board) ? '位号是程序放的，不用改计划：同一份走线原样重交，程序会按这次量到的文字大小重放' : '改计划重交'}`)
     if (failed.length > 0) return { status: 'fail', evidence, note: `${failed.join('；')}${exported.warning ?? ''}` }
     return {
       status: 'pass',
       evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
+      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`,
       ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
       ...(exported.project_file ? { project_file: exported.project_file } : {}),
     }
