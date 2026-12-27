@@ -23,10 +23,10 @@ async function project(t) {
 
 test('技能说明：每个闸门都有自己的文件，主文件的表里都指到了，没有没人指的文件', async () => {
   const files = await readdir(join(ROOT, 'guide'))
-  for (const step of ['intake', ...GATES]) {
+  for (const step of ['intake', 'layout', ...GATES]) {
     assert.ok(existsSync(skillGuide(step)), step)
     assert.ok(!skillGuide(step).includes('\\'))
-    const row = main.split('\n').find(line => line.startsWith('|') && (step === 'intake' ? line.includes('拆约束') : line.includes(`\`${step}\``)) && line.includes('guide/'))
+    const row = main.split('\n').find(line => line.startsWith('|') && (step === 'intake' ? line.includes('拆约束') : step === 'layout' ? line.includes('wish_layout') : line.includes(`\`${step}\``)) && line.includes('guide/'))
     assert.ok(row?.includes(`guide/${skillGuide(step).split('/').at(-1)}`), `${step} 在主文件的表里没有指到它的文件`)
   }
   for (const file of files) assert.ok(main.includes(`(guide/${file})`), `${file} 在主文件里没有提到`)

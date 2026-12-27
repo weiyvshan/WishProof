@@ -2,7 +2,7 @@
 // 绑定（layout-bind.js）写 wish/eda.json，读原理图（layout-read.js）写 wish/schematic.json；两份对得上才算读好了。
 import { createHash } from 'node:crypto'
 import { readJson } from './json-file.js'
-import { LedgerError, PROVIDED_GATES, readContract, runLedger } from './ledger.js'
+import { LedgerError, PROVIDED_GATES, itemCurrents, readContract, runLedger } from './ledger.js'
 
 /**
  * 程序自己画原理图的工程返回 undefined。用户提供原理图的返回：
@@ -12,6 +12,7 @@ import { LedgerError, PROVIDED_GATES, readContract, runLedger } from './ledger.j
 export async function userSchematic(projectDir) {
   const record = await readJson(projectDir, 'wish/eda.json')
   if (record?.schematic !== 'user') return undefined
+  if (await readJson(projectDir, SWAP_JSON) !== undefined) return { ready: false, reason: '同步原理图时换副本换到一半断了：运行 wishproof layout --sync，会接着做完' }
   const saved = await readJson(projectDir, 'wish/schematic.json')
   if (record.board === undefined || saved?.source !== 'user' || saved.pending || saved.project?.uuid !== record.projectUuid || saved.board !== record.board.name) {
     return { ready: false, reason: '用户的原理图还没读好：先运行 wishproof layout，按它的提示做到 ready，再继续' }
@@ -21,7 +22,21 @@ export async function userSchematic(projectDir) {
   return { ready: true, project, board, circuit, confirmed, ...(accepted ? { accepted } : {}), basis }
 }
 
-const contractOf = projectDir => readContract(projectDir).catch((error) => {
+/** 同步时要换上的新副本，换完就删（见 layout-sync.js）。在，就是换到一半。 */
+export const SWAP_JSON = 'wish/sync/wish/swap.json'
+
+const escape = text => text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')
+
+/** 哪些电源网络还没有写着电流的约束。只接了一个引脚的不用走线，不算。items 是约束的数组。 */
+export function uncoveredPower(circuit, items = []) {
+  const said = items.filter(item => item?.kind === 'electrical' && itemCurrents(item).length > 0).map(item => String(item.text))
+  // 名字要整个对上：写了 VCC_IO 的不算写了 VCC。
+  const mentions = (text, name) => new RegExp(`(^|[^A-Za-z0-9_+\\\\/.$-])${escape(name)}($|[^A-Za-z0-9_+\\\\/$-])`, 'u').test(text)
+  return circuit.nets.filter(net => net.kind === 'power' && net.pins.length > 1 && !said.some(text => mentions(text, net.name))).map(net => net.name)
+}
+
+/** 读契约，还没有时返回 undefined。 */
+export const contractOf = projectDir => readContract(projectDir).catch((error) => {
   if (error instanceof LedgerError && error.code === 'NO_CONTRACT') return undefined
   throw error
 })

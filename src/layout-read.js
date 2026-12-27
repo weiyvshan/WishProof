@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { inferNetKind } from './circuit-schema.js'
+import { inferNetKind, NET_KINDS } from './circuit-schema.js'
 import { editorLayout } from './eda-layout.js'
 import { diffNetlist } from './gates/schematic.js'
 import { readJson, writeWish } from './json-file.js'
@@ -13,7 +13,7 @@ import { POWER_NET } from './kicad-import.js'
 import { bindLayout } from './layout-bind.js'
 import { LedgerError } from './ledger.js'
 import { footprintFaults } from './package-check.js'
-import { suspendProvided, syncProvided } from './user-schematic.js'
+import { contractOf, suspendProvided, syncProvided } from './user-schematic.js'
 
 const SCHEMATIC = 'schematic.json'
 const REPORT = 'layout-read.json'
@@ -164,10 +164,51 @@ export function readCircuit({ placed, components, footprints = {}, erc, imported
   confirm.push(...ercItems(erc))
 
   const circuit = toCircuit(components)
-  const list = wanted => circuit.nets.filter(net => wanted(net)).map(net => net.name)
-  const maybe = list(net => net.kind === 'signal' && net.pins.length > 1 && [POWER_NET, MAYBE].some(rule => rule.test(net.name.split(/[\\/]/u).pop())))
-  return { circuit, mustFix, confirm, summary: { components: circuit.components.length, nets: circuit.nets.length, power: list(net => net.kind === 'power'), ground: list(net => net.kind.endsWith('ground')), ...(maybe.length > 0 ? { maybe_power: maybe } : {}) } }
+  return { circuit, mustFix, confirm, summary: summaryOf(circuit) }
 }
+
+/** 给用户看的概况。maybe_power 是名字像电源、又没认成电源的。 */
+function summaryOf(circuit, kinds = {}) {
+  const list = wanted => circuit.nets.filter(net => wanted(net)).map(net => net.name)
+  const maybe = list(net => net.kind === 'signal' && kinds[net.name] === undefined && net.pins.length > 1 && [POWER_NET, MAYBE].some(rule => rule.test(net.name.split(/[\\/]/u).pop())))
+  return { components: circuit.components.length, nets: circuit.nets.length, power: list(net => net.kind === 'power'), ground: list(net => net.kind.endsWith('ground')), ...(maybe.length > 0 ? { maybe_power: maybe } : {}) }
+}
+
+// ---------- 开工前问一次 ----------
+
+const MANY = 60 // 没有画过比这更多器件的板子
+const KIND_NAMES = { power: '电源', ground: '地', analog_ground: '模拟地', signal: '信号' }
+const counted = items => Object.entries(items).map(([name, count]) => `${name} ${count}`).join('、')
+
+/** 开工前要用户点头的几件事：网络认得对不对、副本 PCB 上的东西清掉、器件太多。pcb.items 是原来的东西各几个。 */
+function startItems(circuit, summary, pcb) {
+  const names = list => (list.length > 0 ? some(list, 30) : '没有')
+  const out = [{ kind: 'nets', refs: [], message: `哪些网络是电源、地，是按名字认的，线宽和去耦电容照它查。电源：${names(summary.power)}；地：${names(summary.ground)}${summary.maybe_power ? `；名字像电源、当成了信号的：${names(summary.maybe_power)}` : ''}；其余都当信号。请用户核对，认错的说出来` }]
+  if (Object.keys(pcb.items).length > 0) out.push({ kind: 'pcb_content', refs: [], message: `副本的 PCB 上原来有${counted(pcb.items)}：会全部清掉，从空板开始，器件也重新摆。原工程的 PCB 不动。板框、安装孔和要固定的连接器想照原来的，要说出尺寸和坐标` })
+  if (circuit.components.length > MANY) out.push({ kind: 'many_parts', refs: [], message: `有 ${circuit.components.length} 个器件，超过 ${MANY} 个的板子还没有验证过，摆放和布线可能要来回改很多次，也可能布不通。用户同意才继续` })
+  return out
+}
+
+/** 画板要知道、原理图上看不出来的，和要确认的一起问，免得来回问几次。 */
+const startAsk = summary => [
+  '板子多大、什么形状；有结构图（DXF）就给文件，不用报尺寸',
+  '几层板（只能做两层、四层）',
+  '元件只放顶面，还是两面都可以放',
+  '哪些连接器、按键、指示灯要固定在哪、朝哪边，安装孔的孔径和位置，哪些地方不能放元件；都没有要求就说没有',
+  ...(summary.power.length + (summary.maybe_power?.length ?? 0) > 0 ? [`这些网络各自最大多少电流：${[...summary.power, ...(summary.maybe_power ?? [])].join('、')}。用户不清楚的，由你按器件手册估、写明依据，请用户确认`] : []),
+]
+
+/** 核对用户改的网络种类：{网络名: 种类}。 */
+function checkKinds(kinds, circuit) {
+  if (kinds === null || typeof kinds !== 'object' || Array.isArray(kinds)) throw new LedgerError('BAD_ARGS', 'kinds 要写成 {"网络名":"power"}')
+  const known = new Set(circuit.nets.map(net => net.name))
+  for (const [name, kind] of Object.entries(kinds)) {
+    if (!known.has(name)) throw new LedgerError('BAD_ARGS', `kinds 里的网络 ${name} 不在原理图里，名字要一字不差`)
+    if (!NET_KINDS.includes(kind)) throw new LedgerError('BAD_ARGS', `kinds 里 ${name} 的种类只能是 ${NET_KINDS.join('、')}`)
+  }
+  return kinds
+}
+const withKinds = (circuit, kinds) => ({ ...circuit, nets: circuit.nets.map(net => ({ ...net, kind: kinds[net.name] ?? kindOf(net.name) })) })
 
 /** 连接关系换成 diffNetlist 要的样子。 */
 export function asNetlist({ components, nets, no_connect: idle }) {
@@ -188,9 +229,13 @@ export function circuitChanges(before, after) {
   const pinsOf = new Map(fresh.map(item => [item.ref, Object.keys(item.pins).sort().join(' ')]))
   const pins = old.filter(item => pinsOf.has(item.ref) && pinsOf.get(item.ref) !== Object.keys(item.pins).sort().join(' ')).map(item => `${item.ref} 的引脚变了`)
   const now = new Map(after.components.map(item => [item.ref, item]))
-  const fields = before.components.flatMap(old => Object.entries(FIELDS).filter(([key]) => now.has(old.ref) && old[key] !== now.get(old.ref)[key]).map(([, name]) => `${old.ref} 的${name}变了`))
-  return [...added.map(item => `多了 ${item.ref}`), ...removed.map(item => `少了 ${item.ref}`), ...changed.map(item => `${item.ref} 换了料`), ...fields, ...pins, ...nets.map(net => `网络 ${net.was ? `${net.was}（现在叫 ${net.name}）` : net.name} 变了`)]
+  const text = value => (value === undefined || value === '' ? '无' : String(value))
+  const fields = before.components.flatMap(old => Object.entries(FIELDS).filter(([key]) => now.has(old.ref) && old[key] !== now.get(old.ref)[key]).map(([key, name]) => `${old.ref} 的${name}变了${key === 'no_bom' ? `（现在${now.get(old.ref).no_bom ? '不进' : '进'}）` : `（${text(old[key])} → ${text(now.get(old.ref)[key])}）`}`))
+  return [...added.map(item => `多了 ${item.ref}`), ...removed.map(item => `少了 ${item.ref}`), ...changed.map(item => `${item.ref} 换了料（${text(item.from)} → ${text(item.to)}）`), ...fields, ...pins, ...nets.map(netChange)]
 }
+
+/** 一个网络变了什么：改了名、多了少了哪些引脚。 */
+const netChange = net => `网络 ${net.was ? `${net.was}（现在叫 ${net.name}）` : net.name} 变了${net.added.length + net.removed.length > 0 ? `：${[...net.added.map(pin => `多了 ${pin}`), ...net.removed.map(pin => `少了 ${pin}`)].slice(0, 6).join('、')}` : ''}`
 
 /**
  * 板上焊盘的网络和连接关系差在哪，一条一句。板子每次都从副本现在的原理图导入，副本被人改过，只有这里看得出来。
@@ -208,21 +253,33 @@ export function boardChanges(circuit, parts, footprints = {}) {
   const known = new Set(want.map(item => item.ref))
   const swapped = [...placed.values()].filter(({ ref, footprint }) => footprint && footprints[ref] && footprint !== footprints[ref]).map(({ ref }) => `${ref} 的封装变了`)
   const { components: { removed }, nets } = diffNetlist(want, got)
-  return [...removed.map(item => `板上没有 ${item.ref}`), ...[...placed.keys()].filter(ref => !known.has(ref)).map(ref => `板上多了 ${ref}`), ...swapped, ...clash, ...nets.map(net => `网络 ${net.was ? `${net.was}（现在叫 ${net.name}）` : net.name} 变了：${[...net.added.map(pin => `多了 ${pin}`), ...net.removed.map(pin => `少了 ${pin}`)].slice(0, 6).join('、')}`)]
+  return [...removed.map(item => `板上没有 ${item.ref}`), ...[...placed.keys()].filter(ref => !known.has(ref)).map(ref => `板上多了 ${ref}`), ...swapped, ...clash, ...nets.map(netChange)]
 }
 
 
 const short = ({ refs, ...item }) => item
+const sameItem = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const digestOf = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16)
+
+/** 每个器件用的封装长什么样（焊盘和槽孔）的摘要：封装名没变、内容改了，同步时靠它看出来。 */
+function footprintDigests({ components, footprints = {} }) {
+  return Object.fromEntries(components.filter(item => footprints[item.footprintId]?.pads !== undefined).map(item => [item.ref, digestOf([footprints[item.footprintId].pads, footprints[item.footprintId].slots ?? []])]))
+}
 
 /**
  * 命令 `wishproof layout`：绑定（见 layout-bind.js），再读原理图。在绑定的几种 state 之外返回：
  * - must_fix：原理图要用户先改；
- * - needs_confirm：列给用户看，同意后带 --confirm "<用户原话>" 再运行；
- * - ready：连接关系写好了。
+ * - needs_confirm：连同 ask 一起列给用户看，同意后带 --confirm "<用户原话>" 再运行；
+ * - ready：连接关系写好了，副本的 PCB 也清空了。
+ *
+ * confirm 是用户同意的原话；kinds 是用户改的网络种类 {网络名: 种类}，和 confirm 一起给。
+ * 同步时（layout-sync.js）另给 carry：{confirmed, accepted, kinds, extra}，前三样是上次读好时用户定下来的，没变的不再问；extra 是另外要确认的。
  */
-export async function runLayout({ confirm: words, ...args }, { editor = editorLayout() } = {}) {
-  const given = words?.trim()
-  if (given === '') throw new LedgerError('BAD_ARGS', '--confirm 要写用户同意的原话')
+export async function runLayout({ confirm: words, kinds: given, ...args }, { editor = editorLayout(), carry = {} } = {}) {
+  const said = words?.trim()
+  if (said === '') throw new LedgerError('BAD_ARGS', '--confirm 要写用户同意的原话')
+  if (given !== undefined && said === undefined) throw new LedgerError('BAD_ARGS', 'kinds 是用户说网络认错了才给的，要和 confirm（用户的原话）一起给')
+  const { again = '--fresh' } = args
   const { state, already, copied, ...bound } = await bindLayout(args, { editor })
   if (state !== 'bound') return { state, ...bound }
 
@@ -232,56 +289,105 @@ export async function runLayout({ confirm: words, ...args }, { editor = editorLa
   const early = placedProblems(placed)
   // 位号不对就不读网表，也就还没有连接关系；别的问题等用户改好再查。
   const got = early.length > 0 ? undefined : { placed, ...(await editor.netlist(dir)), ...(await editor.board(dir)) }
-  const { circuit, mustFix, confirm, summary } = got === undefined ? { mustFix: early, confirm: [], summary: { components: placed.filter(item => item.type === 'part' && item.pcb).length, note: '还没有读网表：先改好这些，别的问题下一次再查' } } : readCircuit(got)
+  const { circuit, mustFix, confirm: found, summary } = got === undefined ? { mustFix: early, confirm: [], summary: { components: placed.filter(item => item.type === 'part' && item.pcb).length, note: '还没有读网表：先改好这些，别的问题下一次再查' } } : readCircuit(got)
   // 同一个副本，连接关系却和上次读的不一样：有人改了副本里的原理图。以原工程为准，不能悄悄照着改过的画。
   // 没读好就停下来的那几次也留着底（layout-read.json 里的 circuit），用户在副本里改了照样看得出来。
   const last = await readJson(dir, `wish/${REPORT}`)
-  const again = before?.source === 'user' && before.project.uuid === bound.copy.uuid
+  const reread = before?.source === 'user' && before.project.uuid === bound.copy.uuid
   const seen = last?.project?.uuid === bound.copy.uuid
-  const base = again ? before.circuit : seen ? last.circuit : undefined
+  const base = reread ? before.circuit : seen ? last.circuit : undefined
   // 没读好：上次的连接关系先不能用。同一个副本的留着做对比，标上 pending；上一个副本留下的删掉。契约也记一笔。
   const hold = async () => {
-    if (again) await writeWish(dir, SCHEMATIC, { ...before, pending: true })
+    if (reread) await writeWish(dir, SCHEMATIC, { ...before, pending: true })
     else if (before?.source === 'user') await rm(join(dir, 'wish', SCHEMATIC))
     await suspendProvided(dir)
   }
   // 上次必须停的问题，同一个副本里却没有了：是在副本里改的，原工程还没改。
   // 编辑器偶尔导入失败、读不到封装，那次报的和这次没法核对的不能拿来说用户改过。
   const IMPORTING = ['import_failed', 'not_imported', 'no_pad', 'net_mismatch']
-  const unsure = old => (IMPORTING.includes(old.kind) && (last.imported === false || got?.imported === false)) || (old.kind === 'footprint' && confirm.some(item => item.kind === 'footprint_unread'))
+  const unsure = old => (IMPORTING.includes(old.kind) && (last.imported === false || got?.imported === false)) || (old.kind === 'footprint' && found.some(item => item.kind === 'footprint_unread'))
   // 读好过一次的不看这个：下面拿核对过的那份逐项比，副本改坏了又改回来照样能过。
-  const gone = seen && !again ? (last.must_fix ?? []).filter(old => old.kind !== 'import_failed' && !unsure(old) && !mustFix.some(item => item.kind === old.kind)) : []
+  const gone = seen && !reread ? (last.must_fix ?? []).filter(old => old.kind !== 'import_failed' && !unsure(old) && !mustFix.some(item => item.kind === old.kind)) : []
   if (gone.length > 0) {
     await hold()
-    throw new LedgerError('COPY_CHANGED', `上次要改的问题（${gone.map(item => item.message).join('；')}）在副本“${bound.copy.name}”里没有了，说明改的是副本。原理图以原工程为准：在原工程里照样改好、保存后带 --fresh 重新运行`)
+    throw new LedgerError('COPY_CHANGED', `上次要改的问题（${gone.map(item => item.message).join('；')}）在副本“${bound.copy.name}”里没有了，说明改的是副本。原理图以原工程为准：在原工程里照样改好、保存后带 ${again} 重新运行`)
   }
   if (circuit !== undefined && base !== undefined) {
     const what = circuitChanges(base, circuit)
     if (what.length > 0) {
       await hold()
-      throw new LedgerError('COPY_CHANGED', `副本“${bound.copy.name}”里的原理图被改过：${some(what)}。原理图以原工程为准：问用户是谁改的；想要这些改动，就在原工程里照样改好、保存后带 --fresh 重新运行；不想要，就在副本里撤销、保存后再运行一次`)
+      throw new LedgerError('COPY_CHANGED', `副本“${bound.copy.name}”里的原理图被改过：${some(what)}。原理图以原工程为准：问用户是谁改的；想要这些改动，就在原工程里照样改好、保存后带 ${again} 重新运行；不想要，就在副本里撤销、保存后再运行一次`)
     }
   }
 
-  const digest = createHash('sha256').update(JSON.stringify(confirm)).digest('hex').slice(0, 16)
+  // 副本的 PCB 原来有什么：清空以后就认当时那份，之后板上的是程序画的。记录丢了也不能把画好的板当成原来就有的清掉。
+  const drawn = (await readJson(dir, 'wish/pcb.json'))?.project?.uuid === bound.copy.uuid
+  const pcb = seen && last.pcb?.cleared_at ? last.pcb : got && (drawn ? { items: {}, cleared_at: new Date().toISOString() } : { items: got.had })
+  const confirm = got === undefined ? found : [...startItems(circuit, summary, pcb), ...found, ...(carry.extra ?? [])]
+  // 同步时，上次同意过、一字没变的不再问。
+  const asking = carry.accepted === undefined ? confirm : confirm.filter(item => !carry.confirmed.some(old => sameItem(old, item)))
+  const digest = digestOf(asking)
   const at = new Date().toISOString()
   // 只有上次列给用户看过的、一字没变的问题，才收这句同意。
-  let accepted = last?.accepted?.digest === digest ? last.accepted : undefined
-  if (accepted === undefined && given !== undefined && confirm.length > 0 && mustFix.length === 0 && last?.digest === digest) accepted = { digest, words: given, at }
-  await writeWish(dir, REPORT, { at, project: bound.copy, board: bound.board.name, ...(got ? { imported: got.imported } : {}), digest, must_fix: mustFix, confirm, ...(accepted ?? last?.accepted ? { accepted: accepted ?? last.accepted } : {}), summary, ...(base ?? circuit ? { circuit: base ?? circuit } : {}) })
+  let accepted = last?.accepted?.digest === digest ? last.accepted : asking.length === 0 ? carry.accepted : undefined
+  const listed = last?.digest === digest && mustFix.length === 0
+  if (accepted === undefined && said !== undefined && listed) accepted = { digest, words: said, at }
+  // 用户改的网络种类：这次给的加在以前给的上面；换了副本以后，原理图里还有的网络接着用。
+  const rejected = said !== undefined && accepted === undefined
+  const earlier = Object.fromEntries(Object.entries({ ...carry.kinds, ...last?.kinds }).filter(([name]) => circuit?.nets.some(net => net.name === name)))
+  const kinds = circuit === undefined ? { ...last?.kinds } : given !== undefined && !rejected ? { ...earlier, ...checkKinds(given, circuit) } : earlier
+  const kindsWords = given !== undefined && !rejected ? said : last?.kinds_words
+  const settled = circuit && withKinds(base ?? circuit, kinds)
+  const overview = settled ? summaryOf(settled, kinds) : summary
+  const changedKinds = Object.entries(kinds).filter(([name, kind]) => kind !== kindOf(name)).map(([name, kind]) => `${name} 是${KIND_NAMES[kind]}`)
+  const report = {
+    at, project: bound.copy, board: bound.board.name, ...(got ? { imported: got.imported } : {}), digest, must_fix: mustFix, confirm,
+    ...(accepted ?? last?.accepted ? { accepted: accepted ?? last.accepted } : {}),
+    ...(Object.keys(kinds).length > 0 ? { kinds, ...(kindsWords ? { kinds_words: kindsWords } : {}) } : {}),
+    ...(pcb ?? (seen && last.pcb) ? { pcb: pcb ?? last.pcb } : {}),
+    summary: overview, ...(settled ?? base ? { circuit: settled ?? base } : {}),
+  }
+  await writeWish(dir, REPORT, report)
 
   const file = `wish/${REPORT}`
   // 副本不是这次复制的，又没有底稿可比：这段时间有没有人改过它，看不出来。
-  if (circuit !== undefined && base === undefined && !copied) bound.warning = [bound.warning, `副本是 ${bound.source.copiedAt} 复制的，这次才第一次读，中间有没有被改过程序看不出来：请用户确认没有动过副本，动过就带 --fresh 重新运行`].filter(Boolean).join('。')
-  const waiting = mustFix.length > 0 || (confirm.length > 0 && accepted === undefined)
-  if (waiting) {
+  if (circuit !== undefined && base === undefined && !copied) bound.warning = [bound.warning, `副本是 ${bound.source.copiedAt} 复制的，这次才第一次读，中间有没有被改过程序看不出来：请用户确认没有动过副本，动过就带 ${again} 重新运行`].filter(Boolean).join('。')
+  if (mustFix.length > 0) {
     await hold()
-    return mustFix.length > 0
-      ? { state: 'must_fix', ...bound, summary, problems: mustFix.map(short), ...(confirm.length > 0 ? { also: confirm.map(short) } : {}), file, hint: '原理图要用户先改，程序不改它。把 problems 列给用户，在原工程（不是副本）里改好、保存后带 --fresh 重新运行。also 里的不影响画板，可以顺便告诉用户' }
-      : { state: 'needs_confirm', ...bound, summary, confirm: confirm.map(short), file, ...(given !== undefined ? { rejected: '这些问题还没有列给用户看过，或者和上次列的不一样，这句同意不算数' } : {}), hint: '把 confirm 逐条列给用户，不要替用户答应。用户同意就带 --confirm "<用户的原话>" 再运行；用户要改就在原工程里改好、保存后带 --fresh 重新运行' }
+    return { state: 'must_fix', ...bound, summary: overview, problems: mustFix.map(short), ...(found.length > 0 ? { also: found.map(short) } : {}), file, hint: `原理图要用户先改，程序不改它。把 problems 列给用户，在原工程（不是副本）里改好、保存后带 ${again} 重新运行。also 里的不影响画板，可以顺便告诉用户` }
+  }
+  if (accepted === undefined) {
+    await hold()
+    // 已经有契约的，板子的要求早就问过了。
+    const ask = carry.accepted === undefined && (await contractOf(dir)) === undefined ? startAsk(overview) : undefined
+    return {
+      state: 'needs_confirm', ...bound, summary: overview, confirm: asking.map(short), ...(ask ? { ask } : {}), ...(changedKinds.length > 0 ? { kinds: changedKinds } : {}), file,
+      ...(rejected ? { rejected: '这些问题还没有列给用户看过，或者和上次列的不一样，这句同意不算数' } : {}),
+      hint: `把 confirm 逐条列给用户，不要替用户答应${ask ? '；ask 里的一起问，一次问完，答案留着下一步用 run 拆成约束' : ''}。用户同意就带 confirm（用户的原话）再运行；说哪个网络认错了的，连同 kinds 一起给：--args 文件里写 {"confirm":"<用户的原话>","kinds":{"5V_USB":"power"}}。用户要改原理图的，在原工程里改好、保存后带 ${again} 重新运行`,
+    }
+  }
+
+  // 用户同意了才清。清完马上记下来，以后再读就不会把程序画的当成原来就有的。
+  const clearing = !pcb.cleared_at && Object.keys(pcb.items).length > 0
+  if (!pcb.cleared_at) {
+    if (clearing) {
+      const done = await editor.clear(dir, pcb.items)
+      if (done.changed !== undefined) throw new LedgerError('COPY_CHANGED', `副本“${bound.copy.name}”的 PCB 刚刚还在变（现在有${counted(done.changed) || '空板'}），没有清。请用户不要动副本，再运行一次重新确认`)
+    }
+    await writeWish(dir, REPORT, { ...report, pcb: { ...pcb, cleared_at: new Date().toISOString() } })
   }
   // 同一个副本再读一遍、连接没变：沿用原来那份。自动命名的网络名字可能变，换掉会让照它得出的结论白白作废。
-  await writeWish(dir, SCHEMATIC, { source: 'user', at, project: bound.copy, board: bound.board.name, circuit: base ?? circuit, board_footprints: Object.fromEntries(got.board.filter(item => item.footprint).map(item => [item.ref, item.footprint])), confirmed: confirm, ...(accepted ? { accepted } : {}) })
+  // 以后不带 carry 再读这个副本，问的是同样这些事：同意要记在整份清单上，不能只记这次新问的几条。
+  const agreed = confirm.filter(item => !(carry.extra ?? []).includes(item))
+  if (carry.accepted !== undefined) {
+    accepted = { ...accepted, digest: digestOf(agreed), words: [...new Set([carry.accepted.words, accepted.words])].filter(Boolean).join('；') }
+    await writeWish(dir, REPORT, { ...(await readJson(dir, `wish/${REPORT}`)), digest: accepted.digest, confirm: agreed, accepted })
+  }
+  await writeWish(dir, SCHEMATIC, { source: 'user', at, project: bound.copy, board: bound.board.name, circuit: settled, board_footprints: Object.fromEntries(got.board.filter(item => item.footprint).map(item => [item.ref, item.footprint])), footprint_digests: footprintDigests(got), confirmed: agreed, ...(accepted ? { accepted } : {}) })
   await syncProvided(dir)
-  return { state: 'ready', ...bound, summary, file: `wish/${SCHEMATIC}`, ...(accepted ? { accepted: accepted.words } : {}) }
+  const begun = (await contractOf(dir)) !== undefined
+  return {
+    state: 'ready', ...bound, summary: overview, ...(changedKinds.length > 0 ? { kinds: changedKinds } : {}), ...(clearing ? { cleared: `副本的 PCB 清空了，原来有${counted(pcb.items)}` } : {}), file: `wish/${SCHEMATIC}`, ...(accepted ? { accepted: accepted.words } : {}),
+    hint: begun ? '原理图读好了，用 run 接着做' : '原理图读好了。用 run 开始，wish 写用户的原话，按返回的说明把用户对板子的要求拆成约束',
+  }
 }

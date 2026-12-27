@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createInfoTool, createKicadTool, dxfTool, createLibTool, createRunTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createInfoTool, createKicadTool, createLayoutTool, dxfTool, createLibTool, createRunTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
 import { EdaError } from '../src/eda.js'
 import { CODE_VERSION, versionStatus } from '../src/version.js'
 
@@ -71,6 +71,19 @@ test('wish_kicad：参数原样交给导入流程，路径不是绝对路径、�
   assert.deepEqual(JSON.parse(await tool.execute({ output_dir: dir, src: dir, project: 'x' })), { rejected: 'EDITOR', reason: '没有打开的窗口' })
   for (const args of [{ output_dir: 'out', src: dir }, { output_dir: dir, src: 'hw' }]) assert.equal(JSON.parse(await tool.execute(args)).rejected, 'BAD_ARGS')
   assert.equal(seen.length, 2)
+})
+
+test('wish_layout：参数原样交给绑定和同步，网络种类换成按名字查的；路径不对、编辑器没连上都作为结果返回', async () => {
+  const calls = []
+  const tool = createLayoutTool({ run: async (args) => { calls.push(args); return { state: 'ready' } } })
+  const dir = join(tmpdir(), 'board')
+  assert.deepEqual(JSON.parse(await tool.execute({ project_dir: dir, project: 'x', confirm: '好', kinds: [{ net: '5V_USB', kind: 'power' }] })), { state: 'ready' })
+  assert.deepEqual(calls[0], { dir, project: 'x', board: undefined, confirm: '好', kinds: { '5V_USB': 'power' }, fresh: false, sync: false })
+  await tool.execute({ project_dir: dir, sync: true, kinds: [] })
+  assert.deepEqual([calls[1].sync, calls[1].kinds], [true, undefined])
+  assert.equal(JSON.parse(await tool.execute({ project_dir: 'board' })).rejected, 'BAD_ARGS')
+  const offline = createLayoutTool({ run: async () => { throw new EdaError('没连上') } })
+  assert.deepEqual(JSON.parse(await offline.execute({ project_dir: dir })), { rejected: 'EDITOR', reason: '没连上' })
 })
 
 test('wish_dxf：读图转成约束，路径不对、图里没写单位都作为结果返回', async (t) => {
@@ -246,7 +259,7 @@ test('一个工具的定义被宿主拒绝时，其余工具照常注册', async
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_kicad', 'wish_dxf'])
+  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_kicad', 'wish_dxf'])
   assert.equal(warnings.length, 1)
   assert.match(warnings[0], /wish_run（unsupported JSON schema）/)
   // 原因也写进系统提示，Agent 和用户都看得到。
@@ -279,7 +292,7 @@ test('apply 注册五个工具', async () => {
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_kicad', 'wish_dxf'])
+  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_kicad', 'wish_dxf'])
 })
 
 test('apply 在没有 tools 和 systemPrompt 服务时仍注册技能', async () => {
@@ -308,5 +321,5 @@ test('apply 在 defineTool 解析不到时给出警告而不是抛错', async ()
   apply(ctx)
   await Promise.all(pending)
   assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet、wish_info、wish_kicad、wish_dxf（找不到宿主的 defineTool/)
+  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet、wish_info、wish_layout、wish_kicad、wish_dxf（找不到宿主的 defineTool/)
 })

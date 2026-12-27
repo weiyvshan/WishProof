@@ -9,7 +9,7 @@
 import { EdaError, dropProgramWindow, invoke, listSessions, programWindow } from './eda.js'
 import { ACCOUNT_CODE, isStuck, runInProgramWindow } from './eda-kicad.js'
 import { FOOTPRINT_CODE } from './package-check.js'
-import { CONTEXT as PCB_CONTEXT } from './eda-pcb.js'
+import { CONTEXT as PCB_CONTEXT, TEARDROP_CODE, scriptArgs } from './eda-pcb.js'
 import { CONTEXT as SCH_CONTEXT, checkBinding, ensureProject, guarded, readRecord } from './eda-schematic.js'
 
 export const COPY_CODE = `${ACCOUNT_CODE}
@@ -83,36 +83,85 @@ for (const id of new Set(components.map(c => c.footprintId).filter(Boolean))) {
 }
 return { components, footprints, erc: JSON.parse(JSON.stringify((await eda.sch_Drc.check(true, false, true)) || [])) };`
 
+// 板上除了器件还有什么：每一类几个。板框（第 11 层）和开槽（多层上的填充）单独算，用户最在意这两样。
+// 丝印、文档层上的线归在“图形”里。覆铜的填充、泪滴跟着覆铜、走线走，不另数。
+const CONTENT_CODE = `const freePads = async () => {
+  // getAll 会连器件自己的焊盘一起返回，按编号和位置去掉。
+  const own = new Set();
+  for (const id of await eda.pcb_PrimitiveComponent.getAllPrimitiveId()) for (const d of await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id)) own.add([d.getState_PadNumber(), d.getState_X().toFixed(1), d.getState_Y().toFixed(1)].join('|'));
+  return (await eda.pcb_PrimitivePad.getAll()).filter(d => !own.has([d.getState_PadNumber(), d.getState_X().toFixed(1), d.getState_Y().toFixed(1)].join('|'))).map(d => d.getState_PrimitiveId());
+};
+const COPPER = l => l <= 2 || (l >= 15 && l <= 44);
+async function content() {
+  const out = {};
+  const add = (kind, n = 1) => { if (n) out[kind] = (out[kind] || 0) + n; };
+  for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitivePolyline]) for (const q of await api.getAll()) { const l = q.getState_Layer(); add(l === 11 ? '板框' : COPPER(l) ? '走线' : '图形'); }
+  add('过孔', (await eda.pcb_PrimitiveVia.getAllPrimitiveId()).length);
+  add('覆铜', (await eda.pcb_PrimitivePour.getAllPrimitiveId()).length);
+  add('禁止区域', (await eda.pcb_PrimitiveRegion.getAllPrimitiveId()).length);
+  for (const q of await eda.pcb_PrimitiveFill.getAll()) add(q.getState_Layer() === 12 ? '开槽' : '填充');
+  add('文字', (await eda.pcb_PrimitiveString.getAllPrimitiveId()).length);
+  add('图片', (await eda.pcb_PrimitiveImage.getAllPrimitiveId()).length);
+  add('尺寸标注', (await eda.pcb_PrimitiveDimension.getAllPrimitiveId()).length);
+  add('内嵌对象', (await eda.pcb_PrimitiveObject.getAllPrimitiveId()).length);
+  add('单独的焊盘', (await freePads()).length);
+  return out;
+}
+`
+
 // 从原理图导入变更（只在内存里，不保存），读回每个焊盘的网络。有器件缺封装时 importChanges 返回 false。
-export const IMPORT_CODE = `${PCB_CONTEXT}
+// 导入之前先数一遍板上原来有什么：开工前要告诉用户这些会清掉。
+export const IMPORT_CODE = `${PCB_CONTEXT}${CONTENT_CODE}
 await settle();
+const had = await content();
 const imported = (await eda.pcb_Document.importChanges(undefined, true)) === true;
 const board = [];
 for (const c of await eda.pcb_PrimitiveComponent.getAll()) board.push({ ref: c.getState_Designator() || '', footprint: (c.getState_Footprint() || {}).name || '', pads: (c.getState_Pads() || []).map(d => [String(d.padNumber || ''), d.net || '']) });
-return { imported, board };`
+return { imported, board, had };`
+
+// 把副本的 PCB 清成空板并保存，只留器件（原理图里没有的器件，导入变更时编辑器自己删）。
+// ARGS.items 是列给用户看过的数量：和现在的不一样就不清，让用户重新看。
+export const CLEAR_CODE = `${PCB_CONTEXT}${TEARDROP_CODE}${CONTENT_CODE}
+await settle();
+const now = await content();
+const text = o => JSON.stringify(Object.entries(o).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+if (text(now) !== text(ARGS.items)) return { changed: now };
+if ((await eda.pcb_Document.importChanges(undefined, true)) !== true) throw new Error('从原理图导入变更失败');
+// 泪滴要赶在删线之前清，见 eda-pcb.js。
+await clearTeardrops();
+for (const api of [eda.pcb_PrimitiveLine, eda.pcb_PrimitiveArc, eda.pcb_PrimitiveVia, eda.pcb_PrimitivePolyline, eda.pcb_PrimitivePour, eda.pcb_PrimitiveRegion, eda.pcb_PrimitiveFill, eda.pcb_PrimitiveString, eda.pcb_PrimitiveImage, eda.pcb_PrimitiveDimension, eda.pcb_PrimitiveObject]) {
+  const ids = await api.getAllPrimitiveId();
+  if (ids.length) await api.delete(ids);
+}
+const pads = await freePads();
+if (pads.length) await eda.pcb_PrimitivePad.delete(pads);
+const left = await content();
+if (Object.keys(left).length) throw new Error('副本的 PCB 没清干净，还剩 ' + Object.entries(left).map(([k, n]) => k + ' ' + n).join('、') + '。没有保存');
+if (!(await eda.pcb_Document.save())) throw new Error('副本的 PCB 清空了，但保存失败');
+return { cleared: now };`
 
 /** 默认的编辑器接入，全在程序自己的窗口里做。测试时换成假的。 */
 export function editorLayout() {
   // 核对窗口、切到副本要好几秒，一次命令只做一遍：每段脚本开头都会核对当前工程，窗口被切走了会报出来。
-  let opened = false
+  let opened
   const open = async (projectDir, options) => {
-    if (!opened) {
+    if (opened !== projectDir) {
       const project = await ensureProject(projectDir, options)
-      opened = true
+      opened = projectDir
       return project
     }
     const record = await readRecord(projectDir)
     checkBinding(record, options)
     return record
   }
-  const bound = async (projectDir, code) => {
+  const bound = async (projectDir, code, args = {}) => {
     const project = await open(projectDir)
-    return runInProgramWindow(code, { projectUuid: project.projectUuid, bound: project.board }, { timeoutMs: 180000 })
+    return runInProgramWindow(code, scriptArgs(args, project), { timeoutMs: 180000 })
   }
   return {
     /** 把工程 uuid 复制成一个叫 name 的新工程，返回 {uuid, name, source: {uuid, name, team}}。 */
     async copy({ uuid, name }) {
-      opened = false
+      opened = undefined
       let copied
       try {
         copied = await runInProgramWindow(COPY_CODE, { uuid, name })
@@ -137,9 +186,20 @@ export function editorLayout() {
     async netlist(projectDir) {
       return bound(projectDir, CIRCUIT_CODE)
     },
-    /** 从原理图导进 PCB 的结果：{imported, board: [{ref, footprint, pads}]}。 */
+    /** 从原理图导进 PCB 的结果，以及导入之前板上有什么：{imported, board: [{ref, footprint, pads}], had: {种类: 个数}}。 */
     async board(projectDir) {
       return bound(projectDir, IMPORT_CODE)
+    },
+    /** 清空副本的 PCB 并保存，返回 {cleared}。items 是列给用户看过的，和现在的不一样时不清，返回 {changed: 现在的}。 */
+    async clear(projectDir, items) {
+      try {
+        return await bound(projectDir, CLEAR_CODE, { items })
+      } catch (error) {
+        // 删了一半没保存：关掉窗口，下次打开的还是原来的板，不会把剩下的当成用户的。
+        opened = undefined
+        await dropProgramWindow(await programWindow()).catch(() => false)
+        throw error
+      }
     },
     /** 用户自己的窗口里是不是正开着叫这个名字的工程。 */
     async openByUser(name) {

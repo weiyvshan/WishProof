@@ -20,6 +20,7 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
+import { netPads, priorPlacement, priorRouting } from '../pcb-previous.js'
 import { hideWish, labelMaps } from '../label-map.js'
 import { HIDE_FORMAT, readLayersItem } from '../make-value.js'
 import { placeLabels } from '../label-place.js'
@@ -401,8 +402,6 @@ const withoutLabel = drop => plan => (Array.isArray(plan?.components) ? { ...pla
 }) } : plan)
 // 程序放的位号不算计划的内容，每次重新放：收到计划、给 Agent 看上一版时都去掉。
 const withoutAuto = withoutLabel(label => label === null || label?.auto === true)
-// 位号在哪不影响走线：看上一版的走线能不能接着用时，指定的位置也不比。
-const withoutLabels = withoutLabel(label => label !== undefined)
 /** 把程序放好的位号写进计划，带 auto，存档和导出时看得到画的是什么。 */
 const withAuto = (plan, board) => {
   const auto = new Map([...(board.labels ?? []).filter(label => label.auto).map(({ ref, x, y, rotation, size }) => [ref, { x, y, rotation, size, auto: true }]), ...[...(board.labelsHidden ?? [])].map(ref => [ref, { hidden: true, auto: true }])])
@@ -824,10 +823,10 @@ function askPlacement({ rules, guide, profile, profileNote, layerTotal, size, sh
       parts: Object.values(parts).map(brief),
       nets: netList(nets),
       ...(rejected !== undefined ? { rejected } : {}),
-      ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(withoutAuto(previous.plan), PLACEMENT_KEYS) } } : {}),
+      ...(previous?.plan ? { previous: { revision: previous.revision, ...priorPlacement(pick(withoutAuto(previous.plan), PLACEMENT_KEYS), parts) } } : {}),
       hint: rejected !== undefined
         ? '被退回了：按 rejected 逐条改摆放，用 run 重新交回 board、components 和 texts（没有要加的文字时不写）：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}'
-        : `${profileNote}先摆放：按 instructions 摆器件、放要加的丝印文字（位号由程序放），用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分；里面写着 label 的是当时指定的位置，挪了器件就去掉`,
+        : `${profileNote}先摆放：按 instructions 摆器件、放要加的丝印文字（位号由程序放），用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分：added 是新增的器件，要摆进去；removed 是已经去掉的；其余的不动最好，走线才能接着用。里面写着 label 的是当时指定的位置，挪了器件就去掉`,
     },
   }
 }
@@ -836,7 +835,7 @@ function askPlacement({ rules, guide, profile, profileNote, layerTotal, size, sh
 function askRouting({ rules, guide, profile, layerTotal, shape, places, stack, moduleHint, orderOf, parts, nets, previous }, placed, rejected, note = '') {
   const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
   const order = orderOf(resolved).note
-  const prior = previous?.plan && sameJson(pick(withoutLabels(previous.plan), PLACEMENT_KEYS), pick(withoutLabels(placed), PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
+  const prior = previous?.plan && previous.nets ? priorRouting(pick(previous.plan, ROUTING_KEYS), previous.nets, netPads(resolved)) : undefined
   return {
     needs: {
       stage: 'routing',
@@ -856,7 +855,7 @@ function askRouting({ rules, guide, profile, layerTotal, shape, places, stack, m
       ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
       hint: rejected !== undefined
         ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。问题出在摆放上就重新交 board、components 和 texts'
-        : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
+        : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。${prior === undefined ? '' : prior.redo ? 'previous 是上一版里还能用的走线：照用，再按 previous.redo 接好动过的焊盘' : 'previous 是上一版的走线，焊盘都没动，只改受影响的部分'}`,
     },
   }
 }
@@ -953,6 +952,7 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
     ...(drawn.project ? { project: { uuid: drawn.project.projectUuid, name: drawn.project.projectName } } : {}),
     profile: { name: profile.name, features: profile.features },
     plan: data,
+    nets: netPads(board),
     // 程序画过的异形板框和开槽都记着：下次重画时认得出是自己画的，可以删。
     ...(shape || previous?.shapes ? { shapes: [...(shape ? [{ outer: shape.outer, cutouts: shape.cutouts }] : []), ...(previous?.shapes ?? []).filter(old => !shape || !sameJson(old, { outer: shape.outer, cutouts: shape.cutouts }))] } : {}),
     ...(oldTexts.length + planned.length > 0 ? { drawnTexts: drawn.error === undefined && drawn.saved === true ? planned : mergeTexts(oldTexts, planned) } : {}),

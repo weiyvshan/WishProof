@@ -21,27 +21,38 @@ import { createSelectionRunner } from './gates/selection.js'
 import { boardReading } from './board-reading.js'
 import { mechanicalBlock } from './fixed.js'
 import { ROLES, ROLES_OF, ROLE_HELP } from './roles.js'
-import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
+import { askBeforeExport, createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
 import { scanLibrary } from './module-store.js'
 import { moduleWarnings } from './module-use.js'
 import { skillGuide } from './skill-guide.js'
 import { countRules, groupRules, projectNames } from './stats.js'
-import { syncProvided, userSchematic } from './user-schematic.js'
+import { syncProvided, uncoveredPower, userSchematic } from './user-schematic.js'
 import { CODE_VERSION } from './version.js'
+
+// 画板要用的那几类约束怎么写，两种工程一样。
+const BOARD_RULES = `- 每条 manufacturing 约束也要写 role：层数写 layers，必须有一条，value 写“2”或“4”（程序只做两层板和四层板，用户要别的层数时先告诉用户）；用户要指定贴片方式的写 smt，value 写“标准型”或“经济型”；要不要拼板写 panel，value 写“不拼板”或“拼板，…”“加工艺边，5mm”；用户同意位号放不下时不印的写 labels，text 只写“位号丝印”，value 写“放不下的可以不印”，点名要印的写“除 J1、U2 外，放不下的可以不印”；其余的（板厂、板厚、表面工艺）写 other。单面贴还是双面贴不写在这里，写成 role 为 sides 的 mechanical 约束。
+- 元件放哪面必须有一条（mechanical 类，role 写 sides），text 写“元件放哪面”，value 写“只放顶面”“只放底面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名某个器件放哪面的写成 place。某一面有块地方不能放元件（要贴外壳、电池）的，写一条 role 为 keepout 的，text 写为什么，value 写“底面 20x10mm @ (25,15)”（哪一面、长x宽、中心，圆的写“底面 直径 10mm @ (25,15)”，不写哪面就是两面都不放）；外壳限制元件高度的写一条 role 为 other 的，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
+- value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
+- 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；安装孔写 hole，连接器固定在哪、某个器件放哪面写 place，整块板的元件放哪面写 sides，禁放区写 keepout；其余的（屏幕、外壳、电池、底板、拼板的大小，元件限高）写 other。除了 other，value 都只能写下面这几种写法，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束。
+- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”，板子中间的大圆孔写“开槽 直径 20mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
+- 用户要安装孔的，写一条 role 为 hole 的，value 写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，毫米，原点在板子左下角；可以再加“避让 6mm”，是螺丝头的直径；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”），孔径、避让、接不接地有一样不同的分几条写。要连接器固定在某个位置（配外壳），或点名某个器件放哪一面的，每个器件写一条 role 为 place 的，text 写是哪个器件（如“Type-C 口”“L1”），value 写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”，指定面的写“放底面，朝左，中心离下边 15mm”或只写“放底面”。要放在板子中间的，位置写成 other，放哪面仍另写一条 place。用户没给坐标或孔径的，写成 assumed 给出建议值。`
 
 export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用户对一块电路板的一句话描述拆成需求约束。
 - 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
 - source：用户原话里明确说了的写 user；由别的约束、数据手册或常识推出的写 derived，并在 text 里写明依据；用户没说、但设计必需而你替用户定的写 assumed。
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
-- 每条 manufacturing 约束也要写 role：层数写 layers，必须有一条，value 写“2”或“4”（程序只做两层板和四层板，用户要别的层数时先告诉用户）；用户要指定贴片方式的写 smt，value 写“标准型”或“经济型”；要不要拼板写 panel，value 写“不拼板”或“拼板，…”“加工艺边，5mm”；用户同意位号放不下时不印的写 labels，text 只写“位号丝印”，value 写“放不下的可以不印”，点名要印的写“除 J1、U2 外，放不下的可以不印”；其余的（板厂、板厚、表面工艺）写 other。单面贴还是双面贴不写在这里，写成 role 为 sides 的 mechanical 约束。
-- 元件放哪面必须有一条（mechanical 类，role 写 sides），text 写“元件放哪面”，value 写“只放顶面”“只放底面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名某个器件放哪面的写成 place。某一面有块地方不能放元件（要贴外壳、电池）的，写一条 role 为 keepout 的，text 写为什么，value 写“底面 20x10mm @ (25,15)”（哪一面、长x宽、中心，圆的写“底面 直径 10mm @ (25,15)”，不写哪面就是两面都不放）；外壳限制元件高度的写一条 role 为 other 的，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
-- value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
-- 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；安装孔写 hole，连接器固定在哪、某个器件放哪面写 place，整块板的元件放哪面写 sides，禁放区写 keepout；其余的（屏幕、外壳、电池、底板、拼板的大小，元件限高）写 other。除了 other，value 都只能写下面这几种写法，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束。
-- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”，板子中间的大圆孔写“开槽 直径 20mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
-- 用户要安装孔的，写一条 role 为 hole 的，value 写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，毫米，原点在板子左下角；可以再加“避让 6mm”，是螺丝头的直径；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”），孔径、避让、接不接地有一样不同的分几条写。要连接器固定在某个位置（配外壳），或点名某个器件放哪一面的，每个器件写一条 role 为 place 的，text 写是哪个器件（如“Type-C 口”“L1”），value 写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”，指定面的写“放底面，朝左，中心离下边 15mm”或只写“放底面”。要放在板子中间的，位置写成 other，放哪面仍另写一条 place。用户没给坐标或孔径的，写成 assumed 给出建议值。
+${BOARD_RULES}
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
+
+/** 原理图由用户提供时怎么拆：只管板子。nets 是要写电流的电源网络。 */
+export const layoutIntake = nets => `这个工程的原理图由用户提供，只做布局布线。以资深硬件工程师的身份，把用户对这块板的要求拆成约束。
+- 只写画板要用的：板子的大小和形状、层数、元件放哪面、固定的位置、制造要求、电源网络的电流。不写功能、接口、选型和成本：电路由用户的原理图定，写了也没有环节查。
+- 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
+- source：用户说了的写 user；用户没说、你替用户定的写 assumed，会列出来请用户确认。板子大小、层数、元件放哪面是必须有的，用户没说就写 assumed。用户说照原来的 PCB 的，问清尺寸和坐标：副本的 PCB 已经清空，程序读不到原来的。
+- 电流：每个电源网络写一条 electrical 约束，text 写“网络 3V3 的最大电流”（网络名一字不差），value 写“500mA”。走线宽度照它定。用户说了的写 user；用户不清楚的，按器件手册把接在上面的负载加起来估，写 assumed，text 里接着写依据，如“网络 3V3 的最大电流，按 U1 手册 350mA、U2 手册 5mA 估”。不要没有依据地填。${nets.length > 0 ? `要写的网络：${nets.join('、')}` : '这张图里没有认出电源网络，不用写'}。
+${BOARD_RULES}`
 
 const ITEM_SCHEMA = {
   type: 'object',
@@ -81,6 +92,7 @@ export function defaultRunners({ session } = {}) {
   const schematic = editorSchematic({ session })
   const pcb = editorPcb({ session })
   const library = editorLibrary({ session })
+  const dfm = createDfmRunner({ editor: pcb })
   return {
     budget: createBudgetRunner(),
     core: createCoreRunner({ library, modules: scanLibrary }),
@@ -92,7 +104,7 @@ export function defaultRunners({ session } = {}) {
     review: createReviewRunner(),
     drc: createDrcRunner({ editor: pcb }),
     geometry: createGeometryRunner({ editor: pcb }),
-    dfm: createDfmRunner({ editor: pcb }),
+    dfm: bySource(askBeforeExport(dfm), dfm),
     bom: createBomRunner({ editor: pcb }),
     export: createExportRunner({ editor: pcb }),
   }
@@ -262,14 +274,15 @@ function normalizeItems(items) {
   return items.map(({ value, ...rest }) => (value === undefined || value === '' ? rest : { ...rest, value }))
 }
 
-function needsItems(wish, rejected) {
+// user 是用户提供的原理图（见 user-schematic.js），自己画图的工程没有。
+function needsItems(wish, rejected, user) {
   return {
     state: 'needs_items',
     wish,
     ...(rejected !== undefined ? { rejected } : {}),
     // 说明文件只在第一次给：被退回重交时已经读过了。
     ...(rejected === undefined ? { guide: skillGuide('intake') } : {}),
-    instructions: INTAKE_INSTRUCTIONS,
+    instructions: user === undefined ? INTAKE_INSTRUCTIONS : layoutIntake(uncoveredPower(user.circuit)),
     schema: INTAKE_SCHEMA,
     hint: rejected !== undefined
       ? '上次提交的约束被拒绝，按 rejected 改正后，带上同样的 wish 重新提交全部 items'
@@ -278,21 +291,23 @@ function needsItems(wish, rejected) {
 }
 
 // 许愿 → 契约。调用方交回的约束先过契约内核的校验；不合法就把错误退回，由调用方改正后重交。
-async function intake(projectDir, wish, items) {
+async function intake(projectDir, wish, items, user) {
   if (items === undefined) {
     await log(projectDir, { stage: 'intake', requested: true })
-    return needsItems(wish)
+    return needsItems(wish, undefined, user)
   }
   try {
     if (!Array.isArray(items) || items.length === 0) throw new LedgerError('BAD_ITEM', '没有给出任何约束')
     const normalized = normalizeItems(items)
+    const missing = user === undefined ? [] : uncoveredPower(user.circuit, normalized)
+    if (missing.length > 0) throw new LedgerError('BAD_ITEM', `电源网络 ${missing.join('、')} 没有写最大电流：各写一条 electrical 约束，text 写“网络 ${missing[0]} 的最大电流”，value 写“500mA”这样的数。用户不清楚的按手册估，source 写 assumed、text 里写依据`)
     await runLedger('init', { project_dir: projectDir, wish, items: normalized })
     await log(projectDir, { stage: 'intake', ok: true, items: normalized.length })
     return undefined
   } catch (error) {
     if (!(error instanceof LedgerError) || error.code === 'EXISTS') throw error
     await log(projectDir, { stage: 'intake', ok: false, error: error.message })
-    return needsItems(wish, { code: error.code, reason: error.message })
+    return needsItems(wish, { code: error.code, reason: error.message }, user)
   }
 }
 
@@ -395,7 +410,10 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
 
   if (contract === undefined) {
     if (typeof wish !== 'string' || wish.trim() === '') throw new LedgerError('BAD_ARGS', '新工程需要 wish（用户的原话）')
-    const pending = await intake(projectDir, wish.trim(), items)
+    // 用户的原理图没读好就先不拆：要写哪些网络的电流，读好了才知道。
+    const user = await userSchematic(projectDir)
+    if (user?.ready === false) return { state: 'blocked', reason: user.reason }
+    const pending = await intake(projectDir, wish.trim(), items, user)
     if (pending !== undefined) return pending
     contract = await readContract(projectDir)
   } else if (wish !== undefined && wish.trim() !== '' && wish.trim() !== contract.wish) {
@@ -472,6 +490,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
         revision: summary.revision,
         gates: summary.gates,
         ...(summary.manualGates.length > 0 ? { manual: summary.manualGates, note: `${summary.manualGates.join('、')} 是手工核对后登记的，程序没有查过：向用户汇报时单独列出，写明各自核对了什么、没核对什么` } : {}),
+        ...(user !== undefined ? { copy: user.project.name, copy_note: '成品在这个副本里，原工程没有改动，也没有写回去' } : {}),
         ...(summary.providedGates.length > 0 ? { provided: summary.providedGates, provided_note: `${providedNote(summary.providedGates)}。向用户汇报时单独列出，不要说成通过；电路设计得对不对由用户自己负责` } : {}),
       })
     }

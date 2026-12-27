@@ -12,7 +12,7 @@ export const COMMANDS = {
   'lib get': { values: ['--lcsc', '--session'] },
   datasheet: { values: ['--dir', '--lcsc', '--mpn', '--out', '--session'] },
   kicad: { values: ['--dir', '--src', '--repo', '--commit', '--path', '--project'], flags: ['--fresh'] },
-  layout: { values: ['--dir', '--project', '--board', '--confirm'], flags: ['--fresh'] },
+  layout: { values: ['--dir', '--project', '--board', '--confirm', '--args'], flags: ['--fresh', '--sync'] },
   'module plan': { values: ['--from', '--plan'] },
   'module cut': { values: ['--from', '--plan', '--id', '--out'] },
   'module bind': { values: ['--dir', '--from', '--args', '--session'] },

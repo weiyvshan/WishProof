@@ -16,7 +16,7 @@ export async function readJsonFile(path) {
   try {
     return JSON.parse(raw)
   } catch (error) {
-    throw new LedgerError('BAD_FILE', `${path} 不是能读的 JSON：${error.message}。它是程序写的，多半是被改坏了：恢复它，或者删掉它重做那一步`)
+    throw new LedgerError('BAD_FILE', `${path} 不是能读的 JSON：${error.message}。它是程序写的，多半是被改坏了：有备份就恢复。不要直接删，删了程序会当成这一步没做过`)
   }
 }
 

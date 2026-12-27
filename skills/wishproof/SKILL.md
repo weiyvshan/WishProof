@@ -1,6 +1,6 @@
 ---
 name: wishproof
-description: 许愿式硬件开发。用户用一句话描述想要的电路板或硬件产品（“做一块……的板子”“帮我设计一个……”），并希望在嘉立创EDA专业版里得到原理图、PCB、BOM 和制造文件时使用；用户对已有的许愿工程追加或变更需求时也使用。
+description: 许愿式硬件开发。用户用一句话描述想要的电路板或硬件产品（“做一块……的板子”“帮我设计一个……”），并希望在嘉立创EDA专业版里得到原理图、PCB、BOM 和制造文件时使用；用户已经有嘉立创EDA 原理图、只要布局布线时，用户对已有的许愿工程追加或变更需求时也使用。
 ---
 
 # 许愿式硬件开发
@@ -60,6 +60,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 | 闸门 `drc`、`geometry` | [guide/pcb.md](guide/pcb.md) |
 | 闸门 `dfm`、`bom`、`export` 跑过之后 | [guide/manufacture.md](guide/manufacture.md) |
 | 用户追加或变更需求；要用 `contract` 改约束、登记闸门 | [guide/contract.md](guide/contract.md) |
+| 用户已经有嘉立创EDA 的原理图，只要布局布线（先用 `wish_layout`，不是 `run`）；这样的工程原理图改过 | [guide/layout.md](guide/layout.md) |
 | 用户给一个 KiCad 工程，想看、分析或参考 | [guide/kicad.md](guide/kicad.md) |
 | 用户问哪一步最费劲、老是被什么退回；怀疑是旧代码；编辑器窗口的问题 | [guide/trouble.md](guide/trouble.md) |
 

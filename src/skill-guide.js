@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const FILES = {
   intake: 'intake.md',
+  layout: 'layout.md',
   budget: 'budget.md',
   core: 'core.md',
   selection: 'selection.md',
@@ -19,5 +20,5 @@ const FILES = {
   export: 'manufacture.md',
 }
 
-/** 这一步的说明文件的绝对路径（正斜杠）；intake 是许愿拆约束和板框、固定位置认不出来的时候。 */
+/** 这一步的说明文件的绝对路径（正斜杠）；intake 是许愿拆约束和板框、固定位置认不出来的时候，layout 是用户给现成原理图的时候。 */
 export const skillGuide = step => (FILES[step] === undefined ? undefined : fileURLToPath(new URL(`../skills/wishproof/guide/${FILES[step]}`, import.meta.url)).replaceAll('\\', '/'))

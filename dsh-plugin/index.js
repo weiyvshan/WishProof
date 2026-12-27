@@ -8,7 +8,9 @@ import { fetchDatasheet } from '../src/datasheet.js'
 import { doctor } from '../src/doctor.js'
 import { UNIT_NAMES, importDxf } from '../src/dxf.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
+import { NET_KINDS } from '../src/circuit-schema.js'
 import { importKicad } from '../src/kicad-import.js'
+import { openLayout } from '../src/layout-sync.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
 import { ROLES, ROLE_HELP } from '../src/roles.js'
 import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
@@ -282,6 +284,30 @@ export function createKicadTool({ run = importKicad } = {}) {
   }
 }
 
+/** `wish_layout` 的定义：用户给现成的原理图，只做布局布线。run 在测试时换成假的。 */
+export function createLayoutTool({ run = openLayout } = {}) {
+  return {
+    name: 'wish_layout',
+    description: '用户已经有嘉立创EDA专业版的原理图、只要布局布线时用，代替 wish_run 的开头：把整个工程复制一份（在用户账号里新建一个 wishproof- 开头的工程，原工程只读），选定一块板子，读原理图。返回 state：needs_board 有几块板子，列给用户选；must_fix 原理图要用户先在原工程里改；needs_confirm 把 confirm 和 ask 一起列给用户，一次问完，用户同意后带 confirm 再调；ready 读好了、副本的 PCB 也清空了，接着用 wish_run；用 sync 时还有 unchanged 原理图没变、synced 换上了新副本。返回里的 guide 是说明文件，动手前先读。需要本机已打开并登录嘉立创EDA专业版；用的是同一个编辑器窗口，不要和 wish_run、wish_kicad 同时用。一次约一分钟。',
+    parameters: {
+      project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径，用一个新目录' },
+      project: { type: 'string', description: '原工程的链接（带 id= 的）或 32 位 UUID，第一次必填。不收工程名' },
+      board: { type: 'string', description: '板子的名字。needs_board 时用户选的那块' },
+      confirm: { type: 'string', description: 'needs_confirm 时用户同意的原话。没列给用户看过的不要写' },
+      kinds: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { net: { type: 'string', required: true, description: '网络名，一字不差' }, kind: { type: 'string', required: true, enum: NET_KINDS } } }, description: '用户说哪些网络认错了，和 confirm 一起给，如 [{"net":"5V_USB","kind":"power"}]' },
+      fresh: { type: 'boolean', description: '还没开始画板时，原工程改过、要重新复制就写 true' },
+      sync: { type: 'boolean', description: '开工以后用户改过原工程的原理图：写 true，重新复制、列出改了什么，只重做受影响的部分。用户要求时才用' },
+    },
+    output: textOutput,
+    execute({ project_dir: dir, project, board, confirm, kinds, fresh, sync }) {
+      return asResult(() => {
+        if (typeof dir !== 'string' || !isAbsolute(dir)) throw new LedgerError('BAD_ARGS', 'project_dir 要是绝对路径')
+        return run({ dir, project, board, confirm, kinds: kinds === undefined || kinds.length === 0 ? undefined : Object.fromEntries(kinds.map(item => [item.net, item.kind])), fresh: fresh === true, sync: sync === true })
+      })
+    },
+  }
+}
+
 /** `wish_dxf` 的定义：读结构图，把板框、开槽、安装孔转成契约的约束。 */
 export const dxfTool = {
   name: 'wish_dxf',
@@ -334,9 +360,10 @@ export const libTool = createLibTool()
 export const datasheetTool = createDatasheetTool()
 export const infoTool = createInfoTool()
 export const kicadTool = createKicadTool()
+export const layoutTool = createLayoutTool()
 
 /** 插件注册的全部工具。 */
-export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, kicadTool, dxfTool]
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, layoutTool, kicadTool, dxfTool]
 
 // 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
 // 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。
@@ -372,7 +399,7 @@ export function apply(ctx, config = {}) {
       name: 'wishproof:routing',
       order: 5000,
       interpolate: false,
-      text: '用户用一句话描述想要的电路板或硬件产品，或对已有的许愿工程变更需求时，先加载 `wishproof` 技能，再按技能说明推进流程。',
+      text: '用户用一句话描述想要的电路板或硬件产品，或者已经有嘉立创EDA 的原理图、只要布局布线，或对已有的许愿工程变更需求时，先加载 `wishproof` 技能，再按技能说明推进流程。',
     })
   })
 

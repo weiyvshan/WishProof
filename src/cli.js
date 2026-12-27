@@ -8,7 +8,7 @@ import { doctor } from './doctor.js'
 import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
-import { runLayout } from './layout-read.js'
+import { openLayout } from './layout-sync.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { bindModule } from './module-bind.js'
 import { checkFolder } from './module-cut.js'
@@ -30,9 +30,12 @@ const USAGE = `用法：
   wishproof kicad      --dir <结果目录> --src <KiCad 工程目录或文件> [--project <工程名>]        # 导入嘉立创EDA，逐引脚核对，出网表和分析报告
   wishproof kicad      --dir <结果目录> --repo <GitHub 仓库> [--commit <提交号>] [--path <仓库里的目录>] [--project <工程名>]
                        # 同一份文件再跑会接着用上次导入的工程；加 --fresh 重新导入
-  wishproof layout     --dir <工程目录> --project <工程链接或 UUID> [--board <板名>] [--confirm "<用户原话>"] [--fresh]
+  wishproof layout     --dir <工程目录> --project <工程链接或 UUID> [--board <板名>] [--confirm "<用户原话>"] [--args <JSON 文件>] [--fresh]
                        # 原理图是用户现成的，只做布局布线：复制整个工程，读选定的板子，原工程只读。几块板子时先列出来，带 --board 再跑；
-                       # 原工程改过、还没开工时加 --fresh 重新复制
+                       # 开工前把要确认的列出来问一次，用户同意后带 --confirm 再跑，副本的 PCB 这时清空；用户说网络认错了的，
+                       # 用 --args 交 {"confirm":"<用户原话>","kinds":{"5V_USB":"power"}}；原工程改过、还没开始画板时加 --fresh 重新复制
+  wishproof layout     --dir <工程目录> --sync [--confirm "<用户原话>"]
+                       # 原工程的原理图改过：重新复制，列出改了什么，只重做受影响的部分。旧副本留着
   wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
   wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
   wishproof module bind  --dir <模块目录> [--from <kicad 的结果目录>] [--args <JSON 文件>]     # 给每个器件对上立创的料：不给 --args 时返回要求和候选，给了就到库里核对
@@ -138,6 +141,12 @@ async function dxf(given) {
   })
 }
 
+async function layout(given) {
+  const args = given['--args'] === undefined ? {} : await readArgs(given)
+  if (args.confirm !== undefined && given['--confirm'] !== undefined) throw new LedgerError('BAD_ARGS', '--confirm 和 --args 文件里的 confirm 只给一个')
+  return openLayout({ dir: projectDir(given), project: given['--project'], board: given['--board'], confirm: given['--confirm'] ?? args.confirm, kinds: args.kinds, fresh: given['--fresh'] === true, sync: given['--sync'] === true })
+}
+
 async function stats(given) {
   if (given['--dir'] === undefined) throw new LedgerError('BAD_ARGS', '缺少 --dir')
   const top = numeric(given, '--top')
@@ -157,7 +166,7 @@ const HANDLERS = {
   'lib get': given => lib('get', given),
   datasheet: given => fetchDatasheet({ projectDir: projectDir(given), lcsc: given['--lcsc'], mpn: given['--mpn'], out: given['--out'] ?? 'datasheets', library: library(given) }),
   kicad: given => importKicad({ dir: projectDir(given), src: given['--src'], repo: given['--repo'], commit: given['--commit'], path: given['--path'], project: given['--project'], fresh: given['--fresh'] === true }),
-  layout: given => runLayout({ dir: projectDir(given), project: given['--project'], board: given['--board'], confirm: given['--confirm'], fresh: given['--fresh'] === true }),
+  layout,
   'module plan': given => planModules({ from: given['--from'], plan: given['--plan'] }),
   'module cut': given => cutPlanned({ from: given['--from'], plan: given['--plan'], id: given['--id'], out: given['--out'] }),
   'module bind': async given => bindModule({ dir: projectDir(given), from: given['--from'], choices: given['--args'] === undefined ? undefined : await readArgs(given) }, { library: library(given) }),

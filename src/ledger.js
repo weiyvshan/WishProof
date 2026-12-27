@@ -39,11 +39,11 @@ export const ACTIONS = ['init', 'upsert', 'lock', 'revise', 'gate', 'status']
 const ID_PATTERN = /^[A-Z]{1,4}\d{1,3}$/
 const CURRENT = /(\d+(?:\.\d+)?)\s*(mA|A)(?![A-Za-z])/gu
 
-/** 一条约束里写着的电流（A）：从取值和内容里找形如 500mA、1.2A 的数。 */
+/** 一条约束里写着的电流（A），形如 500mA、1.2A。取值里有就只认取值：内容里的常是估算的依据，不能当成这条要求的数。 */
 export function itemCurrents(item) {
-  const found = []
-  for (const match of `${item?.value ?? ''} ${item?.text ?? ''}`.matchAll(CURRENT)) found.push(Number(match[1]) * (match[2] === 'mA' ? 0.001 : 1))
-  return found
+  const read = text => [...String(text ?? '').matchAll(CURRENT)].map(match => Number(match[1]) * (match[2] === 'mA' ? 0.001 : 1))
+  const stated = read(item?.value)
+  return stated.length > 0 ? stated : read(item?.text)
 }
 
 export class LedgerError extends Error {

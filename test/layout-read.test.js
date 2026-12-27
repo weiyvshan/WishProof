@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { CIRCUIT_CODE, IMPORT_CODE, PLACED_CODE } from '../src/eda-layout.js'
+import { CIRCUIT_CODE, CLEAR_CODE, IMPORT_CODE, PLACED_CODE } from '../src/eda-layout.js'
 import { guarded } from '../src/eda-schematic.js'
 import { boardChanges, circuitChanges, kindOf, placedProblems, readCircuit, runLayout, toCircuit } from '../src/layout-read.js'
 
@@ -90,17 +90,21 @@ test('确认一次就继续：没有料号、不进 BOM、不转 PCB、多出的
 async function setup(t, read) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-layout-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  const state = { read, copies: 0, circuits: 0 }
+  const state = { read, copies: 0, circuits: 0, had: {}, cleared: [] }
   const editor = {
     async copy({ uuid, name }) { state.copies++; return { uuid: String(state.copies).repeat(32), name, source: { uuid, name: '板子', team: 't' } } },
     async boards() { return { boards: [1, 2].map(n => ({ name: `Board${n}`, schematic: { type: 'Schematic', uuid: `s${n}`, name: 's', pages: 1 }, pcb: { type: 'PCB', uuid: `p${n}`, name: 'p' } })) } },
     async openByUser() { return false },
     async placed() { return state.read.placed },
     async netlist() { state.circuits++; return { components: state.read.components, footprints: state.read.footprints, erc: state.read.erc } },
-    async board() { return { imported: state.read.imported, board: state.read.board } },
+    async board() { return { imported: state.read.imported, board: state.read.board, had: state.had } },
+    async clear(_dir, items) { state.cleared.push(items); if (state.changing) return { changed: { 走线: 9 } }; state.had = {}; return { cleared: items } },
   }
   const file = name => join(dir, 'wish', name)
-  return { state, run: args => runLayout({ dir, project: SOURCE, board: 'Board1', ...args }, { editor }), json: async name => JSON.parse(await readFile(file(name), 'utf8')), exists: name => access(file(name)).then(() => true, () => false) }
+  const run = args => runLayout({ dir, project: SOURCE, board: 'Board1', ...args }, { editor })
+  /** 先列给用户看，再带上用户的同意。 */
+  const agree = async (args) => { const asked = await run(args); assert.equal(asked.state, 'needs_confirm'); return run({ confirm: '好' }) }
+  return { dir, state, run, agree, json: async name => JSON.parse(await readFile(file(name), 'utf8')), exists: name => access(file(name)).then(() => true, () => false) }
 }
 const warned = read => { read.components[0].lcsc = '' }
 
@@ -146,19 +150,19 @@ test('板上的焊盘和连接关系逐脚比', () => {
 })
 
 test('流程：要改的问题在副本里改掉了，不算读好；改原工程、重新复制才行', async (t) => {
-  const { state, run } = await setup(t, reading((read) => { read.placed[1].ref = 'R?' }))
+  const { state, run, agree } = await setup(t, reading((read) => { read.placed[1].ref = 'R?' }))
   assert.equal((await run()).state, 'must_fix')
   state.read = reading()
   for (let i = 0; i < 2; i++) await assert.rejects(run(), { code: 'COPY_CHANGED', message: /改的是副本/u })
-  assert.equal((await run({ fresh: true })).state, 'ready')
+  assert.equal((await agree({ fresh: true })).state, 'ready')
 })
 
 test('流程：空的 PCB 上导入偶尔失败、偶尔读不到封装，都不说成用户改过副本', async (t) => {
   const failed = reading((read) => { read.imported = false; read.board = [] })
-  const { state, run } = await setup(t, failed)
+  const { state, run, agree } = await setup(t, failed)
   assert.deepEqual(kinds((await run()).problems), ['import_failed'])
   state.read = reading()
-  assert.equal((await run()).state, 'ready')
+  assert.equal((await agree()).state, 'ready')
 
   const thin = { f: { silk: [2] } }
   const other = await setup(t, reading((read) => { for (const item of read.components) item.footprintId = 'f'; read.footprints = thin }))
@@ -171,7 +175,7 @@ test('流程：副本放了一阵才第一次读，提醒用户确认没动过�
   const { run } = await setup(t, reading())
   await run({ board: undefined })
   const late = await run()
-  assert.deepEqual([late.state, /第一次读/u.test(late.warning), 'copied' in late], ['ready', true, false])
+  assert.deepEqual([late.state, /第一次读/u.test(late.warning), 'copied' in late], ['needs_confirm', true, false])
   assert.equal((await run({ fresh: true })).warning, undefined)
 })
 
@@ -202,14 +206,14 @@ test('流程：等用户确认时改了副本的连接也看得出；读好过�
   state.read = reading((read) => { warned(read); read.placed[0].ref = 'U?' })
   assert.equal((await run()).state, 'must_fix')
   state.read = reading(warned)
-  assert.equal((await run()).state, 'ready')
+  assert.equal((await run()).state, 'ready', '以前同意过，问题没变')
 })
 
-test('流程：要用户选板子时不读；没问题直接写好连接关系', async (t) => {
-  const { state, run, json } = await setup(t, reading())
+test('流程：要用户选板子时不读；用户点头以后写好连接关系', async (t) => {
+  const { state, run, agree, json } = await setup(t, reading())
   assert.equal((await run({ board: undefined })).state, 'needs_board')
   assert.equal(state.circuits, 0)
-  const ready = await run()
+  const ready = await agree()
   assert.deepEqual([ready.state, ready.summary.components], ['ready', 2])
   const written = await json('schematic.json')
   assert.deepEqual([written.source, written.board, written.project.uuid, written.circuit.nets.length], ['user', 'Board1', '1'.repeat(32), 2])
@@ -233,24 +237,25 @@ test('流程：要确认的问题没列给用户看过，同意不算；同意�
   assert.equal((await run()).state, 'needs_confirm')
   assert.equal((await json('schematic.json')).pending, true, '没确认之前，旧的连接关系不能用，但留着做对比')
   state.read.components[1].bom = false
-  await assert.rejects(run(), { code: 'COPY_CHANGED', message: /R1 的进不进 BOM变了/u })
+  await assert.rejects(run(), { code: 'COPY_CHANGED', message: /R1 的进不进 BOM变了（现在不进）/u })
   state.read.components[1].bom = true
   assert.equal((await run({ confirm: '也行' })).state, 'ready')
   assert.equal((await json('schematic.json')).pending, undefined)
 })
 
 test('流程：副本里的原理图被改过就停；从原工程重新复制后照新的来，板子不用再选', async (t) => {
-  const { state, run, json } = await setup(t, reading())
-  await run()
+  const { state, run, agree, json } = await setup(t, reading())
+  await agree()
   state.read = reading((read) => { read.components[1].pins[1][2] = 'VCC'; read.board[1].pads[1][1] = 'VCC' })
   await assert.rejects(run(), { code: 'COPY_CHANGED', message: /副本/u })
-  const again = await run({ fresh: true, board: undefined })
+  assert.equal((await run({ fresh: true, board: undefined })).state, 'ready', '网络的名字和种类没变，上次的同意还算数')
+  const again = await run()
   assert.deepEqual([again.state, again.board.name, state.copies], ['ready', 'Board1', 2])
   assert.deepEqual((await json('schematic.json')).circuit.nets.map(net => [net.name, net.pins.length]), [['GND', 1], ['VCC', 3]])
 })
 
 const get = values => Object.fromEntries(Object.entries(values).map(([key, value]) => [`getState_${key}`, () => value]))
-function editor({ pages = {}, netlist = {}, imported = true, pcb = [] } = {}) {
+function editor({ pages = {}, netlist = {}, imported = true, pcb = [], drawn = {}, stuck } = {}) {
   let current
   const steps = []
   const line = (head, body) => `${JSON.stringify(head)}||${JSON.stringify(body)}|`
@@ -264,11 +269,21 @@ function editor({ pages = {}, netlist = {}, imported = true, pcb = [] } = {}) {
     sch_Document: { waitForAllDocsConsistent: async () => true },
     sch_Netlist: { getNetlist: async () => { steps.push('netlist'); return JSON.stringify({ components: netlist }) } },
     sch_Drc: { check: async () => [{ type: 'warn', rule: 'X' }] },
-    pcb_PrimitiveComponent: { getAllPrimitiveId: async () => [], getAll: async () => pcb.map(get) },
-    pcb_Document: { importChanges: async () => imported },
+    pcb_PrimitiveComponent: { getAllPrimitiveId: async () => (drawn.pins ? ['c1'] : []), getAll: async () => pcb.map(get), getAllPinsByPrimitiveId: async () => (drawn.pins ?? []).map(get) },
+    pcb_Document: { importChanges: async () => { steps.push('import'); return imported }, save: async () => { steps.push('save'); return true } },
+    pcb_MathPolygon: {},
+    sys_FileManager: { getDocumentSource: async () => '{"type":"DOCHEAD"}||{}' },
+  }
+  // 板上的图元：drawn 是 {接口名: [{PrimitiveId, Layer, …}]}，stuck 里的删不掉。
+  for (const name of ['Line', 'Arc', 'Via', 'Polyline', 'Pour', 'Region', 'Fill', 'String', 'Image', 'Dimension', 'Object', 'Pad']) {
+    eda[`pcb_Primitive${name}`] = {
+      getAll: async () => (drawn[name] ?? []).map(get),
+      getAllPrimitiveId: async () => (drawn[name] ?? []).map(item => item.PrimitiveId),
+      delete: async (ids) => { steps.push(`删 ${name}`); if (name !== stuck) drawn[name] = drawn[name].filter(item => !ids.includes(item.PrimitiveId)); return true },
+    }
   }
   const AsyncFunction = (async () => {}).constructor
-  return { steps, run: code => new AsyncFunction('eda', 'ARGS', guarded(code))(eda, { projectUuid: 'copy', bound: { name: 'B', schematic: 's', pcb: 'p' } }) }
+  return { steps, drawn, run: (code, args = {}) => new AsyncFunction('eda', 'ARGS', guarded(code))(eda, { projectUuid: 'copy', bound: { name: 'B', schematic: 's', pcb: 'p' }, ...args }) }
 }
 
 test('编辑器脚本：逐页列器件，不碰网表', async () => {
@@ -289,5 +304,106 @@ test('编辑器脚本：网表里取料号、封装、进不进 BOM；导入 PCB
   assert.equal(components[2].lcsc, 'C77', '小写、带空格的料号')
   assert.deepEqual([components[1].lcsc, components[1].footprint, components[1].bom, erc.length], ['', '', false, 1])
   const pcb = [{ Designator: 'R1', Footprint: { name: 'R0603' }, Pads: [{ padNumber: '1', net: 'VCC' }, { padNumber: '2' }] }]
-  assert.deepEqual(await editor({ pages: { a: [] }, imported: false, pcb }).run(IMPORT_CODE), { imported: false, board: [{ ref: 'R1', footprint: 'R0603', pads: [['1', 'VCC'], ['2', '']] }] })
+  const got = await editor({ pages: { a: [] }, imported: false, pcb }).run(IMPORT_CODE)
+  assert.deepEqual([got.imported, got.board], [false, [{ ref: 'R1', footprint: 'R0603', pads: [['1', 'VCC'], ['2', '']] }]])
+  assert.deepEqual(got.had, {})
+})
+
+const drawing = () => ({
+  Line: [{ PrimitiveId: 'l1', Layer: 1 }, { PrimitiveId: 'l2', Layer: 11 }, { PrimitiveId: 'l3', Layer: 3 }],
+  Via: [{ PrimitiveId: 'v1' }],
+  Fill: [{ PrimitiveId: 'f1', Layer: 12 }, { PrimitiveId: 'f2', Layer: 1 }],
+  pins: [{ PadNumber: '1', X: 10, Y: 20 }],
+  Pad: [{ PrimitiveId: 'own', PadNumber: '1', X: 10.01, Y: 20 }, { PrimitiveId: 'free', PadNumber: '1', X: 90, Y: 20 }],
+})
+const ITEMS = { 走线: 1, 板框: 1, 图形: 1, 过孔: 1, 开槽: 1, 填充: 1, 单独的焊盘: 1 }
+
+test('编辑器脚本：导入之前先数板上原来有什么；器件自己的焊盘不算', async () => {
+  const fake = editor({ pages: { a: [] }, drawn: drawing() })
+  assert.deepEqual((await fake.run(IMPORT_CODE)).had, ITEMS)
+})
+
+test('编辑器脚本：清空只在数量和列给用户看过的一样时做；清完才保存，器件的焊盘不动', async () => {
+  const changed = editor({ pages: { a: [] }, drawn: drawing() })
+  assert.deepEqual(await changed.run(CLEAR_CODE, { items: { 走线: 2 } }), { changed: ITEMS })
+  assert.deepEqual(changed.steps, ['p'], '什么都没动')
+  const fake = editor({ pages: { a: [] }, drawn: drawing() })
+  assert.deepEqual(await fake.run(CLEAR_CODE, { items: ITEMS }), { cleared: ITEMS })
+  assert.equal(fake.steps.at(-1), 'save')
+  assert.deepEqual([fake.drawn.Line, fake.drawn.Pad.map(item => item.PrimitiveId)], [[], ['own']])
+  const stuck = editor({ pages: { a: [] }, drawn: drawing(), stuck: 'Via' })
+  await assert.rejects(stuck.run(CLEAR_CODE, { items: ITEMS }), /没清干净，还剩 过孔 1。没有保存/u)
+  assert.ok(!stuck.steps.includes('save'))
+})
+
+test('开工前问一次：网络、板上原有的东西、器件太多一起列；板子的要求也一起问；没点头不清', async (t) => {
+  const { state, run, json } = await setup(t, reading())
+  state.had = { 走线: 165, 板框: 1 }
+  const asked = await run()
+  assert.deepEqual([asked.state, kinds(asked.confirm)], ['needs_confirm', ['nets', 'pcb_content']])
+  assert.match(asked.confirm[0].message, /电源：VCC；地：GND/u)
+  assert.match(asked.confirm[1].message, /走线 165、板框 1：会全部清掉/u)
+  assert.match(asked.ask.join('\n'), /DXF[\s\S]*几层板[\s\S]*两面[\s\S]*安装孔[\s\S]*电流：VCC/u)
+  assert.deepEqual(state.cleared, [])
+  const ready = await run({ confirm: '清掉吧' })
+  assert.deepEqual([ready.state, state.cleared, /走线 165/u.test(ready.cleared)], ['ready', [{ 走线: 165, 板框: 1 }], true])
+  assert.ok((await json('layout-read.json')).pcb.cleared_at)
+
+  // 之后板上是程序画的：再读一遍不再问，也不再清。
+  state.had = { 走线: 40 }
+  const later = await run()
+  assert.deepEqual([later.state, later.cleared], ['ready', undefined], '没清就不说清了')
+  assert.equal(state.cleared.length, 1)
+
+  const many = await setup(t, reading((read) => {
+    read.components = Array.from({ length: 61 }, (_, i) => comp(`R${i + 1}`, { 1: 'VCC', 2: 'GND' }))
+    read.placed = read.components.map(item => on(item.ref))
+    read.board = read.components.map(item => ({ ref: item.ref, pads: [['1', 'VCC'], ['2', 'GND']] }))
+  }))
+  assert.deepEqual(kinds((await many.run()).confirm), ['nets', 'many_parts'])
+})
+
+test('开工前问一次：列出来之后板上又变了，重新问；清的时候还在变就停', async (t) => {
+  const { state, run, json } = await setup(t, reading())
+  state.had = { 走线: 1 }
+  await run()
+  state.had = { 走线: 2 }
+  assert.deepEqual([(await run({ confirm: '好' })).state, state.cleared], ['needs_confirm', []])
+  state.changing = true
+  await assert.rejects(run({ confirm: '好' }), { code: 'COPY_CHANGED', message: /没有清/u })
+  assert.equal((await json('layout-read.json')).pcb.cleared_at, undefined)
+  state.changing = false
+  assert.equal((await run()).state, 'ready', '同意过了，接着清')
+  assert.equal(state.had.走线, undefined)
+})
+
+test('用户改网络种类：和原话一起给，写进连接关系；没列给用户看过的不收；换副本后接着用', async (t) => {
+  const { state, run, json } = await setup(t, reading((read) => { for (const list of [read.components.flatMap(item => item.pins), read.board.flatMap(item => item.pads)]) for (const pin of list) if (pin.at(-1) === 'VCC') pin[pin.length - 1] = '5V_USB' }))
+  const fix = { confirm: '5V_USB 是电源', kinds: { '5V_USB': 'power' } }
+  const kindIn = async () => (await json('schematic.json')).circuit.nets.find(net => net.name === '5V_USB').kind
+  assert.equal((await run(fix)).state, 'needs_confirm', '还没列过')
+  assert.equal((await json('layout-read.json')).kinds, undefined)
+  const asked = await run()
+  assert.match(asked.confirm[0].message, /当成了信号的：5V_USB/u)
+  assert.match(asked.ask.at(-1), /5V_USB/u)
+  await assert.rejects(run({ kinds: fix.kinds }), { code: 'BAD_ARGS', message: /原话/u })
+  await assert.rejects(run({ ...fix, kinds: { USB: 'power' } }), { code: 'BAD_ARGS', message: /不在原理图里/u })
+  await assert.rejects(run({ ...fix, kinds: { '5V_USB': 'vcc' } }), { code: 'BAD_ARGS', message: /只能是/u })
+  const ready = await run(fix)
+  assert.deepEqual([ready.state, ready.kinds, ready.summary.power, ready.summary.maybe_power, await kindIn()], ['ready', ['5V_USB 是电源'], ['5V_USB'], undefined, 'power'])
+  assert.equal((await json('layout-read.json')).kinds_words, fix.confirm)
+  assert.equal((await run()).state, 'ready')
+  assert.equal(await kindIn(), 'power')
+  await run({ fresh: true })
+  assert.deepEqual([state.copies, await kindIn()], [2, 'power'])
+})
+
+test('记录丢了再读：板是程序画的就不当成原来就有的，不问也不清', async (t) => {
+  const { dir, state, run, agree } = await setup(t, reading())
+  await agree()
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ project: { uuid: '1'.repeat(32) } }))
+  await rm(join(dir, 'wish', 'layout-read.json'))
+  state.had = { 走线: 162 }
+  assert.deepEqual(kinds((await run()).confirm), ['nets'])
+  assert.deepEqual([(await run({ confirm: '好' })).state, state.cleared], ['ready', []])
 })
