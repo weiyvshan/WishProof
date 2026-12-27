@@ -168,6 +168,10 @@ test('板框的写法：说不清是哪里的退回，不猜；写了“不要�
   }
   assert.match(limited('40x40mm', '板子大小', '直径不超过 40mm'), /对角线 56\.57mm/u)
   assert.equal(limited('28x28mm', '板子大小', '直径不超过 40mm') + limited('圆形，直径 40mm', '板子大小', '直径不超过 40mm'), '')
+  // 倒了圆角的按实际最远的两点算，不按直角的对角线
+  assert.equal(limited('60x30mm，圆角 R2', '板子大小', '直径不超过 66mm'), '')
+  assert.match(limited('60x30mm，圆角 R2', '板子大小', '直径不超过 65mm'), /对角线 65\.7\dmm/u)
+  assert.match(limited('60x30mm', '板子大小', '直径不超过 66mm'), /对角线 67\.08mm/u)
   assert.match(limited('80x50mm', '板子长、宽上限', '不超过 60mm'), /不满足/u)
   assert.match(limited('50x10mm', '板子长度和宽度', '不小于 20mm'), /不满足/u)
   assert.match(read('board', '板子尺寸', '60x60mm 以内').problem, /role 改成 board_limit/u)

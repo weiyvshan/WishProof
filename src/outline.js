@@ -35,8 +35,8 @@ export function boardOutline(contract) {
     if (item.role === 'board' && read.body !== undefined) body = { ...read.body, corners, item }
   }
   if (body !== undefined && !corners.some(corner => corner.value > 0)) body.corners = [] // 只写了“不要圆角”
-  if (body !== undefined) checkLimits(body, limits, fail)
   const built = body && buildShape(body, notches, cutouts, fail)
+  if (body !== undefined) checkLimits(body, limits, built.shape && flatten(built.shape.outer), fail)
   if (built === undefined) {
     for (const { item } of [...notches, ...cutouts]) fail(item, '写了坐标，但契约里没有板子的长和宽')
     return { size: undefined, shape: undefined, unsupported }
@@ -53,8 +53,15 @@ const boxOf = ({ size, diameter, points }) => {
   return [box[2] - box[0], box[3] - box[1]]
 }
 
+/** 一圈点里离得最远的两点的距离：倒了圆角的板子，对角线比长乘宽算出来的短。 */
+function widest(points) {
+  let best = 0
+  for (const [ax, ay] of points) for (const [bx, by] of points) best = Math.max(best, Math.hypot(ax - bx, ay - by))
+  return best
+}
+
 /** 定下来的大小要在写明的限度以内；长宽可以对调。 */
-function checkLimits(body, limits, fail) {
+function checkLimits(body, limits, outer, fail) {
   const show = box => `${box.map(value => Math.round(value * 100) / 100).join('x')}mm`
   const board = boxOf(body)
   const sorted = box => [...box].sort((a, b) => a - b)
@@ -62,7 +69,7 @@ function checkLimits(body, limits, fail) {
     const [short, long] = sorted(board)
     if (entry.diameter !== undefined) {
       // 装进圆里要看对角线；圆板就是直径
-      const across = body.diameter ?? (limit === 'most' ? body.points ? Math.max(...body.points.flatMap(a => body.points.map(b => Math.hypot(a.x - b.x, a.y - b.y)))) : Math.hypot(short, long) : short)
+      const across = body.diameter ?? (limit === 'most' ? outer ? widest(outer) / MIL_PER_MM : Math.hypot(short, long) : short)
       if (limit === 'most' ? across > entry.diameter + SAME_SIZE : across < entry.diameter - SAME_SIZE) fail(item, `板子是 ${show(board)}（${body.item.id}），${body.diameter === undefined && limit === 'most' ? `对角线 ${Math.round(across * 100) / 100}mm，` : ''}不满足“${said}”：请用户定下来改哪条`)
       continue
     }

@@ -554,9 +554,11 @@ const hasCoordinates = ({ holes, ports }, sides) => holes.length > 0 || sides.zo
 
 // 结果里写明固定位置各核对了什么。
 function fixedSummary({ holes, ports }, plan) {
-  const matched = ports.map(port => `${port.constraint} 对应 ${plan.board.fixed?.find(entry => entry.constraint === port.constraint)?.ref}`)
+  // 有朝向的是固定了位置的连接器，没有的只指定了放哪面
+  const matched = located => ports.filter(port => (port.facing !== undefined) === located).map(port => `${port.constraint} 对应 ${plan.board.fixed?.find(entry => entry.constraint === port.constraint)?.ref}`)
+  const [located, sided] = [matched(true), matched(false)]
   const plated = holes.filter(hole => hole.plated).length
-  return `${holes.length > 0 ? `、${holes.length} 个安装孔${plated > 0 ? `（${plated} 个镀铜、接网络）` : ''}` : ''}${matched.length > 0 ? `、固定位置的连接器（${matched.join('，')}）` : ''}`
+  return `${holes.length > 0 ? `、${holes.length} 个安装孔${plated > 0 ? `（${plated} 个镀铜、接网络）` : ''}` : ''}${located.length > 0 ? `、固定位置的连接器（${located.join('，')}）` : ''}${sided.length > 0 ? `、点名放哪面的器件（${sided.join('，')}）` : ''}`
 }
 
 // 随说明下发的异形板框：坐标换成 mil。
