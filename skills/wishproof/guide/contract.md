@@ -19,7 +19,7 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 
 - 编号：`function` 用 F，`electrical` 用 E，`interface` 用 I，`mechanical` 用 M，`cost` 用 C，`manufacturing` 用 MF，后面加序号。
 - `source`：`user` 是用户说的；`derived` 是由别的约束、数据手册或常识推出的，`text` 里写明依据；`assumed` 是你的假设，等用户确认。
-- `mechanical` 约束必写 `role`：`board`、`board_limit`、`board_detail` 或 `other`，别的类别不写。改内容或取值时要一起带上。
+- `mechanical` 约束必写 `role`：`board`、`board_limit`、`board_detail`、`hole`、`place` 或 `other`，各是什么见 [intake.md](intake.md)，别的类别不写。改内容或取值时要一起带上。
 - 结构要求的写法见 [intake.md](intake.md)。
 
 ## 规矩

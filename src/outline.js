@@ -2,17 +2,11 @@
 // 认不出的形状不能悄悄画成矩形，认不出的尺寸不能悄悄跳过，都要说出来。
 import { readBoardItem } from './board-value.js'
 import { segmentSegment } from './pcb-check.js'
-import { ROLE_HELP } from './roles.js'
+import { ROLE_HELP, isBoardItem } from './roles.js'
 import { area, bounds, circleSource, contourDifference, flatten, insideContour, pathBounds, pathSource, reversePath, selfTouching } from './shape.js'
 
 const MIL_PER_MM = 1 / 0.0254
 const MIN_WALL = 12 // 开槽离板边、离别的开槽至少这么多（mil），和铜到板边同一档；太窄的边板厂铣不出来，以板厂工艺为准
-
-// 安装孔另有写法（见 fixed.js），里面的孔径、间距不是板子的尺寸。
-export const HOLE_WORD = /(?:安装|螺丝|螺钉|固定)孔|mounting\s*holes?/iu
-
-/** 这条约束专讲安装孔。说板子的那几条另有标记，不会走到这里。 */
-export const isHoleItem = item => HOLE_WORD.test(item.text) || HOLE_WORD.test(item.value ?? '')
 
 /**
  * 契约对板框的要求。哪条说的是板子照 role 认，这里只读里面写的数。
@@ -28,7 +22,7 @@ export function boardOutline(contract) {
   let body // 整块板：{size | diameter | points, corners, item}
   const [limits, corners, notches, cutouts] = [[], [], [], []]
   for (const item of Object.values(contract.items)) {
-    if (item.kind !== 'mechanical' || item.role === 'other') continue
+    if (item.kind !== 'mechanical' || (item.role !== undefined && !isBoardItem(item))) continue
     if (item.role === undefined) { fail(item, `没有写 role，不知道说的是不是板子，补上再走。${ROLE_HELP}`); continue }
     const read = readBoardItem(item)
     // 写法不对的在写进契约时就退回了，这里再查一遍：契约文件可能是手改的

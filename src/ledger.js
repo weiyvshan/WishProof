@@ -3,9 +3,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { assemblyWishes } from './assembly.js'
-import { readBoardItem } from './board-value.js'
 import { isTransient, replaceFile, sweepTemp, withLock } from './file-lock.js'
-import { ROLES, ROLE_HELP, ROLE_NAMES, isBoardItem } from './roles.js'
+import { valueProblem } from './place-value.js'
+import { ROLES, ROLE_HELP, ROLE_NAMES } from './roles.js'
 
 export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
 export const SOURCES = ['user', 'derived', 'assumed']
@@ -107,7 +107,7 @@ function checkItem(item) {
   if (typeof item.text !== 'string' || item.text.trim() === '') fail('BAD_ITEM', `${item.id}: text 不能为空`)
   if (item.kind !== 'mechanical' && item.role !== undefined) fail('BAD_ITEM', `${item.id}: 只有 mechanical 约束写 role`)
   if (item.kind === 'mechanical' && !ROLES.includes(item.role)) fail('BAD_ITEM', `${item.id}: ${item.role === undefined ? '没有写 role' : `role 只能是 ${ROLES.join(' / ')}`}。${ROLE_HELP}`)
-  const { problem } = isBoardItem(item) ? readBoardItem({ ...item, ...(item.value !== undefined ? { value: String(item.value) } : {}) }) : {}
+  const problem = valueProblem({ ...item, ...(item.value !== undefined ? { value: String(item.value) } : {}) })
   if (problem) fail('BAD_ITEM', `${item.id}（role: ${item.role}）: ${problem}`)
   if (item.scope !== undefined) {
     if (item.scope !== 'drc') fail('BAD_ITEM', `${item.id}: scope 只能是 drc`)

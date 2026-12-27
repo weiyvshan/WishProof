@@ -6,8 +6,6 @@
 // 连接器背面：4 只以上通孔脚的连接器，背面默认整块留空；“J1 背面可以放元件”放开，来源要是 user。
 // 开关电源的例外：“U2 的输入电容可以放另一面”，来源要是 user（见 pcb-decap.js）。
 
-import { isBoardItem } from './roles.js'
-
 const MIL_PER_MM = 1 / 0.0254
 const round = value => Math.round(value * 1000) / 1000
 
@@ -141,7 +139,7 @@ const BACK_PINS = 4 // 通孔脚达到这么多的连接器，背面要留给焊
 export function boardSides(contract, size) {
   const out = { allowed: [1], zones: [], waived: {}, backs: {}, problems: [] }
   for (const item of Object.values(contract.items)) {
-    if (isBoardItem(item)) continue
+    if (item.role !== undefined && item.role !== 'other') continue // 板框、安装孔、固定位置各有各的读法
     const fail = reason => out.problems.push({ id: item.id, text: `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`, reason })
     const back = backRef(item)
     if (back !== undefined) {

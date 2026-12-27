@@ -4,7 +4,7 @@ import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holeP
 import { placePart } from '../src/pcb-check.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|朝|在|中心|底面|顶面|不放|只放|背面)/u.test(value ?? '') ? 'place' : 'other' } : {}), text, ...(value !== undefined ? { value } : {}) }])) })
 const places = (...rows) => fixedPlaces(contract(SIZE, ...rows))
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 const holesOf = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => [mm(hole.x), mm(hole.y), mm(hole.diameter), mm(hole.zone * 2)]) }
@@ -13,19 +13,21 @@ const portOf = (text, value) => { const { ports, problems } = places(['M3', text
 test('安装孔：认孔径、坐标和避让；没写避让时按铜到槽孔的间距留', () => {
   assert.deepEqual(holesOf('安装孔', '3.2mm @ (4,4) (46,4)'), [[4, 4, 3.2, 3.81], [46, 4, 3.2, 3.81]])
   assert.deepEqual(holesOf('四角 M3 安装孔', '直径 3.2 mm，2 个，圆心（4，4）、（46，26）mm，避让 6mm'), [[4, 4, 3.2, 6], [46, 26, 3.2, 6]])
+  for (const value of ['3.2mm @ (4,4) 和 (46,4)', '四个 3.2mm @ (4,4) (46,4) (4,26) (46,26)', 'M3（3.2mm）@ (4,4) (46,4)', '3.2mm，中心坐标 (4,4)、(46,4)']) assert.deepEqual(holesOf('安装孔', value).slice(0, 2), [[4, 4, 3.2, 3.81], [46, 4, 3.2, 3.81]], value)
   assert.deepEqual(holesOf('螺丝孔 2.2mm (4.5, 25.5)'), [[4.5, 25.5, 2.2, 2.81]])
-  assert.deepEqual(holesOf('安装孔', '无'), [])
-  assert.deepEqual(holesOf('不要安装孔'), [])
+  for (const text of ['不要安装孔', '外壳的安装孔间距 42x22mm']) assert.deepEqual(fixedPlaces({ items: { M1: contract(SIZE).items.M1, M2: { id: 'M2', kind: 'mechanical', role: 'other', text } } }).holes, [], text)
   assert.deepEqual(holesOf('板子尺寸（含安装孔）', '50x30mm'), [])
 })
 
 test('镀铜的安装孔：写明焊盘和网络；没写全的、螺丝头比焊盘大的报出来', () => {
   const plated = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => hole.plated && [hole.plated.net, mm(hole.plated.pad), mm(hole.diameter)]) }
   assert.deepEqual(plated('安装孔', '3.2mm @ (5,5) (45,5)，焊盘 6mm，接 GND'), [['GND', 6, 3.2], ['GND', 6, 3.2]])
-  assert.deepEqual(plated('安装孔，接地', '3.2mm @ (5,5)，避让 6mm'), [['地', 6, 3.2]], '没写焊盘时和螺丝头一样大')
+  assert.deepEqual(plated('安装孔', '3.2mm @ (5,5)，避让 6mm，接地'), [['地', 6, 3.2]], '没写焊盘时和螺丝头一样大')
   assert.deepEqual(plated('金属化安装孔', '3.2mm @ (5,5)，焊盘直径 6 mm，连接到 CHASSIS_GND'), [['CHASSIS_GND', 6, 3.2]])
   assert.deepEqual(plated('安装孔', '3.2mm @ (5,5)，避让 6mm，不接地、不镀铜'), [undefined])
   assert.deepEqual(plated('安装孔（非金属化）', '3.2mm @ (5,5)'), [undefined])
+  for (const value of ['3.2mm @ (5,5)，焊盘 6mm，接 GND 网络', '3.2mm @ (5,5)，焊盘 6mm，接地，接 GND']) assert.deepEqual(plated('安装孔', value), [['GND', 6, 3.2]], value)
+  assert.deepEqual(plated('安装孔', '3.2mm @ (5,5)，焊盘 6mm，接 +3V3'), [['+3V3', 6, 3.2]])
   const why = value => fixedPlaces(contract(SIZE, ['M2', '安装孔', value])).problems.map(item => item.reason).join('；')
   assert.match(why('3.2mm @ (5,5)，镀铜，焊盘 6mm'), /没有写接哪个网络/u)
   assert.match(why('3.2mm @ (5,5)，焊盘 6mm'), /没有写接哪个网络/u)
@@ -52,29 +54,50 @@ test('镀铜的安装孔：写明焊盘和网络；没写全的、螺丝头比�
   assert.deepEqual(compared({ pad: 200 }), ['hole_size'])
 })
 
-test('连接器：几种写法都认；从右边、上边量的换算成坐标；没说位置的不算', () => {
+test('连接器：几种写法都认；从右边、上边量的换算成坐标', () => {
   assert.deepEqual(portOf('Type-C 口位置', '朝左，中心离下边 15mm'), [['left', 15, undefined]])
   assert.deepEqual(portOf('Type-C 口', '朝左，y=15mm，x=-1mm'), [['left', 15, -1]])
   assert.deepEqual(portOf('Type-C 口', '朝左 (-1, 15)mm'), [['left', 15, -1]])
   assert.deepEqual(portOf('电池插座', '朝上，中心距右边 10mm'), [['up', 40, undefined]])
-  assert.deepEqual(portOf('电池插座在右侧，中心离上边 10mm'), [['right', 20, undefined]])
-  assert.deepEqual(portOf('Type-C 放在左侧短边'), [['left', undefined, undefined]])
-  for (const [text, value] of [['连接器高度', '5mm'], ['外壳内腔', '80x50mm'], ['Type-C 接口高度 3.2mm 以下']]) assert.deepEqual(portOf(text, value), [], text)
+  assert.deepEqual(portOf('Type-C 口', '朝左，端面 x=-1mm，中心离底边 15mm'), [['left', 15, -1]])
+  assert.deepEqual(places(['M3', '按键', '只放底面']).ports.map(port => port.layer), [2])
+  assert.deepEqual(portOf('电池插座', '在右侧，中心离上边 10mm'), [['right', 20, undefined]])
+  assert.deepEqual(portOf('Type-C', '放在左侧短边'), [['left', undefined, undefined]])
+  assert.deepEqual(fixedPlaces({ items: { M1: contract(SIZE).items.M1, M2: { id: 'M2', kind: 'mechanical', role: 'other', text: 'Type-C 口朝左，中心离下边 15mm' } } }).ports, [], '标了 other 的不照做，由提醒说出来')
 })
 
 test('写了但认不出、放不下的固定位置都报出来', () => {
   const why = (text, value, size = SIZE) => fixedPlaces(contract(...(size ? [size] : []), ['M2', text, value])).problems.map(item => item.reason).join('；')
-  assert.match(why('四角 M3 安装孔'), /没有写坐标/u)
+  assert.match(why('四角 M3 安装孔'), /没有写孔径/u)
+  assert.match(why('安装孔', '3.2mm'), /没有写坐标/u)
   assert.match(why('安装孔', 'M3 @ (4,4)'), /没有写孔径/u)
-  assert.match(why('安装孔', '4 个 3.2mm (4,4) (46,4)'), /写了 4 个安装孔，坐标却有 2 个/u)
+  assert.match(why('安装孔', '4 个 3.2mm (4,4) (46,4)'), /写了 4 个孔，坐标却有 2 个/u)
   assert.match(why('安装孔', '3.2mm (4,4)，避让 3mm'), /比孔径/u)
   assert.match(why('安装孔', '3.2mm (1,4)'), /离板边不到/u)
   assert.match(why('安装孔', '3.2mm (4,40)'), /板子外面/u)
   assert.match(why('安装孔', '3.2mm (4,4) (6,4)'), /挨得太近/u)
   assert.match(why('安装孔', '3.2mm (4,4)', null), /没有板子尺寸/u)
   assert.match(why('Type-C 口', '中心离下边 15mm'), /没写朝哪边/u)
-  assert.match(why('Type-C 口', '朝左，x=-1mm'), /沿板边方向的位置认不出来/u)
+  assert.match(why('Type-C 口', '朝左，x=-1mm'), /要写中心离下边或上边多远/u)
   assert.match(why('Type-C 口', '朝左，y=35mm'), /在板子外面/u)
+  // 夹了别的字的退回，指出是哪几个字；两样的分开写
+  assert.match(why('安装孔', '3.2mm @ (4,4)，离边 4mm'), /^“离边 4mm” 不是安装孔的写法/u)
+  assert.match(why('安装孔', '3.2mm @ (4,4)；2.2mm @ (9,9)'), /孔径写了不止一次/u)
+  assert.match(why('安装孔', '3.2mm @ (4,4) (4,4)'), /坐标一样/u)
+  assert.match(why('安装孔', '3.2mm @ (4,4)，只避让顶面'), /没写避让多大/u)
+  // 前一组的接地、避让不能悄悄套到后一组
+  for (const value of ['3.2mm @ (4,4)，焊盘 6mm，接 GND；3.2mm @ (46,4)', '3.2mm @ (4,4)，避让 6mm，只避让顶面；3.2mm @ (46,4)，避让 6mm']) assert.match(why('安装孔', value), /分几条写/u)
+  assert.match(why('安装孔', '3.2mm @ (4,4)，焊盘 6mm，接机壳地'), /没有写原理图里的网络名/u)
+  // 朝外的那个方向量的是端面，写成中心会差半个器件
+  for (const value of ['朝左，中心 (3.5,15)', '朝左，中心离左边 3.5mm，中心离下边 15mm', '朝上，中心 (25,26)']) assert.match(why('Type-C 口', value), /要定端面写/u, value)
+  for (const value of ['放顶面，正面朝上', '背面朝上']) assert.match(why('指示灯', value), /说不清/u, value)
+  assert.match(why('按键', '放顶面，朝上'), /开口朝板子的上边/u)
+  assert.match(why('Type-C 口', '朝左，中心离下边 15mm，高度 3.2mm'), /^“高度 3.2mm” 不是固定位置的写法/u)
+  assert.match(why('Type-C 口', '朝左，中心离下边 15mm，离上边 15mm'), /写了两次/u)
+  assert.match(why('Type-C 口', '朝右，在左边'), /不一样/u)
+  assert.match(why('按键', '放顶面，放底面'), /两个不一样的/u)
+  assert.match(why('按键', '不放底面'), /不是固定位置的写法/u)
+  assert.match(why('指示灯', '中心 (25,15)'), /没写朝哪边.*role 为 other/u)
   // 和板框的问题并在一起说
   const block = mechanicalBlock(contract(['M1', '板子尺寸', '椭圆'], ['M2', '安装孔', '3.2mm']))
   assert.deepEqual(block.unsupported.map(item => item.id), ['M1', 'M2'])

@@ -2,6 +2,8 @@
 // check 是提醒，不拦：可能标错了 role，或者数字和用户刚说的对不上。从文字里认意思会有认错的，所以只提醒。
 import { limitIn, normalize, readBoardItem } from './board-value.js'
 import { boardOutline } from './outline.js'
+import { readHoleItem, readPlaceItem } from './place-value.js'
+import { REF_TEXT, faceOf, isSideItem } from './sides.js'
 
 const show = mil => Math.round(mil * 0.0254 * 100) / 100
 const whole = item => `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
@@ -82,6 +84,58 @@ const OTHER_THING = /(?:屏幕?|OLED|LCD|显示器|外壳|壳子?|壳体|机壳|
 const SHAPED = /(圆形|圆角|倒角|椭圆|异形|异型|不规则|心形|星形|[三五六七八多]边形|[LTU]\s*形)([^,;:]{0,8}?)(?<![面盖背挡隔底能池])板(?!厂|载|级|材|厚|上|间|端)|圆板|圆盘|板子?(?:做成|是|要)?(圆的|圆形|异形|异型)|\b(?:round|circular|oval|hexagonal)\s+(?:\w+\s+){0,2}(?:pcb|board)\b/iu
 const SHAPED_THING = /屏|键|钮|电池|太阳能|排针|接头|表盘|孔|窗|灯圈|灯环|线圈|连接器|接口|壳/u
 
+// 标了 other，说的却是安装孔，或某个器件固定在哪、放哪面：程序不会照着做。
+const HOLE = /(?:安装|螺丝|螺钉|固定|定位)(?:过)?孔|\bM\d+(?:\.\d+)?\s*的?\s*(?:过)?孔|mounting\s*holes?/iu
+const NO_HOLE = /(?:不要|不用|不需要|不打|不留|没有|无)[^,;]{0,6}孔|孔[^,;]{0,6}(?:周围|附近|旁边)|不放|禁放/u
+const CASE = /外壳|机壳|壳体|壳子|面板|底板|支架/u
+const DEVICE = new RegExp(`接口|连接器|插座|母座|公座|插口|端子|排针|排母|开关|按键|按钮|旋钮|USB|Type-?C|RJ-?\\d+|HDMI|SD\\s?卡|[座口](?:$|[\\s,;:(在朝离中装放靠位])|电感|电容|电阻|芯片|模块|模组|传感器|指示灯|LED|数码管|二极管|三极管|蜂鸣器|晶振|天线|${REF_TEXT}`, 'iu')
+const FACE = /(?<!不[^,;:]{0,3})(?:放|装|摆|贴|焊|在|位于)(?:在|到|置在|置于)?\s*板?子?的?(?:顶|正|底|背|反)(?:面|层)/u
+const EDGE = /朝\s*[左右上下]|(?:在|位于|靠|贴|放)\s*板?子?的?[左右上下](?:侧|边|方)|^板?子?的?[左右上下](?:侧|边)/u
+const FROM = /(?:距离|离|距)\s*板?子?([左右上下])(?:板边|边缘|侧|边)?\s*\d/gu
+
+/** 写得像安装孔的返回 'hole'，像固定位置的返回 'place'，放在板子中间又指定了面的返回 'face'。 */
+function readsAsPlace(item) {
+  const text = normalize(whole(item))
+  if (HOLE.test(text)) return NO_HOLE.test(text) || CASE.test(text) ? undefined : 'hole'
+  if (!DEVICE.test(text.replace(/[缺豁]口/gu, ' ')) || isSideItem(item) || CASE.test(normalize(item.text))) return undefined
+  if (item.value !== undefined && readPlaceItem(item).problem === undefined) return 'place'
+  const faced = FACE.test(text)
+  if (EDGE.test(text) || EDGE.test(normalize(item.value))) return 'place'
+  // 两个方向都给了位置、没说贴哪边的，是放在板子中间：位置写成 other 是对的
+  const from = new Set([...text.matchAll(FROM)].map(match => ('左右'.includes(match[1]) ? 'x' : 'y')))
+  if (/\(\s*-?\d/u.test(text) || /正中|中间|中央/u.test(text) || from.size > 1) return faced ? 'face' : undefined
+  return faced || from.size > 0 ? 'place' : undefined
+}
+const PLACE_HINT = {
+  hole: '像在说安装孔，标的却是 other，程序不会照它打孔：是的话 role 改成 hole，value 写孔径和每个孔的坐标',
+  place: '像在说器件固定在哪，标的却是 other，程序不会照它做：是的话 role 改成 place',
+  face: '里写了放哪一面，程序不会照它做：放哪面另写一条 role 为 place 的，value 只写“放底面”或“放顶面”',
+}
+
+/** 安装孔、固定位置照 value 做，内容里另外说了的程序不会做：说出来。 */
+function onlyInText(item) {
+  // 去掉“不需要接地”“无避让要求”这类说不要的
+  const text = normalize(item.text).replace(/(?:不|无|免|非|别|勿)[^,;()]{0,6}(?:接地|镀铜|沉铜|金属化|避让)/gu, ' ')
+  if (item.role === 'hole') {
+    const { points, plated, clear, face } = readHoleItem(item)
+    if (points === undefined) return undefined
+    if (plated === undefined && /接地|镀铜|沉铜|金属化|(?:连?接)\s*(?:到|至)?\s*(?:[a-z_+]|金属|外壳|机壳|壳|大地|保护地)/iu.test(text)) return '接地、接网络'
+    if (face === undefined && /(?:只|仅)[^,;]{0,4}(?:顶|正|底|背|反)(?:面|层)/u.test(text)) return '只避让一面'
+    if (plated === undefined && clear === undefined && /避让/u.test(text)) return '避让'
+    const count = /(\d+|[一二两三四五六七八])\s*(?:个|只|处)(?!角)/u.exec(text)?.[1] ?? (/四个?角/u.test(text) ? '四' : undefined)
+    const wanted = count === undefined ? undefined : /\d/u.test(count) ? Number(count) : DIGITS[count]
+    return wanted !== undefined && wanted !== points.length ? `${wanted} 个孔（坐标有 ${points.length} 个）` : undefined
+  }
+  const { layer, facing, where, problem } = readPlaceItem(item)
+  if (problem !== undefined) return undefined
+  const face = faceOf(text)
+  if (face !== undefined && face !== layer) return layer === undefined ? '放哪一面' : '另一面'
+  const side = /朝\s*([左右上下])|(?:在|位于|靠)\s*板?子?的?([左右上下])(?:侧|边)/u.exec(text)
+  const said = side && { 左: 'left', 右: 'right', 上: 'up', 下: 'down' }[side[1] ?? side[2]]
+  if (said && said !== facing) return facing === undefined ? '朝哪边' : '另一个方向'
+  return Object.keys(where ?? {}).length === 0 && (/\(\s*-?\d/u.test(text) || /[xy]\s*=\s*-?\d/iu.test(text) || text.search(FROM) !== -1) || (/[xy]\s*=\s*-?\d|端面/iu.test(text) && where?.x === undefined && where?.y === undefined) ? '位置' : undefined
+}
+
 /**
  * @param {object} contract
  * @param {{words?: string, before?: object}} [event] words 是用户刚说的话，before 是改之前的契约。
@@ -110,6 +164,7 @@ export function boardReading(contract, { words, before } = {}) {
   if (thing) check.push(`${board.id} 标的是整块板，内容写的却是“${board.text}”：请用户确认说的是不是这块板`)
   else if (limitIn(heading.replace(/最小系统/gu, '')) !== undefined && !items.some(item => item.role === 'board_limit')) check.push(`${board.id}“${board.text}”像是上限或下限，标的却是定下来的大小：请用户确认板子就做 ${box.join(' × ')} mm`)
   for (const item of items) if (item.role === 'other' && readsAsBoard(item)) check.push(`${item.id}（${whole(item)}）像在说板框，标的却是 other，程序不会照它画：请用户确认，是的话改 role`)
+    else if (item.role === 'other' && readsAsPlace(item)) check.push(`${item.id}（${whole(item)}）${PLACE_HINT[readsAsPlace(item)]}`)
   if (shape === undefined && !odd) {
     // 许愿的原话只在刚拆完约束时比：用户后来改主意了，原话不会跟着变
     const spoken = [...(words !== undefined && before === undefined ? [['用户许愿时说', contract.wish ?? '']] : []), [`${board.id} 说`, board.text], ...items.filter(item => item.kind !== 'mechanical').map(item => [`${item.id} 说`, whole(item)])]
@@ -120,10 +175,15 @@ export function boardReading(contract, { words, before } = {}) {
       if (part) check.push(`${board.id} 的内容提到“${part[0]}”，取值里没有：请用户确认要不要`)
     }
   }
+  const fixed = items.filter(item => item.role === 'hole' || item.role === 'place')
+  for (const item of fixed) {
+    const lost = onlyInText(item)
+    if (lost) check.push(`${item.id} 的内容里写了${lost}（“${item.text}”），和取值对不上，程序只照取值做：请用户确认，要的话写进取值`)
+  }
   const parts = [board, ...[...new Set(shape?.ids ?? [])].filter(id => id !== board.id).map(id => contract.items[id])]
   return {
     id: board.id,
-    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}`,
+    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。固定的位置：${fixed.map(whole).join('；')}` : ''}`,
     source: { user: '用户说的', derived: '推出来的', assumed: '假设，等用户确认' }[board.source],
     ...(check.length > 0 ? { check } : {}),
   }

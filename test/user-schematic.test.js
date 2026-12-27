@@ -209,14 +209,14 @@ test('工程页：用户提供的不挡进度，也不当成通过；打包产�
 })
 
 test('用户图里的位号写法：契约里点名的整段认，去耦检查也认得', () => {
-  const items = Object.fromEntries([['M1', 'J1001 背面可以放元件'], ['M2', 'CN_J1 背面可以放元件'], ['M3', 'U1001 的输入电容可以放另一面'], ['M4', 'LS_1 放底面']].map(([id, text]) => [id, { id, kind: 'mechanical', role: 'other', source: 'user', text }]))
+  const items = Object.fromEntries([['M1', 'J1001 背面可以放元件'], ['M2', 'CN_J1 背面可以放元件'], ['M3', 'U1001 的输入电容可以放另一面'], ['M4', 'LS_1', '放底面']].map(([id, text, value]) => [id, { id, kind: 'mechanical', role: value ? 'place' : 'other', source: 'user', text, ...(value ? { value } : {}) }]))
   const sides = boardSides({ items }, { width: 2000, height: 2000 })
   assert.deepEqual([sides.backs, sides.waived], [{ J1001: 'M1', CN_J1: 'M2' }, { U1001: 'M3' }])
   assert.deepEqual(fixedPlaces({ items: { S: { id: 'S', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '50x50mm' }, M4: items.M4 } }).ports.map(port => port.layer), [2])
 
   // 型号写在位号前面时认位号；指定放哪面的不是放宽；电池、外壳的型号不是板上的器件。
-  const one = (text) => { const item = { id: 'M9', kind: 'mechanical', role: 'other', source: 'user', text }; const s = boardSides({ items: { M9: item } }, { width: 2000, height: 2000 }); return [Object.keys(s.waived)[0], Object.keys(s.backs)[0], fixedPlaces({ items: { S: { id: 'S', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '50x50mm' }, M9: item } }).ports[0]?.layer] }
-  const texts = { 'SY8088（U2）的输入电容可以放另一面': ['U2', undefined, undefined], 'KF2510（J1）背面可以放元件': [undefined, 'J1', undefined], 'CN1001 背面可以放元件': [undefined, 'CN1001', undefined], 'AMS1117 的输入电容放底面': [undefined, undefined, 2], 'VCC_3V3 的滤波电容放底面': [undefined, undefined, 2], 'LP503450 锂电池贴在背面': [undefined, undefined, undefined], 'CR2032 电池装在背面': [undefined, undefined, undefined], 'J1001 放底面': [undefined, undefined, 2] }
+  const one = (text) => { const item = { id: 'M9', kind: 'mechanical', role: 'other', source: 'user', text }; const s = boardSides({ items: { M9: item } }, { width: 2000, height: 2000 }); return [Object.keys(s.waived)[0], Object.keys(s.backs)[0]] }
+  const texts = { 'SY8088（U2）的输入电容可以放另一面': ['U2', undefined], 'KF2510（J1）背面可以放元件': [undefined, 'J1'], 'CN1001 背面可以放元件': [undefined, 'CN1001'], 'AMS1117 的输入电容放底面': [undefined, undefined], 'VCC_3V3 的滤波电容放底面': [undefined, undefined], 'LP503450 锂电池贴在背面': [undefined, undefined], 'CR2032 电池装在背面': [undefined, undefined], 'J1001 放底面': [undefined, undefined] }
   for (const [text, expected] of Object.entries(texts)) assert.deepEqual(one(text), expected, text)
 
   const pad = (id, net, x, layer = 1) => ({ id, ref: id.split('.')[0], net, x, y: 0, layer, w: 20, h: 20 })

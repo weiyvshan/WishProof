@@ -13,7 +13,7 @@ import { INTAKE_INSTRUCTIONS } from '../src/run.js'
 import { boardSides, checkSides } from '../src/sides.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), source, text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|装|朝|在|中心|底面，|顶面，)/u.test(value ?? '') ? 'place' : 'other' } : {}), source, text, ...(value !== undefined ? { value } : {}) }])) })
 const sidesOf = (...rows) => { const c = contract(SIZE, ...rows); return boardSides(c, boardOutline(c).size) }
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 
@@ -56,12 +56,12 @@ test('禁放区：认哪一面、大小和中心；不当成板子尺寸、板�
 
 test('指定放哪面：连接器带方向、只说面，别的器件点名；电池、外壳的底面不算', () => {
   const ports = (text, value) => { const { ports, problems } = fixedPlaces(contract(SIZE, ['M3', text, value])); assert.deepEqual(problems, [], text); return ports.map(({ facing, layer, along }) => [facing, layer, along && mm(along)]) }
-  assert.deepEqual(ports('Type-C 放底面，朝左，中心离下边 15mm'), [['left', 2, 15]])
+  assert.deepEqual(ports('Type-C', '放底面，朝左，中心离下边 15mm'), [['left', 2, 15]])
   assert.deepEqual(ports('Type-C 口', '底面，朝左，y=15mm'), [['left', 2, 15]])
   assert.deepEqual(ports('Type-C 口', '朝左，y=15mm'), [['left', undefined, 15]])
-  assert.deepEqual(ports('按键放在背面'), [[undefined, 2, undefined]])
-  assert.deepEqual(ports('L1 放底面'), [[undefined, 2, undefined]])
-  assert.deepEqual(ports('温湿度传感器装在顶面'), [[undefined, 1, undefined]])
+  assert.deepEqual(ports('按键', '放在背面'), [[undefined, 2, undefined]])
+  assert.deepEqual(ports('L1', '放底面'), [[undefined, 2, undefined]])
+  assert.deepEqual(ports('温湿度传感器', '装在顶面'), [[undefined, 1, undefined]])
   assert.deepEqual(ports('电池贴在底面，厚 5mm'), [])
   assert.deepEqual(ports('按键要从外壳的底面伸出来'), [])
   assert.deepEqual(ports('元件放哪面', '两面都可以放'), [])

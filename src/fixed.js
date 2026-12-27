@@ -1,17 +1,13 @@
 // 固定位置：契约里写死的安装孔和连接器位置（适配外壳要用）。解析和核对都在这里，纯计算，不碰编辑器。
 // 契约里用毫米，原点在板子左下角，X 向右、Y 向上；算出来的一律换成 mil。
 //
-// 安装孔：“3.2mm @ (4,4) (46,4)”，可以加“避让 6mm”（螺丝头或垫圈的直径，这个圈里不放器件、不铺铜）。
-//        要接地的写“3.2mm @ (4,4) (46,4)，焊盘 6mm，接 GND”：画成镀铜的孔，焊盘两面露铜，盖住螺丝头，挂在这个网络上。
-// 连接器：“朝左，中心离下边 15mm”，或“朝左，y=15mm，x=-1mm”。中心是沿板边方向的中心；
-//        朝左、朝右时 x 是端面（开口那一面）的位置，朝上、朝下时 y 是端面的位置，可以不写。
-// 指定放哪面：“Type-C 放底面，朝左，中心离下边 15mm”。方向和坐标一律按从顶面看。别的器件也能只指定面：“L1 放底面”。
+// 哪条说的是安装孔、哪条是固定位置照 role 认，value 的写法和读法在 place-value.js。
 import { SHAPE_FORMAT } from './board-value.js'
-import { HOLE_WORD, boardOutline, isHoleItem } from './outline.js'
-import { isBoardItem } from './roles.js'
+import { boardOutline } from './outline.js'
+import { readHoleItem, readPlaceItem } from './place-value.js'
 import { PCB_RULES, inPolygon, insideGap, rotate, segmentSegment } from './pcb-check.js'
 import { regionOf } from './shape.js'
-import { LAYER_FACE, LAYER_SIDE, REF_TEXT, boardSides, faceOf, isSideItem } from './sides.js'
+import { LAYER_FACE, LAYER_SIDE, boardSides } from './sides.js'
 
 const MIL_PER_MM = 1 / 0.0254
 const mil = mm => mm * MIL_PER_MM
@@ -25,90 +21,18 @@ export const FIXED_TOLERANCE = {
   edge: 40,    // 没写端面位置时，端面离板边最多缩进多少，约 1 mm
 }
 
-const HOLE_FORMAT = '写成“3.2mm @ (4,4) (46,4)”：孔径，再逐个写圆心坐标（毫米，原点在板子左下角）'
-const PORT_FORMAT = '写成“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”（毫米，原点在板子左下角）'
-
-const N = '(-?\\d+(?:\\.\\d+)?)'
-const POINT = new RegExp(`\\(\\s*${N}\\s*(?:mm|毫米)?\\s*,\\s*${N}\\s*(?:mm|毫米)?\\s*\\)\\s*(?:mm|毫米)?`, 'giu')
-const MEASURE = new RegExp(`(?:距离|离|距)\\s*板?子?([左右上下])\\s*(?:板边|边缘|侧|边)?\\s*(?:缘)?(?:的距离)?\\s*(?:是|为|=)?\\s*${N}\\s*(?:mm|毫米)?`, 'giu')
-const AXIS = new RegExp(`(?<![a-z])([xy])\\s*[=:]\\s*${N}\\s*(?:mm|毫米)?`, 'giu')
-const CLEAR_ONE = /(?:只|仅)[^,;:]{0,4}(?:(顶|正)|底|背|反)(?:面|层)/u // 避让圈只管一面
-const CLEAR = new RegExp(`避让(?:圈|区|直径)*\\s*${N}\\s*(?:mm|毫米)`, 'iu')
-const PAD = new RegExp(`(?:焊盘|铜环|铜盘)(?:外径|直径)?\\s*${N}\\s*(?:mm|毫米)`, 'iu')
-const NOT_PLATED = /(?:不|无需|不用|不需要|不要)\s*(?:接地|金属化|镀铜|沉铜|接\s*[A-Za-z_][\w+\-/.]*)|非金属化/giu
-const PLATED = /金属化|镀铜|沉铜/u
-const CHASSIS = /接\s*(?:到|至)?\s*(?:金属)?(?:外壳|机壳|壳|大地|保护地)/u // 说了接外壳，没说是原理图里的哪个网络
-const TO_NET = /接\s*(?:到|至)?\s*(?:(地)|([A-Za-z_][\w+\-/.]*))/u
-const LENGTH = new RegExp(`${N}\\s*(?:mm|毫米)`, 'iu')
-const COUNT = /(\d+)\s*(?:个|只|处)/u
-const PRODUCT = /\d+(?:\.\d+)?\s*(?:mm|毫米)?\s*[x×*]\s*\d+(?:\.\d+)?\s*(?:mm|毫米)?/giu
-
-const PORT = /接口|连接器|插座|母座|公座|插口|端子|排针|排母|开关|按键|按钮|旋钮|USB|Type-?C|RJ-?\d+|HDMI|SD\s?卡|[座口](?:$|[，,；;：:（(\s在朝离中])/iu
-const SIDES = { 左: 'left', 右: 'right', 上: 'up', 下: 'down' }
 export const SIDE_TEXT = { left: '左', right: '右', up: '上', down: '下' }
 const VECTOR = { right: [1, 0], up: [0, 1], left: [-1, 0], down: [0, -1] }
-// 不是连接器，但点名要放在某一面的器件。电池、外壳这些不是板上的器件，不算。
-const PLACED = /(?<!不[^,;:]{0,3})(?:放|装|摆|贴|焊)(?:在|到|置在|置于)?\s*板?子?的?(?:顶|正|底|背|反)(?:面|层)/u
-const SOME_PART = new RegExp(`${REF_TEXT}|电感|电容|电阻|芯片|模块|模组|传感器|指示灯|LED|数码管|二极管|三极管|蜂鸣器|晶振|天线`, 'u')
-const NONE = /^(?:无|不要|没有|不需要|不留|不打|不用)/u
-const NO_HOLES = new RegExp(`(?:无|不要|没有|不需要|不留|不打|不用)[^,;]{0,4}(?:${HOLE_WORD.source})`, 'iu')
-
-// 全角标点、减号换成半角，后面只认一种写法。
-const plain = text => (text ?? '').replace(/（/gu, '(').replace(/）/gu, ')').replace(/[，、]/gu, ',').replace(/；/gu, ';').replace(/[＝]/gu, '=').replace(/：/gu, ':').replace(/[−–—]/gu, '-')
-
-function readHoles(item) {
-  const text = `${plain(item.value)};${plain(item.text)}`
-  const points = [...text.matchAll(POINT)].map(match => [Number(match[1]), Number(match[2])])
-  if (points.length === 0) return { problem: `安装孔没有写坐标，${HOLE_FORMAT}` }
-  const clear = CLEAR.exec(text)
-  const pad = PAD.exec(text)
-  const wants = text.replace(NOT_PLATED, ' ')
-  const to = TO_NET.exec(wants)
-  const rest = text.replace(POINT, ' ').replace(CLEAR, ' ').replace(PAD, ' ').replace(PRODUCT, ' ')
-  const diameter = Number(LENGTH.exec(rest)?.[1])
-  if (!(diameter > 0)) return { problem: `安装孔没有写孔径（螺丝规格 M3 不是孔径），${HOLE_FORMAT}` }
-  const count = COUNT.exec(rest)
-  if (count && Number(count[1]) !== points.length) return { problem: `写了 ${count[1]} 个安装孔，坐标却有 ${points.length} 个` }
-  if (clear && Number(clear[1]) < diameter) return { problem: `避让 ${clear[1]} mm 比孔径 ${diameter} mm 还小` }
-  if (to === null) {
-    if (CHASSIS.test(wants)) return { problem: '要接外壳的安装孔没有写原理图里的网络名，如“接 GND”“接 CHASSIS”' }
-    if (PLATED.test(wants) || pad) return { problem: '要镀铜的安装孔没有写接哪个网络，如“接 GND”；不接网络的就不要写镀铜和焊盘' }
-    return { points, diameter, clear: clear ? Number(clear[1]) : undefined }
-  }
-  // 焊盘没写时用避让的直径：螺丝头压着的地方都是铜
-  const copper = pad ? Number(pad[1]) : clear ? Number(clear[1]) : undefined
-  if (copper === undefined) return { problem: `要接网络的安装孔没有写焊盘直径，写成“${diameter}mm @ …，焊盘 6mm，接 ${to[2] ?? 'GND'}”` }
-  if (copper < diameter + 0.6) return { problem: `焊盘 ${copper} mm 比孔径 ${diameter} mm 大得不够，单边至少 0.3 mm` }
-  if (clear && Number(clear[1]) > copper + 1e-6) return { problem: `螺丝头（避让 ${clear[1]} mm）比焊盘 ${copper} mm 大，会压到焊盘外面的铜：焊盘至少要和它一样大` }
-  return { points, diameter, clear: undefined, plated: { net: to[2] ?? '地', pad: copper } }
-}
-
-/** 不是在说固定位置时返回 undefined。坐标可能要从右边、上边量，所以要板子尺寸（mil）。 */
-function readPort(item, size) {
-  // “缺口”“豁口”说的是板框，不是接口
-  const text = `${plain(item.value)};${plain(item.text)}`.replace(/[缺豁]口/gu, ' ')
-  const placed = PORT.test(text) ? faceOf(text) : undefined
-  if (!PORT.test(text)) return PLACED.test(text) && SOME_PART.test(text) ? { layer: faceOf(PLACED.exec(text)[0]) } : undefined
-  const onFace = placed === undefined ? {} : { layer: placed }
-  const from = {}
-  for (const match of text.matchAll(MEASURE)) from[SIDES[match[1]]] ??= Number(match[2])
-  const axis = {}
-  for (const match of text.matchAll(AXIS)) axis[match[1].toLowerCase()] ??= Number(match[2])
-  const point = [...text.matchAll(POINT)][0]
-  const rest = text.replace(MEASURE, ' ').replace(AXIS, ' ').replace(POINT, ' ')
-  const side = /朝([左右上下])/u.exec(rest) ?? /([左右上下])(?:侧|边|方|短边|长边|端)/u.exec(rest)
-  const measured = Object.keys(from).length > 0 || Object.keys(axis).length > 0 || point !== undefined
-  if (side === null) return measured ? { problem: `写了连接器的位置，没写朝哪边，${PORT_FORMAT}` } : placed === undefined ? undefined : onFace
-  const facing = SIDES[side[1]]
-  if (size === undefined && measured) return { problem: '写了坐标，但契约里没有板子尺寸，没法换算' }
-  const x = point ? mil(Number(point[1])) : axis.x !== undefined ? mil(axis.x) : from.left !== undefined ? mil(from.left) : from.right !== undefined ? size.width - mil(from.right) : undefined
-  const y = point ? mil(Number(point[2])) : axis.y !== undefined ? mil(axis.y) : from.down !== undefined ? mil(from.down) : from.up !== undefined ? size.height - mil(from.up) : undefined
+/** 固定位置换成坐标（mil）：从右边、上边量的要用板子尺寸。 */
+function toPort({ facing, layer, where }, size) {
+  if (facing === undefined) return { layer }
   const sideways = facing === 'left' || facing === 'right'
+  const pick = (near, far, axis, full) => (where[axis] !== undefined ? mil(where[axis]) : where[near] !== undefined ? mil(where[near]) : where[far] !== undefined ? full - mil(where[far]) : undefined)
+  const [x, y] = [pick('left', 'right', 'x', size.width), pick('down', 'up', 'y', size.height)]
   const [along, front] = sideways ? [y, x] : [x, y]
-  if (along === undefined && (measured || /(?:坐标|位置|中心|离|距)[^,;]*\d/u.test(rest))) return { problem: `连接器沿板边方向的位置认不出来，${PORT_FORMAT}` }
-  const limit = size && (sideways ? size.height : size.width)
-  if (along !== undefined && (along <= 0 || along >= limit)) return { problem: `连接器的中心在板子外面（${mm(along)} mm，这条边长 ${mm(limit)} mm）` }
-  return { facing, ...onFace, ...(along !== undefined ? { along } : {}), ...(front !== undefined ? { front } : {}) }
+  const limit = sideways ? size.height : size.width
+  if (along !== undefined && (along <= 0 || along >= limit)) return { problem: `中心在板子外面（${mm(along)} mm，这条边长 ${mm(limit)} mm）` }
+  return { facing, ...(layer !== undefined ? { layer } : {}), ...(along !== undefined ? { along } : {}), ...(front !== undefined ? { front } : {}) }
 }
 
 /**
@@ -125,13 +49,11 @@ export function fixedPlaces(contract, rules = PCB_RULES) {
   const ports = []
   const problems = []
   for (const item of Object.values(contract.items)) {
-    if (item.kind !== 'mechanical' || isBoardItem(item)) continue
+    if (item.kind !== 'mechanical' || !['hole', 'place'].includes(item.role)) continue
     const text = `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
     const fail = reason => problems.push({ id: item.id, text, reason })
-    if (isHoleItem(item)) {
-      if (NONE.test((item.value ?? '').trim()) || NO_HOLES.test(plain(item.text))) continue
-      const read = readHoles(item)
-      const one = CLEAR_ONE.exec(plain(`${item.text}:${item.value ?? ''}`))
+    if (item.role === 'hole') {
+      const read = readHoleItem(item)
       if (read.problem !== undefined) { fail(read.problem); continue }
       if (size === undefined) { fail('写了坐标，但契约里没有板子尺寸，没法核对'); continue }
       const radius = mil(read.diameter) / 2
@@ -148,14 +70,14 @@ export function fixedPlaces(contract, rules = PCB_RULES) {
         }
         const near = holes.find(hole => Math.hypot(hole.x - x, hole.y - y) < hole.copper + copper + rules.edge)
         if (near) fail(`第 ${index + 1} 个孔 (${px}, ${py}) 和${near.id}挨得太近`)
-        holes.push({ id, constraint: item.id, number: `WPH${holes.length + 1}`, x: round(x), y: round(y), diameter: round(radius * 2), zone: round(zone), ...(one ? { clearLayer: one[1] ? 1 : 2, keep: round(read.plated ? zone : radius + rules.slot) } : {}), copper, ...(read.plated ? { plated: { net: read.plated.net, pad: round(copper * 2) } } : {}) })
+        holes.push({ id, constraint: item.id, number: `WPH${holes.length + 1}`, x: round(x), y: round(y), diameter: round(radius * 2), zone: round(zone), ...(read.face !== undefined ? { clearLayer: read.face, keep: round(read.plated ? zone : radius + rules.slot) } : {}), copper, ...(read.plated ? { plated: { net: read.plated.net, pad: round(copper * 2) } } : {}) })
       }
       continue
     }
-    // 板子的尺寸、缺口、开槽里也会写“右边”“中心离下边”，不是连接器
-    if (item.id === size?.id || shape?.ids.includes(item.id) || isSideItem(item)) continue
-    const port = readPort(item, size)
-    if (port === undefined) continue
+    const read = readPlaceItem(item)
+    if (read.problem !== undefined) { fail(read.problem); continue }
+    if (read.facing !== undefined && size === undefined) { fail('契约里没有板子尺寸，没法换算'); continue }
+    const port = toPort(read, size)
     if (port.problem !== undefined) fail(port.problem)
     else ports.push({ constraint: item.id, text, ...port })
   }

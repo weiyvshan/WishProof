@@ -511,7 +511,7 @@ function convert(board, drawing, chosen, ids) {
     if (free.length < contours.length) notes.push(`有 ${contours.length - free.length} 个圆在开槽里面，没有当成孔`)
     if (free.length === 0) continue
     holes.push(...free.map(hole => hole.circle))
-    items.push({ id: ids.next(), kind: 'mechanical', role: 'other', source: 'assumed', text: '安装孔', value: `${num(diameter)}mm @ ${free.map(({ circle }) => at(circle.x - origin[0], circle.y - origin[1])).join(' ')}${clear ? `，避让 ${num(clear)}mm` : ''}` })
+    items.push({ id: ids.next(), kind: 'mechanical', role: 'hole', source: 'assumed', text: '安装孔', value: `${num(diameter)}mm @ ${free.map(({ circle }) => at(circle.x - origin[0], circle.y - origin[1])).join(' ')}${clear ? `，避让 ${num(clear)}mm` : ''}` })
   }
 
   // 没围成圈的线可能是没画完的开槽，要说出来

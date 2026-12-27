@@ -14,7 +14,7 @@ import { checkGerber, checkPlacement, parseGerber } from '../src/manufacture.js'
 import { countColors, mirrorPng, pngSize } from '../src/png-crop.js'
 import { boardSides, checkSides, heightLimits, missingZones } from '../src/sides.js'
 
-const items = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, source = 'user', kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), source, text, ...(value ? { value } : {}) }])) })
+const items = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, source = 'user', kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|朝|在|中心|底面，|顶面，)/u.test(value ?? '') ? 'place' : 'other' } : {}), source, text, ...(value ? { value } : {}) }])) })
 
 // ---------- 截图 ----------
 

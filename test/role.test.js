@@ -97,7 +97,22 @@ test('提醒：用户刚说完时核对一次数字；标的和内容不像、�
   assert.match(check('w', { ...board, text: '板子尺寸（带圆角）' }), /提到“圆角”/u)
   // 板框的一部分标成了 other：不会画，要说出来
   for (const [text, value] of [['板子尺寸', '60x40mm'], ['板子尺寸', '60x40mm，圆角 R3'], ['整板尺寸', '60mm x 40mm'], ['板子四角圆角', 'R3'], ['板框四角圆角 R3'], ['缺口', '右边，中心离下边 10mm，宽 8mm，深 5mm'], ['板内开槽', '20x2mm @ (25,15)'], ['板子大小', '不超过 40x20mm'], ['板子形状', '圆形']]) assert.match(check('w', board, M('M2', 'other', text, value)), /^M2（.*像在说板框，标的却是 other/u, `${text} ${value}`)
-  for (const [text, value] of [['底板尺寸', '20x10mm'], ['屏幕尺寸', '27x27mm'], ['安装孔', '3.2mm @ (4,4)'], ['外壳开槽', '20x2mm @ (25,15)'], ['元件放哪面', '只放顶面'], ['Type-C 口', '朝左，中心离下边 15mm'], ['底面 20x10mm @ (25,15) 不放元件']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  for (const [text, value] of [['底板尺寸', '20x10mm'], ['屏幕尺寸', '27x27mm'], ['外壳开槽', '20x2mm @ (25,15)'], ['元件放哪面', '只放顶面'], ['底面 20x10mm @ (25,15) 不放元件']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  // 安装孔、固定位置标成了 other，或只写在内容里
+  for (const [text, value, role] of [['安装孔', '3.2mm @ (4,4)', 'hole'], ['四角安装孔 3.2mm (4,4) (46,4)', undefined, 'hole'], ['Type-C 口', '朝左，中心离下边 15mm', 'place'], ['Type-C 放底面', undefined, 'place'], ['L1', '放底面', 'place']]) assert.match(check('w', board, M('M2', 'other', text, value)), new RegExp(`role 改成 ${role}`, 'u'), text)
+  for (const [text, value] of [['四角 M3 安装孔'], ['安装孔', '4 个，孔径 3.2mm，离板边 4mm'], ['定位孔', '3.2mm @ (4,4)'], ['四角打 M3 孔']]) assert.match(check('w', board, M('M2', 'other', text, value)), /role 改成 hole，value 写孔径和每个孔的坐标/u, text)
+  for (const [text, value] of [['Type-C 口', '在左边'], ['USB 口', '板子左侧中间'], ['Type-C 口靠左边'], ['按键在背面'], ['电池座', '底面'], ['电池座装在底面']]) assert.match(check('w', board, M('M2', 'other', text, value)), /role 改成 place/u, `${text} ${value}`)
+  // 放在板子中间的写成 other 是对的，只有放哪面要另写
+  for (const [text, value] of [['LED 放在板子正中间', '中心离左边 25mm，离下边 15mm'], ['指示灯 D1', '板子正中间，离左边 25mm，离下边 15mm'], ['蜂鸣器位置', '中心离左边 10mm，离下边 10mm'], ['LED', '中心 (25,15)']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  assert.match(check('w', board, M('M2', 'other', '按键放背面正中间', '放底面，中心 (25,15)')), /放哪面另写一条 role 为 place/u)
+  for (const [text, value] of [['J1 背面可以放元件'], ['U2 的输入电容可以放另一面'], ['电池贴在底面，厚 5mm'], ['不要安装孔'], ['连接器高度', '5mm'], ['底面元件限高', '2mm'], ['外壳开口朝左'], ['安装孔周围不放元件', '底面 6x6mm @ (4,4)']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  assert.match(check('w', board, M('M2', 'hole', '安装孔，接地', '3.2mm @ (5,5)')), /内容里写了接地、接网络/u)
+  for (const [text, value, what] of [['安装孔，接 GND', '3.2mm @ (5,5)', '接地、接网络'], ['安装孔，接机壳地', '3.2mm @ (5,5)', '接地、接网络'], ['安装孔，只避让顶面', '3.2mm @ (5,5)，避让 6mm', '只避让一面'], ['4 个安装孔', '3.2mm @ (5,5) (45,5)', '4 个孔（坐标有 2 个）'], ['四角安装孔', '3.2mm @ (5,5)', '4 个孔（坐标有 1 个）']]) assert.ok(check('w', board, M('M2', 'hole', text, value)).includes(`内容里写了${what}`), text)
+  for (const text of ['安装孔（不需要接地）', '安装孔，无须接地', '安装孔，无避让要求', '左下角安装孔', 'M3 安装孔']) assert.equal(check('w', board, M('M2', 'hole', text, '3.2mm @ (5,5)')), '', text)
+  for (const [text, value, what] of [['Type-C 口，中心离下边 15mm', '朝左', '位置'], ['Type-C 口，x=-1mm', '朝左，中心离下边 15mm', '位置'], ['Type-C 口在左侧', '放底面', '朝哪边'], ['Type-C 口，放底面', '放顶面，朝左', '另一面'], ['Type-C 口，朝右', '朝左', '另一个方向']]) assert.ok(check('w', board, M('M2', 'place', text, value)).includes(`内容里写了${what}`), text)
+  for (const [text, value] of [['Type-C 口', '朝左，中心离下边 15mm'], ['左侧 Type-C 口', '朝左'], ['L1', '放底面']]) assert.equal(check('w', board, M('M2', 'place', text, value)), '', text)
+  assert.match(check('w', board, M('M2', 'place', 'Type-C 口，放底面', '朝左，中心离下边 15mm')), /内容里写了放哪一面/u)
+  for (const [text, value] of [['安装孔，不接地', '3.2mm @ (5,5)'], ['安装孔，接地', '3.2mm @ (5,5)，焊盘 6mm，接 GND']]) assert.equal(check('w', board, M('M2', 'hole', text, value)), '', text)
   for (const text of ['圆形呼吸灯板', '圆板', '圆盘灯板', '异型板', 'a round LED board']) assert.match(check('w', board, { ...F1, text }), /契约里的板子是普通矩形/u, text)
   const round = made('做一块圆形的呼吸灯板', [{ ...board, source: 'assumed' }])
   assert.match(boardReading(round, { words: round.wish }).check[0], /用户许愿时说“圆形的呼吸灯板”/u)
@@ -122,9 +137,9 @@ test('改大小时的几种说法：抄对了不提醒，抄错了提醒', () =>
 })
 
 test('板框的一部分改了、删了，也把现在的板子念回来', async (t) => {
-  const dir = await project(t, [M('M1', 'board', '板子尺寸', '50x30mm'), M('M3', 'board_detail', '四角圆角', 'R3', 'assumed'), M('M4', 'other', '安装孔', '3.2mm @ (6,6)')])
+  const dir = await project(t, [M('M1', 'board', '板子尺寸', '50x30mm'), M('M3', 'board_detail', '四角圆角', 'R3', 'assumed'), M('M4', 'hole', '安装孔', '3.2mm @ (6,6)')])
   assert.match((await answerWish({ project_dir: dir, answers: [{ id: 'M3', value: 'R5' }], approved_by: '圆角 5 吧' })).board.says, /四角圆角：R5/u)
-  assert.equal((await agentLedger('revise', { project_dir: dir, reason: '圆角不要了', remove: ['M3'], unlock_approved_by: '圆角不要了' })).board.says, '板子尺寸：50 × 30 mm')
+  assert.equal((await agentLedger('revise', { project_dir: dir, reason: '圆角不要了', remove: ['M3'], unlock_approved_by: '圆角不要了' })).board.says, '板子尺寸：50 × 30 mm。固定的位置：安装孔：3.2mm @ (6,6)')
 })
 
 test('answer 改了板子大小：当场念回来，数字抄错的提醒', async (t) => {

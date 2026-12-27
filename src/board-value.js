@@ -264,7 +264,7 @@ export function readBoardItem(item) {
   const problem = board && limit !== undefined
     ? `“${limit}”是限度，不是定下来的大小：这条的 role 改成 board_limit，另写一条 role 为 board 的，用户没说多大就写建议值、source 写 assumed`
     : read.problems[0] !== undefined ? `${read.problems[0]}。${SHAPE_FORMAT}`
-      : read.unread.length > 0 ? `${spelled}${quoted(read.unread)} 不是板框的写法：说明放进 text；公差、板厚写成 manufacturing 约束；孔位、放哪面、禁放区、别的东西的大小另写一条，role 写 other。${SHAPE_FORMAT}`
+      : read.unread.length > 0 ? `${spelled}${quoted(read.unread)} 不是板框的写法：说明放进 text；公差、板厚写成 manufacturing 约束；安装孔另写一条 hole，连接器位置、某个器件放哪面另写一条 place，禁放区、别的东西的大小另写一条 other。${SHAPE_FORMAT}`
         : board && read.body === undefined ? `没有写板子多大。${SHAPE_FORMAT}`
           : !board && read.body !== undefined ? `role 是 board_detail，却写了整块板的大小：大小写在 role 为 board 的那条里。${SHAPE_FORMAT}`
             : !board && empty(read) && !read.refused ? `读不出圆角、倒角、缺口或开槽。${SHAPE_FORMAT}` : undefined
