@@ -2,6 +2,7 @@
 // wishproof 命令行：任何 Agent 宿主都可以通过它使用内核。输出一律是一行 JSON。
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { COMMANDS, readOptions } from './cli-args.js'
 import { fetchDatasheet } from './datasheet.js'
 import { doctor } from './doctor.js'
 import { importDxf } from './dxf.js'
@@ -40,7 +41,7 @@ const USAGE = `用法：
   wishproof module edit   --id <模块>                            # 把库里的模块拷成草稿来改，版本加一
   wishproof module retire --id <模块> --reason <原因>            # 停用
   wishproof module list                                          # 模块库里有什么
-  wishproof module review --from <kicad 的结果目录> --plan <分配表定稿> [--out <文件>]       # 生成给人看的审核页：原理图按模块涂色，点器件看理由
+  wishproof module review --from <kicad 的结果目录> --plan <分配表定稿> [--library <模块库目录>] [--out <文件>]       # 生成给人看的审核页：原理图按模块涂色，点器件看理由
   wishproof module check --dir <模块目录> [--from <kicad 的结果目录>]                       # 检查模块；给了 --from 再逐引脚核对回原网表
   wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
                        # 读结构图，把板框、开槽、安装孔转成契约的约束；整张图纸时先列候选，再带 --pick <编号> [--features 1,3 或 none] 跑
@@ -55,16 +56,8 @@ run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 i
 也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
 dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对，文件在 wish/out-r<版本>/。闸门不能用 contract gate 手工登记通过。
 设环境变量 WISHPROOF_HOST、WISHPROOF_MODEL 时，运行记录的每一条都带上宿主和模型的名字，stats 里能看到。
-用到编辑器的命令（run 的选型核对、lib、datasheet）都可以加 --session <会话ID>，默认用第一个打开的窗口。`
-
-function option(argv, name) {
-  const index = argv.indexOf(name)
-  if (index === -1) return undefined
-  // 漏写了值就报，不能把下一个参数当成值，也不能当成没写。
-  const value = argv[index + 1]
-  if (value === undefined || value.startsWith('--')) throw new LedgerError('BAD_ARGS', `${name} 后面没有写值`)
-  return value
-}
+run、check、lib、datasheet、module bind 可以加 --session <会话ID> 指定编辑器窗口，默认用第一个打开的。
+参数和值之间用空格；写错的参数会报出来，不会执行。`
 
 async function readStdin() {
   if (process.stdin.isTTY) return ''
@@ -73,138 +66,124 @@ async function readStdin() {
   return text
 }
 
-function projectDir(argv) {
-  const dir = option(argv, '--dir')
-  if (dir === undefined) throw new LedgerError('BAD_ARGS', '缺少 --dir')
-  return resolve(dir)
+function projectDir(given) {
+  if (given['--dir'] === undefined) throw new LedgerError('BAD_ARGS', '缺少 --dir')
+  return resolve(given['--dir'])
 }
 
-async function readArgs(argv) {
-  const file = option(argv, '--args')
+async function readArgs(given) {
+  const file = given['--args']
   const raw = file !== undefined ? await readFile(file, 'utf8') : await readStdin()
   return raw.trim() === '' ? {} : JSON.parse(raw)
 }
 
-async function contract(argv) {
-  return agentLedger(argv[0], { ...(await readArgs(argv)), project_dir: projectDir(argv) })
-}
-
-async function run(argv) {
-  const args = option(argv, '--args') !== undefined ? await readArgs(argv) : {}
-  return runWish({
-    project_dir: projectDir(argv),
-    wish: option(argv, '--wish') ?? args.wish,
-    items: args.items,
-    data: args.data,
-    data_file: option(argv, '--data'),
-    runners: defaultRunners({ session: option(argv, '--session') }),
-  })
-}
-
-async function lib(argv) {
-  const [action, ...rest] = argv
-  if (action !== 'search' && action !== 'get') throw new LedgerError('BAD_ARGS', 'lib 后面跟 search 或 get')
-  return queryLibrary(editorLibrary({ session: option(rest, '--session') }), {
-    action,
-    key: option(rest, '--key'),
-    size: Number(option(rest, '--size') ?? 20),
-    page: Number(option(rest, '--page') ?? 1),
-    community: rest.includes('--community'),
-    lcsc: option(rest, '--lcsc'),
-  })
-}
-
-async function datasheet(argv) {
-  return fetchDatasheet({
-    projectDir: projectDir(argv),
-    lcsc: option(argv, '--lcsc'),
-    mpn: option(argv, '--mpn'),
-    out: option(argv, '--out') ?? 'datasheets',
-    library: editorLibrary({ session: option(argv, '--session') }),
-  })
-}
-
-async function kicad(argv) {
-  return importKicad({ dir: projectDir(argv), src: option(argv, '--src'), repo: option(argv, '--repo'), commit: option(argv, '--commit'), path: option(argv, '--path'), project: option(argv, '--project'), fresh: argv.includes('--fresh') })
-}
-
-async function layout(argv) {
-  return runLayout({ dir: projectDir(argv), project: option(argv, '--project'), board: option(argv, '--board'), confirm: option(argv, '--confirm'), fresh: argv.includes('--fresh') })
-}
-
-async function moduleCommand([action, ...rest]) {
-  if (action === 'plan') return planModules({ from: option(rest, '--from'), plan: option(rest, '--plan') })
-  if (action === 'cut') return cutPlanned({ from: option(rest, '--from'), plan: option(rest, '--plan'), id: option(rest, '--id'), out: option(rest, '--out') })
-  if (action === 'bind') return bindModule({ dir: projectDir(rest), from: option(rest, '--from'), choices: option(rest, '--args') === undefined ? undefined : await readArgs(rest) }, { library: editorLibrary({ session: option(rest, '--session') }) })
-  if (action === 'draw') return drawModule({ dir: projectDir(rest), drawing: option(rest, '--args') === undefined ? undefined : await readArgs(rest), check: rest.includes('--check') })
-  if (action === 'approve') { const by = option(rest, '--delegate'); return approveModule({ dir: projectDir(rest), words: option(rest, '--words'), from: option(rest, '--from'), private: rest.includes('--private'), ...(by === undefined ? {} : { by, delegated: true }) }) }
-  if (action === 'edit') return editModule({ id: option(rest, '--id') })
-  if (action === 'retire') return retireModule({ id: option(rest, '--id'), reason: option(rest, '--reason') })
-  if (action === 'list') return listModules()
-  if (action === 'review') return reviewModules({ from: option(rest, '--from'), plan: option(rest, '--plan'), library: option(rest, '--library'), out: option(rest, '--out') })
-  if (action === 'check') return checkFolder({ dir: projectDir(rest), from: option(rest, '--from') })
-  throw new LedgerError('BAD_ARGS', 'module 后面跟 plan、cut、check、bind、draw、review、approve、edit、retire 或 list')
-}
-
 // 数字参数：没给时是 undefined，写错时报出来。
-function numeric(argv, name) {
-  const value = option(argv, name)
+function numeric(given, name) {
+  const value = given[name]
   if (value === undefined) return undefined
-  if (value.trim() === '' || !Number.isFinite(Number(value))) throw new LedgerError('BAD_ARGS', `${name} 要写数`)
+  if (!Number.isFinite(Number(value))) throw new LedgerError('BAD_ARGS', `${name} 要写数`)
   return Number(value)
 }
 
-async function dxf(argv) {
-  const dir = projectDir(argv)
-  const file = option(argv, '--file')
-  if (file === undefined) throw new LedgerError('BAD_ARGS', '缺少 --file')
-  const features = option(argv, '--features')
-  return importDxf({
-    project_dir: dir,
-    file: resolve(file),
-    unit: option(argv, '--unit'),
-    layer: option(argv, '--layer'),
-    pick: numeric(argv, '--pick'),
-    features: features === undefined ? undefined : features === 'none' ? [] : features.split(',').map(Number),
-    scale: numeric(argv, '--scale'),
-    hole_max: numeric(argv, '--hole-max'),
+const library = given => editorLibrary({ session: given['--session'] })
+
+async function run(given) {
+  const args = given['--args'] !== undefined ? await readArgs(given) : {}
+  return runWish({
+    project_dir: projectDir(given),
+    wish: given['--wish'] ?? args.wish,
+    items: args.items,
+    data: args.data,
+    data_file: given['--data'],
+    runners: defaultRunners({ session: given['--session'] }),
   })
 }
 
-async function answer(argv) {
-  return answerWish({ ...(await readArgs(argv)), project_dir: projectDir(argv) })
+function lib(action, given) {
+  return queryLibrary(library(given), {
+    action,
+    key: given['--key'],
+    size: numeric(given, '--size'),
+    page: numeric(given, '--page'),
+    community: given['--community'],
+    lcsc: given['--lcsc'],
+  })
 }
 
-function options(argv, name) {
-  return argv.flatMap((value, index) => (value === name && argv[index + 1] !== undefined ? [argv[index + 1]] : []))
+function approve(given) {
+  const by = given['--delegate']
+  return approveModule({ dir: projectDir(given), words: given['--words'], from: given['--from'], private: given['--private'] === true, ...(by === undefined ? {} : { by, delegated: true }) })
 }
 
-async function stats(argv) {
-  const dirs = options(argv, '--dir')
-  if (dirs.length === 0) throw new LedgerError('BAD_ARGS', '缺少 --dir')
-  const top = option(argv, '--top')
-  if (top !== undefined && !(Number.isInteger(Number(top)) && Number(top) > 0)) throw new LedgerError('BAD_ARGS', '--top 要写正整数')
-  const result = await statsWish({ dirs, ...(top !== undefined ? { top: Number(top) } : {}) })
-  if (!argv.includes('--md')) return result
+async function dxf(given) {
+  const dir = projectDir(given)
+  const file = given['--file']
+  if (file === undefined) throw new LedgerError('BAD_ARGS', '缺少 --file')
+  const features = given['--features']
+  return importDxf({
+    project_dir: dir,
+    file: resolve(file),
+    unit: given['--unit'],
+    layer: given['--layer'],
+    pick: numeric(given, '--pick'),
+    features: features === undefined ? undefined : features === 'none' ? [] : features.split(',').map(Number),
+    scale: numeric(given, '--scale'),
+    hole_max: numeric(given, '--hole-max'),
+  })
+}
+
+async function stats(given) {
+  if (given['--dir'] === undefined) throw new LedgerError('BAD_ARGS', '缺少 --dir')
+  const top = numeric(given, '--top')
+  if (top !== undefined && !(Number.isInteger(top) && top > 0)) throw new LedgerError('BAD_ARGS', '--top 要写正整数')
+  const result = await statsWish({ dirs: given['--dir'], top })
+  if (!given['--md']) return result
   process.stdout.write(statsMarkdown(result))
   return undefined
 }
 
+// 名字和 cli-args.js 里的 COMMANDS 一一对应。contract 另外要操作名，见 main。
+const HANDLERS = {
+  run,
+  check: given => checkWish({ project_dir: projectDir(given), data_file: given['--data'], runners: defaultRunners({ session: given['--session'] }) }),
+  answer: async given => answerWish({ ...(await readArgs(given)), project_dir: projectDir(given) }),
+  'lib search': given => lib('search', given),
+  'lib get': given => lib('get', given),
+  datasheet: given => fetchDatasheet({ projectDir: projectDir(given), lcsc: given['--lcsc'], mpn: given['--mpn'], out: given['--out'] ?? 'datasheets', library: library(given) }),
+  kicad: given => importKicad({ dir: projectDir(given), src: given['--src'], repo: given['--repo'], commit: given['--commit'], path: given['--path'], project: given['--project'], fresh: given['--fresh'] === true }),
+  layout: given => runLayout({ dir: projectDir(given), project: given['--project'], board: given['--board'], confirm: given['--confirm'], fresh: given['--fresh'] === true }),
+  'module plan': given => planModules({ from: given['--from'], plan: given['--plan'] }),
+  'module cut': given => cutPlanned({ from: given['--from'], plan: given['--plan'], id: given['--id'], out: given['--out'] }),
+  'module bind': async given => bindModule({ dir: projectDir(given), from: given['--from'], choices: given['--args'] === undefined ? undefined : await readArgs(given) }, { library: library(given) }),
+  'module draw': async given => drawModule({ dir: projectDir(given), drawing: given['--args'] === undefined ? undefined : await readArgs(given), check: given['--check'] === true }),
+  'module approve': approve,
+  'module edit': given => editModule({ id: given['--id'] }),
+  'module retire': given => retireModule({ id: given['--id'], reason: given['--reason'] }),
+  'module list': () => listModules(),
+  'module review': given => reviewModules({ from: given['--from'], plan: given['--plan'], library: given['--library'], out: given['--out'] }),
+  'module check': given => checkFolder({ dir: projectDir(given), from: given['--from'] }),
+  dxf,
+  stats,
+  doctor: () => doctor(),
+}
+
 async function main() {
-  const [command, ...rest] = process.argv.slice(2)
-  if (command === 'run') return run(rest)
-  if (command === 'check') return checkWish({ project_dir: projectDir(rest), data_file: option(rest, '--data'), runners: defaultRunners({ session: option(rest, '--session') }) })
-  if (command === 'answer') return answer(rest)
-  if (command === 'contract') return contract(rest)
-  if (command === 'lib') return lib(rest)
-  if (command === 'datasheet') return datasheet(rest)
-  if (command === 'kicad') return kicad(rest)
-  if (command === 'layout') return layout(rest)
-  if (command === 'module') return moduleCommand(rest)
-  if (command === 'dxf') return dxf(rest)
-  if (command === 'stats') return stats(rest)
-  if (command === 'doctor') return doctor()
-  process.stderr.write(`${USAGE}\n`)
+  const argv = process.argv.slice(2)
+  if (argv.includes('--help') || argv.includes('-h')) {
+    process.stdout.write(`${USAGE}\n`)
+    return undefined
+  }
+  const [command, second, ...others] = argv
+  if (command === 'contract') {
+    if (!ACTIONS.includes(second)) throw new LedgerError('BAD_ACTION', `contract 后面跟 ${ACTIONS.join('、')}`)
+    const given = readOptions('contract', others)
+    return agentLedger(second, { ...(await readArgs(given)), project_dir: projectDir(given) })
+  }
+  const actions = Object.keys(COMMANDS).filter(name => name.startsWith(`${command} `)).map(name => name.slice(command.length + 1))
+  if (actions.length > 0 && !actions.includes(second)) throw new LedgerError('BAD_ARGS', `${command} 后面跟 ${actions.join('、')}`)
+  const name = actions.length > 0 ? `${command} ${second}` : command
+  if (Object.hasOwn(HANDLERS, name)) return HANDLERS[name](readOptions(name, actions.length > 0 ? others : argv.slice(1)))
+  process.stderr.write(`${command === undefined ? '' : `没有 ${command} 这个命令\n\n`}${USAGE}\n`)
   process.exitCode = 2
   return undefined
 }
