@@ -155,7 +155,7 @@ export function selectedParts(selection) {
 
 /**
  * 设计里该有哪些器件：components 是该进 BOM 的，refs 是板上全部的位号，source 是写在说明里的出处。
- * 原理图由用户提供时按它的 C 编号核对，没有选型表；aside 是要用户自己处理的：没有 C 编号的，和设成不进 BOM 的。
+ * 原理图由用户提供时按它的 C 编号核对，没有选型表；aside 是要用户自己处理的：没有 C 编号的，设成不进 BOM 的，和预留不贴的。
  */
 async function designed(projectDir) {
   const user = await userSchematic(projectDir)
@@ -169,8 +169,19 @@ async function designed(projectDir) {
   const selection = await readJson(projectDir, 'wish/selection.json')
   if (schematic?.circuit === undefined) return { blocked: '缺 wish/schematic.json，先过 erc 闸门' }
   if (selection?.parts === undefined) return { blocked: '缺 wish/selection.json，先过 selection 闸门' }
-  const components = schematic.circuit.components.map(component => ({ ref: component.ref, lcsc: component.lcsc }))
-  return { components, refs: components.map(component => component.ref), parts: selectedParts(selection), aside: [], offBoard: [], source: '原理图、选型表', from: 'wish/selection.json' }
+  // 预留不贴的画在图上、在板上有焊盘，但不进 BOM；选型表的数量是连它们一起算的，要减掉。
+  const all = schematic.circuit.components
+  const spare = all.filter(component => component.dnp)
+  const parts = selectedParts(selection)
+  for (const { lcsc } of spare) {
+    const part = parts.get(lcsc)
+    if (part === undefined) continue
+    part.qty -= 1
+    if (part.qty <= 0) parts.delete(lcsc)
+  }
+  const row = lcsc => selection.parts.find(part => part.lcsc === lcsc)
+  const aside = spare.map(({ ref, lcsc }) => ({ ref, dnp: true, value: row(lcsc)?.value, mpn: row(lcsc)?.library?.mpn ?? row(lcsc)?.mpn, footprint: row(lcsc)?.library?.footprint, why: '预留，不贴' }))
+  return { components: all.filter(component => !component.dnp).map(({ ref, lcsc }) => ({ ref, lcsc })), refs: all.map(component => component.ref), parts, aside, offBoard: [], source: '原理图、选型表', from: 'wish/selection.json' }
 }
 
 /** 要用户自己处理的器件，说明里的一句话。坐标文件里仍有它们（V4.1.140 实测）。 */
@@ -178,7 +189,7 @@ function asideNote({ aside, offBoard }) {
   const off = offBoard.length > 0 ? `。原理图里设成不转到 PCB 的 ${offBoard.join('、')} 不在板上，BOM 和贴片坐标里都没有，要用的话用户自己备` : ''
   if (aside.length === 0) return off
   const list = (match, text) => { const refs = aside.filter(match).map(item => item.ref); return refs.length > 0 ? [`${refs.slice(0, 20).join('、')}${refs.length > 20 ? ` 等 ${refs.length} 个` : ''}${text}`] : [] }
-  return `。另外告诉用户：${[...list(item => !item.no_bom, ' 没有立创 C 编号，自备或不贴'), ...list(item => item.no_bom, ' 在原理图里设成不进 BOM，不贴')].join('；')}。贴片坐标里仍有它们的位置，下单时核对${off}`
+  return `。另外告诉用户：${[...list(item => item.dnp, ' 是预留的，不进 BOM、不贴'), ...list(item => !item.dnp && !item.no_bom, ' 没有立创 C 编号，自备或不贴'), ...list(item => item.no_bom, ' 在原理图里设成不进 BOM，不贴')].join('；')}。贴片坐标里仍有它们的位置，下单时核对${off}`
 }
 
 /** 同一份清单存成表格，和制造文件放在一起。开头的 BOM 标记让 Excel 按 UTF-8 打开。 */

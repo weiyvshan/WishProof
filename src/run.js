@@ -30,12 +30,12 @@ import { CODE_VERSION } from './version.js'
 
 export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用户对一块电路板的一句话描述拆成需求约束。
 - 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
-- source：用户原话里明确说了的写 user；由别的约束或常识推出的写 derived，并在 text 里写明依据；用户没说、但设计必需而你替用户定的写 assumed。
+- source：用户原话里明确说了的写 user；由别的约束、数据手册或常识推出的写 derived，并在 text 里写明依据；用户没说、但设计必需而你替用户定的写 assumed。
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
-- 层数必须有一条（manufacturing 类），value 写“2”或“4”。
+- 层数必须有一条（manufacturing 类），value 写“2”或“4”：程序只做两层板和四层板，用户要别的层数时先告诉用户。
 - 元件放哪面必须有一条（mechanical 类），text 写“元件放哪面”，value 写“只放顶面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名要放在某一面的器件各写一条 mechanical 约束，如“Type-C 放底面，朝左，中心离下边 15mm”；某一面有块地方不能放元件（要贴外壳、电池）也写一条，如“底面 20x10mm @ (25,15) 不放元件”；外壳限制元件高度的也写一条，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
-- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。
+- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
 - 用户要安装孔，或要连接器固定在某个位置（配外壳）时，各写一条 mechanical 约束，坐标用毫米、原点在板子左下角：安装孔写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，可以再加“避让 6mm”，是螺丝头的直径；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”）；连接器写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”。用户没给坐标或孔径的，写成 assumed 给出建议值。
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
 
@@ -441,6 +441,8 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     const against = await readContract(projectDir)
     const summary = summarize(against)
     if (summary.deliverable) {
+      // 都过了还交数据，多半是看了截图想改：不能悄悄丢掉。
+      if (Object.keys(pending ?? {}).length > 0) throw new LedgerError('BAD_ARGS', `闸门都过了，不收 ${Object.keys(pending).join('、')} 的数据。要改，先用 contract gate 把那一步登记为 fail（evidence 写原因），它后面的闸门会作废重跑，再用 run 交；需求变了用 contract revise 开新版本`)
       return done({
         state: 'done',
         revision: summary.revision,
@@ -452,7 +454,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     const gate = summary.nextGate
     // 数据只交给下一个要过的闸门，防止交错地方。
     const extra = Object.keys(pending ?? {}).filter(name => name !== gate)
-    if (extra.length > 0) throw new LedgerError('BAD_ARGS', `现在要过的闸门是 ${gate}，不收 ${extra.join('、')} 的数据`)
+    if (extra.length > 0) throw new LedgerError('BAD_ARGS', `现在要过的闸门是 ${gate}，不收 ${extra.join('、')} 的数据。要改已经过了的一步，先用 contract gate 把它登记为 fail（evidence 写原因），再用 run 交`)
     const runner = runners[gate]
     if (runner === undefined) {
       return done({
@@ -462,6 +464,22 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
         manual: true,
         reason: `闸门 ${gate} 还没有自动化实现`,
         hint: `停在这里：向用户汇报已经通过的闸门和证据，问用户要不要由你手工核对 ${gate}。用户同意后才动手，登记时在 approved_by 里写用户同意的原话；用户没同意就到此为止，不要自己往下做`,
+        gates: summary.gates,
+      })
+    }
+    // 用户豁免过、后来作废了的（前面的闸门重做过，或者改版了）：不能当成没做过就接着做，
+    // 用户说好自己画 PCB 的，照做就会把用户画的清掉。先停下来，要不要接着豁免讲清楚。
+    const waived = GATES.filter(name => against.gates[name]?.status === 'waived' && summary.gates.some(item => item.gate === name && item.state === 'stale'))
+    if (waived.includes(gate) && pending?.[gate] === undefined) {
+      const said = against.gates[gate]
+      await log(projectDir, { stage: gate, blocked: '豁免作废了，等重新登记' })
+      return done({
+        state: 'blocked',
+        revision: summary.revision,
+        gate,
+        waived,
+        reason: `${waived.join('、')} 是用户豁免过的（${gate} 当时的原话：“${said.note}”）。${said.redo ? `${said.redo.gate} 后来重做过` : '后来改过版'}，豁免跟着作废了`,
+        hint: `情况没变的（比如 PCB 由用户自己画），用 contract gate 把 ${waived.join('、')} 重新登记成 waived，note 照写用户的原话，再 run；豁免的是某几项具体违规、或者拿不准的，先问用户。用户不再豁免的，把 ${gate} 登记为 fail 再 run，就会接着做这一步`,
         gates: summary.gates,
       })
     }
@@ -486,9 +504,11 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     }
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
     // 这个闸门是重做的：它后面在这一版上通过的闸门被作废了，告诉 Agent 接下来要重跑哪些。
-    const invalidated = (await readContract(projectDir)).gates[gate]?.invalidated ?? []
+    const after = (await readContract(projectDir)).gates
+    const invalidated = after[gate]?.invalidated ?? []
+    const dropped = invalidated.filter(name => after[name]?.status === 'waived')
     if (invalidated.length > 0) await log(projectDir, { stage: gate, invalidated })
-    const redo = invalidated.length > 0 ? { invalidated, invalidated_note: `${gate} 在这一版里重做了，后面已经通过的 ${invalidated.join('、')} 作废，要重跑` } : {}
+    const redo = invalidated.length > 0 ? { invalidated, invalidated_note: `${gate} 在这一版里重做了，后面已经通过的 ${invalidated.join('、')} 作废，要重跑${dropped.length > 0 ? `。其中 ${dropped.join('、')} 是用户豁免的，走到时会停下来，要重新登记` : ''}` } : {}
     if (verdict.status === 'fail') {
       // 这个闸门查出要返工：把要重做的前面几步也登记为不通过，下次 run 从最靠前的那一步接着走。
       const back = GATES.filter(name => (reopen ?? []).includes(name) && name !== gate)

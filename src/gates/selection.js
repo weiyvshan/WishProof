@@ -14,16 +14,16 @@ import { readBudget } from './budget.js'
 
 export const SELECTION_INSTRUCTIONS = `以资深硬件工程师的身份，为需求契约里的每个功能块选定器件，交回 parts。
 - block 用系统预算里的模块名（modules 里列着）。预算里没有的模块不能直接加：用契约的 gate 把 budget 登记为 fail（evidence 写原因），再用 run 重做预算。
-- 核心器件用户已经选定（core 里列着），照用，C 编号不能换，block 也照写。芯片和模组（库里位号前缀是 U）只能用用户选定的；要换或要加，用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选。外围阻容由你定。
+- 核心器件用户已经选定（core 里列着），照用，C 编号不能换，block 也照写。芯片和模组（库里位号前缀是 U、IC、MOD）只能用用户选定的；要换或要加，用契约的 gate 把 core 登记为 fail（evidence 写原因），再用 run 重新给候选、请用户选。外围阻容由你定。
 - 每个器件都要有嘉立创系统器件库里的 C 编号（lcsc）和制造商型号（mpn）。用 \`wishproof lib search --key <型号>\` 查，用 \`wishproof lib get --lcsc <C编号,...>\` 核对。不要凭记忆写 C 编号。
 - 阻容不要按值搜，按值搜返回的是随机型号。按系列料号搜，例如厚声 ±1% 电阻：0402WGF1002TCE（10kΩ 0402）、0603WAF1002T5E（10kΩ 0603）。
 - 同一个器件用在几处，按用途分开写，qty 写这一处的数量。阻容在 value 里写取值。
 - constraints 写这个器件落实或服务的约束编号。每条 function、interface 约束至少要有一个器件引用。
 - basis 写选型依据：关键参数为什么满足约束，例如电压范围、电流、封装，以及取值是怎么算出来的。
-- 库里位号前缀是 U 的器件（芯片、模组）必须先读数据手册的典型应用，外围器件和取值按手册来。datasheet.file 写手册在工程目录里的相对路径，datasheet.pages 写典型应用所在的页码。没有手册时用 \`wishproof datasheet --dir <工程目录> --lcsc <C编号>\` 下载，下载前先征得用户同意。
+- 库里位号前缀是 U、IC、MOD 的器件（芯片、模组）必须先读数据手册的典型应用，外围器件和取值按手册来。datasheet.file 写手册在工程目录里的相对路径，datasheet.pages 写典型应用所在的页码。没有手册时用 \`wishproof datasheet --dir <工程目录> --lcsc <C编号>\` 下载，下载前先征得用户同意。
 - 电容耐压要留余量：工作电压不超过额定电压的一半左右。
 - 不选商品名带“停产”的器件，不选 C99 开头的社区器件。扩展库器件可以正常用，规格相同时优先基础库。
-- 程序会读每个器件在库里的符号和封装：符号上几个引脚共用一个编号的、封装丝印线宽不到 0.15 mm 的会被退回，换一个型号再交。
+- 程序会读每个器件在库里的符号和封装：符号上几个引脚共用一个编号的、封装丝印线宽不到 0.15 mm 的、封装自己的焊盘离槽孔不到 6 mil 的会被退回，换一个型号再交。不要到流程外面去改工程库里的封装。
 - 器件库读不到库存和价格，不要拿它们当依据。`
 
 const PART_SCHEMA = {
@@ -220,8 +220,8 @@ function renderMarkdown(contract, rows) {
 }
 
 const MODULE_NOTE = `
-用了模块库里模块的功能块（modules 里列着）：
-- 模块的器件照样写进 parts，lcsc、mpn、value、数量照 modules 里的，block 写功能块名，constraints、basis、datasheet 由你补；一样都不能少，也不能换；写进 omit 的、被 values 换掉的不写。模块以外的器件（接插件等）另写。
+用了模块库里模块的功能块（module_parts 里列着）：
+- 模块的器件照样写进 parts，lcsc、mpn、value、数量照 module_parts 里的，block 写功能块名，constraints、basis、datasheet 由你补；一样都不能少，也不能换；写进 omit 的、被 values 换掉的不写。模块以外的器件（接插件等）另写。
 - 可调的（params）要改时，在 modules 里写 values：哪颗、新取值、对应的 C 编号，程序重算并核对范围；parts 里写新的那颗。
 - 模块对外部的每条要求（needs）都要在 modules 里答复：由哪个功能块的什么器件满足，或为什么这块板不需要。`
 

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readContract, runLedger } from '../src/ledger.js'
+import { GATES, readContract, runLedger } from '../src/ledger.js'
 import { INTAKE_SCHEMA, answerWish, boundNeeds, checkWish, runWish } from '../src/run.js'
 
 async function project(t) {
@@ -269,4 +269,44 @@ test('闸门退回前面的步骤重做时，中间已经通过的闸门一起�
   assert.deepEqual(order, ['drc', 'geometry', 'dfm', 'bom', 'export'])
   const log = (await readFile(join(dir, 'wish', 'run-log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   assert.ok(log.some(entry => entry.stage === 'module' && entry.reopened))
+})
+
+test('run：闸门都过了还交数据，要报出来，不能悄悄丢掉', async (t) => {
+  const dir = await project(t)
+  const items = [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' }]
+  const runners = Object.fromEntries(GATES.map(gate => [gate, async () => ({ status: 'pass', evidence: `wish/${gate}.json` })]))
+  assert.equal((await runWish({ project_dir: dir, wish: '做一块板', items, runners })).state, 'done')
+  await assert.rejects(runWish({ project_dir: dir, data: { drc: { tracks: [] } }, runners }), { code: 'BAD_ARGS', message: /闸门都过了，不收 drc 的数据。要改，先用 contract gate/u })
+  assert.equal((await runWish({ project_dir: dir, runners })).state, 'done')
+})
+
+test('run：用户豁免的闸门因为前面重做而作废时，停下来说清楚，不接着去做', async (t) => {
+  const dir = await project(t)
+  const own = ['drc', 'geometry', 'dfm', 'bom', 'export']
+  const waive = async () => { for (const gate of own) await runLedger('gate', { project_dir: dir, gate, status: 'waived', evidence: '用户自己画', note: 'PCB 我自己画' }) }
+  const called = []
+  let erc = 'fail'
+  const runners = Object.fromEntries(GATES.map(gate => [gate, async () => { called.push(gate); return { status: gate === 'erc' ? erc : 'pass', evidence: `wish/${gate}.json`, note: '' } }]))
+  await runWish({ project_dir: dir, wish: '做一块板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' }], runners })
+  await waive()
+  erc = 'pass'
+  const stopped = await runWish({ project_dir: dir, runners })
+  assert.equal(stopped.state, 'blocked')
+  assert.deepEqual([stopped.gate, stopped.waived], ['drc', own])
+  assert.match(stopped.reason, /用户豁免过的（drc 当时的原话：“PCB 我自己画”）。erc 后来重做过/u)
+  assert.ok(!own.some(gate => called.includes(gate)), 'PCB 的闸门一个都没跑')
+  assert.match(stopped.passed.find(item => item.gate === 'erc').invalidated_note, /其中 drc、geometry、dfm、bom、export 是用户豁免的/u)
+  // 重新登记就能到底。
+  await waive()
+  assert.equal((await runWish({ project_dir: dir, runners })).state, 'done')
+  assert.ok(!own.some(gate => called.includes(gate)))
+
+  // 改版以后也一样；用户不再豁免的，登记为 fail 就接着做。
+  await runLedger('revise', { project_dir: dir, reason: '加一个灯', items: [{ id: 'F2', kind: 'function', source: 'user', text: '指示灯' }] })
+  const revised = await runWish({ project_dir: dir, runners })
+  assert.deepEqual([revised.state, revised.gate], ['blocked', 'drc'])
+  assert.match(revised.reason, /后来改过版/u)
+  for (const gate of own) await runLedger('gate', { project_dir: dir, gate, status: 'fail', evidence: '用户改主意，由程序画' })
+  assert.equal((await runWish({ project_dir: dir, runners })).state, 'done')
+  assert.ok(own.every(gate => called.includes(gate)))
 })

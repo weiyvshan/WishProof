@@ -31,7 +31,7 @@ export function circuitInstructions(style = loadStyle(), stage) {
   if (stage === 'connections') {
     return `以资深硬件工程师的身份，按选型表和数据手册的典型应用写出电路的连接关系。分两步：这一步只交连接关系——每个器件的位号、每个网络连哪些引脚、哪些引脚有意悬空；程序核对后固定下来，下一步再编排原理图。不符合的列在 rejected 里退回。这一步 components 只写 ref、lcsc（预留不贴的加 dnp: true），不写坐标。${full.slice(connections, coords)}`
   }
-  return `以资深硬件工程师的身份，像手绘一样亲自编排整张原理图：每个器件摆在哪、朝哪，每根线怎么走，标签和电源、地符号放在哪。连接关系已经核对并固定（${CONNECTIONS_JSON}，connections 里也列着），这一步只交画法：page、components（ref、x、y、rotation、mirror、attrs，不用再写 lcsc）、blocks、wires、labels、flags。画出来的连接要和固定的连接关系逐引脚一致；连接关系要改，就重新交 components（ref、lcsc）、nets、no_connect。程序不替你摆放、布线，只按你给的坐标画，画之前逐条核对连接和画图规范，不符合的列在 rejected 里退回。${full.slice(coords)}`
+  return `以资深硬件工程师的身份，像手绘一样亲自编排整张原理图：每个器件摆在哪、朝哪，每根线怎么走，标签和电源、地符号放在哪。连接关系已经核对并固定（${CONNECTIONS_JSON}，connections 里也列着），这一步只交画法：page、components（ref、x、y、rotation、mirror、attrs，不用再写 lcsc）、blocks、wires、labels、flags。画出来的连接要和固定的连接关系逐引脚一致；连接关系要改，就重新交 components（ref、lcsc）、nets、no_connect。程序不替你摆放、布线，只按你给的坐标画，画之前逐条核对连接和画图规范，不符合的列在 rejected 里退回。${full.slice(coords).replace('components 写 ref、lcsc、x、y', 'components 写 ref、x、y').replace('；预留不贴的写 dnp: true，画成灰色，仍按正常器件写连接关系', '')}`
 }
 
 function fullInstructions(style) {
@@ -575,7 +575,7 @@ export function createErcRunner({ editor, single }) {
     if (wrong.length > 0) {
       return { status: 'fail', evidence, note: `编辑器原理图检查有 ${wrong.length} 项：${wrong.slice(0, 5).map(describe).join('；')}${exported.warning ?? ''}` }
     }
-    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
+    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 erc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交画法，连接关系不用重交${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
   }, { check: true })
 }
 

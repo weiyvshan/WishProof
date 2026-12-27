@@ -278,6 +278,22 @@ test('bom：导出 BOM 对照原理图和选型表', async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
+test('bom、export：预留不贴的器件不进 BOM，也不算缺；另存一份清单', async () => {
+  const dir = await project()
+  // R9 预留不贴：图上有、选型表的数量算了它、贴片坐标里仍有它的位置，导出的 BOM 里没有它。
+  await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: { components: [...COMPONENTS, { ref: 'R9', lcsc: 'C1', dnp: true }] } }), 'utf8')
+  await writeFile(join(dir, 'wish', 'selection.json'), JSON.stringify({ revision: 1, parts: [{ lcsc: 'C1', mpn: 'RES-10K', qty: 3, value: '10kΩ' }, { lcsc: 'C7', mpn: 'x', qty: 1, library: { mpn: 'NE555' } }] }), 'utf8')
+  const contract = await readContract(dir)
+  const editor = fakeEditor({ pnp: [...PNP_ROWS, ['R9', 'RES', '10mm', '5mm', 'T', '0']] })
+  const bom = await createBomRunner({ editor })({ projectDir: dir, contract })
+  assert.equal(bom.status, 'pass', bom.note)
+  assert.match(bom.note, /3 个器件.*R9 是预留的，不进 BOM、不贴/u)
+  const out = await createExportRunner({ editor })({ projectDir: dir, contract })
+  assert.equal(out.status, 'pass', out.note)
+  assert.match(await readFile(join(dir, 'wish', 'out-r1', 'self-supplied.csv'), 'utf8'), /"R9","10kΩ","RES-10K","","预留，不贴"/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
 test('export：三样文件导出到 out 目录，互相对得上才过，校验和记进证据', async () => {
   const dir = await project()
   const contract = await readContract(dir)
