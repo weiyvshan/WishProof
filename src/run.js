@@ -24,6 +24,7 @@ import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
 import { scanLibrary } from './module-store.js'
 import { moduleWarnings } from './module-use.js'
+import { skillGuide } from './skill-guide.js'
 import { countRules, groupRules, projectNames } from './stats.js'
 import { syncProvided, userSchematic } from './user-schematic.js'
 import { CODE_VERSION } from './version.js'
@@ -249,6 +250,8 @@ function needsItems(wish, rejected) {
     state: 'needs_items',
     wish,
     ...(rejected !== undefined ? { rejected } : {}),
+    // 说明文件只在第一次给：被退回重交时已经读过了。
+    ...(rejected === undefined ? { guide: skillGuide('intake') } : {}),
     instructions: INTAKE_INSTRUCTIONS,
     schema: INTAKE_SCHEMA,
     hint: rejected !== undefined
@@ -390,7 +393,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       state: 'needs_input',
       revision: contract.revision,
       questions,
-      ...(block !== undefined ? { warning: block.reason } : {}),
+      ...(block !== undefined ? { warning: block.reason, guide: skillGuide('intake') } : {}),
       hint: `逐条请用户确认或给出取值，然后用 answer 提交，approved_by 写用户回答的原话；全部确认后再运行 run${block !== undefined ? '。warning 里的结构要求程序做不到或认不出，问的时候一起告诉用户，由用户决定怎么改' : ''}`,
     }
   }
@@ -427,7 +430,8 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       revision: summary.revision,
       reason: block.reason,
       unsupported: block.unsupported,
-      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），缺的尺寸、坐标和孔径由用户给，画不出的形状写成顶点或改成矩形；或者只让程序做原理图、PCB 由用户自己画，把 drc 登记成 waived 并在 note 里写用户原话。用户没决定之前不要自己改',
+      guide: skillGuide('intake'),
+      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），缺的尺寸、坐标和孔径由用户给，画不出的形状写成顶点或改成矩形；或者只让程序做原理图、PCB 由用户自己画，用 contract gate 把 drc、geometry、dfm、bom、export 都登记成 waived，note 写用户原话。用户没决定之前不要自己改',
       gates: summary.gates,
     }
   }
@@ -488,7 +492,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     if (result.needs !== undefined) {
       const rejected = result.needs.rejected
       await log(projectDir, { stage: gate, ...(rejected !== undefined ? { ok: false, rejected, ...(await rulesOf(projectDir, rejected)) } : { requested: true }) })
-      return done({ state: 'needs_data', revision: summary.revision, gate, ...(await boundNeeds(projectDir, gate, result.needs)) })
+      return done({ state: 'needs_data', revision: summary.revision, gate, ...(rejected === undefined ? { guide: skillGuide(gate) } : {}), ...(await boundNeeds(projectDir, gate, result.needs)) })
     }
     if (result.blocked !== undefined) {
       await log(projectDir, { stage: gate, blocked: result.blocked })
@@ -516,7 +520,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
         await runLedger('gate', { project_dir: projectDir, gate: name, status: 'fail', evidence: verdict.evidence, note: `由 ${gate} 退回：${verdict.note}`, by: 'program' })
       }
       if (back.length > 0) await log(projectDir, { stage: gate, reopened: back })
-      return done({ state: 'failed', revision: summary.revision, gate, evidence: verdict.evidence, note: verdict.note, ...redo, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
+      return done({ state: 'failed', revision: summary.revision, gate, guide: skillGuide(gate), evidence: verdict.evidence, note: verdict.note, ...redo, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
     }
     passed.push({ gate, evidence: verdict.evidence, ...(verdict.note ? { note: verdict.note } : {}), ...(image ? { image } : {}), ...(projectFile ? { project_file: projectFile } : {}), ...redo })
   }

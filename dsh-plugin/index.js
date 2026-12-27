@@ -75,7 +75,7 @@ const itemSchema = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    id: { type: 'string', required: true, description: '类别首字母加序号，如 F1、E12、M3' },
+    id: { type: 'string', required: true, description: '类别首字母加序号，如 F1、E12、M3；manufacturing 用 MF，如 MF1' },
     kind: { type: 'string', required: true, enum: KINDS },
     source: { type: 'string', required: true, enum: SOURCES, description: 'user 用户说的 | derived 推导（text 里写依据）| assumed 待用户确认的假设' },
     text: { type: 'string', required: true },
@@ -112,7 +112,7 @@ export const contractTool = {
     keep_approved_by: { type: 'string', description: 'revise：用户明确说某些闸门不用重做、要比最小范围还窄时才填，写用户的原话' },
     unlock_approved_by: { type: 'string', description: '修改或删除锁定的约束、删除没确认的假设时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
-    status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },
+    status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。fail 把这一步退回重做（看截图不满意、要换芯片时用），evidence 写原因；waived 是用户决定豁免，note 写用户同意的原话；pass 只能由 wish_run 核对后登记，在这里会被拒绝' },
     approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十三个闸门都有执行器，登记 pass 会被拒绝' },
     evidence: { type: 'string', description: 'gate：检查结果文件的路径，或一句可核对的结论' },
     note: { type: 'string', description: 'gate：补充说明' },
@@ -150,9 +150,9 @@ function withVersion(result, version) {
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。version 在测试时换成假的。 */
 export const createRunTool = ({ version = versionStatus } = {}) => ({
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。返回里有 stale_code 时正在跑的是旧代码，停下来照它的 note 告诉用户。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；返回里有 guide 时是这一步的说明文件，动手前先读；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。返回里有 stale_code 时正在跑的是旧代码，停下来照它的 note 告诉用户。流程顺序由程序决定，不要自己跳步。',
   parameters: {
-    action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（erc、drc 支持）| answer 提交用户对 questions 的回答' },
+    action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（budget、erc、module、integration、drc 支持）| answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
     wish: { type: 'string', description: 'run：新工程时用户许愿的原话；交回 items 时也要带上' },
     items: { type: 'array', items: itemSchema, description: 'run：state 为 needs_items 时，按返回的 instructions 拆出的全部约束' },

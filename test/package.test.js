@@ -35,6 +35,7 @@ test('npm 包带齐插件入口依赖的源码、技能和清单里声明的文�
   required.push('skills/wishproof/schematic-style.md')
   required.push(pkg.dsh.bundle.patch, pkg.exports['./icon'], pkg.bin.wishproof)
   required.push('skills/wishproof/pcb-layout.md')
+  for (const file of await readdir(join(ROOT, 'skills/wishproof/guide'))) required.push(`skills/wishproof/guide/${file}`)
   // 语言文件必须在包根目录的 locale/ 下：宿主读 meta.detail 时直接读 locale/<语言>.json，不走 exports。
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
   for (const locale of await readdir(join(ROOT, 'locale'))) {

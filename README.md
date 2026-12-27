@@ -130,11 +130,11 @@ node src/cli.js run --dir demo --wish "做一块锂电池供电的 555 呼吸灯
 | `failed` | 闸门没过 |
 | `done` | 全部闸门在当前版本上通过，可以交付 |
 
-全部命令和参数见 [技能说明](skills/wishproof/SKILL.md)。`npm link` 后可以直接用 `wishproof` 命令。
+全部命令和参数见 `wishproof` 不带参数时的用法说明，给 Agent 看的流程见 [技能说明](skills/wishproof/SKILL.md)，各闸门的注意事项在 [skills/wishproof/guide/](skills/wishproof/guide/)。`npm link` 后可以直接用 `wishproof` 命令。
 
 ### 在 Agent 宿主里用
 
-把 `skills/wishproof` 放进宿主的技能目录，例如 Claude Code 的 `.claude/skills/`，或通用的 `.agents/skills/`。Agent 会调用 `wishproof run` 推进流程、产出约束、把问题转给用户；流程顺序仍由程序决定。
+把整个 `skills/wishproof` 目录放进宿主的技能目录，例如 Claude Code 的 `.claude/skills/`，或通用的 `.agents/skills/`。Agent 会调用 `wishproof run` 推进流程、产出约束、把问题转给用户；流程顺序仍由程序决定。
 
 ### DSH 插件
 
