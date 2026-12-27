@@ -2,8 +2,8 @@
 // check 是提醒，不拦：可能标错了 role，或者数字和用户刚说的对不上。从文字里认意思会有认错的，所以只提醒。
 import { limitIn, normalize, readBoardItem } from './board-value.js'
 import { boardOutline } from './outline.js'
-import { readHoleItem, readPlaceItem } from './place-value.js'
-import { REF_TEXT, faceOf, isSideItem } from './sides.js'
+import { readHoleItem, readKeepoutItem, readPlaceItem, readSidesItem } from './place-value.js'
+import { REF_TEXT, faceOf, facesOf, forbidsParts, isSideItem, isZoneItem, readPolicy } from './sides.js'
 
 const show = mil => Math.round(mil * 0.0254 * 100) / 100
 const whole = item => `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
@@ -93,9 +93,12 @@ const FACE = /(?<!不[^,;:]{0,3})(?:放|装|摆|贴|焊|在|位于)(?:在|到|�
 const EDGE = /朝\s*[左右上下]|(?:在|位于|靠|贴|放)\s*板?子?的?[左右上下](?:侧|边|方)|^板?子?的?[左右上下](?:侧|边)/u
 const FROM = /(?:距离|离|距)\s*板?子?([左右上下])(?:板边|边缘|侧|边)?\s*\d/gu
 
-/** 写得像安装孔的返回 'hole'，像固定位置的返回 'place'，放在板子中间又指定了面的返回 'face'。 */
+/** 写得像安装孔的返回 'hole'，像固定位置的返回 'place'，放在板子中间又指定了面的返回 'face'；像禁放区、整块板放哪面的返回 'keepout'、'sides'。 */
 function readsAsPlace(item) {
   const text = normalize(whole(item))
+  if (isZoneItem(item)) return 'keepout'
+  if (forbidsParts(text) && readSidesItem({ text: item.text }).allowed === undefined) return HOLE.test(text) || facesOf(text).length === 0 ? undefined : 'keepout'
+  if (readPolicy(item) !== undefined) return 'sides'
   if (HOLE.test(text)) return NO_HOLE.test(text) || CASE.test(text) ? undefined : 'hole'
   if (!DEVICE.test(text.replace(/[缺豁]口/gu, ' ')) || isSideItem(item) || CASE.test(normalize(item.text))) return undefined
   if (item.value !== undefined && readPlaceItem(item).problem === undefined) return 'place'
@@ -107,6 +110,8 @@ function readsAsPlace(item) {
   return faced || from.size > 0 ? 'place' : undefined
 }
 const PLACE_HINT = {
+  keepout: '像在说禁放区，标的却是 other，程序不会照它让开：是的话 role 改成 keepout，value 写哪一面、大小和中心',
+  sides: '像在说整块板的元件放哪面，标的却是 other，程序不会照它做：是的话 role 改成 sides',
   hole: '像在说安装孔，标的却是 other，程序不会照它打孔：是的话 role 改成 hole，value 写孔径和每个孔的坐标',
   place: '像在说器件固定在哪，标的却是 other，程序不会照它做：是的话 role 改成 place',
   face: '里写了放哪一面，程序不会照它做：放哪面另写一条 role 为 place 的，value 只写“放底面”或“放顶面”',
@@ -125,6 +130,18 @@ function onlyInText(item) {
     const count = /(\d+|[一二两三四五六七八])\s*(?:个|只|处)(?!角)/u.exec(text)?.[1] ?? (/四个?角/u.test(text) ? '四' : undefined)
     const wanted = count === undefined ? undefined : /\d/u.test(count) ? Number(count) : DIGITS[count]
     return wanted !== undefined && wanted !== points.length ? `${wanted} 个孔（坐标有 ${points.length} 个）` : undefined
+  }
+  if (item.role === 'keepout') {
+    const { layer, problem } = readKeepoutItem(item)
+    const faces = facesOf(text)
+    if (problem !== undefined || faces.length === 0) return undefined
+    if (layer === undefined) return faces.length === 1 ? '放哪一面' : undefined
+    return !faces.includes(layer) ? '另一面' : faces.length > 1 && /(?:两|双|反)面都?不/u.test(text) ? '两面都不放' : undefined
+  }
+  if (item.role === 'sides') {
+    if (readSidesItem(item).problem !== undefined) return undefined
+    const said = readPolicy({ ...item, value: undefined })?.allowed
+    return said !== undefined && String(said) !== String(readSidesItem(item).allowed) ? '另一种放法' : undefined
   }
   const { layer, facing, where, problem } = readPlaceItem(item)
   if (problem !== undefined) return undefined
@@ -175,15 +192,24 @@ export function boardReading(contract, { words, before } = {}) {
       if (part) check.push(`${board.id} 的内容提到“${part[0]}”，取值里没有：请用户确认要不要`)
     }
   }
-  const fixed = items.filter(item => item.role === 'hole' || item.role === 'place')
+  const fixed = items.filter(item => ['hole', 'place', 'sides', 'keepout'].includes(item.role))
+  // 写在别的类别里的“双面贴片”：程序只认 role 为 sides 的那条
+  const allowed = readSidesItem(items.find(item => item.role === 'sides') ?? { text: '只放顶面' }).allowed
+  for (const item of items) {
+    const said = item.kind === 'mechanical' ? undefined : readPolicy(item)?.allowed
+    if (said && String(said) !== String(allowed)) check.push(`${item.id}（${whole(item)}）说的元件放哪面，和契约里 role 为 sides 的那条对不上（没有那条时按只放顶面）：请用户确认`)
+  }
   for (const item of fixed) {
+    const whose = normalize(item.text)
+    if (item.role === 'sides' && DEVICE.test(whose) && !/元件|器件|整块|整板|贴片/u.test(whose)) check.push(`${item.id}（${whole(item)}）标的是整块板的元件放哪面，内容说的却像某个器件：是的话 role 改成 place`)
+    if (item.role === 'place' && (/^(?:所有|全部|整块板的?)?(?:元器件|元件|器件)/u.test(whose) || readPolicy({ ...item, value: undefined }) !== undefined)) check.push(`${item.id}（${whole(item)}）标的是某个器件，内容说的却像整块板的元件：是的话 role 改成 sides`)
     const lost = onlyInText(item)
     if (lost) check.push(`${item.id} 的内容里写了${lost}（“${item.text}”），和取值对不上，程序只照取值做：请用户确认，要的话写进取值`)
   }
   const parts = [board, ...[...new Set(shape?.ids ?? [])].filter(id => id !== board.id).map(id => contract.items[id])]
   return {
     id: board.id,
-    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。固定的位置：${fixed.map(whole).join('；')}` : ''}`,
+    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。别的结构要求：${fixed.map(whole).join('；')}` : ''}`,
     source: { user: '用户说的', derived: '推出来的', assumed: '假设，等用户确认' }[board.source],
     ...(check.length > 0 ? { check } : {}),
   }

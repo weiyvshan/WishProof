@@ -4,7 +4,7 @@ import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holeP
 import { placePart } from '../src/pcb-check.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|朝|在|中心|底面|顶面|不放|只放|背面)/u.test(value ?? '') ? 'place' : 'other' } : {}), text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|朝|在|中心|底面|顶面|不放|只放|背面)/u.test(value ?? '') ? 'place' : /元件放哪面|元件都放/u.test(text) ? 'sides' : /禁放|不放元件|不能放元件/u.test(text) ? 'keepout' : 'other' } : {}), text, ...(value !== undefined ? { value } : {}) }])) })
 const places = (...rows) => fixedPlaces(contract(SIZE, ...rows))
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 const holesOf = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => [mm(hole.x), mm(hole.y), mm(hole.diameter), mm(hole.zone * 2)]) }

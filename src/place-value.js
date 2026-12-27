@@ -1,10 +1,13 @@
-// 安装孔和固定位置的 value 写法是固定的，这里读成数；和 board-value.js 一样，整段都要认得，认不出的字不悄悄丢掉。
+// 安装孔、固定位置、元件放哪面、禁放区的 value 写法是固定的，这里读成数；和 board-value.js 一样，整段都要认得，认不出的字不悄悄丢掉。
 // 长度都是毫米，原点在板子左下角，X 向右、Y 向上，方向和坐标一律按从顶面看。
 import { normalize, readBoardItem } from './board-value.js'
 import { isBoardItem } from './roles.js'
 
 export const HOLE_FORMAT = '安装孔写成“3.2mm @ (4,4) (46,4)，避让 6mm”：孔径（M3 是螺丝规格，不是孔径），再逐个写圆心坐标，避让是螺丝头的直径，可以不写；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”；螺丝头只压一面的加“只避让顶面”'
 export const PLACE_FORMAT = '固定位置写成“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”；指定面的写“放底面，朝左，中心离下边 15mm”或只写“放底面”；是哪个器件写在 text 里'
+
+export const SIDES_FORMAT = '元件放哪面写成“只放顶面”“只放底面”或“两面都可以放”；点名某个器件放哪面的另写一条，role 写 place'
+export const KEEPOUT_FORMAT = '禁放区写成“底面 20x10mm @ (25,15)”：哪一面（不写就是两面都不放）、长x宽、中心坐标，圆的写“底面 直径 10mm @ (25,15)”'
 
 const N = '(-?\\d+(?:\\.\\d+)?)'
 const MM = '\\s*(?:mm|毫米)'
@@ -132,9 +135,67 @@ export function readPlaceItem(item) {
   return { facing, ...(layer !== undefined ? { layer } : {}), where }
 }
 
+// ---------- 元件放哪面 ----------
+
+const PART = '(?:元器件|元件|器件|零件|贴片)'
+const PUT = '(?:放置|摆放|放|摆|贴|装|焊|布)'
+const ON = '(?:(顶|正)|底|背|反)(?:面|层)'
+// 逐个词拼意思会读反（“底面都可以放”不是只放底面），所以整句对得上才认。
+const ONE_SIDE = [
+  [`${PART}?(?:只|仅)(?:能)?${PUT}?(?:在|到)?${ON}(?:${PUT}${PART}?)?`, false],
+  [`(?:所有|全部)?${PART}?(?:都|全部|一律)${PUT}(?:在|到)?${ON}`, false],
+  [`${PART}?不(?:能|可以|要|许|允许)?${PUT}(?:在|到)?${ON}`, true],
+  [`${ON}不(?:能|可以|要|许|允许)?${PUT}${PART}?`, true],
+].map(([source, refused]) => [new RegExp(`^${source}$`, 'u'), refused])
+const TWO_SIDES = new RegExp(`^${PART}?(?:(?:正反|顶底)?(?:两|双)面|正反面|正背面|顶面[和与及,]底面)(?:都)?(?:可以|允许|能|行)?${PUT}?${PART}?$`, 'u')
+const SINGLE = new RegExp(`^单面(?:贴片|${PUT}${PART}?)?$`, 'u')
+
+function sidesOf(piece) {
+  if (TWO_SIDES.test(piece)) return [1, 2]
+  if (SINGLE.test(piece)) return [1]
+  for (const [pattern, refused] of ONE_SIDE) {
+    const match = pattern.exec(piece)
+    if (match) return (match[1] !== undefined) !== refused ? [1] : [2]
+  }
+  return undefined
+}
+
+/** 读整块板的元件放哪面（role: sides），返回 {allowed: [1] | [2] | [1, 2]}。写法不对时带 problem。 */
+export function readSidesItem(item) {
+  const text = normalize(valueOf(item) ?? item.text).replace(/\s/gu, '').replace(/[,;.]+$/u, '')
+  const allowed = sidesOf(text)
+  return allowed ? { allowed } : { problem: `“${text}” 说不清是只放一面还是两面都可以放：理由和说明放进 text，别的要求另写一条。${SIDES_FORMAT}` }
+}
+
+// ---------- 禁放区 ----------
+
+const KEEPOUT_RULES = read => [
+  [POINT, match => read.centers.push([Number(match[2]), Number(match[3])])],
+  [at(`(\\d+(?:\\.\\d+)?)(?:${MM})?\\s*x\\s*(\\d+(?:\\.\\d+)?)${MM}(?!\\s*x)`), match => read.sizes.push({ width: Number(match[1]), height: Number(match[2]) })],
+  [at(`(?:直径|[φø⌀])\\s*:?\\s*(\\d+(?:\\.\\d+)?)${MM}`), match => read.sizes.push({ diameter: Number(match[1]) })],
+  [at('(?:两|双)面|正反面|正背面'), () => read.faces.add(0)],
+  [at('(?:(顶|正)|底|背|反)(?:面|层)'), match => read.faces.add(match[1] ? 1 : 2)],
+  [at(`(?:都)?(?:不|别)(?:能|可以|可|要|许|允许|准)?\\s*${PUT}(?:有|任何)?\\s*(?:${PART})?|禁止?\\s*${PUT}?\\s*(?:${PART})?\\s*区?域?|中心|圆形|矩形|区域|大小|的|都|[和与及]|[\\s,;:.@]`)],
+]
+
+/** 读一条禁放区（role: keepout），返回 {layer?, centers, size}。写法不对时带 problem。 */
+export function readKeepoutItem(item) {
+  const wrong = problem => ({ problem: `${problem}。${KEEPOUT_FORMAT}` })
+  const read = { centers: [], sizes: [], faces: new Set() }
+  const unread = scan(normalize(valueOf(item) ?? item.text), KEEPOUT_RULES(read))
+  if (unread.length > 0) return wrong(`${quoted(unread)} 不是禁放区的写法：说明放进 text，别的要求另写一条`)
+  if (read.sizes.length === 0) return wrong('没有写大小')
+  if (read.sizes.length > 1) return wrong('大小写了不止一次：一样大的把中心接着写，不一样的分几条写')
+  if (Object.values(read.sizes[0]).some(value => !(value > 0))) return wrong('大小要大于 0')
+  if (read.centers.length === 0) return wrong('没有写中心坐标')
+  if (read.faces.size > 1) return wrong('写了几个面：两面都不放的写“两面”或不写，两面各有一块的分两条写')
+  const [layer] = read.faces
+  return { ...(layer ? { layer } : {}), centers: read.centers, size: read.sizes[0] }
+}
+
+const READERS = { hole: readHoleItem, place: readPlaceItem, sides: readSidesItem, keepout: readKeepoutItem }
+
 /** 写进契约之前查 value 的写法。没有问题时返回 undefined。 */
 export function valueProblem(item) {
-  if (isBoardItem(item)) return readBoardItem(item).problem
-  if (item.role === 'hole') return readHoleItem(item).problem
-  return item.role === 'place' ? readPlaceItem(item).problem : undefined
+  return isBoardItem(item) ? readBoardItem(item).problem : READERS[item.role]?.(item).problem
 }

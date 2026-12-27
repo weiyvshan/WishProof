@@ -1,10 +1,11 @@
 // 元件放在板子的哪一面：契约里怎么写，摆好的板对不对。纯计算，不碰编辑器。
 // 契约里用毫米，原点在板子左下角，一律按从顶面看；算出来的换成 mil。
 //
-// 放哪面：“元件放哪面：只放顶面”或“元件放哪面：两面都可以放”。没写的按只放顶面。
-// 禁放区：“底面 20x10mm @ (25,15) 不放元件”，圆的写“底面 直径 10mm @ (25,15) 不放元件”；不写哪面时两面都不放。
+// 整块板放哪面（role: sides）和禁放区（role: keepout）照标记认，写法见 place-value.js；没写放哪面的按只放顶面。
 // 连接器背面：4 只以上通孔脚的连接器，背面默认整块留空；“J1 背面可以放元件”放开，来源要是 user。
 // 开关电源的例外：“U2 的输入电容可以放另一面”，来源要是 user（见 pcb-decap.js）。
+
+import { readKeepoutItem, readSidesItem } from './place-value.js'
 
 const MIL_PER_MM = 1 / 0.0254
 const round = value => Math.round(value * 1000) / 1000
@@ -13,17 +14,12 @@ export const LAYER_FACE = { 1: '顶面', 2: '底面' }
 export const LAYER_SIDE = { 1: 'top', 2: 'bottom' }
 export const SIDE_LAYER = { top: 1, bottom: 2 }
 
-const SIDES_FORMAT = '写成“只放顶面”或“两面都可以放”'
-const ZONE_FORMAT = '写成“底面 20x10mm @ (25,15) 不放元件”：长x宽和中心（毫米，原点在板子左下角，从顶面看），圆的写“直径 10mm @ (25,15)”'
-
 const plain = text => (text ?? '').replace(/（/gu, '(').replace(/）/gu, ')').replace(/[，、。]/gu, ',').replace(/[；\n]/gu, ';').replace(/：/gu, ':').replace(/[−–—]/gu, '-')
 const whole = item => `${plain(item.text)}:${plain(item.value)}`
 
-// 外壳、电池的哪一面不是板子的哪一面。
-const FACE = /(?<![壳盒池]的?)(?:(顶|正)|底|背|反)(?:面|层)/u
+// 外壳、电池、屏幕的哪一面不是板子的哪一面。
+const FACE = /(?<![壳盒池屏幕]的?)(?:(顶|正)|底|背|反)(?:面|层)/u
 const PART = '(?:元器件|元件|器件|零件|贴片)'
-const TOP = '(?:顶|正)(?:面|层)'
-const BOTTOM = '(?:底|背|反)(?:面|层)'
 
 /** 文字里说的是哪一面：1 顶面、2 底面；没说时返回 undefined。 */
 export function faceOf(text) {
@@ -31,32 +27,35 @@ export function faceOf(text) {
   return match === null ? undefined : match[1] ? 1 : 2
 }
 
-// ---------- 放哪面 ----------
-
-const ASKED = new RegExp(`${PART}[^,;:]{0,6}(?:哪一?面|哪一?层)|(?:放置|摆放|贴装|装配)面`, 'u')
-const ABOUT = new RegExp(`${ASKED.source}|${PART}[^,;:]{0,8}(?:单面|双面|两面|正反面|正背面|${TOP}|${BOTTOM})|(?:单|双|两)面(?:贴片|贴装|装配|布局|摆放|放)|(?:${TOP}|${BOTTOM})[^,;:]{0,6}${PART}`, 'u')
-const NOT_BOTH = /(?:不|别|无需)[^,;:]{0,4}(?:双|两)面/u
-const BOTH = new RegExp(`(?:双|两)面|正反面|正背面|${TOP}?[和与及,/]\\s*${BOTTOM}`, 'u')
-const ONLY = '(?:只|仅|都|全部?|一律)[^,;:]{0,6}'
-const ONLY_TOP = new RegExp(`单面|${ONLY}${TOP}|(?:不|别)[^,;:]{0,6}${BOTTOM}|${BOTTOM}[^,;:]{0,3}(?:不|别)|^\\s*${TOP}\\s*$`, 'u')
-const ONLY_BOTTOM = new RegExp(`${ONLY}${BOTTOM}|(?:不|别)[^,;:]{0,6}${TOP}|${TOP}[^,;:]{0,3}(?:不|别)|^\\s*${BOTTOM}\\s*$`, 'u')
-
-function readAllowed(text) {
-  if (NOT_BOTH.test(text)) return [1]
-  if (BOTH.test(text)) return [1, 2]
-  const top = ONLY_TOP.test(text)
-  const bottom = ONLY_BOTTOM.test(text)
-  return top === bottom ? undefined : top ? [1] : [2]
+/** 文字里说到的几个面：[1]、[2]、[1, 2] 或空的。 */
+export function facesOf(text) {
+  const said = plain(text)
+  if (/(?:两|双)面|正反面|正背面/u.test(said)) return [1, 2]
+  return [...new Set([...said.matchAll(new RegExp(FACE.source, 'gu'))].map(match => (match[1] ? 1 : 2)))].sort()
 }
 
-/** 这条约束说的是整块板的元件放哪面时，返回 {allowed}；问了没答清楚时是 {}；说的是别的返回 undefined。 */
-function readPolicy(item) {
+const HEIGHT = /限高|净高|(?:元器件|元件|器件|零件)[^,;:]{0,6}高(?:度)?|高度?[^,;:]{0,4}(?:不超过|不能超过|小于|低于|以内|以下|≤|<)/u
+
+// ---------- 放哪面 ----------
+
+// 哪条说的是整块板放哪面照 role 认。下面这些只用来提醒标错了、别处说的对不上，不用来取值。
+const ASKED = new RegExp(`${PART}[^,;:]{0,6}(?:哪一?面|哪一?层)|(?:放置|摆放|贴装|装配)面`, 'u')
+const COPPER = /(?:单|双|两)面(?:板|覆铜|走线|布线|喷锡|沉金|丝印|阻焊|铺(?:地|铜)|胶|都?铺)/gu // “双面板”说的是铜层，不是贴片
+const MOUNT = '(?:贴片|贴装|贴|SMT|装配|布局|摆放|放)'
+const SAID = new RegExp(`(单|双|两)面\\s*(?:都)?(?:可以|能)?${MOUNT}|贴片(?:方式)?[^,;]{0,4}?(单|双|两)面|只(?:贴|放)(一)面`, 'iu')
+const ALL_ON = new RegExp(`(?:所有|全部)?${PART}[^,;:]{0,3}(?:都|全部|只|仅|一律)[^,;:]{0,3}(?:(顶|正)|底|背|反)(?:面|层)(?!\\s*\\d)`, 'u')
+
+/** 这条约束像在说整块板的元件放哪面时，返回 {allowed}；问了没答清楚时是 {}；说的是别的返回 undefined。 */
+export function readPolicy(item) {
   if (item.kind !== 'mechanical' && item.kind !== 'manufacturing') return undefined
-  const text = plain(item.text)
-  const value = plain(item.value).trim()
-  if (!ABOUT.test(text) || isZoneItem(item)) return undefined
-  const allowed = value === '' ? readAllowed(text) : readAllowed(value) ?? readAllowed(text)
-  if (allowed !== undefined) return { allowed }
+  if (isZoneItem(item) || HEIGHT.test(whole(item)) || /\d\s*(?:mm|毫米)/u.test(whole(item))) return undefined
+  const text = whole(item).replace(COPPER, ' ')
+  const strict = [item.text, item.value].map(value => (value === undefined ? undefined : readSidesItem({ text: value }).allowed))
+  if (strict[0] !== undefined || (ASKED.test(text) && strict[1] !== undefined)) return { allowed: strict[0] ?? strict[1] }
+  const said = SAID.exec(text)
+  if (said) return { allowed: said[1] === '单' || said[2] === '单' || said[3] || new RegExp(`(?:不|别|无需)[^,;:]{0,4}(?:双|两)面`, 'u').test(text) ? [1] : [1, 2] }
+  const all = ALL_ON.exec(text)
+  if (all) return { allowed: all[1] ? [1] : [2] }
   return ASKED.test(text) ? {} : undefined
 }
 
@@ -67,30 +66,24 @@ export const isSideItem = item => backRef(item) !== undefined || isZoneItem(item
 
 const FORBID = new RegExp(`禁放|禁布|禁止(?:放|摆|贴|布)|(?:不|别)(?:能|可以|可|要|许|允许|准)?(?:放|摆|贴|装|布)(?:置|有|任何)?\\s*${PART}`, 'u')
 const POINT = /\(\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*\)/giu
-const BOX = /(\d+(?:\.\d+)?)\s*(?:mm|毫米)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)/iu
-const DIAMETER = /(?:直径|[φΦø⌀])\s*:?\s*(\d+(?:\.\d+)?)\s*(?:mm|毫米)?/iu
 const HOLE = /(?:安装|螺丝|螺钉|固定)孔/u
 
-/** 专讲“某一块地方不放元件”的 mechanical 约束。只说了附近几毫米、没说哪面也没坐标的不算，程序不认。 */
+/** 说了不放元件。 */
+export const forbidsParts = text => FORBID.test(plain(text))
+
+/** 像在说“某一块地方不放元件”的 mechanical 约束。只说了附近几毫米、没说哪面也没坐标的不算。只用来提醒标错了 role。 */
 export function isZoneItem(item) {
   const text = whole(item)
   if (item.kind !== 'mechanical' || HOLE.test(text) || !FORBID.test(text)) return false
   return text.search(POINT) >= 0 || (FACE.test(text) && /\d/u.test(text))
 }
 
-function readZones(item, size) {
-  const text = whole(item)
-  const centers = [...text.matchAll(POINT)].map(match => [Number(match[1]) * MIL_PER_MM, Number(match[2]) * MIL_PER_MM])
-  const rest = text.replace(POINT, ' ')
-  const box = BOX.exec(rest)
-  const diameter = box ? undefined : Number(DIAMETER.exec(rest)?.[1])
-  const [w, h] = box ? [Number(box[1]), Number(box[2])] : [diameter, diameter]
-  if (centers.length === 0 || !(w > 0) || !(h > 0)) return { problem: `禁放区要写大小和中心，${ZONE_FORMAT}` }
-  const both = BOTH.test(text)
-  const layer = both ? undefined : faceOf(text)
-  const zones = centers.map(([x, y], index) => {
-    const [a, b] = [(w * MIL_PER_MM) / 2, (h * MIL_PER_MM) / 2]
-    return { id: `禁放区 ${item.id}${centers.length > 1 ? ` 第 ${index + 1} 块` : ''}`, constraint: item.id, ...(layer ? { layer } : {}), box: [x - a, y - b, x + a, y + b].map(round), ...(box ? {} : { circle: { x: round(x), y: round(y), r: round(a) } }) }
+/** 禁放区换成板上的范围（mil）。 */
+function toZones(item, { layer, centers, size: { width, height, diameter } }, size) {
+  const [a, b] = [((width ?? diameter) * MIL_PER_MM) / 2, ((height ?? diameter) * MIL_PER_MM) / 2]
+  const zones = centers.map(([cx, cy], index) => {
+    const [x, y] = [cx * MIL_PER_MM, cy * MIL_PER_MM]
+    return { id: `禁放区 ${item.id}${centers.length > 1 ? ` 第 ${index + 1} 块` : ''}`, constraint: item.id, ...(layer ? { layer } : {}), box: [x - a, y - b, x + a, y + b].map(round), ...(diameter === undefined ? {} : { circle: { x: round(x), y: round(y), r: round(a) } }) }
   })
   const outside = size && zones.find(zone => zone.box[2] <= 0 || zone.box[3] <= 0 || zone.box[0] >= size.width || zone.box[1] >= size.height)
   return outside ? { problem: `${outside.id}整块在板子外面` } : { zones }
@@ -139,8 +132,17 @@ const BACK_PINS = 4 // 通孔脚达到这么多的连接器，背面要留给焊
 export function boardSides(contract, size) {
   const out = { allowed: [1], zones: [], waived: {}, backs: {}, problems: [] }
   for (const item of Object.values(contract.items)) {
-    if (item.role !== undefined && item.role !== 'other') continue // 板框、安装孔、固定位置各有各的读法
     const fail = reason => out.problems.push({ id: item.id, text: `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`, reason })
+    if (item.role === 'sides' || item.role === 'keepout') {
+      const read = item.role === 'sides' ? readSidesItem(item) : readKeepoutItem(item)
+      if (read.problem !== undefined) { fail(read.problem); continue }
+      if (item.role === 'sides') { out.allowed = read.allowed; out.from = item.id; continue }
+      const { zones, problem } = toZones(item, read, size)
+      if (problem !== undefined) fail(problem)
+      else out.zones.push(...zones)
+      continue
+    }
+    if (item.role !== undefined && item.role !== 'other') continue // 板框、安装孔、固定位置各有各的读法
     const back = backRef(item)
     if (back !== undefined) {
       if (item.source === 'user') out.backs[back] = item.id
@@ -150,19 +152,7 @@ export function boardSides(contract, size) {
     if (ref !== undefined) {
       // 例外只能由用户同意；Agent 推出来的、替用户假设的不算。
       if (item.source === 'user') out.waived[ref] = item.id
-      continue
     }
-    if (isZoneItem(item)) {
-      const { zones, problem } = readZones(item, size)
-      if (problem !== undefined) fail(problem)
-      else out.zones.push(...zones)
-      continue
-    }
-    const policy = readPolicy(item)
-    if (policy === undefined) continue
-    if (policy.allowed === undefined) fail(`元件放哪面认不出来，${SIDES_FORMAT}`)
-    else if (out.from !== undefined && String(out.allowed) !== String(policy.allowed)) fail(`和 ${out.from} 说的元件放哪面不一样，只留一条`)
-    else { out.allowed = policy.allowed; out.from = item.id }
   }
   return out
 }
@@ -210,8 +200,6 @@ export function missingZones(zones, regions) {
   return zones.filter(zone => !regions.some(region => region.layer === (zone.layer ?? 12) && region.box.every((value, index) => Math.abs(value - zone.box[index]) <= 3)))
     .map(zone => ({ kind: 'zone_missing', message: `契约的${zone.id} [${zone.box.map(round).join(', ')}] 在编辑器里没有对应的禁止元件区域` }))
 }
-
-const HEIGHT = /限高|净高|(?:元器件|元件|器件|零件)[^,;:]{0,6}高(?:度)?|高度?[^,;:]{0,4}(?:不超过|不能超过|小于|低于|以内|以下|≤|<)/u
 
 /** 契约里限制元件高度的要求。程序没有元件高度的数据，查不了，交付时原样列出来请用户核对。 */
 export const heightLimits = contract => Object.values(contract.items).filter(item => item.kind === 'mechanical' && HEIGHT.test(whole(item))).map(item => `${item.id} ${item.text}${item.value !== undefined ? `：${item.value}` : ''}`)

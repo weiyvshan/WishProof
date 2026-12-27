@@ -553,7 +553,7 @@ function sizeProblem(plan, size, exact = false) {
 // 槽孔读不到的器件没法查，结果里照实写出来，不当成没有问题。
 const unknownSlots = board => (board.slotsUnknown?.length > 0 ? `。${board.slotsUnknown.join('、')} 的封装读不到槽孔，铜到槽孔的间距没有在本地查，以编辑器 DRC 为准` : '')
 
-const hasCoordinates = ({ holes, ports }) => holes.length > 0 || ports.some(port => port.along !== undefined || port.front !== undefined)
+const hasCoordinates = ({ holes, ports }, sides) => holes.length > 0 || sides.zones.length > 0 || ports.some(port => port.along !== undefined || port.front !== undefined)
 
 // 结果里写明固定位置各核对了什么。
 function fixedSummary({ holes, ports }, plan) {
@@ -651,7 +651,7 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
   if (board.width === undefined) issues.push({ kind: 'no_outline', message: '板上没有板框（第 11 层没有折线）' })
   else {
     if (board.outlineProblem !== undefined) issues.push({ kind: 'outline_shape', message: `${board.outlineProblem}。间距和覆铜是按契约的板框核对的，对这块板不作数。契约没错的话，由用户在编辑器里删掉现在的板框和开槽并保存，再由程序重画；要改板框就改契约` })
-    const wrongSize = sizeProblem({ board }, size, shape !== undefined || hasCoordinates(places))
+    const wrongSize = sizeProblem({ board }, size, shape !== undefined || hasCoordinates(places, sides))
     if (wrongSize !== undefined) issues.push({ kind: 'board_size', message: wrongSize })
     const parts = Object.fromEntries(actual.components.map(component => [component.ref, { ref: component.ref, footprint: component.footprint, pads: component.pads }]))
     const nets = boardNets(parts, schematic?.circuit)
@@ -875,7 +875,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       if (placed.texts === undefined && earlier.length > 0) return needsPlacement([`上一次有丝印文字${earlier.map(({ text }) => `“${text}”`).join('、')}，这次没有写 texts：要留就一起交（原来的是 ${JSON.stringify(earlier)}），不要了就写空数组`])
       const { board: laid, problems, inspect } = resolve(placed)
       if (problems.length > 0) return needsPlacement(problems)
-      const wrongSize = sizeProblem(placed, size, shape !== undefined || hasCoordinates(places))
+      const wrongSize = sizeProblem(placed, size, shape !== undefined || hasCoordinates(places, sides))
       if (wrongSize !== undefined) return needsPlacement([wrongSize])
       const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
       if (issues.length > 0) return needsPlacement([...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
@@ -900,7 +900,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     const unsourced = currentProblems(board, contract)
     if (unsourced.length > 0) return needsRouting(placement, unsourced)
     // 摆放固定以后契约里还能补约束（板子尺寸、贴片用哪一种）：摆放是照补之前的契约核对的，这里再对一遍。
-    const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places)), orderOf(board).problem].filter(Boolean)
+    const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places, sides)), orderOf(board).problem].filter(Boolean)
     if (late.length > 0) return needsPlacement(late)
     const issues = inspect()
     if (issues.length > 0) return needsRouting(placement, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])

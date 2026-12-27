@@ -154,10 +154,12 @@ function applyItems(contract, items, { unlockApprovedBy, confirming } = {}) {
   return changed
 }
 
-/** 有结构约束的，整块板的大小必须定下来，而且只能定一次。孔位、连接器、板框都要对着它算。 */
+/** 有结构约束的，整块板的大小必须定下来，而且只能定一次：孔位、连接器、板框都要对着它算。元件放哪面也只能说一次。 */
 function checkBoard(contract) {
   const mechanical = Object.values(contract.items).filter(item => item.kind === 'mechanical')
   const boards = mechanical.filter(item => item.role === 'board')
+  const sides = mechanical.filter(item => item.role === 'sides')
+  if (sides.length > 1) fail('BAD_ITEM', `${sides.map(item => item.id).join('、')} 都标了 role: sides，整块板的元件放哪面只能有一条；点名某个器件放哪面的标 place`)
   if (mechanical.length === 0 || boards.length === 1) return contract
   if (boards.length === 0) fail('BAD_ITEM', '没有哪条约束定下整块板的大小：要有一条 role 为 board 的 mechanical 约束，text 写“板子尺寸”；用户没说多大就给建议值，source 写 assumed')
   return fail('BAD_ITEM', `${boards.map(item => `${item.id}（${item.text}${item.value !== undefined ? `：${item.value}` : ''}）`).join('、')} 都标了 role: board，整块板的大小只能有一条：留用户定的那条，说的是别的东西的标 other，只是限度的标 board_limit`)

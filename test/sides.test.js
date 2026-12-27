@@ -13,41 +13,37 @@ import { INTAKE_INSTRUCTIONS } from '../src/run.js'
 import { boardSides, checkSides } from '../src/sides.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|装|朝|在|中心|底面，|顶面，)/u.test(value ?? '') ? 'place' : 'other' } : {}), source, text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /元件放哪面/u.test(text) ? 'sides' : /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|装|朝|在|中心|底面，|顶面，)/u.test(value ?? '') ? 'place' : /禁放|不放元件|不能放元件/u.test(text) ? 'keepout' : 'other' } : {}), source, text, ...(value !== undefined ? { value } : {}) }])) })
 const sidesOf = (...rows) => { const c = contract(SIZE, ...rows); return boardSides(c, boardOutline(c).size) }
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 
 // ---------- 契约 ----------
 
-test('元件放哪面：几种写法都认；没写按只放顶面；问了没答清楚、两条打架的报出来', () => {
-  const allowed = (text, value, kind) => { const { allowed, problems } = sidesOf(['M2', text, value, kind]); assert.deepEqual(problems, [], `${text} ${value}`); return allowed }
+test('元件放哪面：几种写法都认；没写按只放顶面；说不清的报出来', () => {
+  const allowed = value => { const { allowed, from, problems } = sidesOf(['M2', '元件放哪面', value]); assert.deepEqual([from, problems], ['M2', []], value); return allowed }
   assert.deepEqual(sidesOf().allowed, [1])
-  for (const value of ['只放顶面', '顶面', '单面', '不能放底面', '底面不放']) assert.deepEqual(allowed('元件放哪面', value), [1], value)
-  for (const value of ['两面都可以放', '双面', '顶面和底面', '正反面都行']) assert.deepEqual(allowed('元件放哪面', value), [1, 2], value)
-  assert.deepEqual(allowed('元件放哪面', '只放底面'), [2])
-  assert.deepEqual(allowed('双面贴片', undefined, 'manufacturing'), [1, 2])
-  assert.deepEqual(allowed('不要双面贴片', undefined, 'manufacturing'), [1])
-  assert.deepEqual(allowed('所有元件都放在顶层'), [1])
-  // 双面板说的是铜层，不是贴片
-  assert.deepEqual(allowed('双面板', undefined, 'manufacturing'), [1])
-  assert.deepEqual(allowed('两面都铺地', undefined, 'manufacturing'), [1])
-  assert.match(sidesOf(['M2', '元件放哪面', '看情况']).problems[0].reason, /认不出来/u)
-  assert.match(sidesOf(['M2', '元件放哪面', '只放顶面'], ['M3', '元件放哪面', '两面都可以放']).problems[0].reason, /和 M2 说的/u)
+  for (const value of ['只放顶面', '单面', '单面贴片', '不能放底面', '底面不放', '元件都放在顶层', '只能放顶面', '元件只放正面', '只放顶面。']) assert.deepEqual(allowed(value), [1], value)
+  for (const value of ['两面都可以放', '双面', '顶面和底面', '顶面和底面都可以放', '正反面都行', '双面贴片', '元件两面都可以放', '正反两面都可以放']) assert.deepEqual(allowed(value), [1, 2], value)
+  for (const value of ['只放底面', '全部放底面', '顶面不放元件']) assert.deepEqual(allowed(value), [2], value)
+  // 整句对得上才认：逐个词拼意思会读反
+  for (const value of ['看情况', '底面能放元件', '底面都可以放', '放底面都行', '底面行', '所有元件都可以放底面', '底面只放贴片', '底面只能放贴片', '只放顶面，只放底面', '只放顶面或底面', '放不放底面都行', '可以不放顶面', '能放顶面的都放顶面', '两面都可以放，优先顶面', '顶面不放，底面不放', '放底面', '底面', '尽量放顶面']) assert.match(sidesOf(['M2', '元件放哪面', value]).problems[0]?.reason ?? '', /说不清是只放一面还是两面都可以放/u, value)
+  // 只照标记认：写在制造要求里的不算，由提醒说出来
+  assert.deepEqual(sidesOf(['MF1', '双面贴片', undefined, 'manufacturing']).allowed, [1])
   assert.match(mechanicalBlock(contract(SIZE, ['M2', '元件放哪面', '看情况'])).reason, /正反面要求没法照着做：M2/u)
 })
 
 test('禁放区：认哪一面、大小和中心；不当成板子尺寸、板框和连接器', () => {
   const zones = (text, value) => { const { zones, problems } = sidesOf(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return zones.map(zone => [zone.layer, zone.box.map(mm), zone.circle && mm(zone.circle.r)]) }
   assert.deepEqual(zones('底面 20x10mm @ (25,15) 不放元件'), [[2, [15, 10, 35, 20], undefined]])
-  assert.deepEqual(zones('底面贴电池，不能放元件', '20x10mm @ (25,15)'), [[2, [15, 10, 35, 20], undefined]])
-  assert.deepEqual(zones('顶面禁放', '直径 10mm @ (25,15) (10,10)'), [[1, [20, 10, 30, 20], 5], [1, [5, 5, 15, 15], 5]])
+  assert.deepEqual(zones('贴电池，不能放元件', '底面 20x10mm @ (25,15)'), [[2, [15, 10, 35, 20], undefined]])
+  assert.deepEqual(zones('禁放区', '顶面 直径 10mm @ (25,15) (10,10)'), [[1, [20, 10, 30, 20], 5], [1, [5, 5, 15, 15], 5]])
   assert.deepEqual(zones('禁放区', '4x4mm @ (10,10)'), [[undefined, [8, 8, 12, 12], undefined]])
-  assert.match(sidesOf(['M2', '底面左半边 10mm 不放元件']).problems[0].reason, /要写大小和中心/u)
-  assert.match(sidesOf(['M2', '底面禁放', '4x4mm @ (80,10)']).problems[0].reason, /在板子外面/u)
-  // 没说哪面也没坐标的照旧不管；安装孔的避让圈归安装孔
-  assert.deepEqual(sidesOf(['M2', '天线附近 5mm 不放元件']).problems, [])
+  assert.match(sidesOf(['M2', '底面左半边 10mm 不放元件']).problems[0].reason, /“左半边 10mm 不放元件” 不是禁放区的写法/u)
+  for (const [value, why] of [['底面 20x10mm', /没有写中心坐标/u], ['底面 @ (25,15)', /没有写大小/u], ['底面 20x10mm @ (25,15)；顶面 5x5mm @ (3,3)', /分几条写/u], ['底面 20x10mm @ (25,15)，顶面 (5,5)', /写了几个面/u], ['底面 20x10mm @ (25,15)，厚 5mm', /“厚 5mm”/u], ['底面 20x10 @ (25,15)', /20x10 @/u]]) assert.match(sidesOf(['M2', '禁放区', value]).problems[0].reason, why, value)
+  assert.match(sidesOf(['M2', '禁放区', '底面 4x4mm @ (80,10)']).problems[0].reason, /在板子外面/u)
+  // 安装孔的避让圈归安装孔
   assert.deepEqual(sidesOf(['M2', '安装孔周围不放元件', '3.2mm @ (4,4)']).zones, [])
-  const c = contract(['M2', 'USB 口下方底面不放元件', '20x10mm @ (25,15)'], SIZE)
+  const c = contract(['M2', 'USB 口下方不放元件', '底面 20x10mm @ (25,15)'], SIZE)
   assert.equal(mm(boardOutline(c).size.width), 50)
   assert.deepEqual(boardOutline(c).unsupported, [])
   assert.deepEqual(fixedPlaces(c).ports, [])
@@ -343,7 +339,7 @@ async function project(policy, { items = [], circuit = CIRCUIT } = {}) {
   await runLedger('init', { project_dir: dir, wish: '双面板', items: [
     { id: 'E1', kind: 'electrical', source: 'user', text: '供电电流', value: '200mA' },
     { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '25.4x20.32mm' },
-    ...(policy ? [{ id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '元件放哪面', value: policy }] : []),
+    ...(policy ? [{ id: 'M2', kind: 'mechanical', role: 'sides', source: 'user', text: '元件放哪面', value: policy }] : []),
     { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
     ...items,
   ] })

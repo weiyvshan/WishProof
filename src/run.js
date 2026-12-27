@@ -21,6 +21,7 @@ import { createSelectionRunner } from './gates/selection.js'
 import { boardReading } from './board-reading.js'
 import { mechanicalBlock } from './fixed.js'
 import { ROLES, ROLE_HELP } from './roles.js'
+import { readPolicy } from './sides.js'
 import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
@@ -36,9 +37,9 @@ export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用�
 - source：用户原话里明确说了的写 user；由别的约束、数据手册或常识推出的写 derived，并在 text 里写明依据；用户没说、但设计必需而你替用户定的写 assumed。
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
 - 层数必须有一条（manufacturing 类），value 写“2”或“4”：程序只做两层板和四层板，用户要别的层数时先告诉用户。
-- 元件放哪面必须有一条（mechanical 类），text 写“元件放哪面”，value 写“只放顶面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。整块板的这条 role 写 other，点名某个器件放哪面的写成 place。某一面有块地方不能放元件（要贴外壳、电池）也写一条，如“底面 20x10mm @ (25,15) 不放元件”；外壳限制元件高度的也写一条，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
+- 元件放哪面必须有一条（mechanical 类，role 写 sides），text 写“元件放哪面”，value 写“只放顶面”“只放底面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名某个器件放哪面的写成 place。某一面有块地方不能放元件（要贴外壳、电池）的，写一条 role 为 keepout 的，text 写为什么，value 写“底面 20x10mm @ (25,15)”（哪一面、长x宽、中心，圆的写“底面 直径 10mm @ (25,15)”，不写哪面就是两面都不放）；外壳限制元件高度的写一条 role 为 other 的，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
-- 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；安装孔写 hole，连接器固定在哪、某个器件放哪面写 place；其余的（屏幕、外壳、电池、底板、拼板的大小，整块板的元件放哪面，禁放区）写 other。前三种的 value 只能写下面这几种写法，几样之间用分号隔开，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束。
+- 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；安装孔写 hole，连接器固定在哪、某个器件放哪面写 place，整块板的元件放哪面写 sides，禁放区写 keepout；其余的（屏幕、外壳、电池、底板、拼板的大小，元件限高）写 other。前三种的 value 只能写下面这几种写法，几样之间用分号隔开，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束。
 - 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”，板子中间的大圆孔写“开槽 直径 20mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
 - 用户要安装孔的，写一条 role 为 hole 的，value 写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，毫米，原点在板子左下角；可以再加“避让 6mm”，是螺丝头的直径；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”），孔径、避让、接不接地有一样不同的分几条写。要连接器固定在某个位置（配外壳），或点名某个器件放哪一面的，每个器件写一条 role 为 place 的，text 写是哪个器件（如“Type-C 口”“L1”），value 写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”，指定面的写“放底面，朝左，中心离下边 15mm”或只写“放底面”。要放在板子中间的，位置写成 other，放哪面仍另写一条 place。这两种的 value 也不能夹别的字。用户没给坐标或孔径的，写成 assumed 给出建议值。
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
@@ -101,6 +102,9 @@ export function defaultRunners({ session } = {}) {
 /** 有执行器的闸门：由 run 核对并登记。 */
 export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
+// 动了这条约束，要不要把现在认成的板子念回去：结构约束，和写在制造要求里、说到放哪面的。
+const aboutBoard = item => item.kind === 'mechanical' || readPolicy(item) !== undefined
+
 /**
  * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：
  * 这里登记的闸门一律算手工；有执行器的闸门不能手工登记通过，只能由 run 核对。
@@ -117,7 +121,7 @@ export async function agentLedger(action, args = {}) {
   // 动了结构约束：把程序现在认成多大带回去，标错了当场能看出来。
   const contract = await readContract(rest.project_dir)
   const touched = [...(rest.items ?? []).map(item => contract.items[item.id]), ...(rest.remove ?? []).map(id => before?.items[id])]
-  if (!touched.some(item => item?.kind === 'mechanical')) return result
+  if (!touched.some(item => item && aboutBoard(item))) return result
   const board = boardReading(contract, { before, words: [rest.reason, rest.unlock_approved_by].filter(Boolean).join('\n') || contract.wish })
   return board === undefined ? result : { ...result, board }
 }
@@ -555,7 +559,7 @@ export async function answerWish({ project_dir: projectDir, answers, approved_by
   await log(projectDir, { stage: 'answer', confirmed, words })
   // 板子的大小是这时定下来的：念回去核对，数字抄错了当场能看出来
   const contract = await readContract(projectDir)
-  const board = confirmed.some(id => ![undefined, 'other'].includes(contract.items[id].role)) ? boardReading(contract, { before, words }) : undefined
+  const board = confirmed.some(id => aboutBoard(contract.items[id])) ? boardReading(contract, { before, words }) : undefined
   return {
     confirmed,
     remaining: summary.unconfirmedAssumptions,
