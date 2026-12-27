@@ -67,6 +67,72 @@ test('板框形状：写了但画不出、放不下、缺尺寸的都报出来�
   assert.match(why(['M2', 'mechanical', '开槽', '20x2mm @ (25,15)']), /M2 .*没有板子的长和宽/u)
 })
 
+test('几条约束都写了板子大小：不一样就报，先后不影响；说的是限度、板上一块地方的不算', () => {
+  const read = (...items) => {
+    const { size, unsupported } = boardOutline(contract(...items.map(([text, value], i) => [`M${i + 1}`, 'mechanical', text, value])))
+    return [size.id, ...mm(size), unsupported.map(item => `${item.id} ${item.reason}`).join('；')]
+  }
+  const size = ['板子尺寸', '50x30mm']
+  const fine = (want, ...items) => assert.deepEqual(read(...items), [...want, ''], JSON.stringify(items))
+  const off = (why, ...items) => assert.match(read(...items)[3], why, JSON.stringify(items))
+  off(/^M2 和 M1 写的板子大小不一样（一条是 50x30mm，一条是 60x40mm）/u, size, ['板子外形', '60x40mm'])
+  off(/^M2 和 M1 .*一条是 60x40mm，一条是 50x30mm/u, ['板子外形', '60x40mm，圆角 R2'], size)
+  off(/^M2 .*一条是 50x30mm，一条是 直径 40mm/u, size, ['板子外形', '圆形，直径 40mm'])
+  off(/^M3 和 M1 /u, size, ['板子大小', '50x30mm'], ['PCB 60x40mm'])
+  off(/^M2 .*大小一样，形状不一样/u, ['板子外形', '圆形，直径 40mm'], ['板子轮廓', '轮廓 (0,0) (40,0) (40,20) (20,40) (0,40)'])
+  fine(['M1', 50, 30], size, ['板子大小', '50x30mm'])
+  fine(['M1', 50, 30], size, ['板子外形（结构图 DXF）', '50.02x30mm'])
+  // 大小一样时用写明形状的那条，不把圆板画成方的
+  for (const items of [[['板子尺寸', '40x40mm'], ['板子外形', '圆形，直径 40mm']], [['板子外形', '圆形，直径 40mm'], ['板子尺寸', '40x40mm']]]) {
+    const { shape, unsupported } = boardOutline(contract(...items.map(([text, value], i) => [`M${i + 1}`, 'mechanical', text, value])))
+    assert.deepEqual([Math.round(area(flatten(shape.outer)) * 0.0254 ** 2), unsupported], [1256, []])
+  }
+  // 限度只拿来核对
+  for (const limit of ['不超过 60x60mm', '最大 60x60mm', '60x60mm 以内', '≤60x60mm', '不超过 30x50mm']) {
+    fine(['M1', 50, 30], size, ['板子尺寸', limit])
+    fine(['M2', 50, 30], ['板子尺寸', limit], size)
+  }
+  fine(['M1', 50, 30], size, ['板子不小于 20x20mm'])
+  fine(['M1', 60, 60], ['板子不超过 60x60mm'])
+  off(/^M1 和 M2 写的板子大小对不上（一条是 50x30mm，这条要不超过 40x40mm）/u, ['板子尺寸', '不超过 40x40mm'], size)
+  off(/这条要不小于 60x20mm/u, size, ['板子至少 60x20mm'])
+  off(/^M2 .*不一样/u, ['板子尺寸', '50x30mm，高度不超过 10mm'], ['板框', '60x40mm'])
+  off(/^M2 .*不一样/u, size, ['板子尺寸', '60x40mm 内圆角 R2'])
+  fine(['M2', 50, 40], ['板子不超过 60x60mm'], ['PCB 尺寸不超过 50x40mm'])
+  // 限度词说的是公差、间距、圆角的，尺寸照样是定数
+  for (const more of ['公差不超过 ±0.2mm', '器件离板边至少 1mm', '圆角不小于 R2', '最多 2 层', '最小线宽 0.2mm']) off(/^M2 .*不一样/u, ['板子尺寸', `50x30mm，${more}`], ['板子外形', '40x25mm'])
+  for (const more of ['预留测试点', '高压区在左侧']) off(/^M2 .*不一样/u, [`PCB 60x40mm，${more}`], size)
+  // 认不出的限度说法、说的不是这块板的，都不拿来比较
+  for (const [text, value] of [
+    ['板子要比 60x40mm 小'], ['板子尺寸', '40x20mm ~ 60x40mm'], ['Board must fit within 55x35mm'], ['板子长宽高不宜超过 60x40x15mm'],
+    ['屏幕尺寸', '27x27mm'], ['ESP32 模组尺寸', '18x25.5mm'], ['外壳内腔尺寸', '55x35x20mm'], ['天线净空区尺寸', '18x6mm'], ['PCB 标签区大小', '20x10mm'], ['PCB 右上角', '贴标签 10x10mm'],
+    ['PCB 左侧留出 10x10mm 贴标签'], ['PCB 背面贴散热片 20x20mm'], ['PCB 隔离槽', '20x2mm @ (25,15)'], ['Type-C 固定在板子左边', '朝左，中心离下边 15mm，外壳开孔 9.5x3.8mm'],
+    ['底板尺寸', '80x60mm'], ['控制板尺寸', '80x60mm'], ['拼板尺寸', '2x2 拼板，110x70mm'], ['上一版板子尺寸', '60x40mm'], ['板子尺寸（拼板后）', '110x70mm'], ['Display size', '27x27mm'],
+  ]) {
+    fine(['M1', 50, 30], size, [text, value])
+    assert.equal(read([text, value], size)[3], '', text)
+    // 只写了上限时，也不能被它们顶掉
+    if (!/60x40|55x35mm$|40x20/u.test(`${text}${value}`)) fine(['M1', 60, 40], ['板子尺寸', '不超过 60x40mm'], [text, value])
+  }
+  // 最先那条说得不明确也不能悄悄换掉：可能只是认漏了
+  const lshape = '轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)'
+  for (const first of [['板子最终尺寸', '50x30mm'], ['板子尺寸', '暂定 50x30mm'], ['板子尺寸', '50x30mm，2x2 拼板'], ['按外壳内腔推出的板子尺寸', '50x30mm'], ['双层板，50x30mm'], ['板子外形', `L 形，${lshape}`]]) {
+    fine(['M1', 50, 30], first, ['板子尺寸', '不超过 60x60mm'])
+    fine(['M1', 50, 30], first, ['板子不小于 20x20mm'])
+  }
+  const outerArea = (...items) => { const { shape } = boardOutline(contract(...items.map(([text, value], i) => [`M${i + 1}`, 'mechanical', text, value]))); return shape && Math.round(area(flatten(shape.outer)) * 0.0254 ** 2) }
+  assert.equal(outerArea(['板子外形', `L 形，${lshape}`], size), 1300)
+  assert.equal(outerArea(['板子外形', '做成圆形，直径 40mm'], ['板子尺寸', '40x40mm']), 1256)
+  // 括号里、后半句里写明是别的东西，或带了理由的上限，不算冲突
+  for (const [text, value] of [['尺寸（电池）', '40x25mm'], ['外形尺寸（含外壳）', '60x40x20mm'], ['整体尺寸', '60x40x20mm，含外壳'], ['板子尺寸（底板）', '80x60mm'], ['板子尺寸（外壳允许的上限）', '60x40mm'], ['板子尺寸', '100x100mm（免费打样上限）'], ['PCB size', '60x40mm (hard limit)'], ['板子尺寸', '60x40mm，不能再大']]) fine(['M1', 50, 30], size, [text, value])
+  // 圆角是照长乘宽写的，不套到写好弧线的轮廓上
+  const drawn = '轮廓 (3,0) (47,0) 弧90 (50,3) (50,27) 弧90 (47,30) (3,30) 弧90 (0,27) (0,3) 弧90 (3,0)'
+  fine(['M1', 50, 30], ['板子尺寸', '50x30mm，圆角 R3'], ['板子外形（结构图 DXF）', drawn])
+  // 没有哪条写明是板子的
+  fine(['M2', 40, 30], ['电池', '50x34mm'], ['长宽', '40x30mm'])
+  off(/^M2 和 M1 都写了长乘宽，看不出哪个是板子的/u, ['电池', '50x34mm'], ['外壳内腔', '80x50mm'])
+})
+
 test('读回的形状和契约比：编辑器换了起点、方向、整体平移都算一样；差一点就报', () => {
   const { shape } = boardOutline(contract(M('板子尺寸', '50.8x30.48mm，圆角 2.54mm；开槽 5.08x2.032mm @ (25.4,15.24)')))
   // V4.1.140 存回来的样子：顺时针，起点也变了

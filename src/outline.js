@@ -152,8 +152,10 @@ export function boardOutline(contract) {
   const unsupported = []
   const textOf = item => `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
   const fail = (item, reason) => { if (!unsupported.some(entry => entry.id === item.id)) unsupported.push({ id: item.id, text: textOf(item), reason }) }
-  let body
-  let fallback
+  const outlines = [] // 写了板子大小的：{item, drawn: readBody 的结果}
+  const fallbacks = [] // 没说是板子、但取值是长乘宽的：{item, size}
+  const corners = []
+  let cornered // 最先写圆角、倒角的那条
   const notches = []
   const cutouts = []
   for (const item of items) {
@@ -181,7 +183,7 @@ export function boardOutline(contract) {
       } else main.push(segment)
     }
     if (whole !== undefined) continue
-    if (!about) { fallback ??= rectangle(item.value) && { item, size: rectangle(item.value) }; continue }
+    if (!about) { const size = rectangle(item.value); if (size) fallbacks.push({ item, size }); continue }
     const joined = main.filter(segment => !segment.split(',').every(clause => OTHERS.test(clause))).join(',')
     const read = readBody(joined)
     // 取值里没有的（圆角写在内容里），再看内容
@@ -192,16 +194,15 @@ export function boardOutline(contract) {
     if (more && read.corners.length === 0 && read.diameter === undefined && more.corners.length > 0) extra.corners = more.corners
     const drawn = extra.size ?? extra.diameter ?? extra.points
     for (const problem of extra.problems) if (extra.corners.length === 0) fail(item, problem)
-    if (drawn !== undefined && body === undefined) body = { ...extra, item }
-    else if (extra.corners.length > 0) (body ??= { corners: [], problems: [], pending: true, item }).corners.push(...extra.corners)
-    if (body?.pending && drawn !== undefined) body = { ...extra, corners: [...body.corners, ...extra.corners], item }
+    if (drawn !== undefined) outlines.push({ item, drawn: extra, from: extra === read && value.trim() !== '' ? 'value' : 'text' })
+    if (extra.corners.length > 0) { corners.push(...extra.corners); cornered ??= item }
     const other = OTHER_SHAPES.exec([...clausesOf(item.text), ...clausesOf(item.value ?? '')].filter(clause => !OTHERS.test(clause)).join(',').replace(NOT_WANTED, ' '))
     if (other && extra.points === undefined) fail(item, `程序画不出“${other[0]}”，写出各个顶点`)
     else if (drawn === undefined && extra.corners.length === 0 && SIZE_WORD.test(textOf(item)) && LENGTH.test(textOf(item))) fail(item, '写了尺寸，但程序认不出长和宽，写成“50x30mm”（单位毫米）')
   }
-  if (body?.pending) { const corners = body.corners; body = fallback ? { size: fallback.size, corners, problems: [], item: fallback.item } : body }
-  if (body === undefined && fallback) body = { size: fallback.size, corners: [], problems: [], item: fallback.item }
-  if (body?.pending) { fail(body.item, '写了圆角或倒角，但契约里没有板子的长和宽'); body = undefined }
+  const chosen = chooseOutline(outlines, corners.length + notches.length > 0, fail) ?? chooseFallback(fallbacks, fail)
+  const body = chosen && { ...chosen.drawn, corners, item: chosen.item }
+  if (body === undefined && cornered) fail(cornered, '写了圆角或倒角，但契约里没有板子的长和宽')
 
   // “认不出长和宽”只在别处也没有尺寸时才算问题。
   if (body !== undefined) for (const entry of [...unsupported]) if (entry.reason.startsWith('写了尺寸，但程序认不出') && entry.id !== body.item.id) unsupported.splice(unsupported.indexOf(entry), 1)
@@ -224,6 +225,105 @@ export function boardOutline(contract) {
     return { size: undefined, shape: undefined, unsupported }
   }
   return { ...built, unsupported }
+}
+
+// 哪些约束明确说的是整块板的大小：去掉下面这些字以后什么都不剩的才算。
+// “屏幕尺寸”“底板尺寸”“板子左侧留出 10x10mm”都会剩下字。说法太多，列不全“不是板子”的，只认说得清的；认不准的不拿来比较。
+const BOARD_WORDS = /矩形|长方形|正方形|方形|圆形|圆板|整块|整体|整板|单板|成品板|电路板|线路板|板框|板子|这块|本板|板|外形|外廓|轮廓|形状|尺寸|大小|长\s*[和乘x×*]?\s*宽(?:\s*[和乘x×*]?\s*高)?|边长|直径|半径|要求|控制在|限定在|结构图|DXF|大约|约|左右|定为|定成|等于|[的为是要]|\b(?:pcb|board|size|dimensions?|outline|shape|overall|rectangular|rectangle|round|circular|diameter|is|must|be|should|the|of|about|approx)\b/giu
+const NAMES_BOARD = /板|外形|轮廓|尺寸|大小|\b(?:pcb|board|size|dimensions?|outline)\b/iu
+// 说的是另一块板，或者另一个版本。
+const ANOTHER = /拼|连片|旧|上一|之前|原(?!理图|点)|参考|备选|备用|可选|panel|previous|reference/iu
+const WITH_OTHERS = /含|包括|连同|外壳|工艺边|再大|再小|\b(?:with|including|enclosure|case)\b/iu
+const NOT_OVER = /(?:不|别|勿)[^,;\d]{0,3}(?:超过|大于|超出)|\b(?:no|not)\s+(?:larger|bigger|greater|more)\s+than\b|\bnot\s+exceed(?:ing)?\b/giu
+const NOT_UNDER = /(?:不|别|勿)[^,;\d]{0,3}(?:小于|低于|少于)|\b(?:no|not)\s+(?:smaller|less)\s+than\b/giu
+const OVER = /至少|最小|最少|下限|大于|以上|≥|>=?|\b(?:min(?:imum)?|at\s+least|larger\s+than)\b/giu
+const UNDER = /范围内|以内|之内|以下|封顶|内(?=\s*(?:$|[,;]))|最大|至多|顶多|最多|上限|极限|限制|小于|≤|<=?|\b(?:max(?:imum)?|at\s+most|up\s+to|within|under|limit|(?:smaller|less)\s+than)\b/giu
+const LIMITS = [NOT_OVER, NOT_UNDER, OVER, UNDER]
+const SAME_SIZE = 0.05 // 毫米；两条写的尺寸差这么多以内当成一样（DXF 量出来的带零头）
+
+const leftover = text => [...LIMITS, BOARD_WORDS].reduce((rest, words) => rest.replace(words, ' '), text).replace(/[\s,;:.\-~]/gu, '')
+const has = (words, text) => text.search(words) !== -1
+
+/**
+ * 这条约束是不是明确在说整块板的大小：不是时返回 undefined；
+ * 是的返回 {limit}：'most' 是“不超过这么大”，'least' 是“不小于这么大”，没有时就是要这么大。
+ */
+function statesBoard({ item, drawn, from }) {
+  if (ANOTHER.test(item.text) || ANOTHER.test(item.value ?? '')) return undefined
+  const open = text => (drawn.points ? text : text.replace(/[()]/gu, ',')) // 括号里的另算一句；顶点的括号要留着
+  const heading = plain(item.text).replace(/[()]/gu, ',')
+  const source = open(plain(from === 'value' ? item.value : item.text))
+  const found = drawn.points ? /弧\s*-?\d|\(\s*-?\d/u.exec(source)
+    : drawn.size ? [...source.matchAll(SIZE)].find(match => match[2] || match[4] || match[5]) : DIAMETER_OF.exec(source) ?? RADIUS_OF.exec(source)
+  if (!found) return undefined
+  // 到写大小的那半句为止；后面的（公差、圆角、板厚）不管，除非整句只说了个限度（“60x60mm，最大”）
+  const after = drawn.points ? '' : source.slice(found.index + found[0].length)
+  const [same] = after.split(/[,;]/u)
+  const said = `${source.slice(0, found.index)} ${same.replace(/[内外](?=圆角)/u, '').replace(FILLET, ' ').replace(CHAMFER, ' ')}`
+  const title = from === 'value' ? heading : ''
+  if (leftover(said) !== '' || leftover(title) !== '' || !NAMES_BOARD.test(title || said)) return undefined
+  const rest = after.split(/[,;]/u).slice(1)
+  // 后面补的话可能改了意思：“含外壳”“免费打样上限”。带数的（“公差不超过 0.2mm”）说的是别的事，不影响
+  if (rest.some(clause => WITH_OTHERS.test(clause) || (leftover(clause) !== '' && !/\d/u.test(clause) && LIMITS.some(words => has(words, clause))))) return undefined
+  const limits = [title, said, ...rest.filter(clause => leftover(clause) === '')].join(',')
+  const positive = limits.replace(NOT_OVER, ' ').replace(NOT_UNDER, ' ')
+  const most = has(NOT_OVER, limits) || has(UNDER, positive)
+  const least = has(NOT_UNDER, limits) || has(OVER, positive)
+  return { limit: most ? 'most' : least ? 'least' : undefined }
+}
+
+const mmText = value => Math.round(value * 100) / 100
+const boxOf = ({ size, diameter, points }) => {
+  if (size) return [size.width, size.height]
+  if (diameter !== undefined) return [diameter, diameter]
+  const box = pathBounds(points)
+  return [box[2] - box[0], box[3] - box[1]]
+}
+const boxText = drawn => (drawn.diameter !== undefined ? `直径 ${mmText(drawn.diameter)}mm` : `${boxOf(drawn).map(mmText).join('x')}mm`)
+const near = (a, b) => a.every((value, i) => Math.abs(value - b[i]) <= SAME_SIZE)
+const fits = (small, large) => [small, [small[1], small[0]]].some(turned => turned.every((value, i) => value <= large[i] + SAME_SIZE))
+
+/** 两个写明形状的（圆或顶点列表）画出来是不是同一圈。 */
+function sameShape(a, b) {
+  const mil = value => value * MIL_PER_MM
+  const [one, other] = [a, b].map(({ diameter, points }) => flatten(diameter !== undefined ? circleSource(mil(diameter) / 2, mil(diameter) / 2, mil(diameter) / 2) : pathSource(points.map(point => ({ ...point, x: mil(point.x), y: mil(point.y) }))).source))
+  return one !== undefined && other !== undefined && contourDifference(one, other, mil(SAME_SIZE)) === undefined
+}
+
+/**
+ * 几条约束都写了大小时用哪条：用最先写的。明确说整块板的几条互相核对，对不上就报出来，不替用户挑。
+ * 最先那条说得明确时才换：它只是个限度的，换成定数；大小一样的，换成写明形状的。
+ * 说得不明确的可能是认漏了，不能因为后面有条认得出的就悄悄换掉。
+ */
+function chooseOutline(outlines, cornered, fail) {
+  const clear = outlines.flatMap((entry) => { const states = statesBoard(entry); return states ? [{ ...entry, ...states, box: boxOf(entry.drawn) }] : [] })
+  const exact = clear.filter(entry => entry.limit === undefined)
+  const [most, least] = ['most', 'least'].map(limit => clear.filter(entry => entry.limit === limit))
+  // 只有上限或下限的，照最严的那条画
+  let chosen = exact[0] ?? most.find(entry => most.every(other => fits(entry.box, other.box))) ?? least.find(entry => least.every(other => fits(other.box, entry.box))) ?? clear[0]
+  const differ = (entry, how) => fail(entry.item, `和 ${chosen.item.id} 写的板子大小${how}，不知道照哪条画：请用户定下一个，另一条改成一样或删掉；说的不是这块板的，在内容里写明是什么，如“底板尺寸”`)
+  for (const entry of exact.slice(1)) {
+    if (!near(entry.box, chosen.box)) differ(entry, `不一样（一条是 ${boxText(chosen.drawn)}，一条是 ${boxText(entry.drawn)}）`)
+    // 大小一样的，用写明形状的那条。另外写了圆角的不换：圆角是照着长乘宽写的，套到写好弧线的轮廓上不对
+    else if (chosen.drawn.size) { if (!entry.drawn.size && !cornered) chosen = entry }
+    else if (!entry.drawn.size && !sameShape(chosen.drawn, entry.drawn)) differ(entry, '一样，形状不一样')
+  }
+  for (const entry of clear) {
+    if (entry === chosen || entry.limit === undefined) continue
+    if (entry.limit === 'most' ? !fits(chosen.box, entry.box) : !fits(entry.box, chosen.box)) differ(entry, `对不上（一条是 ${boxText(chosen.drawn)}，这条要${entry.limit === 'most' ? '不超过' : '不小于'} ${boxText(entry.drawn)}）`)
+  }
+  return clear[0]?.item === outlines[0]?.item ? chosen : outlines[0]
+}
+
+/** 没有哪条说到板子，拿取值里的长乘宽当板子大小，只写“长宽”的优先。有不一样的就看不出是哪个。 */
+function chooseFallback(fallbacks, fail) {
+  const bare = fallbacks.filter(({ item }) => leftover(plain(item.text)) === '')
+  const [first, ...rest] = bare.length > 0 ? bare : fallbacks
+  if (first === undefined) return undefined
+  const box = ({ size }) => [size.width, size.height]
+  const other = rest.find(entry => !near(box(entry), box(first)))
+  if (other) fail(other.item, `和 ${first.item.id} 都写了长乘宽，看不出哪个是板子的：请用户定下来，另写一条“板子尺寸”`)
+  return { item: first.item, drawn: { size: first.size, corners: [], problems: [] } }
 }
 
 function buildShape(body, notches, cutouts, fail) {
