@@ -46,6 +46,11 @@ export function ruleOf(message, names = []) {
     text = text.replace(/“[^“”]*”|"[^"]*"|（[^（）]*）|\([^()]*\)|\[[^[\]]*\]/gu, ' ')
   } while (text !== before)
   text = text.replace(/朝[上下左右]/gu, '朝某侧')
+  // 用户自己画的原理图里网络名可能是小写或中文，骨架分不出来：按提到网络的几种固定说法去掉。
+  text = text
+    .replace(/^\S+(?= 在第 \d+ 层)/u, ' ')
+    .replace(/(网络|的电源) [^\s：，；。]+/gu, '$1 ')
+    .replace(/^currents\.\S+(?= 要写成)/u, 'currents ')
   // 没有系统预算的老工程拿不到功能块名：按问题里提到功能块的几种固定说法去掉块名。
   text = text
     .replace(/(^|和 )[^，：]+? 的(说明|公式|标题)/gu, '$1功能块的$2')
@@ -64,14 +69,21 @@ export function ruleOf(message, names = []) {
   return prefix === '' ? rule : `${prefix} ${rule}`
 }
 
+/** 一份退回清单按规则分组：Map 规则名 → 这条规则的各条问题在清单里的序号，都按清单里的先后。 */
+export function groupRules(rejected, names = []) {
+  const groups = new Map()
+  for (const [index, message] of rejected.entries()) {
+    const rule = ruleOf(message, names)
+    if (groups.has(rule)) groups.get(rule).push(index)
+    else groups.set(rule, [index])
+  }
+  return groups
+}
+
 /** 一份退回清单按规则计数：{规则名: 条数}，条数多的在前。 */
 export function countRules(rejected, names = []) {
-  const counts = {}
-  for (const message of Array.isArray(rejected) ? rejected : []) {
-    const rule = ruleOf(message, names)
-    counts[rule] = (counts[rule] ?? 0) + 1
-  }
-  return sorted(counts)
+  const groups = groupRules(Array.isArray(rejected) ? rejected : [], names)
+  return sorted(Object.fromEntries([...groups].map(([rule, indexes]) => [rule, indexes.length])))
 }
 
 const sorted = counts => Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh')))

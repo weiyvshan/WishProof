@@ -32,7 +32,7 @@ wishproof run    --dir <工程目录> --data wish/draft.json   # 预检没问题
 原理图的画法和 PCB 的摆放、走线有成百上千个坐标，靠心算容易错，一错就整份退回。能写脚本就这样做：
 
 1. 写脚本读 `wish/needs-<闸门>.json`（引脚、焊盘、外形的坐标都在里面），算出坐标，把 `{"<闸门>":{...}}` 写成工程目录里的一个 JSON 文件。脚本、草稿和其他临时文件一律放 `wish/scratch/`：`wish/` 下面只留程序写的证据文件，交付时别人要照着它复查，混进脚本就分不清哪些是结论。
-2. 预检：`wish_run` 的 `action` 写 `check`、`data_file` 写这个文件的相对路径（命令行是 `wishproof check --data`）。预检做的是这个闸门在本地做的全部核对，返回 `ok` 和 `rejected`（完整清单在 `wish/check-<闸门>.json`）；它不进编辑器、不登记闸门，也不固定连接关系和摆放，可以反复查。
+2. 预检：`wish_run` 的 `action` 写 `check`、`data_file` 写这个文件的相对路径（命令行是 `wishproof check --data`）。预检做的是这个闸门在本地做的全部核对，返回 `ok` 和 `rejected`（完整清单在 `wish/check-<闸门>.json`）。`rejected` 太长时按规则合并：条数多的类在前，`【共 350 条，列 3 条】` 开头的一类只给了例子，先找出这一类的共同原因，把同类的一起改，要看全部就读那个文件。预检不进编辑器、不登记闸门，也不固定连接关系和摆放，可以反复查。
 3. `ok` 为真后，用 `run` 带同一个 `data_file` 正式交回。编辑器里的检查（原理图检查、DRC、覆铜的孤岛和细颈）只有正式交了才跑。
 
 脚本只用工程目录里的文件和这两个命令，不要去引用 wishproof 的源码文件。不能写脚本时直接用 `data` 交也可以，`check` 同样收 `data`。
@@ -45,7 +45,7 @@ wishproof run    --dir <工程目录> --data wish/draft.json   # 预检没问题
 |---|---|---|
 | `needs_items` | 新工程还没有契约 | 按返回的 `instructions` 和 `schema` 把 `wish` 拆成约束，带上同样的 `wish` 交回 `items`。有 `rejected` 时是上次被退回的原因，改正后重交全部约束 |
 | `needs_input` | 有假设等用户确认，`questions` 里逐条列出，`proposed` 是建议值 | 把 `questions` 整理成一张表一次问完。用户同意建议值的只回 `id`，给了新值的带 `value`，用 `answer` 提交；全部确认后再 `run`。不替用户回答。带 `warning` 时是有板框、安装孔或连接器位置的要求程序做不到或认不出，问的时候一起告诉用户 |
-| `needs_data` | `gate` 这个闸门要你产出数据 | 按返回的 `instructions` 和 `schema` 产出，用 `run` 的 `data.<gate>` 交回。返回里有 `files` 时，大块数据（封装、网络、`schema`、`previous` 等，`files.keys` 列出）没有放在返回里：先读 `files.path` 这个文件（完整的一份 JSON）再动手。有 `rejected` 时逐条改正后重交全部数据，这时说明没变就不重发，要重看读同一个文件；有 `previous` 时是上一版的结果，只改受需求变更影响的部分 |
+| `needs_data` | `gate` 这个闸门要你产出数据 | 按返回的 `instructions` 和 `schema` 产出，用 `run` 的 `data.<gate>` 交回。返回里有 `files` 时，大块数据（封装、网络、`schema`、`previous` 等，`files.keys` 列出）没有放在返回里：先读 `files.path` 这个文件（完整的一份 JSON）再动手。有 `rejected` 时逐条改正后重交全部数据（清单太长时按规则合并、只列例子，同类的都要改，完整清单在 `files.path` 的 `rejected` 里），这时说明没变就不重发，要重看读同一个文件；有 `previous` 时是上一版的结果，只改受需求变更影响的部分 |
 | `blocked` | 外部条件不满足（`reason` 里写明，如编辑器没连上） | 先解决再 `run`；解决不了就向用户说明卡在哪，不要绕过去。带 `unsupported` 时是板框、安装孔或连接器位置的要求做不到或认不出，见“许愿 → 契约” |
 | `checked` | 只在 `check` 时返回：`ok` 为真是本地核对没有问题，为假时问题在 `rejected` 里 | 按 `rejected` 改了再 `check`；没问题后用 `run` 正式交 |
 | `failed` | 闸门没过，`evidence`、`note` 里是原因 | 向用户说明原因，修正后再 `run` |

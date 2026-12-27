@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { readContract, runLedger } from '../src/ledger.js'
-import { INTAKE_SCHEMA, answerWish, boundNeeds, runWish } from '../src/run.js'
+import { INTAKE_SCHEMA, answerWish, boundNeeds, checkWish, runWish } from '../src/run.js'
 
 async function project(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-run-'))
@@ -135,15 +135,88 @@ test('needs 有界输出：说明内联，大块数据落盘给路径；小的�
   const next = await boundNeeds(dir, 'drc', { ...needs, stage: 'routing', rejected: ['y'] })
   assert.deepEqual(next.schema, needs.schema)
 
-  // 退回清单太长：内联前面一部分，并说明完整的在文件里。
+  // 退回清单太长：按规则合并，并说明完整的在文件里。
   const many = Array.from({ length: 400 }, (_, index) => `tracks[${index}] 第 1 段（GND）到焊盘 U1.${index} 间距 3 mil，小于 6`)
   const long = await boundNeeds(dir, 'drc', { ...needs, stage: 'routing', rejected: many })
-  assert.ok(long.rejected.length < many.length)
-  assert.match(long.rejected.at(-1), /共 400 条.*wish\/needs-drc\.json/u)
-  assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')).rejected.length, 400)
+  assert.match(long.rejected[0], /共 400 条.*1 类.*wish\/needs-drc\.json/u)
+  assert.deepEqual(long.rejected.slice(1), [`【共 400 条，列 3 条】${many[0]}`, many[199], many[399]], '例子从头、中、尾取')
+  assert.deepEqual(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')).rejected, many)
 
   const small = await boundNeeds(dir, 'bom', { instructions: '列出物料', hint: 'h' })
   assert.deepEqual(small, { instructions: '列出物料', hint: 'h' })
+})
+
+const size = value => JSON.stringify(value).length
+
+test('退回清单按规则合并：条数最多的一类排在最后也露得出来，小类列全，没超上限的原样返回', async (t) => {
+  const dir = await project(t)
+  // 照电池温湿度计那次 erc 退回的 563 条：最多的一类排在最后，以前一条都露不出来。
+  const at = Array.from({ length: 43 }, (_, i) => `R${i} 的坐标 (${i}, 1029) 不在 5 的格点上`)
+  const pins = Array.from({ length: 163 }, (_, i) => `R${i}.1 落在 (${i}, 1009)，不在 5 的格点上：挪动 R${i}，让引脚落在格点上`)
+  const frames = ['甲 的框 [30,719,575,1139] 不在 5 的格点上', '乙 的框 [30,494,575,709] 不在 5 的格点上', '丙 的框 [1,2,3,4] 不在 5 的格点上', '丁 的框 [1,2,3,5] 不在 5 的格点上']
+  const wires = Array.from({ length: 350 }, (_, i) => `wires[${i}] 的第 1 点 (145, ${i}) 不在 5 的格点上`)
+  const rejected = [...at, ...pins, ...frames, ...wires]
+  const { rejected: shown } = await boundNeeds(dir, 'erc', { stage: 'drawing', rejected })
+  assert.ok(size(shown) <= 6000, `${size(shown)} 字符`)
+  assert.match(shown[0], /共 560 条.*4 类/u)
+  const heads = shown.filter(line => line.startsWith('【'))
+  assert.deepEqual(heads.map(line => /^【(.+?)】/u.exec(line)[1]), ['共 350 条，列 3 条', '共 163 条，列 3 条', '共 43 条', '共 4 条'], '条数多的在前；放得下的小类全部列出')
+  assert.ok(heads[0].endsWith(wires[0]))
+  for (const line of [...at.slice(1), ...frames.slice(1)]) assert.ok(shown.includes(line), line)
+  // 除了表头和类开头的条数，每一条都是原文。
+  for (const line of shown.slice(1)) assert.ok(rejected.includes(line.replace(/^【.+?】/u, '')), line)
+
+  const short = [...at, ...frames]
+  assert.deepEqual((await boundNeeds(dir, 'erc', { stage: 'drawing', rejected: short })).rejected, short)
+})
+
+test('退回清单按规则合并：类别太多、单条太长时仍有上限，没列出来的说清楚', async (t) => {
+  const dir = await project(t)
+  const han = i => String.fromCodePoint(0x4e00 + i * 7, 0x5e00 + i * 3, 0x6e00 + i * 5)
+  const kinds = Array.from({ length: 300 }, (_, i) => `${han(i)}的检查没有通过，请照说明改正后重交`)
+  const { rejected: shown } = await boundNeeds(dir, 'erc', { stage: 'drawing', rejected: [...kinds, kinds[299]] })
+  assert.ok(size(shown) <= 6000, `${size(shown)} 字符`)
+  assert.ok(shown[1].endsWith(kinds[299]), '条数多的先列')
+  const listed = shown.filter(line => line.startsWith('【')).length
+  const rest = /还有 (\d+) 类共 (\d+) 条/u.exec(shown.at(-1))
+  assert.equal(listed + Number(rest[1]), 300)
+  assert.equal(Number(rest[2]), 300 - listed)
+
+  // 几条都太长时平分名额，不让前一条把后面的类挤掉。
+  const huge = ['连到的引脚对不上', '没有接线的引脚写漏了', '多出来的引脚要去掉'].map(what => `${what}：${'"U1.1"、'.repeat(500)}`)
+  const { rejected: cut } = await boundNeeds(dir, 'erc', { stage: 'drawing', rejected: [...huge, 'C1 的位号文字压到了 C1'] })
+  assert.ok(size(cut) <= 6000, `${size(cut)} 字符`)
+  assert.equal(cut.length, 5)
+  for (const line of cut.slice(1, 4)) assert.match(line, /^【共 1 条】.*太长，没有列完/u)
+  assert.equal(cut[4], '【共 1 条】C1 的位号文字压到了 C1')
+})
+
+test('退回清单按规则合并：名额先保证每类一条，剩下的先列全小类', async (t) => {
+  const dir = await project(t)
+  const han = i => String.fromCodePoint(0x4e00 + i * 7, 0x5e00 + i * 3, 0x6e00 + i * 5)
+  const many = Array.from({ length: 400 }, (_, i) => `R${i} 的${han(i % 40)}没有通过检查：${'请照说明改正，'.repeat(9)}改完重交`)
+  const { rejected: each } = await boundNeeds(dir, 'erc', { stage: 'drawing', rejected: many })
+  assert.ok(size(each) <= 6000, `${size(each)} 字符`)
+  assert.equal(each.filter(line => line.startsWith('【共 10 条')).length, 40, '几十类、每类好几条时，一类都不能少')
+
+  const kinds = [[80, '的位号压到了别的器件'], [60, '的取值离器件太远了些'], [40, '的引线没有顺着引脚走']]
+  const { rejected: small } = await boundNeeds(dir, 'erc', { stage: 'drawing', rejected: kinds.flatMap(([count, what]) => Array.from({ length: count }, (_, i) => `R${i} ${what}：${'挪开一些。'.repeat(4)}`)) })
+  assert.deepEqual(small.filter(line => line.startsWith('【')).map(line => /^【(.+?)】/u.exec(line)[1]), ['共 80 条，列 3 条', '共 60 条', '共 40 条'])
+})
+
+test('预检的退回清单也按规则合并，功能块名不同的算一类', async (t) => {
+  const dir = await project(t)
+  const names = ['USB 取电和保护', '锂电池充电']
+  const rejected = Array.from({ length: 300 }, (_, i) => `${names[i % 2]} 里的 R${i} 离芯片太远，应该挪近一些`)
+  const budget = Object.assign(async () => ({ needs: { rejected } }), { check: true })
+  await intake(dir)
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
+  await writeFile(join(dir, 'wish', 'budget.json'), JSON.stringify({ blocks: names.map(name => ({ name })) }))
+  const result = await checkWish({ project_dir: dir, data: { budget: {} }, runners: { budget } })
+  assert.equal(result.count, 300)
+  assert.match(result.rejected[0], /共 300 条.*1 类.*wish\/check-budget\.json/u)
+  assert.equal(result.rejected.length, 4)
+  assert.deepEqual(JSON.parse(await readFile(join(dir, 'wish', 'check-budget.json'), 'utf8')).rejected, rejected)
 })
 
 test('一轮里通过的闸门带着结论和截图路径返回，截图路径不登记', async (t) => {

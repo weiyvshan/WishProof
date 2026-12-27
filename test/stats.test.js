@@ -69,6 +69,21 @@ test('规则名：功能块名不把一条规则分成几条，有预算里的�
   )
 })
 
+test('规则名：网络名是小写或中文时，不按网络分成几条', () => {
+  for (const say of [
+    net => `${net} 在第 1 层 (520, 762.4) 处是 90° 直角拐弯，改成两个 45° 的倒角`,
+    net => `${net} 在第 2 层 (520, 762.4) 处两段线夹角小于 90°（锐角藏药水）`,
+    net => `网络 ${net} 没布通，分成 2 片：R1.1 ｜ U1.3`,
+    net => `电源网络 ${net} 没有给最大电流：在 currents 里写上 {"amps", "from"}，线宽才能核对`,
+    net => `currents 里的网络 ${net} 不在原理图里`,
+    net => `currents.${net} 要写成 {"amps": 最大电流（A）, "from": "契约里写着这个电流的约束编号"}`,
+    net => `U1 的电源 ${net}：最近的去耦电容 C3 离 U1.5 有 300 mil，超过 118 mil`,
+    net => `U1 是开关电源芯片，它的电源 ${net} 只在另一面有电容（C3）：至少一颗要和 U1 放同一面`,
+  ]) {
+    assert.deepEqual(new Set(['sda', 'led_r', '电机A+', '$1N29'].map(net => ruleOf(say(net)))), new Set([ruleOf(say('VBUS'))]), say('sda'))
+  }
+})
+
 test('countRules：按条数从多到少', () => {
   const counts = countRules(['C1 的位号文字压到了 C1', 'R1 的坐标 (3, 7) 不在 5 的格点上', 'C2 的位号文字压到了 C2'])
   assert.deepEqual(Object.values(counts), [2, 1])

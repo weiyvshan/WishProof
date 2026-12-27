@@ -24,7 +24,7 @@ import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
 import { scanLibrary } from './module-store.js'
 import { moduleWarnings } from './module-use.js'
-import { countRules, projectNames } from './stats.js'
+import { countRules, groupRules, projectNames } from './stats.js'
 import { syncProvided, userSchematic } from './user-schematic.js'
 import { CODE_VERSION } from './version.js'
 
@@ -143,25 +143,69 @@ async function rulesOf(projectDir, rejected) {
 // 返回给 Agent 的数据要有界：宿主会把过长的工具结果掐头去尾（DSH 的留存策略），被掐掉中段的 JSON 没法用；
 // 被退回时整份重发说明和封装也是白占上下文。所以完整的 needs 每次写进 wish/needs-<闸门>.json，
 // 返回里只留说明和短字段，大块的换成文件路径；被退回时和上次一样的字段都不重发；退回清单太长时
-// 只内联前面一部分，完整的在文件里。
+// 按规则合并，每类给条数和例子，完整的在文件里。
 const INLINE_LIMIT = 2000 // 单个字段序列化后超过这么多字符就不内联
-const REJECTED_LIMIT = 6000 // 退回清单内联的上限（字符），超过的部分只在文件里
+const REJECTED_LIMIT = 6000 // 退回清单内联的上限（字符），超过就按规则合并，完整的只在文件里
+// 合并后每类先列哪几条：头、尾、中间。挨着的几条多半出自同一个器件，看不出这一类铺得多开。
+const EXAMPLES = [() => 0, count => count - 1, count => Math.floor((count - 1) / 2)]
 const ALWAYS_INLINE = new Set(['stage', 'instructions', 'hint', 'rejected'])
 const NEVER_OMIT = new Set(['stage', 'hint', 'rejected'])
 
 const sizeNote = value => (Array.isArray(value) ? `${value.length} 项` : value !== null && typeof value === 'object' ? `${Object.keys(value).length} 个键` : `${String(value).length} 字符`)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-function capRejected(rejected, path) {
-  if (!Array.isArray(rejected) || JSON.stringify(rejected).length <= REJECTED_LIMIT) return rejected
-  const shown = []
-  let used = 0
-  for (const item of rejected) {
-    used += JSON.stringify(item).length + 1
-    if (used > REJECTED_LIMIT && shown.length > 0) break
-    shown.push(item)
+const sizeOf = value => JSON.stringify(value).length + 1 // 加 1 是数组里的逗号
+
+/** 单条太长时截短，说明没列完；放得下的原样返回。 */
+function clip(text, limit) {
+  if (sizeOf(text) <= limit) return text
+  const chars = [...text]
+  let cut
+  // 引号、换行序列化后会变长，一次按字数截不准。
+  for (let keep = Math.min(chars.length, limit); cut === undefined || (sizeOf(cut) > limit && keep > 0); keep = Math.floor(keep * 0.8)) {
+    cut = `${chars.slice(0, keep).join('')}……（这条太长，没有列完）`
   }
-  return [...shown, `……共 ${rejected.length} 条，这里列了前 ${shown.length} 条；完整清单在 ${path} 的 rejected 里，改的时候一并看`]
+  return cut
+}
+
+/**
+ * 退回清单太长时按规则合并（归类和 wishproof stats 一样）：条数多的在前，每类开头写条数。
+ * 只截前面一段的话，排在后面的类别一条都露不出来，哪怕它条数最多。
+ * 名额的分法：先保证每类一条，再按 EXAMPLES 补到三条，剩下的空间从小类开始整类列全。
+ */
+async function capRejected(projectDir, rejected, path) {
+  if (!Array.isArray(rejected) || JSON.stringify(rejected).length <= REJECTED_LIMIT) return rejected
+  const lines = rejected.map(item => (typeof item === 'string' ? item : JSON.stringify(item)))
+  const groups = [...groupRules(rejected, await projectNames(projectDir)).values()]
+    .map(indexes => ({ indexes, shown: new Map() }))
+    .sort((a, b) => b.indexes.length - a.indexes.length)
+  let left = REJECTED_LIMIT - 300 // 留给表头和末尾的说明
+  const labelSize = count => (count === 1 ? 7 : 11 + 2 * String(count).length) // “【共 350 条，列 3 条】”最长时的字数
+  const take = (group, indexes, limit = Infinity) => {
+    const fresh = indexes.filter(index => !group.shown.has(index)).map(index => [index, clip(lines[index], limit)])
+    const cost = fresh.reduce((sum, [, text]) => sum + sizeOf(text), group.shown.size === 0 ? labelSize(group.indexes.length) : 0)
+    if (cost > left) return
+    left -= cost
+    for (const [index, text] of fresh) group.shown.set(index, text)
+  }
+  const share = Math.max(200, Math.floor(left / groups.length) - labelSize(rejected.length))
+  const [first, ...more] = EXAMPLES
+  const example = (group, pick) => [group.indexes[pick(group.indexes.length)]]
+  for (const group of groups) take(group, example(group, first), share)
+  const listed = groups.filter(group => group.shown.size > 0)
+  for (const pick of more) for (const group of listed) take(group, example(group, pick))
+  for (const group of [...listed].reverse()) take(group, group.indexes)
+
+  const hidden = groups.filter(group => group.shown.size === 0)
+  return [
+    `共 ${rejected.length} 条，按规则归成 ${groups.length} 类，条数多的在前。没列全的类只给了例子，同类的都要改；完整清单在 ${path} 的 rejected 里`,
+    ...listed.flatMap(({ indexes, shown }) => {
+      const texts = [...shown].sort((a, b) => a[0] - b[0]).map(([, text]) => text)
+      const label = `共 ${indexes.length} 条${shown.size < indexes.length ? `，列 ${shown.size} 条` : ''}`
+      return [`【${label}】${texts[0]}`, ...texts.slice(1)]
+    }),
+    ...(hidden.length > 0 ? [`还有 ${hidden.length} 类共 ${hidden.reduce((sum, group) => sum + group.indexes.length, 0)} 条放不下，只在完整清单里`] : []),
+  ]
 }
 
 export async function boundNeeds(projectDir, gate, needs) {
@@ -178,7 +222,7 @@ export async function boundNeeds(projectDir, gate, needs) {
   for (const [key, value] of Object.entries(needs)) {
     if (value === undefined) continue
     if (retry && !NEVER_OMIT.has(key) && same(before[key], value)) unchanged.push(key)
-    else if (key === 'rejected') out.rejected = capRejected(value, relative)
+    else if (key === 'rejected') out.rejected = await capRejected(projectDir, value, relative)
     else if (ALWAYS_INLINE.has(key) || JSON.stringify(value).length <= INLINE_LIMIT) out[key] = value
     else moved[key] = sizeNote(value)
   }
@@ -304,7 +348,7 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
     ...base,
     ok: false,
     ...(stage !== undefined ? { stage } : {}),
-    rejected: capRejected(rejected ?? [hint ?? '这个闸门现在不收这份数据，先用 run 看它要什么'], relativePath),
+    rejected: await capRejected(projectDir, rejected ?? [hint ?? '这个闸门现在不收这份数据，先用 run 看它要什么'], relativePath),
     count: (rejected ?? []).length,
     file: relativePath,
     hint: '按 rejected 改了再预检；完整清单在 file 里。预检不登记，查到没问题后用 run 正式交',
