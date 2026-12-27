@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { BOARDS_CODE, COPY_CODE } from '../src/eda-layout.js'
-import { MANUFACTURE_CODE } from '../src/eda-pcb.js'
+import { DRAW_CODE, MANUFACTURE_CODE, scriptArgs } from '../src/eda-pcb.js'
 import { NETLIST_CODE, checkBinding, editorSchematic, guarded } from '../src/eda-schematic.js'
 import { bindLayout, projectUuid, selectable } from '../src/layout-bind.js'
 
@@ -142,11 +142,23 @@ test('编辑器脚本：原理图和 PCB 都只开绑定的板子；搭配变了
   const runs = [[NETLIST_CODE, 'page'], [MANUFACTURE_CODE, 'p']]
   for (const [code, prefix] of runs) {
     const run = async (data, args, uuid) => { const fake = project(data, uuid); await script(code, fake.eda, { projectUuid: COPY, want: [], ...args }); return fake.opened }
-    assert.deepEqual(await run([treeBoard(1), treeBoard(2)], { board }), [`${prefix}2`])
+    assert.deepEqual(await run([treeBoard(1), treeBoard(2)], { bound: board }), [`${prefix}2`])
     assert.deepEqual(await run([treeBoard(1), treeBoard(2)], {}), [`${prefix}1`])
-    await assert.rejects(run([treeBoard(1), treeBoard(2, 'p9')], { board }), /“Board2”在副本里找不到/u)
-    await assert.rejects(run([treeBoard(2)], { board }, SOURCE), /当前窗口的工程不是/u)
+    await assert.rejects(run([treeBoard(1), treeBoard(2, 'p9')], { bound: board }), /“Board2”在副本里找不到/u)
+    await assert.rejects(run([treeBoard(2)], { bound: board }, SOURCE), /当前窗口的工程不是/u)
   }
+})
+
+test('编辑器脚本的参数：绑定的板子不盖掉计划里的板框', () => {
+  const plan = { board: { width: 600, height: 500 }, layers: 2 }
+  const bound = { name: 'B', schematic: 's', pcb: 'p' }
+  assert.deepEqual(scriptArgs(plan, { projectUuid: 'u' }), { ...plan, projectUuid: 'u', bound: undefined }, '没绑定的工程')
+  assert.deepEqual(scriptArgs(plan, { projectUuid: 'u', board: bound }), { ...plan, projectUuid: 'u', bound })
+  assert.throws(() => scriptArgs({ bound }, { projectUuid: 'u' }), { code: 'EDITOR' })
+  // 画板的脚本从 board 取板框，从 bound 认板子，两样不混。
+  assert.match(DRAW_CODE, /ARGS\.board\.width/u)
+  assert.match(DRAW_CODE, /ARGS\.bound \?/u)
+  assert.doesNotMatch(DRAW_CODE, /ARGS\.board\.(?:schematic|pcb|name)/u)
 })
 
 test('编辑器脚本：读板子带上类型，单独放着的原理图另列', async () => {

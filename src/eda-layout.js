@@ -107,7 +107,7 @@ export function editorLayout() {
   }
   const bound = async (projectDir, code) => {
     const project = await open(projectDir)
-    return runInProgramWindow(code, { projectUuid: project.projectUuid, board: project.board }, { timeoutMs: 180000 })
+    return runInProgramWindow(code, { projectUuid: project.projectUuid, bound: project.board }, { timeoutMs: 180000 })
   }
   return {
     /** 把工程 uuid 复制成一个叫 name 的新工程，返回 {uuid, name, source: {uuid, name, team}}。 */

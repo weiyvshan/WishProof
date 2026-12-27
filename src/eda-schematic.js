@@ -94,17 +94,17 @@ const OPEN_CODE = `for (let i = 0; i < 15; i++) {
 }
 throw new Error('打开工程 ' + ARGS.uuid + ' 失败');`
 
-// 绑定了用户工程里的某块板子时（ARGS.board，见 layout-bind.js），原理图和 PCB 都只认这一块：两份文档的 UUID 要同时对上。
+// 绑定了用户工程里的某块板子时（ARGS.bound，见 layout-bind.js），原理图和 PCB 都只认这一块：两份文档的 UUID 要同时对上。
 // 程序自建的工程没有这一项，照旧取第一块。
-export const BOUND_BOARD = `d => d.pcb && d.schematic && d.schematic.uuid === ARGS.board.schematic && d.pcb.uuid === ARGS.board.pcb`
-export const LOST_BOARD = `'绑定的板子“' + ARGS.board.name + '”在副本里找不到了：它的原理图或 PCB 被删了，或者换了搭配'`
+export const BOUND_BOARD = `d => d.pcb && d.schematic && d.schematic.uuid === ARGS.bound.schematic && d.pcb.uuid === ARGS.bound.pcb`
+export const LOST_BOARD = `'绑定的板子“' + ARGS.bound.name + '”在副本里找不到了：它的原理图或 PCB 被删了，或者换了搭配'`
 
 // 公共前缀：核对当前工程，取原理图页的上下文，打开页面（DRC、网表只在打开的页面上可用）。
 export const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
 if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
 const boards = p.data.filter(d => d.itemType === 'Board' && d.schematic && d.schematic.page && d.schematic.page.length);
-const board = ARGS.board ? boards.find(${BOUND_BOARD}) : boards[0];
-if (!board) throw new Error(ARGS.board ? ${LOST_BOARD} : '工程里没有带原理图的板子');
+const board = ARGS.bound ? boards.find(${BOUND_BOARD}) : boards[0];
+if (!board) throw new Error(ARGS.bound ? ${LOST_BOARD} : '工程里没有带原理图的板子');
 const page = board.schematic.page[0];
 const ctx = { projectId: p.uuid, schematicName: board.schematic.name, pageName: page.name };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -501,7 +501,7 @@ export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
       if (record?.projectUuid === undefined) throw new EdaError('还没有画过原理图（缺 wish/eda.json）')
       const project = await ensureProject(projectDir)
       try {
-        return await invoke(guarded(NETLIST_CODE), { projectUuid: project.projectUuid, board: project.board }, { session: project.sessionId, timeoutMs: 120000 })
+        return await invoke(guarded(NETLIST_CODE), { projectUuid: project.projectUuid, bound: project.board }, { session: project.sessionId, timeoutMs: 120000 })
       } catch (error) {
         if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
         throw error

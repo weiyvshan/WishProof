@@ -47,8 +47,8 @@ async function attachLibrary(components) {
 export const CONTEXT = `const p = await eda.dmt_Project.getCurrentProjectInfo();
 if (!p || p.uuid !== ARGS.projectUuid) throw new Error('当前窗口的工程不是 ' + ARGS.projectUuid);
 const boards = p.data.filter(d => d.itemType === 'Board' && d.pcb && d.schematic);
-const boardItem = ARGS.board ? boards.find(${BOUND_BOARD}) : boards[0];
-if (!boardItem) throw new Error(ARGS.board ? ${LOST_BOARD} : '工程里没有带 PCB 的板子');
+const boardItem = ARGS.bound ? boards.find(${BOUND_BOARD}) : boards[0];
+if (!boardItem) throw new Error(ARGS.bound ? ${LOST_BOARD} : '工程里没有带 PCB 的板子');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function settle() {
   let last;
@@ -672,10 +672,21 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
 }
 
 /** 默认的 PCB 编辑器接入。测试时换成假的。 */
+/**
+ * 交给编辑器脚本的参数：在这一步自己的参数上补工程和绑定的板子。
+ * 计划里的 board 是板框，绑定的板子叫 bound：两个用过同一个名字，板框被盖掉，画什么板都失败。
+ */
+export function scriptArgs(args, project) {
+  const own = { projectUuid: project.projectUuid, bound: project.board }
+  const taken = Object.keys(own).filter(key => args[key] !== undefined)
+  if (taken.length > 0) throw new EdaError(`编辑器脚本的参数重名：${taken.join('、')}`)
+  return { ...args, ...own }
+}
+
 export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
   const call = async (projectDir, code, args, timeoutMs) => {
     const project = await ensureProject(projectDir)
-    const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), { ...args, projectUuid: project.projectUuid, board: project.board }, { session: session ?? project.sessionId, timeoutMs })
+    const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), scriptArgs(args, project), { session: session ?? project.sessionId, timeoutMs })
     if (value === null || typeof value !== 'object') throw new EdaError('编辑器脚本没有返回结果')
     return { project, ...value }
   }

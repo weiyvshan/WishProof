@@ -268,7 +268,7 @@ function editor({ pages = {}, netlist = {}, imported = true, pcb = [] } = {}) {
     pcb_Document: { importChanges: async () => imported },
   }
   const AsyncFunction = (async () => {}).constructor
-  return { steps, run: code => new AsyncFunction('eda', 'ARGS', guarded(code))(eda, { projectUuid: 'copy', board: { name: 'B', schematic: 's', pcb: 'p' } }) }
+  return { steps, run: code => new AsyncFunction('eda', 'ARGS', guarded(code))(eda, { projectUuid: 'copy', bound: { name: 'B', schematic: 's', pcb: 'p' } }) }
 }
 
 test('编辑器脚本：逐页列器件，不碰网表', async () => {
