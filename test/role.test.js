@@ -139,6 +139,14 @@ test('提醒：用户刚说完时核对一次数字；标的和内容不像、�
   for (const [kind, text] of [['electrical', 'U1 每个电源脚放 100nF 去耦电容，底面铺地'], ['electrical', 'U2 的输入电容放在顶面靠近引脚'], ['electrical', 'U3 输出电容 22uF 贴片，背面散热焊盘接地'], ['function', 'U1 背面可以贴散热片'], ['function', '四块灯板可以拼板成一块大屏'], ['function', '支持 SMT 标准型 Type-C 座充电']]) assert.equal(check('w', board, { id: 'E1', kind, source: 'user', text }), '', text)
   for (const text of ['位号要印，不印 logo', '丝印只印位号，不印型号和阻值', '丝印要求：位号清晰，不显示元件值', '三防漆两层']) assert.equal(check('w', board, MF('other', text)), '', text)
   assert.match(check('w', board, M('M2', 'other', 'C5 滤波电容放底面')), /role 改成 place/u)
+  // 实际拆需求时碰到的误报
+  for (const text of ['不开安装孔', '安装孔：不设']) assert.equal(check('w', board, M('M2', 'other', text)), '', text)
+  assert.equal(check('w', board, M('M2', 'hole', '四角各一个安装孔，不接地', '3.2mm @ (4,4) (46,4) (4,26) (46,26)')), '')
+  const middle = M('M4', 'other', '按键放在背面正中间', '按键中心 (25,15)')
+  assert.match(check('w', board, middle), /放哪面另写一条/u)
+  assert.equal(check('w', board, middle, M('M3', 'place', '按键', '放底面')), '', '另写了 place 的不再提醒')
+  assert.match(boardReading(made('w', [board, M('M5', 'board_limit', '板子大小', '不超过 60x40mm')])).says, /别的要求：板子大小：不超过 60x40mm$/u)
+  assert.equal(boardReading(made('w', [{ ...board, confirmedBy: '可以' }])).source, '用户确认过的')
   // 整块板放哪面、禁放区
   for (const [text, value, role] of [['元件放哪面', '只放顶面', 'sides'], ['两面都可以放元件', undefined, 'sides'], ['底面 20x10mm @ (25,15) 不放元件', undefined, 'keepout'], ['底面贴电池，不能放元件', '20x10mm @ (25,15)', 'keepout']]) assert.match(check('w', board, M('M2', 'other', text, value)), new RegExp(`role 改成 ${role}`, 'u'), text)
   assert.match(check('w', board, M('M2', 'keepout', '底面贴电池', '20x10mm @ (25,15)')), /内容里写了放哪一面/u)

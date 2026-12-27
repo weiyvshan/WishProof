@@ -88,7 +88,7 @@ const SHAPED_THING = /屏|键|钮|电池|太阳能|排针|接头|表盘|孔|窗|
 
 // 标了 other，说的却是安装孔，或某个器件固定在哪、放哪面：程序不会照着做。
 const HOLE = /(?:安装|螺丝|螺钉|固定|定位)(?:过)?孔|\bM\d+(?:\.\d+)?\s*的?\s*(?:过)?孔|mounting\s*holes?/iu
-const NO_HOLE = /(?:不要|不用|不需要|不打|不留|没有|无)[^,;]{0,6}孔|孔[^,;]{0,6}(?:周围|附近|旁边)|不放|禁放/u
+const NO_HOLE = /(?:不要|不用|不需要|不打|不开|不设|不做|不钻|不留|没有|无)[^,;]{0,6}孔|孔\s*:\s*(?:不要|不用|不需要|不打|不开|不设|不做|不留|无|没有)|孔[^,;]{0,6}(?:周围|附近|旁边)|不放|禁放/u
 const CASE = /外壳|机壳|壳体|壳子|面板|底板|支架/u
 const DEVICE = new RegExp(`接口|连接器|插座|母座|公座|插口|端子|排针|排母|开关|按键|按钮|旋钮|USB|Type-?C|RJ-?\\d+|HDMI|SD\\s?卡|[座口](?:$|[\\s,;:(在朝离中装放靠位])|电感|电容|电阻|芯片|模块|模组|传感器|指示灯|LED|数码管|二极管|三极管|蜂鸣器|晶振|天线|${REF_TEXT}`, 'iu')
 const FACE = /(?<!不[^,;:]{0,3})(?:放|装|摆|贴|焊|在|位于)(?:在|到|置在|置于)?\s*板?子?的?(?:顶|正|底|背|反)(?:面|层)/u
@@ -149,7 +149,7 @@ function onlyInText(item) {
     if (plated === undefined && /接地|镀铜|沉铜|金属化|(?:连?接)\s*(?:到|至)?\s*(?:[a-z_+]|金属|外壳|机壳|壳|大地|保护地)/iu.test(text)) return '接地、接网络'
     if (face === undefined && /(?:只|仅)[^,;]{0,4}(?:顶|正|底|背|反)(?:面|层)/u.test(text)) return '只避让一面'
     if (plated === undefined && clear === undefined && /避让/u.test(text)) return '避让'
-    const count = /(\d+|[一二两三四五六七八])\s*(?:个|只|处)(?!角)/u.exec(text)?.[1] ?? (/四个?角/u.test(text) ? '四' : undefined)
+    const count = /(?<!各|每[^,;]{0,3})(\d+|[一二两三四五六七八])\s*(?:个|只|处)(?!角)/u.exec(text)?.[1] ?? (/四个?角/u.test(text) ? '四' : undefined)
     const wanted = count === undefined ? undefined : /\d/u.test(count) ? Number(count) : DIGITS[count]
     return wanted !== undefined && wanted !== points.length ? `${wanted} 个孔（坐标有 ${points.length} 个）` : undefined
   }
@@ -204,6 +204,7 @@ export function boardReading(contract, { words, before } = {}) {
   if (thing) check.push(`${board.id} 标的是整块板，内容写的却是“${board.text}”：请用户确认说的是不是这块板`)
   else if (limitIn(heading.replace(/最小系统/gu, '')) !== undefined && !items.some(item => item.role === 'board_limit')) check.push(`${board.id}“${board.text}”像是上限或下限，标的却是定下来的大小：请用户确认板子就做 ${box.join(' × ')} mm`)
   const roles = new Set(items.map(item => item.role))
+  const faced = item => items.some(other => other.role === 'place' && readPlaceItem(other).layer !== undefined && item.text.includes(other.text))
   const making = new Map(items.map(item => [item.id, readsAsMaking(item, roles)]))
   for (const item of items) {
     const role = making.get(item.id)
@@ -213,6 +214,7 @@ export function boardReading(contract, { words, before } = {}) {
   }
   for (const item of items) if (item.kind !== 'mechanical' || making.get(item.id) !== undefined) continue
     else if (item.role === 'other' && readsAsBoard(item)) check.push(`${item.id}（${whole(item)}）像在说板框，标的却是 other，程序不会照它画：请用户确认，是的话改 role`)
+    else if (item.role === 'other' && readsAsPlace(item) === 'face' && faced(item)) continue // 放哪面已经另写了 place
     else if (item.role === 'other' && readsAsPlace(item)) check.push(`${item.id}（${whole(item)}）${PLACE_HINT[readsAsPlace(item)]}`)
   if (shape === undefined && !odd) {
     // 许愿的原话只在刚拆完约束时比：用户后来改主意了，原话不会跟着变
@@ -224,7 +226,7 @@ export function boardReading(contract, { words, before } = {}) {
       if (part) check.push(`${board.id} 的内容提到“${part[0]}”，取值里没有：请用户确认要不要`)
     }
   }
-  const fixed = items.filter(item => item.role !== undefined && item.role !== 'other' && !isBoardItem(item))
+  const fixed = items.filter(item => item.role !== undefined && item.role !== 'other' && (!isBoardItem(item) || item.role === 'board_limit'))
   // 写在别的类别里的“双面贴片”：程序只认 role 为 sides 的那条
   const allowed = readSidesItem(items.find(item => item.role === 'sides') ?? { text: '只放顶面' }).allowed
   for (const item of items) {
@@ -242,7 +244,7 @@ export function boardReading(contract, { words, before } = {}) {
   return {
     id: board.id,
     says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。别的要求：${fixed.map(whole).join('；')}` : ''}`,
-    source: { user: '用户说的', derived: '推出来的', assumed: '假设，等用户确认' }[board.source],
+    source: board.confirmedBy !== undefined ? '用户确认过的' : { user: '用户说的', derived: '推出来的', assumed: '假设，等用户确认' }[board.source],
     ...(check.length > 0 ? { check } : {}),
   }
 }

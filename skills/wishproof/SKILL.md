@@ -75,7 +75,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 
 ## 需求契约
 
-契约在 `wish/contract.json`，给人看的版本是 `contract.md`。新工程由 `run` 建，用户的回答由 `answer` 写进去并锁定，平时不用直接改。
+契约在 `wish/contract.json`，给人看的版本是 `wish/contract.md`。新工程由 `run` 建，用户的回答由 `answer` 写进去并锁定，平时不用直接改。
 
 - **改、删锁定的约束，豁免闸门**，都要有用户的原话。需求变了用 `revise` 开新版本，先读 [guide/contract.md](guide/contract.md)。
 - **发现前面某一步要改**（漏了模块、要换芯片、看截图不满意）：用 `wish_contract` 工具把那一步登记为 `fail`，再 `run` 就退回那一步，它后面的闸门自动作废重跑，评审要重新请用户看。命令行是 `wishproof contract gate --dir <工程目录> --args fail.json`：

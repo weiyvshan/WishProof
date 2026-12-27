@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // wishproof 命令行：任何 Agent 宿主都可以通过它使用内核。输出一律是一行 JSON。
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { COMMANDS, readOptions } from './cli-args.js'
 import { fetchDatasheet } from './datasheet.js'
@@ -71,9 +71,15 @@ function projectDir(given) {
   return resolve(given['--dir'])
 }
 
+/** --args 的文件：先按当前目录找，没有再到工程目录里找（--data 就是按工程目录算的）。 */
+async function argsFile(given) {
+  const places = [resolve(given['--args']), ...(typeof given['--dir'] === 'string' ? [resolve(given['--dir'], given['--args'])] : [])]
+  for (const path of places) if (await access(path).then(() => true, () => false)) return path
+  throw new LedgerError('NO_FILE', `找不到 --args 的文件，找过 ${[...new Set(places)].join('、')}`)
+}
+
 async function readArgs(given) {
-  const file = given['--args']
-  const raw = file !== undefined ? await readFile(file, 'utf8') : await readStdin()
+  const raw = given['--args'] !== undefined ? await readFile(await argsFile(given), 'utf8') : await readStdin()
   return raw.trim() === '' ? {} : JSON.parse(raw)
 }
 

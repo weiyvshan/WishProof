@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -95,6 +95,12 @@ test('命令行：参数写错时什么都不做；结果是一行 JSON', async 
 
   assert.equal(answer(['run', '--dir', dir, '--wish', '小灯板']).value.state, 'needs_items')
   assert.equal(answer(['run', '--dir', dir, '--args', items]).value.state, 'needs_input')
+  // --args 写相对路径时，当前目录没有就到工程目录里找
+  const near = join(dir, 'near')
+  await mkdir(near)
+  await writeFile(join(near, 'only-here.json'), await readFile(items, 'utf8'))
+  assert.equal(answer(['run', '--dir', near, '--args', 'only-here.json']).value.state, 'needs_input')
+  assert.equal(answer(['run', '--dir', near, '--args', 'nowhere.json']).code, 'NO_FILE')
   // answer、contract 没给 --args 时从标准输入读
   assert.equal(answer(['answer', '--dir', dir], JSON.stringify({ answers: [{ id: 'M1' }], approved_by: '可以' })).ok, true)
   assert.equal(JSON.parse(await readFile(join(dir, 'wish/contract.json'), 'utf8')).items.M1.source, 'user')
