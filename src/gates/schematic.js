@@ -5,9 +5,10 @@
 //      分两步要数据：先只交连接关系，核对后固定在 wish/schematic-connections.json；再交画法。也收一次交齐的。
 // netlist：从编辑器导出网表，逐引脚对照交回的连接关系。
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { readJson, writeWish } from '../json-file.js'
 import { checkValue } from '../library.js'
 import { keptModules, mergeModules, moduleNotes, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
 import { carryDrawing, PLACE_SCHEMA, placeModules } from '../module-carry.js'
@@ -108,11 +109,6 @@ const SNAPSHOT_KEYS = ['components', 'wires', 'texts', 'frames']
 /** 几组图元 ID 按类合并、去重。 */
 const unionIds = (...groups) => Object.fromEntries(CREATED_KEYS.map(key => [key, [...new Set(groups.flatMap(group => group?.[key] ?? []))]]))
 
-async function readJson(projectDir, file) {
-  const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
-
 /**
  * 把画图脚本带回的工程文件存成 wish/project-r<版本>.epro2。同一版里原理图和 PCB 两个闸门写同一个文件，后写的更全。
  * 写之前清空里面的编辑器账号信息，工程目录常会公开。
@@ -131,11 +127,6 @@ export async function saveProjectFile(projectDir, revision, drawn) {
   await writeFile(join(projectDir, path), cleaned)
   const note = warning ? `。${path}：${warning}` : ''
   return { project_file: path, tail: `。整个工程存了一份在 ${path}，宿主里装了查看器时点开它可以缩放、点选着看${note}`, ...(warning ? { warning: note } : {}) }
-}
-
-async function writeWish(projectDir, name, content) {
-  await mkdir(join(projectDir, 'wish'), { recursive: true })
-  await writeFile(join(projectDir, 'wish', name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
 }
 
 /** 选型表按 C 编号汇总：型号、数量之和、用途、功能块。 */

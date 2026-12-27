@@ -3,8 +3,9 @@
 // 每条电源轨在原理图上有对应的网络，模块在哪条轨上算了电流就真的接在那条轨上，接了的也都算了电流；
 // 跨模块的信号网络逐个对到系统预算里的信号上，两端的模块对得上。
 // 电流和连接都由程序从前面几步的结果里算，只有“哪个网络是预算里的哪个信号”要 Agent 交。只在本地核对。
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readJson } from '../json-file.js'
 import { BUDGET_MARGIN, railFeeds, railTotals, readBudget } from './budget.js'
 import { connectivity, readModules } from './module.js'
 
@@ -36,11 +37,6 @@ const INTEGRATION_MD = 'wish/integration.md'
 const round = value => Math.round(value * 100) / 100
 const upper = value => String(value).trim().toUpperCase()
 const nonEmpty = value => typeof value === 'string' && value.trim() !== ''
-
-async function readJson(projectDir, file) {
-  const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
 
 /** 每个网络碰到了哪些模块：Map<网络名, Set<模块名>>。 */
 function modulesOnNets(wiring, owner) {

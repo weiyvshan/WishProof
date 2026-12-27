@@ -6,17 +6,17 @@ import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readJsonFile } from './json-file.js'
 import { LedgerError } from './ledger.js'
 import { checkModule, moduleDigest } from './library.js'
 import { bindingDigest, readBinding } from './module-bind.js'
-import { bad, compareSource, readJson, readNetlist } from './module-cut.js'
+import { bad, compareSource, needJson, readNetlist } from './module-cut.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 /** 公开的和私有的模块库。私有的不提交。 */
 export const LIBRARIES = [{ dir: join(ROOT, 'library'), private: false }, { dir: join(ROOT, 'library-private'), private: true }]
 const FILES = ['module.json', 'drawing.json', 'drawn.json', 'binding.json', 'schematic.png', 'module.md', 'LICENSE']
 export const fileDigest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
-const optional = file => readJson(file).catch((error) => { if (error.code === 'BAD_MODULE' && /找不到/u.test(error.message)) return undefined; throw error })
 const save = (file, data) => writeFile(file, `${JSON.stringify(data, null, 2)}\n`)
 const today = now => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-')
 
@@ -49,12 +49,12 @@ export async function scanLibrary(libraries = LIBRARIES) {
     for (const { name } of names.filter(item => item.isDirectory() && !item.name.startsWith('_')).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const folder = join(dir, name)
       try {
-        const data = await readJson(join(folder, 'module.json'))
-        const drawing = await optional(join(folder, 'drawing.json'))
+        const data = await needJson(join(folder, 'module.json'))
+        const drawing = await readJsonFile(join(folder, 'drawing.json'))
         const { errors } = checkModule(data, { folder: name, drawing })
         if (errors.length > 0) { skipped.push({ dir: folder, why: errors.join('；') }); continue }
         const binding = await readBinding(folder, data)
-        const broken = await checkDrawn(folder, data, drawing, binding, await optional(join(folder, 'drawn.json')))
+        const broken = await checkDrawn(folder, data, drawing, binding, await readJsonFile(join(folder, 'drawn.json')))
         if (broken.length > 0) { skipped.push({ dir: folder, why: `批准以后改过：${broken.join('；')}` }); continue }
         if (modules.some(item => item.id === data.id)) { skipped.push({ dir: folder, why: `和另一个库里的 ${data.id} 重名` }); continue }
         modules.push({ id: data.id, dir: folder, private: hidden === true, data, drawing, binding })
@@ -73,9 +73,9 @@ const asDraft = ({ approval: _approval, retired: _retired, ...data }) => ({ ...d
 export async function readyToApprove({ dir, from }) {
   const folder = resolve(dir)
   const problems = []
-  const data = await readJson(join(folder, 'module.json'))
-  const drawing = await optional(join(folder, 'drawing.json'))
-  const drawn = await optional(join(folder, 'drawn.json'))
+  const data = await needJson(join(folder, 'module.json'))
+  const drawing = await readJsonFile(join(folder, 'drawing.json'))
+  const drawn = await readJsonFile(join(folder, 'drawn.json'))
   const { errors, gaps } = checkModule(asDraft(data), { folder: basename(folder), drawing })
   problems.push(...errors, ...gaps)
   // 只在批准时要求：以前批准的没有这一项，不能因此读不通过。
@@ -106,10 +106,10 @@ export async function approveModule({ dir, words, by = '用户', delegated = fal
   const approval = data => ({ by, words: words.trim(), at: today(now), sha256: data, ...(delegated ? { delegated: true } : {}) })
   if (inside) {
     // 代审通过、已经在库里的，用户看过以后补上自己的确认。内容要和代审时一样。
-    const data = await readJson(join(folder, 'module.json'))
-    const drawing = await optional(join(folder, 'drawing.json'))
+    const data = await needJson(join(folder, 'module.json'))
+    const drawing = await readJsonFile(join(folder, 'drawing.json'))
     const { errors } = checkModule(data, { folder: basename(folder), drawing })
-    errors.push(...await checkDrawn(folder, data, drawing, await readBinding(folder, data), await optional(join(folder, 'drawn.json'))))
+    errors.push(...await checkDrawn(folder, data, drawing, await readBinding(folder, data), await readJsonFile(join(folder, 'drawn.json'))))
     if (errors.length > 0) throw bad(`${data.id} 现在就有错：${errors.join('；')}`)
     if (data.status !== 'usable' || data.approval.delegated !== true) throw bad(`${data.id} 不是等你确认的状态`)
     if (delegated) throw bad(`${data.id} 已经代审过了，要用户自己确认`)

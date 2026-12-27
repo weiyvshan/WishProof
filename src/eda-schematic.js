@@ -3,9 +3,9 @@
 //
 // 画图用画布图元接口（sch_Primitive*.create）在打开的图页上画，再 sch_Document.save() 保存。
 // 不用源数据接口（sch_Source*）：全在线模式下工程在云端，源数据接口画的导线、文字关掉窗口就丢（V4.1.126 实测）。
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename } from 'node:path'
 import { EdaError, closeWindow, dropProgramWindow, invoke, listSessions, programWindow } from './eda.js'
+import { readJson, writeWish } from './json-file.js'
 
 // 器件库符号：外形包围盒和引脚（坐标相对锚点，旋转 0 时）。
 const SYMBOLS_CODE = `const out = {};
@@ -398,15 +398,8 @@ export function slug(text) {
   return `wishproof-${ascii || 'board'}-${Date.now().toString(36)}`
 }
 
-export async function readRecord(projectDir) {
-  const raw = await readFile(join(projectDir, 'wish', 'eda.json'), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
-
-export async function writeRecord(projectDir, record) {
-  await mkdir(join(projectDir, 'wish'), { recursive: true })
-  await writeFile(join(projectDir, 'wish', 'eda.json'), `${JSON.stringify(record, null, 2)}\n`, 'utf8')
-}
+export const readRecord = projectDir => readJson(projectDir, 'wish/eda.json')
+export const writeRecord = (projectDir, record) => writeWish(projectDir, 'eda.json', record)
 
 /**
  * 原理图是用户的（见 layout-bind.js）时，开工程之前先核对记录。

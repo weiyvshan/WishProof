@@ -11,7 +11,7 @@ import { editorSchematic } from './eda-schematic.js'
 import { CIRCUIT_SCHEMA, circuitInstructions, createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { checkModule, checkValue, moduleDigest, renderText, splitPin, STAGE_NAMES } from './library.js'
 import { bindingDigest, readBinding, onlyDraft } from './module-bind.js'
-import { bad, readJson } from './module-cut.js'
+import { bad, needJson } from './module-cut.js'
 import { pageGeometry } from './layout.js'
 import { fileDigest } from './module-store.js'
 import { cropPng, pngSize } from './png-crop.js'
@@ -134,7 +134,7 @@ export function moduleMarkdown(data) {
  */
 export async function drawModule({ dir, drawing, check = false }, { editor = editorSchematic(), work = REVIEW } = {}) {
   const folder = resolve(dir)
-  const data = await readJson(join(folder, 'module.json'))
+  const data = await needJson(join(folder, 'module.json'))
   onlyDraft(data)
   const { errors } = checkModule(data)
   if (errors.length > 0) throw bad(`module.json 有错，先改好：${errors.join('；')}`)
@@ -150,7 +150,7 @@ export async function drawModule({ dir, drawing, check = false }, { editor = edi
       parts: binding.parts.map(part => ({ ref: part.ref, lcsc: part.lcsc, shows: data.parts.find(item => item.ref === part.ref)?.value ?? part.mpn, bbox: symbols[part.lcsc]?.bbox, pins: symbols[part.lcsc]?.pins?.map(({ number, name, side, x, y }) => ({ number, name, side, x, y })), ...(symbols[part.lcsc]?.error ? { error: symbols[part.lcsc].error } : {}) })),
       ...(previous ? { previous } : {}) }),
   })
-  if (drawing === undefined) return ask(undefined, await readJson(join(folder, 'drawing.json')).then(({ format: _format, symbols: _symbols, ...rest }) => rest, () => undefined))
+  if (drawing === undefined) return ask(undefined, await needJson(join(folder, 'drawing.json')).then(({ format: _format, symbols: _symbols, ...rest }) => rest, () => undefined))
   const wrong = []
   checkValue(drawing, DRAW_SCHEMA, '', wrong)
   const placed = wrong.length > 0 ? { problems: wrong } : placeOnPage(drawing, data)

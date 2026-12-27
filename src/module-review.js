@@ -6,10 +6,11 @@ import { drawSheets } from './kicad-draw.js'
 import { samePart } from './kicad-import.js'
 import { sheetLocator, localSource } from './kicad-source.js'
 import { placedSymbols } from './kicad.js'
+import { readJsonFile } from './json-file.js'
 import { LedgerError } from './ledger.js'
 import { checkModule, STAGE_NAMES } from './library.js'
 import { bindingDigest, circuitDigest, readBinding, renumbered } from './module-bind.js'
-import { homeArea, readJson, readNetlist } from './module-cut.js'
+import { homeArea, needJson, readNetlist } from './module-cut.js'
 import { checkPlan, readPlan, reviewOf } from './module-plan.js'
 import { LIBRARIES } from './module-store.js'
 
@@ -24,7 +25,7 @@ async function inLibrary(folder, data, binding, libraries) {
   for (const { dir } of libraries) {
     const old = join(dir, String(data.id))
     if (data.id === undefined || resolve(old) === resolve(folder)) continue
-    const found = await readFile(join(old, 'module.json'), 'utf8').then(JSON.parse).catch(() => undefined)
+    const found = await readJsonFile(join(old, 'module.json')).catch(() => undefined)
     if (found === undefined) continue
     const bound = await readBinding(old, found).catch(() => undefined)
     return {
@@ -40,7 +41,7 @@ async function inLibrary(folder, data, binding, libraries) {
 
 /** 切好的模块里给人看的部分；没有时是 undefined。 */
 async function readDraft(folder, netlist, target, libraries = []) {
-  const data = await readFile(join(folder, 'module.json'), 'utf8').then(JSON.parse, (error) => { if (error.code === 'ENOENT') return undefined; throw error })
+  const data = await readJsonFile(join(folder, 'module.json'))
   if (data === undefined) return undefined
   const mine = new Set(data.parts.map(part => part.source_ref))
   const outside = net => netlist.parts.filter(part => !mine.has(part.ref) && part.pins.some(pin => pin.net === net)).map(part => part.ref)
@@ -130,7 +131,7 @@ export async function reviewModules({ from, plan: file, library = 'library-draft
   const netlist = await readNetlist(from)
   const { plan, drafts } = await readPlan(file)
   const target = resolve(out ?? join(dirname(resolve(file)), 'review.html'))
-  const { name } = (await readJson(join(resolve(from), 'import.json'))).source
+  const { name } = (await needJson(join(resolve(from), 'import.json'))).source
   const source = await localSource(join(resolve(from), 'source'), { project: name })
   const files = new Map(source.files.filter(([item]) => item.endsWith('.kicad_sch')).map(([item, data]) => [item, data.toString('utf8')]))
   const sheets = drawSheets(files, placedSymbols(files, source.roots, { project: name, locate: sheetLocator(source.files) }))

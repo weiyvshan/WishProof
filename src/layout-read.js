@@ -3,11 +3,12 @@
 // - 必须停（must_fix）：画不了，或者画出来会和用户的图对不上。由用户在原工程里改，再 --fresh 重新复制；
 // - 确认一次就继续（confirm）：用户看过、同意就行。同意记在 wish/layout-read.json，问题没变就不再问。
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inferNetKind } from './circuit-schema.js'
 import { editorLayout } from './eda-layout.js'
 import { diffNetlist } from './gates/schematic.js'
+import { readJson, writeWish } from './json-file.js'
 import { POWER_NET } from './kicad-import.js'
 import { bindLayout } from './layout-bind.js'
 import { LedgerError } from './ledger.js'
@@ -210,11 +211,6 @@ export function boardChanges(circuit, parts, footprints = {}) {
   return [...removed.map(item => `板上没有 ${item.ref}`), ...[...placed.keys()].filter(ref => !known.has(ref)).map(ref => `板上多了 ${ref}`), ...swapped, ...clash, ...nets.map(net => `网络 ${net.was ? `${net.was}（现在叫 ${net.name}）` : net.name} 变了：${[...net.added.map(pin => `多了 ${pin}`), ...net.removed.map(pin => `少了 ${pin}`)].slice(0, 6).join('、')}`)]
 }
 
-const readJson = async (dir, name) => { const raw = await readFile(join(dir, 'wish', name), 'utf8').catch(() => undefined); return raw === undefined ? undefined : JSON.parse(raw) }
-async function writeJson(dir, name, value) {
-  await mkdir(join(dir, 'wish'), { recursive: true })
-  await writeFile(join(dir, 'wish', name), `${JSON.stringify(value, null, 2)}\n`, 'utf8')
-}
 
 const short = ({ refs, ...item }) => item
 
@@ -231,7 +227,7 @@ export async function runLayout({ confirm: words, ...args }, { editor = editorLa
   if (state !== 'bound') return { state, ...bound }
 
   const { dir } = args
-  const before = await readJson(dir, SCHEMATIC)
+  const before = await readJson(dir, `wish/${SCHEMATIC}`)
   const placed = await editor.placed(dir)
   const early = placedProblems(placed)
   // 位号不对就不读网表，也就还没有连接关系；别的问题等用户改好再查。
@@ -239,13 +235,13 @@ export async function runLayout({ confirm: words, ...args }, { editor = editorLa
   const { circuit, mustFix, confirm, summary } = got === undefined ? { mustFix: early, confirm: [], summary: { components: placed.filter(item => item.type === 'part' && item.pcb).length, note: '还没有读网表：先改好这些，别的问题下一次再查' } } : readCircuit(got)
   // 同一个副本，连接关系却和上次读的不一样：有人改了副本里的原理图。以原工程为准，不能悄悄照着改过的画。
   // 没读好就停下来的那几次也留着底（layout-read.json 里的 circuit），用户在副本里改了照样看得出来。
-  const last = await readJson(dir, REPORT)
+  const last = await readJson(dir, `wish/${REPORT}`)
   const again = before?.source === 'user' && before.project.uuid === bound.copy.uuid
   const seen = last?.project?.uuid === bound.copy.uuid
   const base = again ? before.circuit : seen ? last.circuit : undefined
   // 没读好：上次的连接关系先不能用。同一个副本的留着做对比，标上 pending；上一个副本留下的删掉。契约也记一笔。
   const hold = async () => {
-    if (again) await writeJson(dir, SCHEMATIC, { ...before, pending: true })
+    if (again) await writeWish(dir, SCHEMATIC, { ...before, pending: true })
     else if (before?.source === 'user') await rm(join(dir, 'wish', SCHEMATIC))
     await suspendProvided(dir)
   }
@@ -272,7 +268,7 @@ export async function runLayout({ confirm: words, ...args }, { editor = editorLa
   // 只有上次列给用户看过的、一字没变的问题，才收这句同意。
   let accepted = last?.accepted?.digest === digest ? last.accepted : undefined
   if (accepted === undefined && given !== undefined && confirm.length > 0 && mustFix.length === 0 && last?.digest === digest) accepted = { digest, words: given, at }
-  await writeJson(dir, REPORT, { at, project: bound.copy, board: bound.board.name, ...(got ? { imported: got.imported } : {}), digest, must_fix: mustFix, confirm, ...(accepted ?? last?.accepted ? { accepted: accepted ?? last.accepted } : {}), summary, ...(base ?? circuit ? { circuit: base ?? circuit } : {}) })
+  await writeWish(dir, REPORT, { at, project: bound.copy, board: bound.board.name, ...(got ? { imported: got.imported } : {}), digest, must_fix: mustFix, confirm, ...(accepted ?? last?.accepted ? { accepted: accepted ?? last.accepted } : {}), summary, ...(base ?? circuit ? { circuit: base ?? circuit } : {}) })
 
   const file = `wish/${REPORT}`
   // 副本不是这次复制的，又没有底稿可比：这段时间有没有人改过它，看不出来。
@@ -285,7 +281,7 @@ export async function runLayout({ confirm: words, ...args }, { editor = editorLa
       : { state: 'needs_confirm', ...bound, summary, confirm: confirm.map(short), file, ...(given !== undefined ? { rejected: '这些问题还没有列给用户看过，或者和上次列的不一样，这句同意不算数' } : {}), hint: '把 confirm 逐条列给用户，不要替用户答应。用户同意就带 --confirm "<用户的原话>" 再运行；用户要改就在原工程里改好、保存后带 --fresh 重新运行' }
   }
   // 同一个副本再读一遍、连接没变：沿用原来那份。自动命名的网络名字可能变，换掉会让照它得出的结论白白作废。
-  await writeJson(dir, SCHEMATIC, { source: 'user', at, project: bound.copy, board: bound.board.name, circuit: base ?? circuit, board_footprints: Object.fromEntries(got.board.filter(item => item.footprint).map(item => [item.ref, item.footprint])), confirmed: confirm, ...(accepted ? { accepted } : {}) })
+  await writeWish(dir, SCHEMATIC, { source: 'user', at, project: bound.copy, board: bound.board.name, circuit: base ?? circuit, board_footprints: Object.fromEntries(got.board.filter(item => item.footprint).map(item => [item.ref, item.footprint])), confirmed: confirm, ...(accepted ? { accepted } : {}) })
   await syncProvided(dir)
   return { state: 'ready', ...bound, summary, file: `wish/${SCHEMATIC}`, ...(accepted ? { accepted: accepted.words } : {}) }
 }

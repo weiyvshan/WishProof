@@ -3,12 +3,13 @@
 // 结果写在 binding.json，不进 module.json：模块只认型号，换一颗料引脚编号就可能变。
 // 例如同样是 0603 的红灯，KiCad 的 1 脚是负极，立创 C2286 的 1 脚是正极，照编号接就装反了。
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { inferNetKind } from './circuit-schema.js'
 import { editorLibrary } from './eda.js'
+import { readJsonFile } from './json-file.js'
 import { checkModule, checkValue, parseValue, splitPin } from './library.js'
-import { bad, readJson, readNetlist, readValue } from './module-cut.js'
+import { bad, needJson, readNetlist, readValue } from './module-cut.js'
 import { checkPackages } from './package-check.js'
 
 const TEXT = { type: 'string', minLength: 1 }
@@ -209,9 +210,8 @@ export const bindingDigest = binding => createHash('sha256').update(JSON.stringi
 
 /** 模块文件夹里的定料记录。没有时是 undefined；模块的器件或连接改过以后带 stale。 */
 export async function readBinding(folder, data) {
-  const text = await readFile(join(folder, 'binding.json'), 'utf8').catch((error) => { if (error.code !== 'ENOENT') throw error })
-  if (text === undefined) return undefined
-  const binding = JSON.parse(text)
+  const binding = await readJsonFile(join(folder, 'binding.json'))
+  if (binding === undefined) return undefined
   return binding.circuit === circuitDigest(data) ? binding : { ...binding, stale: true }
 }
 
@@ -221,7 +221,7 @@ export async function readBinding(folder, data) {
  */
 export async function bindModule({ dir, choices, from }, { library = editorLibrary(), now = new Date() } = {}) {
   const folder = resolve(dir)
-  const data = await readJson(join(folder, 'module.json'))
+  const data = await needJson(join(folder, 'module.json'))
   onlyDraft(data)
   const { errors } = checkModule(data)
   if (errors.length > 0) throw bad(`module.json 有错，先改好：${errors.join('；')}`)

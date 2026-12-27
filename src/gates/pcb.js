@@ -7,10 +7,11 @@
 // geometry：从编辑器读回板上实际的图元，再做一遍本地检查（断头线、锐角、直角、未布通飞线）。
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
+import { readJson, writeWish } from '../json-file.js'
 import { toBoard, toParts } from '../eda-pcb.js'
 import { countColors, mirrorPng } from '../png-crop.js'
 import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
@@ -436,16 +437,6 @@ function roomAdvice(issues, hide) {
 const onlyAuto = (issues, board) => issues.every(issue => issue.kind.startsWith('label_')) && (board.labels ?? []).length > 0 && board.labels.every(label => label.auto)
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-async function readJson(projectDir, relative) {
-  const raw = await readFile(join(projectDir, relative), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
-
-async function writeWish(projectDir, name, content) {
-  await mkdir(join(projectDir, 'wish'), { recursive: true })
-  await writeFile(join(projectDir, 'wish', name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
-}
-
 /** 契约里的板子尺寸（mechanical 类、取值形如 50x30mm），换成 mil；没有时返回 undefined。 */
 export const boardSize = contract => boardOutline(contract).size
 
@@ -679,339 +670,398 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
 }
 
 /**
- * 构造 drc 闸门的执行器。
+ * drc 的开头：读原理图和契约，从编辑器（预检时用上次读到的）读封装，核对能不能画。
+ * 返回 {blocked}，或后面几步共用的 {ctx}。
+ */
+async function openBoard({ editor, rules, projectDir, contract, check }) {
+  const schematic = await readJson(projectDir, SCHEMATIC_JSON)
+  if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
+  const layers = layerCount(contract)
+  if (layers !== undefined && layers !== 2 && layers !== 4) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板和四层板` }
+  const block = mechanicalBlock(contract)
+  if (block !== undefined) return { blocked: block.reason }
+  const places = fixedPlaces(contract, rules)
+  const hide = hideWish(contract) // 用户同意放不下的位号不印
+  const layerTotal = layers ?? 2
+  const stack = { layers: copperLayers(layerTotal) }
+  const { size, shape } = boardOutline(contract)
+  const sides = boardSides(contract, size)
+
+  // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
+  const cached = (await readJson(projectDir, PARTS_JSON))?.parts
+  let parts
+  let fromEditor = false
+  // 加上槽孔检查之前存下的那份没有槽孔的数据，不能用它预检，当作没读过。
+  const complete = cached !== undefined && Object.values(cached).every(part => part.slots !== undefined || part.slotsUnknown !== undefined)
+  if (check && complete) parts = cached
+  else {
+    try {
+      // 画板会删掉板上原来的板框和开槽。不是程序画过的、又和契约不一样的先停下，不替用户删；一开始就查，不等计划都交了才说。
+      const known = [...(shape ? [shape] : []), ...((await readJson(projectDir, PCB_JSON))?.shapes ?? [])]
+      const drawn = await editor.outline(projectDir, known)
+      if (drawn !== undefined) return { blocked: `编辑器里已经有一个板框，和契约的不一样，也不是程序画的：${drawn}。画板会把它删掉重画，所以没有动它。告诉用户，由用户选：不要这个板框，就在编辑器里删掉它和板内的开槽、保存后再运行；想要的就是这个形状，把它写进契约；要保留它，PCB 由用户自己画，用 contract gate 把 drc、geometry、dfm、bom、export 都登记成 waived，note 写用户原话` }
+      parts = await editor.footprints(projectDir)
+    } catch (error) {
+      if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
+      throw error
+    }
+    parts = steady(parts, cached)
+    fromEditor = true
+  }
+  // 副本被改过的那份不存，否则改回来以后预检还拿它比。
+  const moved = schematic.source === 'user' ? copyChanged(schematic, parts) : []
+  if (moved.length > 0) return { blocked: moved[0] }
+  if (fromEditor) await writeWish(projectDir, 'pcb-parts.json', { parts })
+  const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
+  if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
+  const nets = boardNets(parts, schematic.circuit)
+  const mounts = holePads(places.holes, nets)
+  if (mounts.problems.length > 0) return { blocked: `${mounts.problems.join('；')}。原理图里有的网络：${Object.entries(nets).map(([name, net]) => net.schematic ?? name).slice(0, 30).join('、')}。告诉用户，用 contract revise 改这条约束，或者改原理图` }
+  stack.mounts = mounts.pads
+  const previous = await readJson(projectDir, PCB_JSON)
+  return { ctx: { editor, rules, projectDir, contract, check, schematic, layerTotal, stack, size, shape, sides, places, hide, parts, nets, previous, basis: basisOf(parts, nets) } }
+}
+
+/** 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。 */
+function resolveBoard({ rules, parts, nets, stack, places, shape, sides, hide }, plan) {
+  const { board, problems } = resolvePlan(plan, parts, nets, stack)
+  const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
+  if (shape !== undefined) board.region = regionOf(shape)
+  if (problems.length === 0) {
+    board.keepouts.push(...holeKeepouts(places.holes, board))
+    // 没写坐标的位号在这里放。布线之后再算一次：过孔的位置这时才知道。
+    placeLabels(board, parts, { rules, holes: places.holes, hide })
+  }
+  return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
+}
+
+/**
+ * 第一步，定板型：Agent 判断，程序核对后固定在 wish/pcb-profile.json，规范只下发适用的条目。
+ * 返回 {result}（要停下来），或 {profile, data, note}：data 是板型以外还没用的数据，note 说明这次刚固定。
+ */
+async function settleProfile({ projectDir, contract, check, parts, nets, basis, layerTotal }, given) {
+  let data = given
+  const stored = await readJson(projectDir, PROFILE_JSON)
+  let fixed = stored?.basis === basis ? stored : undefined
+  const needsProfile = rejected => ({
+    needs: {
+      stage: 'profile',
+      instructions: PROFILE_INSTRUCTIONS,
+      schema: PROFILE_SCHEMA,
+      types: PROFILE_TYPES,
+      hints: boardProfile(parts, nets, layerTotal).features,
+      parts: Object.values(parts).map(part => ({ ref: part.ref, lcsc: part.lcsc, footprint: part.footprint, pads: part.pads.map(pad => `${pad.number}:${nets[pad.net]?.schematic ?? pad.net}`).join(' ') })),
+      nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
+      ...(rejected !== undefined ? { rejected } : {}),
+      ...(stored?.profile ? { previous: { revision: stored.revision, name: stored.profile.name, features: stored.profile.features, note: '器件或网络变了，上一版的板型不再沿用，重新判断' } } : {}),
+      hint: '先定板型，再做布局。用 run 交回：{"data":{"drc":{"profile":{"features":[{"key":"typec","because":"J1 是 Type-C 座，只接了 VBUS、CC 和 GND"}]}}}}；板上只有通用电路时 features 写空数组',
+    },
+  })
+  let justFixed = false
+  if (check && data?.profile !== undefined) return { needs: { stage: 'profile', rejected: ['板型不做预检，直接用 run 交'] } }
+  if (data?.profile !== undefined) {
+    // 这一版里亲自定过的不能再改；从上一版沿用过来的可以重新判断一次（改版就是为了改板型时走这条路）。
+    if (fixed !== undefined && fixed.revision === contract.revision && fixed.carried === undefined) {
+      return { needs: { stage: 'profile', rejected: [`板型已在第 ${fixed.revision} 版固定为“${fixed.profile.name}”，不能在同一版里改。确实判断错了，告诉用户并用 contract revise 开新版本（affects 从 drc 起）再交`], profile: fixed.profile, hint: '板型不用再交，直接交布局布线计划' } }
+    }
+    const { profile: judged, problems } = fixProfile(data.profile, parts, nets, layerTotal)
+    if (problems.length > 0) return needsProfile(problems)
+    fixed = { revision: contract.revision, at: new Date().toISOString(), basis, profile: judged, hints: boardProfile(parts, nets, layerTotal).features }
+    await writeWish(projectDir, 'pcb-profile.json', fixed)
+    justFixed = true
+    data = undefined
+  }
+  if (fixed === undefined) return needsProfile(data !== undefined ? ['还没有定板型：先交板型（profile），板型固定之后再交布局布线计划'] : undefined)
+  if (fixed.revision !== contract.revision) {
+    // 器件和网络没变，上一版的板型沿用到这一版。
+    fixed = { ...fixed, revision: contract.revision, carried: fixed.carried ?? fixed.revision }
+    await writeWish(projectDir, 'pcb-profile.json', fixed)
+  }
+  // 板型的名字和提醒跟层数有关：层数改了（两层改四层）就按现在的层数重新拼。
+  const profile = assemble(fixed.profile.features, layerTotal)
+  return { profile, data, note: justFixed ? `板型已固定为“${profile.name}”，记在 wish/pcb-profile.json。` : '' }
+}
+
+/** 贴片下单对板子的要求。会改板子外形、要拼板的，摆放之前就说（early）；摆好以后用 orderOf 按实际放在哪一面再算一次。 */
+async function assemblyFor({ projectDir, contract, schematic, parts, layerTotal, size, shape, sides }) {
+  const single = await standardOnly(projectDir, contract)
+  const fitted = placedRefs(schematic.circuit)
+  const assembly = (box, sides = {}) => assemblyOf({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, layers: layerTotal, ...sides, footprints: Object.values(parts).filter(({ ref }) => fitted.has(ref)), standardOnly: single }, contract)
+  const inMm = box => ({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}) })
+  // 还没摆，不知道会不会两面都放：契约许两面放的，把那样会怎样也先说。
+  const early = (() => {
+    if (!size) return ''
+    const now = assemblyNote(assembly(size), inMm(size))
+    const both = now === '' && sides.allowed.length > 1 ? assemblyNote(assembly(size, { top: 1, bottom: 1 }), inMm(size)) : ''
+    return now || (both && `只放一面就没有特别要求；两面都放的话：${both}`)
+  })()
+  /** 摆好以后按实际放在哪一面再算一次。 */
+  const orderOf = (laid) => {
+    const count = layer => laid.comps.filter(comp => comp.layer === layer && fitted.has(comp.ref)).length
+    const found = assembly(laid, { top: count(1), bottom: count(2) })
+    return { problem: found.problem, note: assemblyNote(found, { ...inMm(laid), parts: laid.comps.map(comp => comp.box.map(value => value * MM_PER_MIL)) }) }
+  }
+  return { early, orderOf }
+}
+
+const netList = nets => Object.entries(nets).map(([name, net]) => ({ name, ...net }))
+
+/** 要 Agent 交摆放。 */
+function askPlacement({ rules, guide, profile, profileNote, layerTotal, size, shape, places, stack, sides, early, moduleHint, parts, nets, previous }, rejected) {
+  const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
+  return {
+    needs: {
+      stage: 'placement',
+      profile,
+      instructions: pcbInstructions(rules, guide, profile, 'placement', layerTotal),
+      schema: PLACEMENT_SCHEMA,
+      ...boardHint,
+      ...shapeHint(shape),
+      ...fixedHint(places, stack.mounts),
+      ...sidesHint(sides),
+      ...(early ? { assembly: early } : {}),
+      ...moduleHint,
+      parts: Object.values(parts).map(brief),
+      nets: netList(nets),
+      ...(rejected !== undefined ? { rejected } : {}),
+      ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(withoutAuto(previous.plan), PLACEMENT_KEYS) } } : {}),
+      hint: rejected !== undefined
+        ? '被退回了：按 rejected 逐条改摆放，用 run 重新交回 board、components 和 texts（没有要加的文字时不写）：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}'
+        : `${profileNote}先摆放：按 instructions 摆器件、放要加的丝印文字（位号由程序放），用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分；里面写着 label 的是当时指定的位置，挪了器件就去掉`,
+    },
+  }
+}
+
+/** 要 Agent 布线。placed 是固定好的摆放，note 放在提示的开头。 */
+function askRouting({ rules, guide, profile, layerTotal, shape, places, stack, moduleHint, orderOf, parts, nets, previous }, placed, rejected, note = '') {
+  const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
+  const order = orderOf(resolved).note
+  const prior = previous?.plan && sameJson(pick(withoutLabels(previous.plan), PLACEMENT_KEYS), pick(withoutLabels(placed), PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
+  return {
+    needs: {
+      stage: 'routing',
+      profile,
+      instructions: pcbInstructions(rules, guide, profile, 'routing', layerTotal),
+      schema: ROUTING_SCHEMA,
+      placement: { path: PLACEMENT_JSON, board: placed.board, ...(placed.texts?.length > 0 ? { texts: placed.texts } : {}) },
+      ...shapeHint(shape),
+      ...fixedHint(places, stack.mounts),
+      ...(order ? { assembly: order } : {}),
+      ...moduleHint,
+      components: resolved.comps.map(comp => ({ ref: comp.ref, ...(comp.layer === 2 ? { side: 'bottom' } : {}), box: comp.box })),
+      pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
+      ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
+      nets: netList(nets),
+      ...(rejected !== undefined ? { rejected } : {}),
+      ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
+      hint: rejected !== undefined
+        ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。问题出在摆放上就重新交 board、components 和 texts'
+        : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
+    },
+  }
+}
+
+/** 第二步，摆放：单独核对，通过就固定在 wish/pcb-placement.json。返回 {needs}，或核对好的 {placement, note}；预检时只核对、不固定。 */
+async function settlePlacement(ctx, data, before) {
+  const { projectDir, contract, check, rules, places, sides, hide, size, shape, orderOf, basis, previous } = ctx
+  // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
+  const placed = pick(withoutAuto(data), PLACEMENT_KEYS)
+  // 摆放是整份替换的：漏写 texts 会把正负极这类文字悄悄去掉，所以要明说。
+  const earlier = before?.texts ?? previous?.plan?.texts ?? []
+  if (placed.texts === undefined && earlier.length > 0) return askPlacement(ctx, [`上一次有丝印文字${earlier.map(({ text }) => `“${text}”`).join('、')}，这次没有写 texts：要留就一起交（原来的是 ${JSON.stringify(earlier)}），不要了就写空数组`])
+  const { board: laid, problems, inspect } = resolveBoard(ctx, placed)
+  if (problems.length > 0) return askPlacement(ctx, problems)
+  const wrongSize = sizeProblem(placed, size, shape !== undefined || hasCoordinates(places, sides))
+  if (wrongSize !== undefined) return askPlacement(ctx, [wrongSize])
+  const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
+  if (issues.length > 0) return askPlacement(ctx, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
+  const order = orderOf(laid)
+  if (order.problem) return askPlacement(ctx, [order.problem])
+  // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
+  const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
+  placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))
+  if (placed.texts) placed.texts = placed.texts.map(sized)
+  const labelled = autoLabelNote(laid, rules, hide)
+  const placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
+  if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
+  return {
+    placement,
+    note: check
+      ? `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放${labelled ? `。${labelled}` : ''}${order.note ? `。${order.note}` : ''}`
+      : `摆放核对通过。${labelled ? `${labelled}。` : ''}`,
+  }
+}
+
+/** 第三步，布线：连同固定好的摆放一起核对。返回 {needs}、{checked}，或可以画的 {data, board, notes}。 */
+function settleRouting(ctx, placement, given) {
+  const { contract, check, rules, places, sides, hide, size, shape, orderOf } = ctx
+  const data = { ...pick(placement, PLACEMENT_KEYS), ...pick(given, ROUTING_KEYS) }
+  const { board, problems, notes, inspect } = resolveBoard(ctx, data)
+  if (problems.length > 0) return askRouting(ctx, placement, problems)
+  const unsourced = currentProblems(board, contract)
+  if (unsourced.length > 0) return askRouting(ctx, placement, unsourced)
+  // 摆放固定以后契约里还能补约束（板子尺寸、贴片用哪一种）：摆放是照补之前的契约核对的，这里再对一遍。
+  const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places, sides)), orderOf(board).problem].filter(Boolean)
+  if (late.length > 0) return askPlacement(ctx, late)
+  const issues = inspect()
+  if (issues.length > 0) return askRouting(ctx, placement, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
+  if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
+  return { data, board, notes }
+}
+
+/** 照核对过的计划画板、保存，返回闸门的结论。 */
+async function drawBoard(ctx, { data: plan, board, notes }) {
+  const { editor, rules, projectDir, contract, layerTotal, stack, shape, sides, places, profile, previous } = ctx
+  const revision = contract.revision
+  const data = withAuto(plan, board)
+  const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
+  for (const ref of board.labelsHidden ?? []) labels.set(ref, { hidden: true })
+  // 板上可能还有的、程序以前画的文字。画到一半出错、没保存、超时，都说不清板上是哪一版，所以画之前先把这次的也记上，画成了才只留这次的。
+  const planned = mergeTexts(board.texts ?? [])
+  const oldTexts = mergeTexts(previous?.drawnTexts ?? previous?.plan?.texts ?? [])
+  if (planned.length > 0) await writeWish(projectDir, 'pcb.json', { ...previous, drawnTexts: mergeTexts(oldTexts, planned) })
+  let drawn
+  try {
+    drawn = await editor.draw(projectDir, {
+      board: { width: board.width, height: board.height, inset: rules.edge, ...(shape ? { outline: shape.outer, cutouts: shape.cutouts.map(cutout => cutout.source) } : {}) },
+      layers: layerTotal,
+      holes: places.holes.map(({ number, x, y, diameter }) => { const pad = stack.mounts.find(item => item.ref === number); return { number, x, y, diameter, ...(pad ? { net: pad.net, pad: pad.w } : {}) } }),
+      components: board.comps.map(comp => ({
+        ref: comp.ref,
+        x: comp.x,
+        y: comp.y,
+        rotation: comp.rotation,
+        layer: comp.layer,
+        pads: board.pads.filter(pad => pad.ref === comp.ref).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, net: pad.net })),
+        ...(labels.has(comp.ref) ? { label: labels.get(comp.ref) } : {}),
+      })),
+      batches: batches(board, rules.batch),
+      pours: board.pours,
+      zones: sides.zones.map(({ layer, box, circle }) => ({ ...(layer ? { layer } : {}), box, ...(circle ? { circle } : {}) })),
+      keepouts: board.keepouts.map(({ box, circle, pourOnly }) => ({ box, ...(circle ? { circle } : {}), ...(pourOnly ? { pourOnly } : {}) })),
+      ...(board.texts ? { texts: board.texts.map(({ text, x, y, rotation, size }) => ({ text, x, y, rotation, size })) } : {}),
+      // 上次画的文字要先删掉；用户自己加的不在里面。
+      ...(oldTexts.length > 0 ? { oldTexts } : {}),
+    })
+  } catch (error) {
+    if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
+    throw error
+  }
+  await writeWish(projectDir, 'pcb.json', {
+    revision,
+    at: new Date().toISOString(),
+    ...(drawn.project ? { project: { uuid: drawn.project.projectUuid, name: drawn.project.projectName } } : {}),
+    profile: { name: profile.name, features: profile.features },
+    plan: data,
+    // 程序画过的异形板框和开槽都记着：下次重画时认得出是自己画的，可以删。
+    ...(shape || previous?.shapes ? { shapes: [...(shape ? [{ outer: shape.outer, cutouts: shape.cutouts }] : []), ...(previous?.shapes ?? []).filter(old => !shape || !sameJson(old, { outer: shape.outer, cutouts: shape.cutouts }))] } : {}),
+    ...(oldTexts.length + planned.length > 0 ? { drawnTexts: drawn.error === undefined && drawn.saved === true ? planned : mergeTexts(oldTexts, planned) } : {}),
+    written: { ...drawn.created, batches: drawn.batches },
+    ...(drawn.timings ? { timings: drawn.timings } : {}),
+  })
+  if (drawn.error !== undefined) {
+    return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存；重跑 run 会删掉板上的铜重画` }
+  }
+  if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
+  return judgeBoard(ctx, { data, board, notes, drawn, oldTexts })
+}
+
+/** 画好、存好之后：留下截图和位号图，核对编辑器 DRC、飞线、覆铜和读回来的板。 */
+async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide }, { data, board, notes, drawn, oldTexts }) {
+  const revision = contract.revision
+  if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+  const shots = await saveSides(projectDir, revision, drawn.sides)
+  const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
+  const exported = await saveProjectFile(projectDir, revision, drawn)
+  const maps = labelMaps(board)
+  // 同一版重画过的，上一次的位号图和板子对不上了。
+  for (const name of ['top', 'bottom']) await rm(join(projectDir, 'wish', `label-map-r${revision}-${name}.svg`), { force: true })
+  for (const { name, svg } of maps) await writeWish(projectDir, `label-map-r${revision}-${name}.svg`, svg)
+  const mapText = maps.length > 0 ? `。${board.labelsHidden.size} 个位号放不下，按契约 ${hide?.id} 没有印：${[...board.labelsHidden].join('、')}${viaNote(board)}。位号图在 ${maps.map(({ name }) => `wish/label-map-r${revision}-${name}.svg`).join('、')}，每个器件都标了位号，焊接、维修时对着看，告诉用户` : ''
+
+  // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
+  const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, rules, oldTexts }) : undefined
+  const filled = back?.board
+  const poured = filled ? checkPours(filled, { rules }) : []
+  // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
+  const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
+  if (pourFile !== undefined) {
+    await writeWish(projectDir, `pour-r${revision}.json`, {
+      revision,
+      note: '读回的覆铜填充。坐标是 mil，原点在板框左下角，和计划里的坐标一致。pieces 的每一块是 [外轮廓, 洞, ...]，轮廓是点列；spokes 是热焊盘的辐条。',
+      board: { width: filled.width, height: filled.height },
+      issues: poured,
+      fills: filled.fills,
+    })
+  }
+  const evidence = `wish/drc-r${revision}.json`
+  await writeWish(projectDir, `drc-r${revision}.json`, {
+    revision,
+    project: drawn.project?.projectName,
+    saved: drawn.saved,
+    ...(exported.project_file ? { project_file: exported.project_file } : {}),
+    written: { ...drawn.created, batches: drawn.batches.length },
+    drc: drawn.drc,
+    ratlines: drawn.ratlines,
+    pours: poured,
+    ...(back ? { read_back: back.issues } : {}),
+    ...(pourFile ? { pour_file: pourFile } : {}),
+  })
+  const failed = []
+  if (drawn.drc.failedItems > 0 || drawn.drc.state === 'incomplete') failed.push(`编辑器 DRC 有 ${drawn.drc.failedItems} 条规则没检查成，结果不完整`)
+  if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
+  else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
+  if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
+  if (board.keepouts.length > 0 && drawn.created.keepouts !== board.keepouts.length) failed.push(`计划里有 ${board.keepouts.length} 块禁铺区，编辑器里只画出 ${drawn.created.keepouts ?? 0} 块`)
+  if (shape?.cutouts.length > 0 && drawn.created.cutouts !== shape.cutouts.length) failed.push(`契约里有 ${shape.cutouts.length} 个开槽，编辑器里只画出 ${drawn.created.cutouts ?? 0} 个`)
+  if (places.holes.length > 0 && drawn.created.holes !== places.holes.length) failed.push(`契约里有 ${places.holes.length} 个安装孔，编辑器里只画出 ${drawn.created.holes ?? 0} 个`)
+  if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
+  if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。${onlyAuto(back.issues, board) ? '位号是程序放的，不用改计划：同一份走线原样重交，程序会按这次量到的文字大小重放' : '改计划重交'}`)
+  if (failed.length > 0) return { status: 'fail', evidence, note: `${failed.join('；')}${exported.warning ?? ''}` }
+  return {
+    status: 'pass',
+    evidence,
+    note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
+    ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
+    ...(exported.project_file ? { project_file: exported.project_file } : {}),
+  }
+}
+
+/**
+ * 构造 drc 闸门的执行器：板型 → 摆放 → 布线 → 画。每一步要么停下来（要数据、预检结果、画不了），要么把定下来的东西交给下一步。
  * @param {{editor: {outline: Function, footprints: Function, draw: Function}, rules?: object}} options
  */
 export function createDrcRunner({ editor, rules = PCB_RULES }) {
   return Object.assign(async function drc({ projectDir, contract, data: given, check = false }) {
-    let data = given
-    const schematic = await readJson(projectDir, SCHEMATIC_JSON)
-    if (schematic?.circuit === undefined) return { blocked: `缺 ${SCHEMATIC_JSON}，先过 erc 闸门画出原理图` }
-    const layers = layerCount(contract)
-    if (layers !== undefined && layers !== 2 && layers !== 4) return { blocked: `契约要求 ${layers} 层板，PCB 闸门目前只做两层板和四层板` }
-    const block = mechanicalBlock(contract)
-    if (block !== undefined) return { blocked: block.reason }
-    const places = fixedPlaces(contract, rules)
-    const hide = hideWish(contract) // 用户同意放不下的位号不印
-    // 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。
-    const resolve = (plan) => {
-      const { board, problems } = resolvePlan(plan, parts, nets, stack)
-      const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
-      if (shape !== undefined) board.region = regionOf(shape)
-      if (problems.length === 0) {
-        board.keepouts.push(...holeKeepouts(places.holes, board))
-        // 没写坐标的位号在这里放。布线之后再算一次：过孔的位置这时才知道。
-        placeLabels(board, parts, { rules, holes: places.holes, hide })
-      }
-      return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
-    }
-    const layerTotal = layers ?? 2
-    const stack = { layers: copperLayers(layerTotal) }
-    const { size, shape } = boardOutline(contract)
-    const sides = boardSides(contract, size)
+    const opened = await openBoard({ editor, rules, projectDir, contract, check })
+    if (opened.blocked !== undefined) return opened
+    const { basis } = opened.ctx
 
-    // 预检不碰编辑器：封装用上次读到的那份；从没读过时才去读。
-    const cached = (await readJson(projectDir, PARTS_JSON))?.parts
-    let parts
-    let fromEditor = false
-    // 加上槽孔检查之前存下的那份没有槽孔的数据，不能用它预检，当作没读过。
-    const complete = cached !== undefined && Object.values(cached).every(part => part.slots !== undefined || part.slotsUnknown !== undefined)
-    if (check && complete) parts = cached
-    else {
-      try {
-        // 画板会删掉板上原来的板框和开槽。不是程序画过的、又和契约不一样的先停下，不替用户删；一开始就查，不等计划都交了才说。
-        const known = [...(shape ? [shape] : []), ...((await readJson(projectDir, PCB_JSON))?.shapes ?? [])]
-        const drawn = await editor.outline(projectDir, known)
-        if (drawn !== undefined) return { blocked: `编辑器里已经有一个板框，和契约的不一样，也不是程序画的：${drawn}。画板会把它删掉重画，所以没有动它。告诉用户，由用户选：不要这个板框，就在编辑器里删掉它和板内的开槽、保存后再运行；想要的就是这个形状，把它写进契约；要保留它，PCB 由用户自己画，用 contract gate 把 drc、geometry、dfm、bom、export 都登记成 waived，note 写用户原话` }
-        parts = await editor.footprints(projectDir)
-      } catch (error) {
-        if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
-        throw error
-      }
-      parts = steady(parts, cached)
-      fromEditor = true
-    }
-    // 副本被改过的那份不存，否则改回来以后预检还拿它比。
-    const moved = schematic.source === 'user' ? copyChanged(schematic, parts) : []
-    if (moved.length > 0) return { blocked: moved[0] }
-    if (fromEditor) await writeWish(projectDir, 'pcb-parts.json', { parts })
-    const unreadable = Object.values(parts).flatMap(part => part.problems ?? [])
-    if (unreadable.length > 0) return { blocked: `有焊盘的形状程序读不懂，没法做间距检查：${unreadable.slice(0, 5).join('；')}` }
-    const nets = boardNets(parts, schematic.circuit)
-    const mounts = holePads(places.holes, nets)
-    if (mounts.problems.length > 0) return { blocked: `${mounts.problems.join('；')}。原理图里有的网络：${Object.entries(nets).map(([name, net]) => net.schematic ?? name).slice(0, 30).join('、')}。告诉用户，用 contract revise 改这条约束，或者改原理图` }
-    stack.mounts = mounts.pads
-    const previous = await readJson(projectDir, PCB_JSON)
-
-    // 布局之前先定板型：Agent 判断，程序核对后固定在 wish/pcb-profile.json，规范只下发适用的条目。
-    const basis = basisOf(parts, nets)
-    const stored = await readJson(projectDir, PROFILE_JSON)
-    let fixed = stored?.basis === basis ? stored : undefined
-    const needsProfile = rejected => ({
-      needs: {
-        stage: 'profile',
-        instructions: PROFILE_INSTRUCTIONS,
-        schema: PROFILE_SCHEMA,
-        types: PROFILE_TYPES,
-        hints: boardProfile(parts, nets, layerTotal).features,
-        parts: Object.values(parts).map(part => ({ ref: part.ref, lcsc: part.lcsc, footprint: part.footprint, pads: part.pads.map(pad => `${pad.number}:${nets[pad.net]?.schematic ?? pad.net}`).join(' ') })),
-        nets: Object.entries(nets).map(([name, net]) => ({ name, ...net })),
-        ...(rejected !== undefined ? { rejected } : {}),
-        ...(stored?.profile ? { previous: { revision: stored.revision, name: stored.profile.name, features: stored.profile.features, note: '器件或网络变了，上一版的板型不再沿用，重新判断' } } : {}),
-        hint: '先定板型，再做布局。用 run 交回：{"data":{"drc":{"profile":{"features":[{"key":"typec","because":"J1 是 Type-C 座，只接了 VBUS、CC 和 GND"}]}}}}；板上只有通用电路时 features 写空数组',
-      },
-    })
-    let justFixed = false
-    if (check && data?.profile !== undefined) return { needs: { stage: 'profile', rejected: ['板型不做预检，直接用 run 交'] } }
-    if (data?.profile !== undefined) {
-      // 这一版里亲自定过的不能再改；从上一版沿用过来的可以重新判断一次（改版就是为了改板型时走这条路）。
-      if (fixed !== undefined && fixed.revision === contract.revision && fixed.carried === undefined) {
-        return { needs: { stage: 'profile', rejected: [`板型已在第 ${fixed.revision} 版固定为“${fixed.profile.name}”，不能在同一版里改。确实判断错了，告诉用户并用 contract revise 开新版本（affects 从 drc 起）再交`], profile: fixed.profile, hint: '板型不用再交，直接交布局布线计划' } }
-      }
-      const { profile: judged, problems } = fixProfile(data.profile, parts, nets, layerTotal)
-      if (problems.length > 0) return needsProfile(problems)
-      fixed = { revision: contract.revision, at: new Date().toISOString(), basis, profile: judged, hints: boardProfile(parts, nets, layerTotal).features }
-      await writeWish(projectDir, 'pcb-profile.json', fixed)
-      justFixed = true
-      data = undefined
-    }
-    if (fixed === undefined) return needsProfile(data !== undefined ? ['还没有定板型：先交板型（profile），板型固定之后再交布局布线计划'] : undefined)
-    if (fixed.revision !== contract.revision) {
-      // 器件和网络没变，上一版的板型沿用到这一版。
-      fixed = { ...fixed, revision: contract.revision, carried: fixed.carried ?? fixed.revision }
-      await writeWish(projectDir, 'pcb-profile.json', fixed)
-    }
-    // 板型的名字和提醒跟层数有关：层数改了（两层改四层）就按现在的层数重新拼。
-    const profile = assemble(fixed.profile.features, layerTotal)
+    const typed = await settleProfile(opened.ctx, given)
+    if (typed.needs !== undefined) return typed
+    const { profile, data, note: profileNote } = typed
+    let guide
+    try { guide = loadPcbGuide() } catch (error) { return { blocked: error.message } }
     const notesHere = await moduleNotes(projectDir, contract, 'layout')
-    const moduleHint = notesHere.length > 0 ? { module_notes: notesHere } : {}
-    // 贴片下单的要求：会改板子外形、要拼板的，摆放之前就说。
-    const single = await standardOnly(projectDir, contract)
-    const fitted = placedRefs(schematic.circuit)
-    const assembly = (box, sides = {}) => assemblyOf({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, layers: layerTotal, ...sides, footprints: Object.values(parts).filter(({ ref }) => fitted.has(ref)), standardOnly: single }, contract)
-    const inMm = box => ({ width: box.width * MM_PER_MIL, height: box.height * MM_PER_MIL, ...(shape ? { region: regionOf(shape, MM_PER_MIL) } : {}) })
-    // 还没摆，不知道会不会两面都放：契约许两面放的，把那样会怎样也先说。
-    const early = (() => {
-      if (!size) return ''
-      const now = assemblyNote(assembly(size), inMm(size))
-      const both = now === '' && sides.allowed.length > 1 ? assemblyNote(assembly(size, { top: 1, bottom: 1 }), inMm(size)) : ''
-      return now || (both && `只放一面就没有特别要求；两面都放的话：${both}`)
-    })()
-    /** 摆好以后按实际放在哪一面再算一次。 */
-    const orderOf = (laid) => {
-      const count = layer => laid.comps.filter(comp => comp.layer === layer && fitted.has(comp.ref)).length
-      const found = assembly(laid, { top: count(1), bottom: count(2) })
-      return { problem: found.problem, note: assemblyNote(found, { ...inMm(laid), parts: laid.comps.map(comp => comp.box.map(value => value * MM_PER_MIL)) }) }
-    }
-    const guide = (() => { try { return loadPcbGuide() } catch (error) { return error } })()
-    if (guide instanceof Error) return { blocked: guide.message }
-    const boardHint = size ? { board: { width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10, from: `${size.id} ${size.text}` } } : {}
-    const netList = Object.entries(nets).map(([name, net]) => ({ name, ...net }))
-    const fixedNote = justFixed ? `板型已固定为“${profile.name}”，记在 wish/pcb-profile.json。` : ''
+    const ctx = { ...opened.ctx, profile, profileNote, guide, moduleHint: notesHere.length > 0 ? { module_notes: notesHere } : {}, ...(await assemblyFor(opened.ctx)) }
 
     // 摆放：这一版里核对过、器件和网络没变的才算数。
-    const storedPlacement = await readJson(projectDir, PLACEMENT_JSON)
-    let placement = storedPlacement?.revision === contract.revision && storedPlacement?.basis === basis ? storedPlacement : undefined
+    const stored = await readJson(projectDir, PLACEMENT_JSON)
+    let placement = stored?.revision === contract.revision && stored?.basis === basis ? stored : undefined
+    if (data === undefined) return placement !== undefined ? askRouting(ctx, placement) : askPlacement(ctx)
 
-    const needsPlacement = rejected => ({
-      needs: {
-        stage: 'placement',
-        profile,
-        instructions: pcbInstructions(rules, guide, profile, 'placement', layerTotal),
-        schema: PLACEMENT_SCHEMA,
-        ...boardHint,
-        ...shapeHint(shape),
-        ...fixedHint(places, stack.mounts),
-        ...sidesHint(sides),
-        ...(early ? { assembly: early } : {}),
-        ...moduleHint,
-        parts: Object.values(parts).map(brief),
-        nets: netList,
-        ...(rejected !== undefined ? { rejected } : {}),
-        ...(previous?.plan ? { previous: { revision: previous.revision, ...pick(withoutAuto(previous.plan), PLACEMENT_KEYS) } } : {}),
-        hint: rejected !== undefined
-          ? '被退回了：按 rejected 逐条改摆放，用 run 重新交回 board、components 和 texts（没有要加的文字时不写）：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}'
-          : `${fixedNote}先摆放：按 instructions 摆器件、放要加的丝印文字（位号由程序放），用 run 交回：{"data":{"drc":{"board":{...},"components":[...],"texts":[...]}}}。摆放核对通过后程序给出焊盘的绝对坐标，再交走线。有 previous 时是上一版，只改受影响的部分；里面写着 label 的是当时指定的位置，挪了器件就去掉`,
-      },
-    })
-    const needsRouting = (placed, rejected, note = '') => {
-      const resolved = resolvePlan(pick(placed, PLACEMENT_KEYS), parts, nets, stack).board
-      const order = orderOf(resolved).note
-      const prior = previous?.plan && sameJson(pick(withoutLabels(previous.plan), PLACEMENT_KEYS), pick(withoutLabels(placed), PLACEMENT_KEYS)) ? pick(previous.plan, ROUTING_KEYS) : undefined
-      return {
-        needs: {
-          stage: 'routing',
-          profile,
-          instructions: pcbInstructions(rules, guide, profile, 'routing', layerTotal),
-          schema: ROUTING_SCHEMA,
-          placement: { path: PLACEMENT_JSON, board: placed.board, ...(placed.texts?.length > 0 ? { texts: placed.texts } : {}) },
-          ...shapeHint(shape),
-        ...fixedHint(places, stack.mounts),
-          ...(order ? { assembly: order } : {}),
-          ...moduleHint,
-          components: resolved.comps.map(comp => ({ ref: comp.ref, ...(comp.layer === 2 ? { side: 'bottom' } : {}), box: comp.box })),
-          pads: resolved.pads.map(({ id, net, layer, x, y, rot, shape, w, h }) => ({ id, net, layer, x, y, ...(rot ? { rot } : {}), shape, w, h })),
-          ...(resolved.slots.length > 0 ? { slots: resolved.slots.map(slot => ({ id: slot.id, at: slotText(slot) })) } : {}),
-          nets: netList,
-          ...(rejected !== undefined ? { rejected } : {}),
-          ...(prior !== undefined ? { previous: { revision: previous.revision, ...prior } } : {}),
-          hint: rejected !== undefined
-            ? '被退回了：按 rejected 逐条改走线，用 run 重新交回全部走线：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。问题出在摆放上就重新交 board、components 和 texts'
-            : `${note}摆放已固定（${PLACEMENT_JSON}），pads 是每个焊盘的绝对坐标。按 instructions 布线，用 run 交回：{"data":{"drc":{"tracks":[...],"vias":[...],"pours":[...],"currents":{"网络":{"amps":0.5,"from":"E3"}}}}}。${prior !== undefined ? '有 previous 时是上一版的走线（摆放没变），只改受影响的部分' : ''}`,
-        },
-      }
-    }
-
-    if (data === undefined) return placement !== undefined ? needsRouting(placement) : needsPlacement()
-
-    const placing = PLACEMENT_KEYS.some(key => data[key] !== undefined)
     const routing = ROUTING_KEYS.some(key => data[key] !== undefined)
-    if (placing) {
-      // 摆放单独核对：只看器件、焊盘离板边、去耦和位号这些摆放定下来的东西。
-      const placed = pick(withoutAuto(data), PLACEMENT_KEYS)
-      // 摆放是整份替换的：漏写 texts 会把正负极这类文字悄悄去掉，所以要明说。
-      const earlier = placement?.texts ?? previous?.plan?.texts ?? []
-      if (placed.texts === undefined && earlier.length > 0) return needsPlacement([`上一次有丝印文字${earlier.map(({ text }) => `“${text}”`).join('、')}，这次没有写 texts：要留就一起交（原来的是 ${JSON.stringify(earlier)}），不要了就写空数组`])
-      const { board: laid, problems, inspect } = resolve(placed)
-      if (problems.length > 0) return needsPlacement(problems)
-      const wrongSize = sizeProblem(placed, size, shape !== undefined || hasCoordinates(places, sides))
-      if (wrongSize !== undefined) return needsPlacement([wrongSize])
-      const issues = inspect().filter(issue => PLACEMENT_KINDS.has(issue.kind))
-      if (issues.length > 0) return needsPlacement([...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
-      const order = orderOf(laid)
-      if (order.problem) return needsPlacement([order.problem])
-      // 字号写死在存下的摆放里：以后缺省值变了，已经定好的摆放不跟着变。
-      const sized = item => ({ ...item, size: item.size ?? LABEL_DEFAULT.size })
-      placed.components = placed.components.map(item => (item.label ? { ...item, label: sized(item.label) } : item))
-      if (placed.texts) placed.texts = placed.texts.map(sized)
-      const labelled = autoLabelNote(laid, rules, hide)
-      placement = { revision: contract.revision, basis, at: new Date().toISOString(), ...placed }
-      if (check && !routing) return { checked: { stage: 'placement', note: `摆放没有问题：${laid.comps.length} 个器件。预检不固定摆放${labelled ? `。${labelled}` : ''}${order.note ? `。${order.note}` : ''}` } }
-      if (!check) await writeWish(projectDir, 'pcb-placement.json', placement)
-      if (!routing) return needsRouting(placement, undefined, `摆放核对通过。${labelled ? `${labelled}。` : ''}`)
+    if (PLACEMENT_KEYS.some(key => data[key] !== undefined)) {
+      const placed = await settlePlacement(ctx, data, placement)
+      if (placed.placement === undefined) return placed
+      placement = placed.placement
+      if (!routing) return check ? { checked: { stage: 'placement', note: placed.note } } : askRouting(ctx, placement, undefined, placed.note)
     } else if (placement === undefined) {
-      return needsPlacement(['还没有固定摆放：先交 board 和 components，摆放核对通过后再交走线'])
+      return askPlacement(ctx, ['还没有固定摆放：先交 board 和 components，摆放核对通过后再交走线'])
     }
 
-    data = { ...pick(placement, PLACEMENT_KEYS), ...pick(data, ROUTING_KEYS) }
-    const { board, problems, notes, inspect } = resolve(data)
-    if (problems.length > 0) return needsRouting(placement, problems)
-    const unsourced = currentProblems(board, contract)
-    if (unsourced.length > 0) return needsRouting(placement, unsourced)
-    // 摆放固定以后契约里还能补约束（板子尺寸、贴片用哪一种）：摆放是照补之前的契约核对的，这里再对一遍。
-    const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places, sides)), orderOf(board).problem].filter(Boolean)
-    if (late.length > 0) return needsPlacement(late)
-    const issues = inspect()
-    if (issues.length > 0) return needsRouting(placement, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
-    if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
-
-    const revision = contract.revision
-    data = withAuto(data, board)
-    const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
-    for (const ref of board.labelsHidden ?? []) labels.set(ref, { hidden: true })
-    // 板上可能还有的、程序以前画的文字。画到一半出错、没保存、超时，都说不清板上是哪一版，所以画之前先把这次的也记上，画成了才只留这次的。
-    const planned = mergeTexts(board.texts ?? [])
-    const oldTexts = mergeTexts(previous?.drawnTexts ?? previous?.plan?.texts ?? [])
-    if (planned.length > 0) await writeWish(projectDir, 'pcb.json', { ...previous, drawnTexts: mergeTexts(oldTexts, planned) })
-    let drawn
-    try {
-      drawn = await editor.draw(projectDir, {
-        board: { width: board.width, height: board.height, inset: rules.edge, ...(shape ? { outline: shape.outer, cutouts: shape.cutouts.map(cutout => cutout.source) } : {}) },
-        layers: layerTotal,
-        holes: places.holes.map(({ number, x, y, diameter }) => { const pad = stack.mounts.find(item => item.ref === number); return { number, x, y, diameter, ...(pad ? { net: pad.net, pad: pad.w } : {}) } }),
-        components: board.comps.map(comp => ({
-          ref: comp.ref,
-          x: comp.x,
-          y: comp.y,
-          rotation: comp.rotation,
-          layer: comp.layer,
-          pads: board.pads.filter(pad => pad.ref === comp.ref).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, net: pad.net })),
-          ...(labels.has(comp.ref) ? { label: labels.get(comp.ref) } : {}),
-        })),
-        batches: batches(board, rules.batch),
-        pours: board.pours,
-        zones: sides.zones.map(({ layer, box, circle }) => ({ ...(layer ? { layer } : {}), box, ...(circle ? { circle } : {}) })),
-        keepouts: board.keepouts.map(({ box, circle, pourOnly }) => ({ box, ...(circle ? { circle } : {}), ...(pourOnly ? { pourOnly } : {}) })),
-        ...(board.texts ? { texts: board.texts.map(({ text, x, y, rotation, size }) => ({ text, x, y, rotation, size })) } : {}),
-        // 上次画的文字要先删掉；用户自己加的不在里面。
-        ...(oldTexts.length > 0 ? { oldTexts } : {}),
-      })
-    } catch (error) {
-      if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
-      throw error
-    }
-    await writeWish(projectDir, 'pcb.json', {
-      revision,
-      at: new Date().toISOString(),
-      ...(drawn.project ? { project: { uuid: drawn.project.projectUuid, name: drawn.project.projectName } } : {}),
-      profile: { name: profile.name, features: profile.features },
-      plan: data,
-      // 程序画过的异形板框和开槽都记着：下次重画时认得出是自己画的，可以删。
-      ...(shape || previous?.shapes ? { shapes: [...(shape ? [{ outer: shape.outer, cutouts: shape.cutouts }] : []), ...(previous?.shapes ?? []).filter(old => !shape || !sameJson(old, { outer: shape.outer, cutouts: shape.cutouts }))] } : {}),
-      ...(oldTexts.length + planned.length > 0 ? { drawnTexts: drawn.error === undefined && drawn.saved === true ? planned : mergeTexts(oldTexts, planned) } : {}),
-      written: { ...drawn.created, batches: drawn.batches },
-      ...(drawn.timings ? { timings: drawn.timings } : {}),
-    })
-    if (drawn.error !== undefined) {
-      return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存；重跑 run 会删掉板上的铜重画` }
-    }
-    if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
-    if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
-    const shots = await saveSides(projectDir, revision, drawn.sides)
-    const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
-    const exported = await saveProjectFile(projectDir, revision, drawn)
-    const maps = labelMaps(board)
-    // 同一版重画过的，上一次的位号图和板子对不上了。
-    for (const name of ['top', 'bottom']) await rm(join(projectDir, 'wish', `label-map-r${revision}-${name}.svg`), { force: true })
-    for (const { name, svg } of maps) await writeWish(projectDir, `label-map-r${revision}-${name}.svg`, svg)
-    const mapText = maps.length > 0 ? `。${board.labelsHidden.size} 个位号放不下，按契约 ${hide?.id} 没有印：${[...board.labelsHidden].join('、')}${viaNote(board)}。位号图在 ${maps.map(({ name }) => `wish/label-map-r${revision}-${name}.svg`).join('、')}，每个器件都标了位号，焊接、维修时对着看，告诉用户` : ''
-
-    // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-    const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, rules, oldTexts }) : undefined
-    const filled = back?.board
-    const poured = filled ? checkPours(filled, { rules }) : []
-    // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
-    const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
-    if (pourFile !== undefined) {
-      await writeWish(projectDir, `pour-r${revision}.json`, {
-        revision,
-        note: '读回的覆铜填充。坐标是 mil，原点在板框左下角，和计划里的坐标一致。pieces 的每一块是 [外轮廓, 洞, ...]，轮廓是点列；spokes 是热焊盘的辐条。',
-        board: { width: filled.width, height: filled.height },
-        issues: poured,
-        fills: filled.fills,
-      })
-    }
-    const evidence = `wish/drc-r${revision}.json`
-    await writeWish(projectDir, `drc-r${revision}.json`, {
-      revision,
-      project: drawn.project?.projectName,
-      saved: drawn.saved,
-      ...(exported.project_file ? { project_file: exported.project_file } : {}),
-      written: { ...drawn.created, batches: drawn.batches.length },
-      drc: drawn.drc,
-      ratlines: drawn.ratlines,
-      pours: poured,
-      ...(back ? { read_back: back.issues } : {}),
-      ...(pourFile ? { pour_file: pourFile } : {}),
-    })
-    const failed = []
-    if (drawn.drc.failedItems > 0 || drawn.drc.state === 'incomplete') failed.push(`编辑器 DRC 有 ${drawn.drc.failedItems} 条规则没检查成，结果不完整`)
-    if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
-    else if (drawn.drc.state !== 'passed') failed.push(`编辑器 DRC 的状态是 ${drawn.drc.state}`)
-    if (drawn.ratlines.total > 0) failed.push(`还有 ${drawn.ratlines.total} 条飞线没布通：${[...new Set(drawn.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}`)
-    if (board.keepouts.length > 0 && drawn.created.keepouts !== board.keepouts.length) failed.push(`计划里有 ${board.keepouts.length} 块禁铺区，编辑器里只画出 ${drawn.created.keepouts ?? 0} 块`)
-    if (shape?.cutouts.length > 0 && drawn.created.cutouts !== shape.cutouts.length) failed.push(`契约里有 ${shape.cutouts.length} 个开槽，编辑器里只画出 ${drawn.created.cutouts ?? 0} 个`)
-    if (places.holes.length > 0 && drawn.created.holes !== places.holes.length) failed.push(`契约里有 ${places.holes.length} 个安装孔，编辑器里只画出 ${drawn.created.holes ?? 0} 个`)
-    if (poured.length > 0) failed.push(`覆铜有 ${poured.length} 项问题：${poured.slice(0, 6).map(issue => issue.message).join('；')}${pourFile ? `。读回的覆铜轮廓存在 ${pourFile}` : ''}`)
-    if (back?.issues.length > 0) failed.push(`画完读回来的板有 ${back.issues.length} 项问题（计划预检时没有，编辑器存下的和计划不一样）：${back.issues.slice(0, 5).map(issue => issue.message).join('；')}。${onlyAuto(back.issues, board) ? '位号是程序放的，不用改计划：同一份走线原样重交，程序会按这次量到的文字大小重放' : '改计划重交'}`)
-    if (failed.length > 0) return { status: 'fail', evidence, note: `${failed.join('；')}${exported.warning ?? ''}` }
-    return {
-      status: 'pass',
-      evidence,
-      note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
-      ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
-      ...(exported.project_file ? { project_file: exported.project_file } : {}),
-    }
+    const routed = settleRouting(ctx, placement, data)
+    return routed.board === undefined ? routed : drawBoard(ctx, routed)
   }, { check: true })
 }
 

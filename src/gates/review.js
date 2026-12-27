@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readJson } from '../json-file.js'
 import { GATES, basisOf } from '../ledger.js'
 import { RATING_KINDS } from './module.js'
 
@@ -34,11 +35,6 @@ export const REVIEW_SCHEMA = {
 const nonEmpty = value => typeof value === 'string' && value.trim() !== ''
 const cell = value => String(value ?? '').replaceAll('|', '\\|').replace(/\r?\n/gu, ' ')
 const row = values => `| ${values.map(cell).join(' | ')} |`
-
-async function readJson(projectDir, file) {
-  const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
 
 /** 余量最紧的几项额定值。 */
 function tightest(modules, count = 5) {

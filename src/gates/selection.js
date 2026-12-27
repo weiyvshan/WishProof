@@ -7,6 +7,7 @@
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { EdaError } from '../eda.js'
+import { readJson } from '../json-file.js'
 import { checkValue } from '../library.js'
 import { checkPackages } from '../package-check.js'
 import { assignRefs, checkSelected, keptModules, outgrown, previousSetup, readNeeds, readUse, SETUP_SCHEMA, setupBrief, setUpModules, writeUse } from '../module-use.js'
@@ -100,10 +101,7 @@ function checkShape(data) {
   return problems
 }
 
-async function readCore(projectDir) {
-  const raw = await readFile(join(projectDir, 'wish', 'core.json'), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
+const readCore = projectDir => readJson(projectDir, 'wish/core.json')
 
 /** 对照系统预算和用户选定的核心器件：功能块是预算里的模块，选定的器件都用上了。 */
 function checkUpstream(parts, budget, core) {
@@ -226,9 +224,8 @@ const MODULE_NOTE = `
 - 模块对外部的每条要求（needs）都要在 modules 里答复：由哪个功能块的什么器件满足，或为什么这块板不需要。`
 
 async function previousSelection(projectDir) {
-  const raw = await readFile(join(projectDir, EVIDENCE_JSON), 'utf8').catch(() => undefined)
-  if (raw === undefined) return undefined
-  const saved = JSON.parse(raw)
+  const saved = await readJson(projectDir, EVIDENCE_JSON)
+  if (saved === undefined) return undefined
   // 去掉器件库核对出的字段，交回的格式和 schema 一致，Agent 改几项就能重交。
   return { revision: saved.revision, parts: saved.parts.map(({ library: _, ...part }) => part) }
 }
@@ -291,7 +288,7 @@ export function createSelectionRunner({ library }) {
 
     if (kept.length > 0) {
       // 上一版里 Agent 自己的器件用掉的位号要让开，不然同一个位号前后是两颗器件。
-      const drawn = JSON.parse(await readFile(join(projectDir, 'wish', 'schematic-connections.json'), 'utf8').catch(() => 'null'))
+      const drawn = await readJson(projectDir, 'wish/schematic-connections.json')
       const expanded = new Set(Object.values(drawn?.module_blocks ?? {}).flat())
       await writeUse(projectDir, { revision: contract.revision, modules: used, refs: assignRefs(used, lastUse?.refs, (drawn?.components ?? []).map(item => item.ref).filter(ref => !expanded.has(ref))) })
     }

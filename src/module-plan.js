@@ -7,7 +7,7 @@ import { readdir } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { CATEGORIES, checkValue } from './library.js'
 import { LedgerError } from './ledger.js'
-import { bad, CUT_SCHEMA, cutDraft, homeArea, isChip, kindOf, readJson, readNetlist } from './module-cut.js'
+import { bad, CUT_SCHEMA, cutDraft, homeArea, isChip, kindOf, needJson, readNetlist } from './module-cut.js'
 
 const TEXT = { type: 'string', minLength: 1 }
 const list = (required, properties, extra = {}) => ({ type: 'array', items: { type: 'object', additionalProperties: false, required, properties }, ...extra })
@@ -182,9 +182,9 @@ export function planRequest(plan, id) {
 }
 
 export async function readPlan(file) {
-  const plan = await readJson(resolve(file))
+  const plan = await needJson(resolve(file))
   if (plan?.drafts !== undefined && !(Array.isArray(plan.drafts) && plan.drafts.every(item => typeof item === 'string'))) throw bad('drafts 要写成两个文件的路径')
-  const drafts = await Promise.all((plan?.drafts ?? []).map(item => readJson(resolve(dirname(resolve(file)), item))))
+  const drafts = await Promise.all((plan?.drafts ?? []).map(item => needJson(resolve(dirname(resolve(file)), item))))
   return { plan, drafts }
 }
 

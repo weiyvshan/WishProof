@@ -7,6 +7,7 @@ import { basename, join, resolve } from 'node:path'
 import { CIRCUIT_SCHEMA, inferNetKind, NET_KINDS } from './circuit-schema.js'
 import { NETLIST_FORMAT, POWER_NET, samePart } from './kicad-import.js'
 import { isAutoNet } from './kicad.js'
+import { readJsonFile } from './json-file.js'
 import { LedgerError } from './ledger.js'
 import { CATEGORIES, checkModule, checkValue, MODULE_FILE_SCHEMA, parseValue, PART_KINDS, PORT_ROLES, splitPin } from './library.js'
 
@@ -444,14 +445,16 @@ function compareValue(part, source, differ, notes) {
 
 // ---- 读写文件 ----
 
-export async function readJson(file) {
-  const text = await readFile(file, 'utf8').catch((error) => { throw error.code === 'ENOENT' ? bad(`找不到 ${file}`) : error })
-  try { return JSON.parse(text) } catch { throw bad(`${file} 不是能读的 JSON`) }
+/** 读一个必须有的 JSON 文件，没有也算错。 */
+export async function needJson(file) {
+  const value = await readJsonFile(file)
+  if (value === undefined) throw bad(`找不到 ${file}`)
+  return value
 }
 
 export async function readNetlist(from) {
   if (typeof from !== 'string' || from === '') throw new LedgerError('BAD_ARGS', '缺少 --from（wishproof kicad 的结果目录）')
-  const netlist = await readJson(join(resolve(from), 'netlist.json'))
+  const netlist = await needJson(join(resolve(from), 'netlist.json'))
   readable(netlist)
   return netlist
 }
@@ -462,7 +465,7 @@ export async function readNetlist(from) {
  */
 export async function cutDraft({ from, request, out = 'library-draft' }, options) {
   const { data, ports, todo, notes } = cutModule(await readNetlist(from), request, options)
-  const licenses = (await readJson(join(resolve(from), 'import.json'))).source?.licenses ?? []
+  const licenses = (await needJson(join(resolve(from), 'import.json'))).source?.licenses ?? []
   // 要用的先读齐再建文件夹：半路失败留下的草稿会挡住下一次。
   const file = licenses.length === 1 ? join(resolve(from), 'source', licenses[0]) : undefined
   const license = file && await readFile(file).catch((error) => { throw error.code === 'ENOENT' ? bad(`找不到原工程的许可证 ${file}`) : error })
@@ -490,8 +493,8 @@ export async function cutDraft({ from, request, out = 'library-draft' }, options
  */
 export async function checkFolder({ dir, from }) {
   const folder = resolve(dir)
-  const data = await readJson(join(folder, 'module.json'))
-  const drawing = await readFile(join(folder, 'drawing.json'), 'utf8').then(JSON.parse, (error) => { if (error.code === 'ENOENT') return undefined; throw bad(`${join(folder, 'drawing.json')} 读不了：${error.message}`) })
+  const data = await needJson(join(folder, 'module.json'))
+  const drawing = await readJsonFile(join(folder, 'drawing.json'))
   const { errors, gaps } = checkModule(data, { folder: basename(folder), drawing })
   if (errors.length > 0) return { ok: false, errors, gaps }
   const result = { ok: true, errors, gaps }

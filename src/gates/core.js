@@ -5,9 +5,10 @@
 //    存成 wish/core-candidates.md 给用户看：不合适的候选不让用户看到，免得选了之后画到一半才退回；
 // 2. choices：用户选定后，Agent 交回选的是哪个和用户同意的原话。选的必须在候选里。
 // 通过后写 wish/core.json，选型闸门据此核对：芯片和模组只能用用户选定的。
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { readJson } from '../json-file.js'
 import { checkPackages } from '../package-check.js'
 import { readBudget } from './budget.js'
 import { runLedger } from '../ledger.js'
@@ -295,11 +296,6 @@ function renderCore(contract, parts, kept = []) {
     '',
     ...(kept.length > 0 ? ['## 用了模块库里的模块', '', '| 功能块 | 模块 | 版本 | 副本 | 说明 |', '|---|---|---|---|---|', ...kept.map(item => row([item.block, item.id, `第 ${item.version} 版`, item.dir, [item.private && '私有', item.delegated && '代审通过，用户还没亲自确认'].filter(Boolean).join('，')])), ''] : []),
   ].join('\n')
-}
-
-async function readJson(projectDir, file) {
-  const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
 }
 
 /** 读用户选定的核心器件；没有时返回 undefined（闸门被豁免，或是加这一步之前的工程）。 */

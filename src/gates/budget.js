@@ -3,8 +3,9 @@
 // 模块覆盖了每条功能和接口约束；电源树没有环、输入轨有契约出处、线性稳压的压差够；
 // 按电源树把各模块的最大电流逐级汇总，每条轨都留出余量，几路里只有一路供电的逐种情况算；跨模块信号两端电平不一致时写了怎么处理；
 // 引脚没有重复占用。只在本地核对，不碰编辑器。
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readJson } from '../json-file.js'
 
 /** 每条电源轨要留的余量：汇总电流不超过供电能力的 1 - BUDGET_MARGIN。 */
 export const BUDGET_MARGIN = 0.2
@@ -433,8 +434,7 @@ function renderMarkdown(contract, data, totals) {
 
 /** 读已通过的系统预算；没有时返回 undefined（闸门被豁免，或是加这一步之前的工程）。 */
 export async function readBudget(projectDir) {
-  const raw = await readFile(join(projectDir, BUDGET_JSON), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
+  return readJson(projectDir, BUDGET_JSON)
 }
 
 async function previousBudget(projectDir) {

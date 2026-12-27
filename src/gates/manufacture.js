@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { readJson } from '../json-file.js'
 import { fixedPlaces } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
@@ -20,15 +21,6 @@ import { moduleNotes, standardOnly } from '../module-use.js'
 import { heightLimits } from '../sides.js'
 import { userSchematic } from '../user-schematic.js'
 import { layerCount } from './pcb.js'
-
-async function readJson(projectDir, relative) {
-  try {
-    return JSON.parse(await readFile(join(projectDir, relative), 'utf8'))
-  } catch (error) {
-    if (error.code === 'ENOENT') return undefined
-    throw error
-  }
-}
 
 async function writeOut(projectDir, relative, content) {
   const path = join(projectDir, relative)

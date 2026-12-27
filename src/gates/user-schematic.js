@@ -1,19 +1,13 @@
 // 原理图由用户提供时的 erc 和 netlist 闸门。程序不画图，但这两步是真的查：
 // erc：副本现在的编辑器检查，除了用户看过、同意的那些，不能有别的问题。
 // netlist：副本现在的网表，和读原理图时记下的逐脚一致。
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { writeWish } from '../json-file.js'
 import { asNetlist, circuitChanges, ercItems, placedProblems, toCircuit } from '../layout-read.js'
 import { userSchematic } from '../user-schematic.js'
 import { netlistDiffNote } from './schematic.js'
 
 const NO_DATA = '原理图由用户提供，这一步不收数据：不带 data 重新运行 run。要改原理图由用户在原工程里改'
-
-async function writeWish(projectDir, name, content) {
-  await mkdir(join(projectDir, 'wish'), { recursive: true })
-  await writeFile(join(projectDir, 'wish', name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
-}
 
 /** 两个闸门共同的开头：核对原理图读好了、没有交数据，再从编辑器读。 */
 async function start({ projectDir, data, check }, read) {

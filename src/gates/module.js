@@ -3,8 +3,9 @@
 // 每个器件的额定值留出余量；外围计算给出算式，程序重算一遍；每个模块用实际器件算出在各电源轨上的电流。
 // 数据由 Agent 对着数据手册给出，这里负责核对。哪个模块不过，Agent 把它标成 reselect，
 // 这个闸门登记为不通过，并把选型（或核心器件）到网表的几个闸门退回重做。只在本地核对，不碰编辑器。
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readJson } from '../json-file.js'
 import { ExprError, evaluate } from '../expr.js'
 import { readBudget } from './budget.js'
 
@@ -113,11 +114,6 @@ const nonEmpty = value => typeof value === 'string' && value.trim() !== ''
 const finite = value => typeof value === 'number' && Number.isFinite(value)
 const round = value => Math.round(value * 1000) / 1000
 const upper = value => String(value).trim().toUpperCase()
-
-async function readJson(projectDir, file) {
-  const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined)
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
 
 /** 读已通过的模块检查；没有时返回 undefined。 */
 export async function readModules(projectDir) {

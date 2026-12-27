@@ -2,10 +2,11 @@
 //
 // 展开由程序做，Agent 只写端口接到工程的哪个网络、可调的器件取什么值：模块里的连接没有机会被抄错。
 // 要改模块里的电路，就不用这个模块，自己画。十三个闸门照跑：模块只是预填，不免检。
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inferNetKind, NET_NAME } from './circuit-schema.js'
 import { evaluate } from './expr.js'
+import { readJson } from './json-file.js'
 import { CATEGORIES, checkValue, INTERFACES, MEASURES, moduleDigest, parseValue, renderText } from './library.js'
 import { checkSpec, modulePins } from './module-bind.js'
 import { scanLibrary } from './module-store.js'
@@ -231,8 +232,6 @@ export async function keepModules(projectDir, chosen) {
   }
   return out
 }
-
-const readJson = async (projectDir, file) => { const raw = await readFile(join(projectDir, file), 'utf8').catch(() => undefined); return raw === undefined ? undefined : JSON.parse(raw) }
 
 /** 工程里存的模块副本。缺文件、被改过的不能用，返回 blocked。 */
 export async function keptModules(projectDir, contract) {

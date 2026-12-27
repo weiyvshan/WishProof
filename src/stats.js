@@ -4,6 +4,7 @@
 // 骨架是从文字里推出来的，不是检查代码里写死的编号：改了退回的措辞，规则名跟着变。
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readJson } from './json-file.js'
 import { GATES } from './ledger.js'
 import { CODE_VERSION } from './version.js'
 
@@ -90,7 +91,7 @@ const sorted = counts => Object.fromEntries(Object.entries(counts).sort((a, b) =
 
 /** 这个工程里会出现在退回问题里的名字：系统预算里的功能块名。没有预算时为空。 */
 export async function projectNames(projectDir) {
-  const budget = await readFile(join(projectDir, 'wish', 'budget.json'), 'utf8').then(JSON.parse).catch(() => undefined)
+  const budget = await readJson(projectDir, 'wish/budget.json').catch(() => undefined) // 只用来归类，读不了不耽误统计
   const blocks = budget?.blocks ?? budget?.budget?.blocks
   return Array.isArray(blocks) ? blocks.map(block => block?.name).filter(name => typeof name === 'string' && name.trim() !== '') : []
 }

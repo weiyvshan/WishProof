@@ -1,14 +1,8 @@
 // 原理图由用户提供（“只做 Layout”）的工程：认出来，并把没有检查的闸门如实登记。
 // 绑定（layout-bind.js）写 wish/eda.json，读原理图（layout-read.js）写 wish/schematic.json；两份对得上才算读好了。
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readJson } from './json-file.js'
 import { LedgerError, PROVIDED_GATES, readContract, runLedger } from './ledger.js'
-
-async function readJson(projectDir, name) {
-  const raw = await readFile(join(projectDir, 'wish', name), 'utf8').catch((error) => { if (error.code === 'ENOENT') return undefined; throw error })
-  return raw === undefined ? undefined : JSON.parse(raw)
-}
 
 /**
  * 程序自己画原理图的工程返回 undefined。用户提供原理图的返回：
@@ -16,9 +10,9 @@ async function readJson(projectDir, name) {
  * - {ready: true, project, board, circuit, confirmed, accepted?, basis}：basis 是这份连接关系的摘要，换了副本或连接就变。
  */
 export async function userSchematic(projectDir) {
-  const record = await readJson(projectDir, 'eda.json')
+  const record = await readJson(projectDir, 'wish/eda.json')
   if (record?.schematic !== 'user') return undefined
-  const saved = await readJson(projectDir, 'schematic.json')
+  const saved = await readJson(projectDir, 'wish/schematic.json')
   if (record.board === undefined || saved?.source !== 'user' || saved.pending || saved.project?.uuid !== record.projectUuid || saved.board !== record.board.name) {
     return { ready: false, reason: '用户的原理图还没读好：先运行 wishproof layout，按它的提示做到 ready，再继续' }
   }
