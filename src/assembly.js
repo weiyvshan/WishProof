@@ -61,7 +61,7 @@ export function assemblyOf(board, contract) {
   const { min } = tier === 'standard' ? STANDARD : ECONOMIC
   return {
     tier, reasons, min, wishes,
-    small: Math.min(width, height) < min,
+    small: round(Math.min(width, height)) < min, // 和说明里印的数同一个精度：mil 换算过来的 10 mm 是 9.99998
     ...(wishes.tier?.name === 'economic' && reasons.length > 0 ? { problem: `契约 ${wishes.tier.id} 写了用经济型贴片，但${reasons.join('，')}，嘉立创只有标准型能做：改设计，或告诉用户、把契约改成标准型` } : {}),
   }
 }

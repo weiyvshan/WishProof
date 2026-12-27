@@ -39,6 +39,12 @@ test('说明：不用管的不说；小板子要拼板，契约写了怎么拼�
   const say = (more, wishes = contract()) => { const size = board(more); return assemblyNote(assemblyOf(size, wishes), size) }
   assert.equal(say({}), '')
   assert.match(say({ width: 8 }), /经济型就能做；板子 8 × 30 mm，不到最小的 10 × 10 mm/u)
+  // 板子尺寸是 mil 换算回来的，正好 10 mm、70 mm 的会差一点点零头
+  const back = mm => Math.round(mm / 0.0254 * 10) / 10 * 0.0254
+  assert.ok(back(10) < 10)
+  assert.equal(say({ width: back(10), height: back(10) }), '')
+  assert.doesNotMatch(say({ bottom: 1, width: 70 - 1e-9, height: back(70) }), /不到最小的/u)
+  assert.match(say({ width: 9.9 }), /板子 9\.9 × 30 mm，不到最小的 10 × 10 mm/u)
   assert.match(say({ bottom: 1 }), /标准型 PCBA（两面都要贴），要有工艺边和定位标记；板子 50 × 30 mm，不到最小的 70 × 70 mm.*契约里还没写，问用户/u)
   assert.match(say({ bottom: 1 }, contract(['MF2', 'manufacturing', '拼板', '板厂加 5mm 工艺边'])), /按契约 MF2 的“拼板：板厂加 5mm 工艺边”/u)
   assert.doesNotMatch(say({ bottom: 1, width: 100, height: 80 }), /拼板/u)
