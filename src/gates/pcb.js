@@ -239,7 +239,7 @@ function pcbPlacement(rules) {
 - 同类器件方向一致、排列整齐。器件外框（bbox，含丝印）之间至少留 ${rules.body} mil，不能共用丝印线，斜对着的按直线距离算；焊盘离板边至少 ${rules.edge} mil。parts 里带 slots 的器件有定位孔，别的器件的焊盘离它至少 ${rules.slot} mil，要从旁边出线的焊盘给走线留出绕开它的通道。
 - 要直连的两个焊盘先对齐（同一条水平线、竖直线或 45° 线上），再用直线连。器件之间给走线留出通道：两个焊盘之间要穿一条线，焊盘边到边至少要 ${rules.clearance * 2 + 10} mil（线宽 10 mil、两边各 ${rules.clearance} mil 间距）。
 位号丝印（由程序放，components 里不用写 label；摆器件时要给位号留出地方）：
-- 程序在每个器件的外框旁边找位置：离自己的外框不超过 ${rules.labelFar} mil、不比离别的器件更近，不压器件外框、焊盘、过孔的孔，不出板，位号之间不重叠。整板用一个主字号，最挤的地方统一用另一个小字号；${LABEL_DEFAULT.size} 印出来约 1 mm（嘉立创写的下限），器件挤得位号摆不整齐时整板缩小，最小 ${rules.labelSize}（约 ${printedHeight(rules.labelSize).toFixed(2)} mm）。位号尽量居中对着器件：横放的器件横写在上下，竖放的竖写在旁边，附近同类器件放在同一侧。布线之后知道过孔在哪了，会再放一遍避开孔。
+- 程序在每个器件的外框旁边找位置：离自己的外框不超过 ${rules.labelFar} mil、不比离别的器件更近，不压器件外框、焊盘、过孔的孔，不出板，位号之间不重叠。整板用一个主字号，最挤的地方统一用另一个小字号；${LABEL_DEFAULT.size} 印出来约 1 mm（嘉立创写的下限），器件挤得位号摆不整齐时整板缩小，最小 ${rules.labelSize}（约 ${printedHeight(rules.labelSize).toFixed(2)} mm）。位号尽量居中对着器件，附近同类器件放在同一侧；全板横写，只有横着放不下、或者一排会首尾挤成一串时才竖写。布线之后知道过孔在哪了，会再放一遍避开孔。
 - 给位号留地方：每个器件至少有一侧空出一块。横写要深 ${rules.labelFull + 10} mil 左右、宽不小于 parts 的 label.length（字号 ${LABEL_DEFAULT.size} 时文字的长度）加 ${2 * rules.labelGap}；竖写反过来，深 label.length 加 10、宽 ${rules.labelFull + 2 * rules.labelGap}。走线上面可以放丝印，不用避开走线，过孔的孔要避开。
 - 排成一排的器件（中心对齐、外框相距不超过 ${rules.labelRow} mil 的两脚贴片器件；方阵按挨得更紧的方向算），位号要放在同一侧并对齐，所以这一侧要整排都空出来。字号 ${LABEL_DEFAULT.size} 要放得下，相邻器件的中心距还得不小于最长的 label.length 加 ${rules.labelGap}（横写），或不小于 ${rules.labelFull + rules.labelGap}（竖写）：竖着并排的小电阻电容挤在一起时，字会缩小。外框大小差得多的（0402 和 0805）不要紧挨着排成一排，位号对不齐。
 - 位号实在找不到地方时会退回，写明被什么挡着：挪开器件腾地方。板子塞满挪不开的，问用户要不要这些不印、另出位号图；没有用户同意不能不印。返回里说有位号缩小了的，想印清楚一些也是挪器件。

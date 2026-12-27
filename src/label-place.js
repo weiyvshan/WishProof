@@ -4,7 +4,7 @@
 // 目标是放得下，也要整齐，像人排的一样：
 // - 字号：整板一个主字号，挤的地方统一用另一个小字号，不会大大小小（写了坐标的除外）。
 // - 位置：居中对着器件，离外框一样远；放不下才滑动、拉开。
-// - 朝向：横放的器件字横写在上下，竖放的字顺着器件竖写在旁边；附近同样放法的器件取同一侧、同一朝向。
+// - 朝向：全板横写；横写放不下，或者一排的位号会首尾挤成一串时，这一处才竖写，一排一致。附近同类器件取同一侧。
 //
 // 排成一排的器件，位号要在同一侧并对齐，所以一排当一个整体找；不成排的单独一个。每个整体按“做法”试：
 // 哪一侧、横写还是竖写、字号、离外框多远。定了做法，一排里每个位号只剩沿边滑动，用动态规划一次排好。
@@ -20,16 +20,20 @@ const TIGHT_GAPS = [2, 1, 0.5, ...GAPS]
 const TIGHT = 60 // 贴着下限放的代价：有别的放法就不用
 const SIDES = ['above', 'right', 'below', 'left']
 const SIDE_TEXT = { above: '上方', below: '下方', left: '左侧', right: '右侧' }
-// 每种器件喜欢的放法，数越大越不喜欢：[横写, 竖写]。横放、竖放指外框明显一头长的小器件，其余（芯片、连接器）按 other。
+// 每种器件喜欢放在哪一侧，数越大越不喜欢。横放、竖放指外框明显一头长的小器件，其余（芯片、连接器）按 other。
 const TASTE = {
-  h: { above: [0, 20], below: [3, 23], right: [8, 28], left: [10, 30] },
-  v: { left: [6, 0], right: [7, 2], above: [6, 14], below: [9, 17] },
-  other: { above: [0, 15], below: [3, 18], right: [6, 21], left: [8, 23] },
+  h: { above: 0, below: 3, right: 8, left: 10 },
+  v: { right: 0, left: 2, above: 5, below: 8 },
+  other: { above: 0, below: 3, right: 6, left: 8 },
 }
+const UPRIGHT = 150 // 竖写的代价：全板的字朝一个方向，比用小字号（SMALLER）还要紧
+const TAIL = 12 // 一排的位号首尾相接时，隔不到这么远就读成一串，竖写更清楚
 const SMALL = 200 // 长边不超过这么多才分横放、竖放
 const AROUND = 400 // 这么近的同类器件，位号的放法要一样
 const SMALLER = 120 // 同一遍里用小字号的代价：能用主字号就用
 const MIXED = 25 // 比较主字号时，每个用了小字号的另外算的代价
+const MOST = 0.25 // 小字号只给最挤的几处：超过这个比例，多出来的每个再算 HALF，免得一块板一半大一半小
+const HALF = 100
 const FAINT = 0.8 // 比较主字号时，字号每小 1 的代价：印出来不到 1 mm 就越来越难认，换来明显更整齐才值得
 const CLEAR = 20 // 离别的器件比离自己的多出这么多，才不会认错；位号之间也想隔这么远，挤的时候可以近到 APART
 const EVICT = 400 // 挤掉别人的代价，比任何一种做法都贵
@@ -59,7 +63,7 @@ function slides(comp, axis, length) {
   for (let shift = step; shift <= reach; shift += step) out.push(shift, -shift)
   const flush = Math.abs(span(comp.box, axis) - length) / 2
   if (flush > 1 && flush <= reach) out.push(flush, -flush)
-  return out.map(shift => ({ cost: shift === 0 ? 0 : 10 + Math.min(20, Math.abs(shift) * 0.5), centre: centre + shift }))
+  return out.map(shift => ({ cost: shift === 0 ? 0 : 16 + Math.min(20, Math.abs(shift) * 0.5), centre: centre + shift }))
 }
 
 /** 器件怎么放的：h 横放，v 竖放，other 分不出横竖或太大。 */
@@ -193,7 +197,7 @@ export function placeLabels(board, parts, { rules = PCB_RULES, holes = [], hide 
             if (partial && (domains.every(domain => domain.length === 0) || domains.some((domain, i) => domain.length === 0 && !mayHide(comps[i].ref)))) continue
             // 滑动不改变公共线，每个取一种位置就能看出对没对齐。
             if (direction !== undefined && !labelsAligned(direction, [...(settled ? pins : []), ...domains.flatMap(domain => domain.slice(0, 1)).map(({ label }) => label)])) continue
-            const base = comps.reduce((sum, comp) => sum + TASTE[poseOf(comp)][side][rotation === 0 ? 0 : 1], 0) / comps.length + (line.gap === undefined ? 0 : Math.abs(line.gap - 5) * 2) + (tight ? TIGHT : 0)
+            const base = comps.reduce((sum, comp) => sum + TASTE[poseOf(comp)][side], 0) / comps.length + (rotation === 0 ? 0 : UPRIGHT) + (line.gap === undefined ? 0 : Math.abs(line.gap - 5) * 2) + (tight ? TIGHT : 0)
             out.push({ base: base * comps.length, size, side, rotation, partial, pinned: settled && size === pins[0].size, axis: direction === 'v' ? 1 : 0, domains })
           }
         }
@@ -353,6 +357,8 @@ export function placeLabels(board, parts, { rules = PCB_RULES, holes = [], hide 
         const less = found.size === small ? MIXED - SMALLER : 0
         result.score += less * unit.comps.length + Math.max(0, rules.labelFull - found.size) * FAINT * shown
       }
+      const few = [...taken].reduce((sum, [, found]) => sum + (found.size === small ? found.labels.length : 0), 0)
+      result.score += Math.max(0, few - wanted.length * MOST) * HALF
       result.left = result.lost + result.hidden - doomed // 换个字号也许放得下的还有几个
       return result
     }
@@ -432,7 +438,8 @@ export function placeLabels(board, parts, { rules = PCB_RULES, holes = [], hide 
  * 一种做法里，每个位号沿边滑到哪：相邻的不碰，总代价最小。domains 按排的先后，axis 是排的方向（0 是 x），penalty 给出和别的位号冲突的代价。
  * skip：每个不印的代价，不能不印时没有。返回 {cost, labels}；排不下时返回 undefined。
  */
-function arrange({ base, axis, domains }, penalty, skip) {
+function arrange({ base, axis, rotation, domains }, penalty, skip) {
+  const inLine = (rotation === 0) === (axis === 0) // 文字顺着排的方向，前后首尾相接
   // last 是这一步为止最后印出来的那个：沿排的方向不交错，所以只和它比就够了。
   let layer = [{ cost: 0 }]
   for (const [index, domain] of domains.entries()) {
@@ -443,9 +450,12 @@ function arrange({ base, axis, domains }, penalty, skip) {
       let best
       for (const before of layer) {
         if (best !== undefined && before.cost >= best.cost) continue
-        if (before.last === undefined || label.box[axis] - before.last.box[axis + 2] >= APART) best = before
+        const gap = before.last === undefined ? Infinity : label.box[axis] - before.last.box[axis + 2]
+        if (gap < APART) continue
+        const total = before.cost + (inLine ? Math.max(0, TAIL - gap) * 40 : 0)
+        if (best === undefined || total < best.cost) best = { cost: total, before }
       }
-      if (best !== undefined) next.push({ label, last: label, cost: best.cost + own, before: best })
+      if (best !== undefined) next.push({ label, last: label, cost: best.cost + own, before: best.before })
     }
     if (skip !== undefined && skip[index] < Infinity) for (const before of layer) next.push({ last: before.last, cost: before.cost + skip[index], before })
     if (next.length === 0) return undefined

@@ -32,7 +32,7 @@ test('位号摆放：没写的都放好，照同一套规则核对没有问题�
   const { placed } = placeLabels(board, parts)
   assert.deepEqual(placed.map(({ ref, size }) => [ref, size]), [['R1', 60], ['R2', 60], ['C1', 60]])
   assert.ok(board.labels.every(label => label.auto === true))
-  assert.deepEqual(board.labels.map(label => label.rotation), [0, 90, 0], '横放的横写，竖放的竖写')
+  assert.deepEqual(board.labels.map(label => label.rotation), [0, 0, 0], '竖放的器件，位号也横写')
   assert.equal(labelOf(board, 'C1').layer, 2)
   assert.deepEqual(silk(board), [])
 })
@@ -187,11 +187,11 @@ test('位号摆放：外框差得多的排成一排时，写明是对齐造成�
 })
 
 test('位号摆放：竖着并排的电阻挤在一起时，同一排的位号也不重叠；为了居中宁可小一号', () => {
-  const { board, parts } = boardOf({ R10: [70, 80, { rotation: 90 }], R11: [144, 80, { rotation: 90 }] }, {}, [348, 237])
+  const { board, parts } = boardOf({ R10: [70, 80, { rotation: 90 }], R11: [152, 80, { rotation: 90 }] }, {}, [348, 237])
   for (const part of Object.values(parts)) part.label.length = 69.9
   placeLabels(board, parts)
   assert.deepEqual(silk(board), [])
-  assert.deepEqual(board.labels.map(label => label.x), [70, 144])
+  assert.deepEqual(board.labels.map(label => label.x), [70, 152])
 })
 
 test('位号摆放：附近的器件取同一侧；位号之间不挤在一起', () => {
@@ -230,7 +230,7 @@ test('位号摆放：两排挨得近时分放上下，离得开时都放上方�
   assert.deepEqual(silk(board), [])
 })
 
-test('位号摆放：整板一个字号、都居中；横放的横写在同一侧，竖放的竖写在同一侧', () => {
+test('位号摆放：整板一个字号、都居中、都横写；同类器件在同一侧', () => {
   const at = {}
   for (const [i, x] of [150, 420, 690].entries()) {
     at[`R${i}`] = [x, 650]
@@ -245,7 +245,7 @@ test('位号摆放：整板一个字号、都居中；横放的横写在同一�
   const styles = refs => new Set(refs.map(ref => `${labelSide(labelOf(board, ref), compOf(ref))} ${labelOf(board, ref).rotation}`))
   const flat = Object.keys(at).filter(ref => ref[0] !== 'D')
   assert.deepEqual([...styles(flat)], ['above 0'])
-  assert.deepEqual([...styles(['D0', 'D1', 'D2'])], ['left 90'])
+  assert.deepEqual([...styles(['D0', 'D1', 'D2'])], ['right 0'])
   for (const ref of flat) assert.equal(labelOf(board, ref).x, compOf(ref).x)
   for (const ref of ['D0', 'D1', 'D2']) assert.equal(labelOf(board, ref).y, compOf(ref).y)
 })
@@ -362,4 +362,44 @@ test('位号摆放：一百件的密板也很快排完', () => {
   // 现在约一两秒；以前同样密的板子要十秒以上。留足余量，免得慢的机器误报。
   assert.ok(performance.now() - start < 15000)
   assert.deepEqual(silk(board).filter(issue => issue.kind !== 'label_no_room'), [])
+})
+
+test('位号摆放：全板横写；同一排横着会挤成一串的，整排竖写', () => {
+  // R20 起一排 0402 大小的竖着并排，中心距 50：横写要么放不下，要么首尾连着。
+  const small = ref => ({ ...chip(ref), bbox: [-40, -22, 40, 22], pads: chip(ref).pads.map(pad => ({ ...pad, x: pad.x * 0.6, w: 20, h: 20 })), label: { text: ref, size: 45, length: 69.9 } })
+  const row = [0, 1, 2, 3].map(i => ({ ref: `R${i + 20}`, x: 300 + i * 50, y: 400, rotation: 90 }))
+  const loose = [{ ref: 'C1', x: 700, y: 300, rotation: 90 }, { ref: 'C2', x: 700, y: 550 }, { ref: 'C3', x: 150, y: 150, rotation: 90 }]
+  const parts = Object.fromEntries([...row.map(({ ref }) => [ref, small(ref)]), ...loose.map(({ ref }) => [ref, chip(ref)])])
+  const { board } = resolvePlan({ board: { width: 1000, height: 800 }, components: [...row, ...loose] }, parts, {})
+  placeLabels(board, parts)
+  assert.deepEqual(silk(board), [])
+  assert.deepEqual(row.map(({ ref }) => labelOf(board, ref).rotation), [90, 90, 90, 90])
+  assert.deepEqual(loose.map(({ ref }) => labelOf(board, ref).rotation), [0, 0, 0])
+})
+
+test('位号摆放：离自己的器件明显比离别的近；一排的位号不首尾连成一串', () => {
+  const near = boardOf({ C10: [290, 240], R3: [190, 120] }, {}, [390, 510])
+  for (const [ref, part] of Object.entries(near.parts)) part.label.length = ref === 'C10' ? 69.9 : 52
+  placeLabels(near.board, near.parts)
+  for (const label of near.board.labels) {
+    const own = near.board.comps.find(comp => comp.ref === label.ref)
+    for (const comp of near.board.comps) if (comp !== own) assert.ok(boxGap(label.box, comp.box) >= boxGap(label.box, own.box) + 4, label.ref)
+  }
+
+  const small = ref => ({ ...chip(ref), bbox: [-40, -22, 40, 22], pads: chip(ref).pads.map(pad => ({ ...pad, x: pad.x * 0.6, w: 20, h: 20 })), label: { text: ref, size: 45, length: 52 } })
+  const parts = { R2: small('R2'), R3: small('R3') }
+  const { board } = resolvePlan({ board: { width: 760, height: 320 }, components: [{ ref: 'R2', x: 90, y: 110, rotation: 90 }, { ref: 'R3', x: 154, y: 110, rotation: 90 }] }, parts, {})
+  placeLabels(board, parts)
+  const [a, b] = board.labels
+  assert.ok(a.rotation === 90 || b.box[0] - a.box[2] >= 12)
+})
+
+test('位号摆放：小字号只给最挤的几处，不会一半大一半小', async () => {
+  const read = async file => JSON.parse(await readFile(new URL(`../examples/case1-breathing-led/wish/${file}`, import.meta.url), 'utf8'))
+  const [{ plan }, { parts }, contract] = await Promise.all([read('pcb.json'), read('pcb-parts.json'), read('contract.json')])
+  const { board } = resolvePlan({ board: plan.board, components: plan.components.map(({ label, ...item }) => item) }, parts, {})
+  placeLabels(board, parts, { holes: fixedPlaces(contract).holes })
+  const main = Math.max(...board.labels.map(label => label.size))
+  assert.ok(board.labels.filter(label => label.size < main).length <= board.labels.length / 4)
+  assert.ok(board.labels.every(label => label.rotation === 0), '这块板全横写放得下')
 })
