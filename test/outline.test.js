@@ -233,7 +233,7 @@ test('run：板框要求做不到时，确认假设时先提醒，第一个闸�
   const runners = { budget: async () => { ran.push('budget'); return { blocked: '到这里为止' } } }
   const asked = await runWish({ project_dir: dir, wish: '椭圆的灯板', runners, items: [
     { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '椭圆，长 40 mm' },
-    { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' },
+    { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'assumed', text: '层数', value: '2' },
   ] })
   assert.equal(asked.state, 'needs_input')
   assert.match(asked.warning, /M1（板子尺寸：椭圆，长 40 mm）/u)

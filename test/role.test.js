@@ -24,8 +24,8 @@ test('契约：结构约束必写 role，整块板恰好一条，拒绝的不落
   const dir = await project(t)
   const refused = (items, pattern) => assert.rejects(runLedger('init', { project_dir: dir, wish: 'w', items }), { code: 'BAD_ITEM', message: pattern })
   await refused([M('M1', undefined, '板子尺寸', '50x30mm')], /^M1: 没有写 role。/u)
-  await refused([M('M1', 'size', '板子尺寸', '50x30mm')], /^M1: role 只能是 board/u)
-  await refused([{ ...F1, role: 'board' }], /^F1: 只有 mechanical 约束写 role/u)
+  await refused([M('M1', 'size', '板子尺寸', '50x30mm')], /^M1: mechanical 的 role 只能是 board/u)
+  await refused([{ ...F1, role: 'board' }], /^F1: 只有 mechanical、manufacturing 约束写 role/u)
   await refused([SIDE], /没有哪条约束定下整块板的大小/u)
   await refused([M('M1', 'board_limit', '板子大小', '不超过 60x60mm')], /没有哪条约束定下整块板的大小/u)
   await refused([M('M1', 'board', '板子尺寸', '50x30mm'), M('M2', 'board', '屏幕尺寸', '27x27mm')], /M1（板子尺寸：50x30mm）、M2（屏幕尺寸：27x27mm） 都标了 role: board/u)
@@ -33,6 +33,16 @@ test('契约：结构约束必写 role，整块板恰好一条，拒绝的不落
   await refused([board, M('M2', 'sides', '元件放哪面', '只放顶面'), M('M3', 'sides', '元件放哪面', '两面都可以放')], /M2、M3 都标了 role: sides/u)
   await refused([board, M('M2', 'sides', '元件放哪面', '看情况')], /^M2（role: sides）: “看情况” 说不清/u)
   await refused([board, M('M2', 'keepout', '贴电池', '底面 20x10mm')], /^M2（role: keepout）: 没有写中心坐标/u)
+  const MF = (id, role, value, source = 'user') => ({ id, kind: 'manufacturing', source, text: '位号丝印', value, ...(role ? { role } : {}) })
+  await refused([MF('MF1', undefined, '2')], /^MF1: 没有写 role/u)
+  await refused([MF('MF1', 'board', '50x30mm')], /^MF1: manufacturing 的 role 只能是 layers/u)
+  await refused([MF('MF1', 'layers', '2'), MF('MF2', 'layers', '4')], /MF1、MF2 都标了 role: layers，层数只能有一条/u)
+  await refused([MF('MF1', 'layers', '2 层，1.6mm')], /^MF1（role: layers）: .*不是层数/u)
+  await refused([MF('MF1', 'labels', '差不多就行')], /^MF1（role: labels）: “差不多就行” 认不出/u)
+  // 放宽要用户同意，不能是推出来的；还没问过的写成假设
+  await refused([MF('MF1', 'labels', '放不下的可以不印', 'derived')], /要用户同意/u)
+  await refused([board, M('M2', 'relax', '放宽', 'J1 背面可以放元件', 'derived')], /要用户同意/u)
+  await refused([board, M('M2', 'relax', '放宽', 'SY8088（U2）的输入电容可以放另一面')], /只写位号，不写型号/u)
   await assert.rejects(readContract(dir), { code: 'NO_CONTRACT' })
   // 没有结构约束的不要求
   await runLedger('init', { project_dir: dir, wish: 'w', items: [F1] })
@@ -64,7 +74,7 @@ test('run：没标 role 的退回；确认假设时把认成多大念给用户�
   const asked = await runWish({ project_dir: dir, wish, items: [F1, M('M1', 'board', '板子尺寸', '50x30mm'), SIDE] })
   assert.equal(asked.state, 'needs_input')
   assert.deepEqual(asked.questions.map(item => item.id), ['M2'])
-  assert.deepEqual(asked.board, { id: 'M1', says: '板子尺寸：50 × 30 mm。别的结构要求：元件放哪面：只放顶面', source: '用户说的' }, '厘米、中文数字都对得上，不提醒')
+  assert.deepEqual(asked.board, { id: 'M1', says: '板子尺寸：50 × 30 mm。别的要求：元件放哪面：只放顶面', source: '用户说的' }, '厘米、中文数字都对得上，不提醒')
   assert.match(asked.hint, /board\.says 和 board\.check 也念给用户/u)
   // 回答里改了数，role 还在
   await agentLedger('upsert', { project_dir: dir, items: [M('M1', 'board', '板子尺寸', '50x30mm')] })
@@ -109,7 +119,7 @@ test('提醒：用户刚说完时核对一次数字；标的和内容不像、�
   // 放在板子中间的写成 other 是对的，只有放哪面要另写
   for (const [text, value] of [['LED 放在板子正中间', '中心离左边 25mm，离下边 15mm'], ['指示灯 D1', '板子正中间，离左边 25mm，离下边 15mm'], ['蜂鸣器位置', '中心离左边 10mm，离下边 10mm'], ['LED', '中心 (25,15)']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
   assert.match(check('w', board, M('M2', 'other', '按键放背面正中间', '放底面，中心 (25,15)')), /放哪面另写一条 role 为 place/u)
-  for (const [text, value] of [['J1 背面可以放元件'], ['U2 的输入电容可以放另一面'], ['电池贴在底面，厚 5mm'], ['不要安装孔'], ['连接器高度', '5mm'], ['底面元件限高', '2mm'], ['外壳开口朝左'], ['天线附近 5mm 不放元件'], ['安装孔周围不放元件', '底面 6x6mm @ (4,4)']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  for (const [text, value] of [['电池贴在底面，厚 5mm'], ['不要安装孔'], ['连接器高度', '5mm'], ['底面元件限高', '2mm'], ['外壳开口朝左'], ['天线附近 5mm 不放元件'], ['安装孔周围不放元件', '底面 6x6mm @ (4,4)']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
   assert.match(check('w', board, M('M2', 'hole', '安装孔，接地', '3.2mm @ (5,5)')), /内容里写了接地、接网络/u)
   for (const [text, value, what] of [['安装孔，接 GND', '3.2mm @ (5,5)', '接地、接网络'], ['安装孔，接机壳地', '3.2mm @ (5,5)', '接地、接网络'], ['安装孔，只避让顶面', '3.2mm @ (5,5)，避让 6mm', '只避让一面'], ['4 个安装孔', '3.2mm @ (5,5) (45,5)', '4 个孔（坐标有 2 个）'], ['四角安装孔', '3.2mm @ (5,5)', '4 个孔（坐标有 1 个）']]) assert.ok(check('w', board, M('M2', 'hole', text, value)).includes(`内容里写了${what}`), text)
   for (const text of ['安装孔（不需要接地）', '安装孔，无须接地', '安装孔，无避让要求', '左下角安装孔', 'M3 安装孔']) assert.equal(check('w', board, M('M2', 'hole', text, '3.2mm @ (5,5)')), '', text)
@@ -117,17 +127,29 @@ test('提醒：用户刚说完时核对一次数字；标的和内容不像、�
   for (const [text, value] of [['Type-C 口', '朝左，中心离下边 15mm'], ['左侧 Type-C 口', '朝左'], ['L1', '放底面']]) assert.equal(check('w', board, M('M2', 'place', text, value)), '', text)
   assert.match(check('w', board, M('M2', 'place', 'Type-C 口，放底面', '朝左，中心离下边 15mm')), /内容里写了放哪一面/u)
   for (const [text, value] of [['安装孔，不接地', '3.2mm @ (5,5)'], ['安装孔，接地', '3.2mm @ (5,5)，焊盘 6mm，接 GND']]) assert.equal(check('w', board, M('M2', 'hole', text, value)), '', text)
+  // 制造要求和放宽标错了，或写在别的类别里
+  const MF = (role, text, value) => ({ id: 'MF1', kind: 'manufacturing', role, source: 'user', text, ...(value ? { value } : {}) })
+  for (const [text, value, role] of [['位号丝印', '放不下的可以不印', 'labels'], ['贴片用经济型', undefined, 'smt'], ['板厂加工艺边', undefined, 'panel'], ['层数', '4', 'layers'], ['四层板', undefined, 'layers']]) assert.match(check('w', board, MF('other', text, value)), new RegExp(`^MF1（.*role 改成 ${role}$`, 'u'), text)
+  for (const text of ['J1 背面可以放元件', 'U2 的输入电容可以放另一面', 'SY8088（U2）的输入电容可以放另一面']) assert.match(check('w', board, M('M2', 'other', text)), /role 改成 relax/u, text)
+  assert.match(check('w', board, { id: 'E1', kind: 'electrical', source: 'user', text: 'U2 的输入电容可以放另一面' }), /另写一条 mechanical 约束，role 写 relax/u)
+  assert.match(check('w', board, { id: 'C1', kind: 'cost', source: 'user', text: '贴片用经济型，省钱' }), /另写一条 manufacturing 约束，role 写 smt/u)
+  assert.equal(check('w', board, { id: 'C1', kind: 'cost', source: 'user', text: '贴片用经济型，省钱' }, MF('smt', '贴片方式', '经济型')), '', '已经另写了的不提醒')
+  for (const [text, value] of [['板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片', 'JLCPCB'], ['板厚', '1.6mm'], ['丝印', '板边文字不印']]) assert.equal(check('w', board, MF('other', text, value)), '', text)
+  // 说到电容、背面、位号，但不是放宽、也不是不印的
+  for (const [kind, text] of [['electrical', 'U1 每个电源脚放 100nF 去耦电容，底面铺地'], ['electrical', 'U2 的输入电容放在顶面靠近引脚'], ['electrical', 'U3 输出电容 22uF 贴片，背面散热焊盘接地'], ['function', 'U1 背面可以贴散热片'], ['function', '四块灯板可以拼板成一块大屏'], ['function', '支持 SMT 标准型 Type-C 座充电']]) assert.equal(check('w', board, { id: 'E1', kind, source: 'user', text }), '', text)
+  for (const text of ['位号要印，不印 logo', '丝印只印位号，不印型号和阻值', '丝印要求：位号清晰，不显示元件值', '三防漆两层']) assert.equal(check('w', board, MF('other', text)), '', text)
+  assert.match(check('w', board, M('M2', 'other', 'C5 滤波电容放底面')), /role 改成 place/u)
   // 整块板放哪面、禁放区
   for (const [text, value, role] of [['元件放哪面', '只放顶面', 'sides'], ['两面都可以放元件', undefined, 'sides'], ['底面 20x10mm @ (25,15) 不放元件', undefined, 'keepout'], ['底面贴电池，不能放元件', '20x10mm @ (25,15)', 'keepout']]) assert.match(check('w', board, M('M2', 'other', text, value)), new RegExp(`role 改成 ${role}`, 'u'), text)
   assert.match(check('w', board, M('M2', 'keepout', '底面贴电池', '20x10mm @ (25,15)')), /内容里写了放哪一面/u)
   assert.equal(check('w', board, M('M2', 'keepout', '底面贴电池', '底面 20x10mm @ (25,15)')), '')
   for (const text of ['双面贴片', '所有元件都放在底层']) {
-    const said = { id: 'MF1', kind: 'manufacturing', source: 'user', text }
+    const said = { id: 'MF1', kind: 'manufacturing', role: 'other', source: 'user', text }
     assert.match(check('w', board, said), /和契约里 role 为 sides 的那条对不上/u, text)
     assert.equal(check('w', board, said, M('M2', 'sides', '元件放哪面', text === '双面贴片' ? '两面都可以放' : '只放底面')), '', text)
   }
   for (const [text, sides] of [['双面板，单面贴片', '只放顶面'], ['双面喷锡，单面贴装', '只放顶面'], ['贴片方式：双面', '两面都可以放'], ['双面 SMT', '两面都可以放']]) {
-    const said = { id: 'MF1', kind: 'manufacturing', source: 'user', text }
+    const said = { id: 'MF1', kind: 'manufacturing', role: 'other', source: 'user', text }
     assert.equal(check('w', board, said, M('M2', 'sides', '元件放哪面', sides)), '', text)
     assert.match(check('w', board, said, M('M2', 'sides', '元件放哪面', sides === '只放顶面' ? '两面都可以放' : '只放顶面')), /对不上/u, text)
   }
@@ -139,7 +161,7 @@ test('提醒：用户刚说完时核对一次数字；标的和内容不像、�
   assert.match(check('w', board, M('M2', 'sides', '两面都可以放', '只放顶面')), /另一种放法/u)
   for (const [text, value] of [['天线净空，顶面和底面都不放元件', '20x6mm @ (25,15)'], ['按键在顶面，背面对应位置不放元件', '底面 6x6mm @ (25,15)'], ['OLED 屏背面不放元件', '顶面 27x27mm @ (25,15)']]) assert.equal(check('w', board, M('M2', 'keepout', text, value)), '', text)
   assert.match(check('w', board, M('M2', 'keepout', '两面都不放', '底面 20x10mm @ (25,15)')), /两面都不放/u)
-  for (const text of ['双面板', '两面都铺地']) assert.equal(check('w', board, { id: 'MF1', kind: 'manufacturing', source: 'user', text }), '', text)
+  for (const text of ['双面板', '两面都铺地']) assert.equal(check('w', board, { id: 'MF1', kind: 'manufacturing', role: 'other', source: 'user', text }), '', text)
   for (const text of ['圆形呼吸灯板', '圆板', '圆盘灯板', '异型板', 'a round LED board']) assert.match(check('w', board, { ...F1, text }), /契约里的板子是普通矩形/u, text)
   const round = made('做一块圆形的呼吸灯板', [{ ...board, source: 'assumed' }])
   assert.match(boardReading(round, { words: round.wish }).check[0], /用户许愿时说“圆形的呼吸灯板”/u)
@@ -166,22 +188,27 @@ test('改大小时的几种说法：抄对了不提醒，抄错了提醒', () =>
 test('板框的一部分改了、删了，也把现在的板子念回来', async (t) => {
   const dir = await project(t, [M('M1', 'board', '板子尺寸', '50x30mm'), M('M3', 'board_detail', '四角圆角', 'R3', 'assumed'), M('M4', 'hole', '安装孔', '3.2mm @ (6,6)')])
   assert.match((await answerWish({ project_dir: dir, answers: [{ id: 'M3', value: 'R5' }], approved_by: '圆角 5 吧' })).board.says, /四角圆角：R5/u)
-  assert.equal((await agentLedger('revise', { project_dir: dir, reason: '圆角不要了', remove: ['M3'], unlock_approved_by: '圆角不要了' })).board.says, '板子尺寸：50 × 30 mm。别的结构要求：安装孔：3.2mm @ (6,6)')
+  assert.equal((await agentLedger('revise', { project_dir: dir, reason: '圆角不要了', remove: ['M3'], unlock_approved_by: '圆角不要了' })).board.says, '板子尺寸：50 × 30 mm。别的要求：安装孔：3.2mm @ (6,6)')
+})
+
+test('回答成本时顺带说了贴片方式：程序不认的当场说', async (t) => {
+  const dir = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x30mm'), { id: 'C1', kind: 'cost', source: 'assumed', text: '成本目标', value: '20 元以内' }])
+  assert.match((await answerWish({ project_dir: dir, answers: [{ id: 'C1', value: '20 元以内，贴片用经济型' }], approved_by: '20 元，贴片用经济型' })).board.check[0], /^C1（.*role 写 smt/u)
 })
 
 test('改了制造要求里的贴片方式：和放哪面对不上的当场说', async (t) => {
-  const smt = (text, value, source) => ({ id: 'MF2', kind: 'manufacturing', source, text, ...(value ? { value } : {}) })
+  const smt = (text, value, source) => ({ id: 'MF2', kind: 'manufacturing', role: 'other', source, text, ...(value ? { value } : {}) })
   const dir = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x30mm'), M('M2', 'sides', '元件放哪面', '只放顶面'), smt('单面贴片', undefined, 'assumed')])
   assert.match((await answerWish({ project_dir: dir, answers: [{ id: 'MF2', text: '双面贴片', value: '双面' }], approved_by: '双面贴片吧' })).board.check[0], /^MF2（双面贴片：双面）说的元件放哪面/u)
   const other = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x30mm')])
   assert.match((await agentLedger('upsert', { project_dir: other, items: [smt('双面贴片', undefined, 'user')] })).board.check[0], /对不上/u)
-  assert.equal((await agentLedger('upsert', { project_dir: other, items: [{ id: 'MF3', kind: 'manufacturing', source: 'user', text: '层数', value: '2' }] })).board, undefined)
+  assert.equal((await agentLedger('upsert', { project_dir: other, items: [{ id: 'MF3', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' }] })).board.says, '板子尺寸：50 × 30 mm。别的要求：层数：2')
 })
 
 test('answer 改了板子大小：当场念回来，数字抄错的提醒', async (t) => {
   const dir = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x30mm', 'assumed'), SIDE])
   const wrong = await answerWish({ project_dir: dir, answers: [{ id: 'M1', value: '60x30mm' }, { id: 'M2' }], approved_by: '板子改成 60x40，其他可以' })
-  assert.equal(wrong.board.says, '板子尺寸：60 × 30 mm。别的结构要求：元件放哪面：只放顶面')
+  assert.equal(wrong.board.says, '板子尺寸：60 × 30 mm。别的要求：元件放哪面：只放顶面')
   assert.deepEqual(wrong.board.check, ['M1 写的是 60 × 30 mm，用户说的是 60 × 40 mm：请用户核对'])
   const other = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x35mm', 'assumed'), SIDE])
   const caught = await answerWish({ project_dir: other, answers: [{ id: 'M1', value: '65x35mm' }], approved_by: '宽一点，60，层数改成 4 层' })

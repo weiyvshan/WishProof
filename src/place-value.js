@@ -1,6 +1,7 @@
 // 安装孔、固定位置、元件放哪面、禁放区的 value 写法是固定的，这里读成数；和 board-value.js 一样，整段都要认得，认不出的字不悄悄丢掉。
 // 长度都是毫米，原点在板子左下角，X 向右、Y 向上，方向和坐标一律按从顶面看。
 import { normalize, readBoardItem } from './board-value.js'
+import { readLabelsItem, readLayersItem, readPanelItem, readRelaxItem, readSmtItem } from './make-value.js'
 import { isBoardItem } from './roles.js'
 
 export const HOLE_FORMAT = '安装孔写成“3.2mm @ (4,4) (46,4)，避让 6mm”：孔径（M3 是螺丝规格，不是孔径），再逐个写圆心坐标，避让是螺丝头的直径，可以不写；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”；螺丝头只压一面的加“只避让顶面”'
@@ -193,9 +194,13 @@ export function readKeepoutItem(item) {
   return { ...(layer ? { layer } : {}), centers: read.centers, size: read.sizes[0] }
 }
 
-const READERS = { hole: readHoleItem, place: readPlaceItem, sides: readSidesItem, keepout: readKeepoutItem }
+const READERS = { hole: readHoleItem, place: readPlaceItem, sides: readSidesItem, keepout: readKeepoutItem, relax: readRelaxItem, layers: readLayersItem, labels: readLabelsItem, smt: readSmtItem, panel: readPanelItem }
 
 /** 写进契约之前查 value 的写法。没有问题时返回 undefined。 */
 export function valueProblem(item) {
-  return isBoardItem(item) ? readBoardItem(item).problem : READERS[item.role]?.(item).problem
+  const problem = isBoardItem(item) ? readBoardItem(item).problem : READERS[item.role]?.(item).problem
+  if (problem !== undefined) return problem
+  // 放宽是用户的取舍：推出来的不算，还没问过的写成假设，等用户确认
+  const loosens = item.role === 'relax' || (item.role === 'labels' && ['all', 'only', 'but'].includes(readLabelsItem(item).rule))
+  return loosens && item.source === 'derived' ? '这是放宽要求，要用户同意，不能是推出来的：用户说过的 source 写 user，还没问过的写 assumed' : undefined
 }

@@ -63,10 +63,17 @@ test('指定放哪面：连接器带方向、只说面，别的器件点名；�
   assert.deepEqual(ports('元件放哪面', '两面都可以放'), [])
 })
 
-test('开关电源的例外：只认用户同意的', () => {
-  assert.deepEqual(sidesOf(['E1', 'U2 的输入电容可以放另一面', undefined, 'electrical']).waived, { U2: 'E1' })
-  assert.deepEqual(sidesOf(['E1', 'U2 的输入电容可以放另一面', undefined, 'electrical', 'assumed']).waived, {})
-  assert.deepEqual(sidesOf(['E1', 'U2 的输入电容不能放底面', undefined, 'electrical']).waived, {})
+test('放宽：只认标了 relax、用户同意的；几个位号可以写在一起', () => {
+  const relaxed = (value, source = 'user') => { const { waived, backs, problems } = boardSides({ items: { M2: { id: 'M2', kind: 'mechanical', role: 'relax', source, text: '放宽', value } } }); return problems.length > 0 ? problems[0].reason : [Object.keys(waived), Object.keys(backs)] }
+  assert.deepEqual(relaxed('U2 的输入电容可以放另一面'), [['U2'], []])
+  assert.deepEqual(relaxed('U2、U1001 的输入电容可以放底面的背面'.replace('底面的', '')), [['U2', 'U1001'], []])
+  assert.deepEqual(relaxed('J1 背面可以放元件'), [[], ['J1']])
+  assert.deepEqual(relaxed('J1001、CN_J1 和 USB1 的另一面允许放元件'), [[], ['J1001', 'CN_J1', 'USB1']])
+  assert.deepEqual(relaxed('j1、J2 的背面都可以摆放元件'), [[], ['J1', 'J2']])
+  for (const ref of ['SWD', 'DC-IN', 'J1-1', '排针1', 'J1+']) assert.deepEqual(relaxed(`${ref} 背面可以放元件`), [[], [ref]], ref)
+  assert.deepEqual(relaxed('U2 的输入电容可以放另一面', 'assumed'), [[], []], '还没确认的不算')
+  for (const value of ['J1 背面不能放元件', 'U2 的输入电容放底面', 'SY8088（U2）的输入电容可以放另一面', '背面可以放元件', '连接器背面可以放元件', 'U2 的电容可以放另一面', 'J1 背面可以放元件，但不要太高']) assert.match(relaxed(value), /认不出。放宽写成/u, value)
+  assert.deepEqual(sidesOf(['M2', 'U2 的输入电容可以放另一面']).waived, {}, '没标 relax 的不算，由提醒说出来')
 })
 
 test('许愿的说明里要问元件放哪面', () => {
@@ -340,7 +347,7 @@ async function project(policy, { items = [], circuit = CIRCUIT } = {}) {
     { id: 'E1', kind: 'electrical', source: 'user', text: '供电电流', value: '200mA' },
     { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '25.4x20.32mm' },
     ...(policy ? [{ id: 'M2', kind: 'mechanical', role: 'sides', source: 'user', text: '元件放哪面', value: policy }] : []),
-    { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
+    { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' },
     ...items,
   ] })
   await mkdir(join(dir, 'wish'), { recursive: true })
@@ -389,7 +396,7 @@ test('drc 和 geometry：契约许两面放时，底面的器件画到底层，�
 })
 
 test('drc：贴片下单的要求在摆放时就说；写了经济型却两面都贴的退回，不贴的器件不算', async () => {
-  const economic = [{ id: 'MF2', kind: 'manufacturing', source: 'user', text: '贴片用经济型' }]
+  const economic = [{ id: 'MF2', kind: 'manufacturing', role: 'smt', source: 'user', text: '贴片方式', value: '经济型' }]
   const listed = { ...CIRCUIT, components: ['U1', 'C1', 'J1'].map(ref => ({ ref, lcsc: 'C1' })) }
   const place = { board: PLAN.board, components: PLAN.components }
   const free = await project('两面都可以放', { circuit: listed })

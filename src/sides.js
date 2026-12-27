@@ -2,9 +2,10 @@
 // 契约里用毫米，原点在板子左下角，一律按从顶面看；算出来的换成 mil。
 //
 // 整块板放哪面（role: sides）和禁放区（role: keepout）照标记认，写法见 place-value.js；没写放哪面的按只放顶面。
-// 连接器背面：4 只以上通孔脚的连接器，背面默认整块留空；“J1 背面可以放元件”放开，来源要是 user。
-// 开关电源的例外：“U2 的输入电容可以放另一面”，来源要是 user（见 pcb-decap.js）。
+// 4 只以上通孔脚的连接器，背面默认整块留空；开关电源的输入电容默认要和芯片同一面（见 pcb-decap.js）。
+// 用户同意放宽的写成 role: relax，写法见 make-value.js。
 
+import { readRelaxItem } from './make-value.js'
 import { readKeepoutItem, readSidesItem } from './place-value.js'
 
 const MIL_PER_MM = 1 / 0.0254
@@ -59,8 +60,8 @@ export function readPolicy(item) {
   return ASKED.test(text) ? {} : undefined
 }
 
-/** 这条约束已经由这个文件读了，别的地方不用再当成连接器、板框去认。 */
-export const isSideItem = item => backRef(item) !== undefined || isZoneItem(item) || readPolicy(item) !== undefined || waivedRef(item) !== undefined
+/** 像在说放哪面、禁放区或放宽，不是某个器件固定在哪。只用来提醒标错了 role。 */
+export const isSideItem = item => saysRelax(item) || isZoneItem(item) || readPolicy(item) !== undefined
 
 // ---------- 禁放区 ----------
 
@@ -89,37 +90,21 @@ function toZones(item, { layer, centers, size: { width, height, diameter } }, si
   return outside ? { problem: `${outside.id}整块在板子外面` } : { zones }
 }
 
-// ---------- 开关电源输入电容的例外 ----------
+// ---------- 放宽 ----------
 
-// 契约文字里的位号有三种写法，按顺序认，前一种认到了就不看后一种：
-// 1. 短位号（U2、USB1）。“SY8088（U2）的输入电容”要认出 U2，不能认成前面的型号。
-// 2. 用户的原理图里按页编号的 J1001，和带下划线的 CN_J1（要整段认，不能只认出里面的 J1）。
-// 3. 别的带数字的词，如 CN1001。型号、网络名也长这样，只用来兜底。
 const word = body => `(?<![A-Za-z0-9_])(?:${body})(?![A-Za-z0-9_])`
-const shortRef = letters => word(`[A-Z]{1,${letters}}\\d{1,3}`)
-const USER_REF = word('[A-Z][1-9]\\d{3}|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+')
-const ANY_REF = word('(?=[A-Za-z]*\\d)[A-Za-z][A-Za-z0-9]*')
-/** 像是板上器件的位号（前两种写法）。型号不算：“CR2032 电池贴在背面”说的不是板上的器件。 */
-export const REF_TEXT = `${shortRef(3)}|${USER_REF}`
-const inTurn = (refs, tail) => { const rules = refs.map(ref => new RegExp(`(${ref})${tail}`, 'u')); return (text) => { for (const rule of rules) { const match = rule.exec(text); if (match !== null) return match } return null } }
+/** 像是板上器件的位号：U2、USB1，用户原理图里的 J1001、CN_J1。型号不算：“CR2032 电池贴在背面”说的不是板上的器件。 */
+export const REF_TEXT = `${word('[A-Z]{1,3}\\d{1,3}')}|${word('[A-Z][1-9]\\d{3}|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+')}`
 
-const findWaive = inTurn([shortRef(3), USER_REF, ANY_REF], '[^;:]{0,16}电容[^;]{0,16}(?:另一面|对面|不同面|顶面|底面|背面|反面)')
-// 说的是放宽（“可以放另一面”），不是指定（“放底面”）。
-const LOOSEN = /另一面|对面|不同面|(?:可以|允许|能)[^;]{0,12}(?:顶面|底面|背面|反面)/u
-
-function waivedRef(item) {
-  const match = findWaive(whole(item))
-  if (match === null || /(?:不|别|禁)[^,;:]{0,6}(?:放|在|用)/u.test(match[0])) return undefined
-  return /^[A-Z]{1,3}\d{1,3}$/u.test(match[1]) || LOOSEN.test(match[0]) ? match[1] : undefined
+/** 像在说放宽：“J1 背面可以放元件”“U2 的输入电容可以放另一面”。只用来提醒标错了 role。 */
+export function saysRelax(item) {
+  const text = whole(item)
+  return [/电容[^,;:]{0,6}(?:可以|允许|能)[^,;:]{0,6}(?:放|摆|贴)[^,;:]{0,4}(?:另一面|对面|不同面|背面|反面|底面)/u, /[A-Za-z0-9)][^,;:]{0,4}(?:背面|反面|另一面|对面)[^,;:]{0,3}(?:可以|允许|能)(?:摆放|放置|放|摆|贴)(?:元器件|元件|器件|$|[,;:])/u]
+    .some(pattern => { const match = pattern.exec(text); return match !== null && !/不(?:可以|允许|能)/u.test(match[0]) })
 }
 
 // ---------- 连接器背面 ----------
 
-const findBack = inTurn([shortRef(5), USER_REF, ANY_REF], '[^,;:]{0,4}(?:背面|反面|另一面|对面)[^,;:]{0,4}(?:可以|允许|能)[^,;:]{0,4}(?:放|摆|贴)')
-const backRef = (item) => {
-  const match = findBack(whole(item))
-  return match === null || /不(?:可以|允许|能)/u.test(match[0]) ? undefined : match[1]
-}
 const CONNECTOR = /^(?:J|CN|CON|RJ|USB|TYPEC|HDR|JTAG|SWD|XS|XP|P|CARD)\d/iu
 const CONNECTOR_FOOTPRINT = /^(?:HDR|CONN|RJ45|USB|TERM)[-_]/iu
 const BACK_PINS = 4 // 通孔脚达到这么多的连接器，背面要留给焊接和返修
@@ -142,17 +127,12 @@ export function boardSides(contract, size) {
       else out.zones.push(...zones)
       continue
     }
-    if (item.role !== undefined && item.role !== 'other') continue // 板框、安装孔、固定位置各有各的读法
-    const back = backRef(item)
-    if (back !== undefined) {
-      if (item.source === 'user') out.backs[back] = item.id
-      continue
-    }
-    const ref = waivedRef(item)
-    if (ref !== undefined) {
-      // 例外只能由用户同意；Agent 推出来的、替用户假设的不算。
-      if (item.source === 'user') out.waived[ref] = item.id
-    }
+    // 放宽只能由用户同意；还没确认的假设不算
+    if (item.role !== 'relax' || item.source !== 'user') continue
+    const { backs = [], waived = [], problem } = readRelaxItem(item)
+    if (problem !== undefined) fail(problem)
+    for (const ref of backs) out.backs[ref] = item.id
+    for (const ref of waived) out.waived[ref] = item.id
   }
   return out
 }
@@ -186,11 +166,11 @@ export function checkSides(board, { allowed, from, zones, backs = {} }, assigned
   }
   // 通孔脚多的连接器，背面整块留空：引脚要在背面焊接、返修。
   for (const jack of board.comps) {
-    if (backs[jack.ref] !== undefined || !(CONNECTOR.test(jack.ref) || CONNECTOR_FOOTPRINT.test(jack.footprint ?? ''))) continue
+    if (backs[jack.ref.toUpperCase()] !== undefined || !(CONNECTOR.test(jack.ref) || CONNECTOR_FOOTPRINT.test(jack.footprint ?? ''))) continue
     if (board.pads.filter(pad => pad.ref === jack.ref && pad.layer === 12).length < BACK_PINS) continue
     const [x0, y0, x1, y1] = jack.box
     const behind = board.comps.filter(({ layer = 1, box }) => layer !== (jack.layer ?? 1) && Math.min(Math.min(x1, box[2]) - Math.max(x0, box[0]), Math.min(y1, box[3]) - Math.max(y0, box[1])) > 0.15)
-    if (behind.length > 0) issues.push({ kind: 'connector_back', message: `${behind.map(comp => comp.ref).join('、')} 在连接器 ${jack.ref} 的背面：通孔脚要在这一面焊接和返修，${jack.ref} 的外框背面整块留空。实在放不下就告诉用户，用户同意后用 contract revise 记一条“${jack.ref} 背面可以放元件”（role 写 other、来源 user）` })
+    if (behind.length > 0) issues.push({ kind: 'connector_back', message: `${behind.map(comp => comp.ref).join('、')} 在连接器 ${jack.ref} 的背面：通孔脚要在这一面焊接和返修，${jack.ref} 的外框背面整块留空。实在放不下就告诉用户，用户同意后用 contract revise 记一条“${jack.ref} 背面可以放元件”（mechanical，role 写 relax，来源 user）` })
   }
   return issues
 }

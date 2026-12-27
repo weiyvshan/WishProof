@@ -14,7 +14,7 @@ async function project(t) {
 
 const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '555 驱动 LED 呼吸' },
-  { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
+  { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' },
 ]
 
 async function logOf(dir) {

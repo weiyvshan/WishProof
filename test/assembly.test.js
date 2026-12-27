@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readPanelItem, readSmtItem } from '../src/make-value.js'
 import { assemblyNote, assemblyOf, assemblyWishes, placedRefs, tabEdges } from '../src/assembly.js'
 
-const contract = (...items) => ({ items: Object.fromEntries(items.map(([id, kind, text, value]) => [id, { id, kind, text, ...(value ? { value } : {}) }])) })
+const contract = (...items) => ({ items: Object.fromEntries(items.map(([id, role, text, value]) => [id, { id, kind: 'manufacturing', role, text, ...(value ? { value } : {}) }])) })
 const board = (more = {}) => ({ width: 50, height: 30, layers: 2, top: 10, ...more })
 const rect = (w, h) => ({ outer: [[0, 0], [w, 0], [w, h], [0, h]], cutouts: [] })
 
@@ -16,22 +17,22 @@ test('选哪一种：两面贴、层数多、封装太小、器件只支持标�
 })
 
 test('契约写了经济型却做不了的要报；写了标准型就按标准型', () => {
-  const economic = contract(['MF1', 'manufacturing', '贴片', '嘉立创经济型'])
+  const economic = contract(['MF1', 'smt', '贴片', '嘉立创经济型'])
   assert.match(assemblyOf(board({ bottom: 1 }), economic).problem, /契约 MF1 写了用经济型贴片，但两面都要贴/u)
   assert.equal(assemblyOf(board(), economic).problem, undefined)
-  assert.equal(assemblyOf(board(), contract(['MF1', 'manufacturing', '贴片用标准型'])).tier, 'standard')
-  assert.equal(assemblyWishes(contract(['MF1', 'manufacturing', '经济型还是标准型由你定'])).tier, undefined)
-  assert.equal(assemblyWishes(contract(['F1', 'function', '支持标准型 USB'])).tier, undefined)
+  assert.equal(assemblyOf(board(), contract(['MF1', 'smt', '贴片方式', '标准型'])).tier, 'standard')
+  assert.equal(assemblyWishes(contract(['MF1', 'other', '贴片用经济型'])).tier, undefined, '只照标记认')
 })
 
-test('契约里带否定的写法不判反，说的不是贴片的不算；不贴的器件不算', () => {
-  const tier = text => assemblyWishes(contract(['MF1', 'manufacturing', text])).tier?.name
-  assert.deepEqual(['贴片用经济型，不用标准型', '贴片不要用标准型', '不要用经济型贴片', '贴片：别用经济型，用标准型'].map(tier), ['economic', 'economic', 'standard', 'standard'])
-  assert.equal(assemblyWishes(contract(['M1', 'mechanical', '标准型 USB-A 母座'])).tier, undefined)
-  const refused = contract(['MF1', 'manufacturing', '不要拼板'])
+test('贴片方式和拼板：说得清的才收；不贴的器件不算', () => {
+  const tier = value => assemblyWishes(contract(['MF1', 'smt', '贴片方式', value])).tier?.name
+  assert.deepEqual(['标准型', '经济型', '嘉立创标准型 PCBA', '用经济型贴片'].map(tier), ['standard', 'economic', 'standard', 'economic'])
+  for (const value of ['不要用标准型', '经济型还是标准型由你定', '经济型，不用标准型', '双面贴']) assert.match(readSmtItem({ text: '贴片方式', value }).problem, /不是贴片方式/u, value)
+  for (const [value, refused] of [['不拼板', true], ['不要拼板，单片发货', true], ['拼板，2x2', false], ['2x2 拼板', false], ['加工艺边，5mm', false], ['板厂加 5mm 工艺边', false], ['不拼板，加工艺边', false], ['不拼板，工艺边 5mm', false], ['不拼板，两边各加 5mm 工艺边', false], ['不拼板，加工艺边也不要', true], ['不拼板，不要工艺边', true], ['拼板 2x2', false], ['工艺边 5mm', false]]) assert.deepEqual(readPanelItem({ text: '拼板', value }), { refused }, value)
+  for (const value of ['看情况', '可能要拼板', '5mm']) assert.match(readPanelItem({ text: '拼板', value }).problem, /说不清要不要拼板/u, value)
+  const refused = contract(['MF1', 'panel', '拼板', '不要拼板'])
   const size = board({ bottom: 1 })
-  assert.match(assemblyNote(assemblyOf(size, refused), size), /可契约 MF1 写的是“不要拼板”，两样对不上，问用户/u)
-  assert.equal(assemblyWishes(contract(['MF1', 'manufacturing', '不拼板，加工艺边'])).panel.refused, undefined)
+  assert.match(assemblyNote(assemblyOf(size, refused), size), /可契约 MF1 写的是“拼板：不要拼板”，两样对不上，问用户/u)
   assert.deepEqual([...placedRefs({ components: [{ ref: 'R1', lcsc: 'C1' }, { ref: 'R2', lcsc: 'C1', dnp: true }, { ref: 'J1', lcsc: 'C2', no_bom: true }, { ref: 'J2', lcsc: '' }] })], ['R1'])
 })
 
@@ -46,7 +47,7 @@ test('说明：不用管的不说；小板子要拼板，契约写了怎么拼�
   assert.doesNotMatch(say({ bottom: 1, width: 70 - 1e-9, height: back(70) }), /不到最小的/u)
   assert.match(say({ width: 9.9 }), /板子 9\.9 × 30 mm，不到最小的 10 × 10 mm/u)
   assert.match(say({ bottom: 1 }), /标准型 PCBA（两面都要贴），要有工艺边和定位标记；板子 50 × 30 mm，不到最小的 70 × 70 mm.*契约里还没写，问用户/u)
-  assert.match(say({ bottom: 1 }, contract(['MF2', 'manufacturing', '拼板', '板厂加 5mm 工艺边'])), /按契约 MF2 的“拼板：板厂加 5mm 工艺边”/u)
+  assert.match(say({ bottom: 1 }, contract(['MF2', 'panel', '拼板', '板厂加 5mm 工艺边'])), /按契约 MF2 的“拼板：板厂加 5mm 工艺边”/u)
   assert.doesNotMatch(say({ bottom: 1, width: 100, height: 80 }), /拼板/u)
 })
 

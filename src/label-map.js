@@ -1,37 +1,12 @@
 // 位号不印的板子用的两样东西：契约里用户同意哪些不印，和一张把每个位号都标在器件上的位号图。纯计算，不碰编辑器。
 //
 // 贴片靠坐标文件和 BOM，不靠丝印位号；焊接、维修的人要靠它找器件，所以不印的必须在位号图上查得到。
+import { readLabelsItem } from './make-value.js'
 import { padBox } from './pcb-check.js'
 
-// 同意不印是用户的取舍，认错了就会把用户要的位号省掉，所以只认下面几种固定写法，整句都要对得上；
-// 对不上又提到了位号不印的，当作没同意，告诉 Agent 改写。
-//   放不下的可以不印；R1~R5、C3 放不下可以不印；除 J1、U2 外，放不下的可以不印；J1 必须印；全部必须印
-const plain = text => (text ?? '').replace(/[，、和及与]/gu, ',').replace(/：/gu, ':').replace(/[～~–—]/gu, '-').replace(/[。；;,\s]+$/u, '').trim()
-const REF = '[A-Za-z][A-Za-z_]*\\d+(?:_[A-Za-z0-9]+)*'
-const LIST = `${REF}(?:\\s*-\\s*${REF})?(?:\\s*[,\\s]\\s*${REF}(?:\\s*-\\s*${REF})?)*`
-const OF = '\\s*(?:的)?(?:位号)?(?:丝印)?\\s*'
-const MAY = '(?:可以|允许|同意)?不(?:用)?印'
-const RULES = [
-  ['all', new RegExp(`^放不下的?(?:位号)?(?:丝印)?(?:都|就)?${MAY}$`, 'u')],
-  ['only', new RegExp(`^(${LIST})${OF}放不下的?(?:时|就|都)?${MAY}$`, 'u')],
-  ['but', new RegExp(`^除了?\\s*(${LIST})\\s*(?:以外|之外|外)?\\s*,?\\s*(?:其余|其他|别的)?的?放不下的?(?:都|就)?${MAY}$`, 'u')],
-  ['must', new RegExp(`^(${LIST})${OF}(?:都)?(?:必须|一定要|要)印$`, 'u')],
-  ['none', /^(?:位号)?(?:全部|全都|都|所有位号)(?:都)?(?:必须|一定要|要)印$/u],
-]
-const ABOUT = /不[^,:]{0,3}印|省略|省掉|省去|隐藏|不[^,:]{0,2}显示/u
-export const HIDE_FORMAT = '{"kind":"manufacturing","source":"user","text":"位号丝印","value":"放不下的可以不印"}；只同意其中几个时 value 写“R1~R5、C3 放不下可以不印”，有几个一定要印时写“除 J1、U2 外，放不下的可以不印”'
-
-/** “R1-R5,C3” → R1、R2、…、R5、C3（大写）；两头前缀不一样、顺序反了的认不出来。 */
-function refsIn(list) {
-  const out = new Set()
-  for (const [, from, to] of list.toUpperCase().matchAll(/([A-Z][A-Z0-9_]*)(?:\s*-\s*([A-Z][A-Z0-9_]*))?/gu)) {
-    if (to === undefined) { out.add(from); continue }
-    const [a, b] = [from, to].map(ref => /^(.*?)(\d+)$/u.exec(ref))
-    if (a === null || b === null || a[1] !== b[1] || Number(b[2]) < Number(a[2]) || Number(b[2]) - Number(a[2]) > 999) return undefined
-    for (let i = Number(a[2]); i <= Number(b[2]); i += 1) out.add(`${a[1]}${i}`)
-  }
-  return out
-}
+// 哪条说的是位号不印照 role（labels）认，几种固定写法在 make-value.js。
+const plain = text => (text ?? '').replace(/：/gu, ':')
+const ABOUT_HIDING = /不[^,:]{0,3}印|省略|省掉|省去|隐藏|不[^,:]{0,2}显示/u
 
 /**
  * 契约里用户同意哪些位号放不下时不印。几条合起来算，写了必须印的优先。只认来源是 user 的。
@@ -44,24 +19,20 @@ export function hideWish(contract) {
   let all = false
   let none = false
   for (const item of Object.values(contract?.items ?? {})) {
-    if (item.source !== 'user' || !['manufacturing', 'mechanical'].includes(item.kind)) continue
-    const [text, value] = [plain(item.text), plain(item.value)]
-    if (!/位号/u.test(`${text}:${value}`)) continue
-    const said = value === '' ? text.replace(/^位号(?:丝印|文字)?\s*:?\s*(?=.)/u, '') : value
-    // 标题里另有限定（“底面位号丝印”）的，光看取值会把范围放大。
-    const plainTitle = value === '' || /^位号(?:丝印|文字|标注)?$/u.test(text)
-    const rule = RULES.map(([name, pattern]) => ({ name, match: pattern.exec(said) })).find(({ match }) => match !== null)
-    const refs = rule?.match[1] === undefined ? undefined : refsIn(rule.match[1])
-    if (rule === undefined || !plainTitle || (rule.match[1] !== undefined && refs === undefined)) {
-      if (ABOUT.test(`${text}:${value}`)) unclear.push(item.id)
+    if (item.source !== 'user') continue
+    if (item.role !== 'labels') {
+      const text = `${plain(item.text)}:${plain(item.value)}`
+      if (['manufacturing', 'mechanical'].includes(item.kind) && /位号/u.test(text) && ABOUT_HIDING.test(text)) unclear.push(item.id)
       continue
     }
-    if (rule.name === 'none') { none = true; continue }
-    if (rule.name === 'must') { for (const ref of refs) keep.add(ref); continue }
+    const { rule, refs, problem } = readLabelsItem(item)
+    if (problem !== undefined) { unclear.push(item.id); continue }
+    if (rule === 'none') { none = true; continue }
+    if (rule === 'must') { for (const ref of refs) keep.add(ref); continue }
     ids.push(item.id)
-    if (rule.name === 'only') for (const ref of refs) only.add(ref)
+    if (rule === 'only') for (const ref of refs) only.add(ref)
     else all = true
-    if (rule.name === 'but') for (const ref of refs) keep.add(ref)
+    if (rule === 'but') for (const ref of refs) keep.add(ref)
   }
   const agreed = ids.length > 0 && !none
   return { ...(agreed ? { id: ids.join('、') } : {}), unclear, allows: ref => agreed && !keep.has(ref.toUpperCase()) && (all || only.has(ref.toUpperCase())) }

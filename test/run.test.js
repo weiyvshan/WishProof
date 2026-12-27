@@ -16,7 +16,7 @@ const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '555 驱动 LED 呼吸', value: '' },
   { id: 'E1', kind: 'electrical', source: 'user', text: '单节锂电池供电', value: '3.0~4.2V' },
   { id: 'M1', kind: 'mechanical', role: 'board', source: 'assumed', text: '板子尺寸', value: '40x30mm' },
-  { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' },
+  { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'assumed', text: '层数', value: '2' },
 ]
 
 /** 走完许愿阶段：交回 ITEMS，建好契约。 */
@@ -273,7 +273,7 @@ test('闸门退回前面的步骤重做时，中间已经通过的闸门一起�
 
 test('run：闸门都过了还交数据，要报出来，不能悄悄丢掉', async (t) => {
   const dir = await project(t)
-  const items = [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' }]
+  const items = [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' }]
   const runners = Object.fromEntries(GATES.map(gate => [gate, async () => ({ status: 'pass', evidence: `wish/${gate}.json` })]))
   assert.equal((await runWish({ project_dir: dir, wish: '做一块板', items, runners })).state, 'done')
   await assert.rejects(runWish({ project_dir: dir, data: { drc: { tracks: [] } }, runners }), { code: 'BAD_ARGS', message: /闸门都过了，不收 drc 的数据。要改，先用 contract gate/u })
@@ -287,7 +287,7 @@ test('run：用户豁免的闸门因为前面重做而作废时，停下来说�
   const called = []
   let erc = 'fail'
   const runners = Object.fromEntries(GATES.map(gate => [gate, async () => { called.push(gate); return { status: gate === 'erc' ? erc : 'pass', evidence: `wish/${gate}.json`, note: '' } }]))
-  await runWish({ project_dir: dir, wish: '做一块板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' }], runners })
+  await runWish({ project_dir: dir, wish: '做一块板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' }], runners })
   await waive()
   erc = 'pass'
   const stopped = await runWish({ project_dir: dir, runners })

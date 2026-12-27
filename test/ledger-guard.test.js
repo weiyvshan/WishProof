@@ -22,7 +22,7 @@ async function project(t, items = [item('E1')]) {
 }
 
 const KIND = { F: 'function', E: 'electrical', I: 'interface', M: 'mechanical', C: 'cost', MF: 'manufacturing' }
-const item = (id, extra = {}) => ({ id, kind: KIND[id.replace(/\d+$/u, '')], source: 'user', text: `约束 ${id}`, ...(/^M\d/u.test(id) ? (id === 'M1' ? { role: 'board', value: '40x30mm' } : { role: 'other' }) : {}), ...extra })
+const item = (id, extra = {}) => ({ id, kind: KIND[id.replace(/\d+$/u, '')], source: 'user', text: `约束 ${id}`, ...(/^MF/u.test(id) ? { role: id === 'MF1' ? 'layers' : 'other', value: '2' } : {}), ...(/^M\d/u.test(id) ? (id === 'M1' ? { role: 'board', value: '40x30mm' } : { role: 'other' }) : {}), ...extra })
 const pass = async (dir, gates) => { for (const gate of gates) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `${gate}.json`, by: 'program' }) }
 const staleOf = summary => summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate)
 const before = gate => GATES.slice(0, GATES.indexOf(gate))
@@ -242,7 +242,7 @@ test('改版按约束类别定最小范围，affects 写窄了不收，照提示
   assert.deepEqual(await refused(['bom'], [item('M1', { value: '60x30mm' })]), from('drc'))
   assert.deepEqual(await refused(['bom'], [item('MF1', { value: '4' })]), from('drc'))
   assert.deepEqual(await refused([], [item('C1', { value: '20 元' })]), ['selection', 'geometry', 'bom', 'export'])
-  assert.deepEqual(await refused([], [item('C1', { text: '贴片用经济型' })]), ['selection', ...from('drc')], '摆放要对着它查')
+  assert.deepEqual(await refused([], [item('C1', { text: '贴片方式', value: '经济型' })]), ['selection', 'geometry', 'bom', 'export'], '贴片方式写成 manufacturing 才管摆放')
   assert.deepEqual(await refused(['drc'], [], { remove: ['E1'] }), GATES, '删约束同样算')
   assert.deepEqual(await refused(['drc'], [{ ...item('E1', { value: '12V' }), kind: 'mechanical', role: 'other' }]), GATES, '换类别按两头算')
   // 没动约束的改版（改走线、改画法）和原样重交的，照 Agent 写的来；往大写的照旧，不写就是全部。

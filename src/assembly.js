@@ -3,6 +3,7 @@
 // 数字取自嘉立创国际站的贴片能力页（2026-12-25 查，jlcpcb.com/capabilities/pcb-assembly-capabilities）：
 // 经济型只贴一面、最多 6 层、封装不小于 0402、最小 10×10 mm；标准型要有工艺边和定位标记，单板或拼板最小 70×70 mm。
 // 哪些器件只支持标准型，编辑器的器件库里没有，只有模块里写明的才知道。
+import { readPanelItem, readSmtItem } from './make-value.js'
 import { insideContour } from './shape.js'
 
 export const ECONOMIC = { layers: 6, min: 10 }
@@ -15,8 +16,8 @@ const round = value => Math.round(value * 10) / 10
 const whole = item => `${item.text}${item.value ? `：${item.value}` : ''}`
 
 const NOT = '(?:不|别|勿|无需|无须|避免)[^，,；;。：:]{0,4}'
-/** 这条说的是用哪一种贴片：'standard'、'economic'；没说、说不清的是 undefined。“不用经济型”就是要标准型。 */
-function tierOf(text) {
+/** 文字像在说用哪一种贴片：'standard'、'economic'；没说、说不清的是 undefined。只用来提醒标错了 role。 */
+export function tierOf(text) {
   if (!/贴片|贴装|PCBA|SMT|板厂|嘉立创/iu.test(text)) return undefined // “标准型 USB 母座”说的不是贴片
   const said = new Set()
   for (const [word, name, other] of [['标准型', 'standard', 'economic'], ['经济型', 'economic', 'standard']]) {
@@ -27,15 +28,13 @@ function tierOf(text) {
   return said.size === 1 ? [...said][0] : undefined
 }
 
-/** 契约里和贴片下单有关的：选了哪一种、怎么拼板（refused 是写明不要拼板、也没说加工艺边的）。 */
+/** 契约里和贴片下单有关的：选了哪一种（role: smt）、怎么拼板（role: panel，refused 是写明不要拼板、也没说加工艺边的）。 */
 export function assemblyWishes(contract) {
-  const items = Object.values(contract?.items ?? {}).filter(item => ['manufacturing', 'mechanical', 'cost'].includes(item.kind))
-  const tier = items.find(item => tierOf(whole(item)) !== undefined)
-  const about = /拼板|拼版|工艺边/u
-  const panel = items.find(item => about.test(whole(item)))
+  const find = role => Object.values(contract?.items ?? {}).find(item => item.role === role)
+  const [tier, panel] = [find('smt'), find('panel')]
   return {
-    ...(tier ? { tier: { id: tier.id, name: tierOf(whole(tier)) } } : {}),
-    ...(panel ? { panel: { id: panel.id, text: whole(panel), ...(about.test(whole(panel).replace(new RegExp(`${NOT}(?:拼板|拼版|工艺边)`, 'gu'), ' ')) ? {} : { refused: true }) } } : {}),
+    ...(tier ? { tier: { id: tier.id, name: readSmtItem(tier).tier } } : {}),
+    ...(panel ? { panel: { id: panel.id, text: whole(panel), ...(readPanelItem(panel).refused ? { refused: true } : {}) } } : {}),
   }
 }
 

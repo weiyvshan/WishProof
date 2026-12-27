@@ -2,10 +2,9 @@
 // 是在哪一版需求上通过的。纯本地文件，不依赖编辑器和模型。
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { assemblyWishes } from './assembly.js'
 import { isTransient, replaceFile, sweepTemp, withLock } from './file-lock.js'
 import { valueProblem } from './place-value.js'
-import { ROLES, ROLE_HELP, ROLE_NAMES } from './roles.js'
+import { ONLY_ONE, ROLES_OF, ROLE_HELP, ROLE_NAMES } from './roles.js'
 
 export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
 export const SOURCES = ['user', 'derived', 'assumed']
@@ -20,11 +19,11 @@ const withFollows = given => GATES.filter(gate => given.includes(gate) || given.
 //   要换芯片时选型会退回（芯片只能用用户选定的），由 Agent 加上。
 // - electrical：电压、电流从预算一路用到走线，核心器件的限值也对着它查。
 // - mechanical、manufacturing：板框、孔位、放哪面、层数、工艺，都是画板时用。
-// - cost：选型看成本；料换没换由 bom 对着原理图和选型表查出来。说的是贴片用哪一种、要不要拼板时，摆放要对着它查。
+// - cost：选型看成本；料换没换由 bom 对着原理图和选型表查出来。
 const ALL_BUT_CORE = GATES.filter(gate => gate !== 'core')
 const KIND_SCOPE = { function: ALL_BUT_CORE, interface: ALL_BUT_CORE, electrical: GATES, mechanical: ['drc'], manufacturing: ['drc'], cost: ['selection', 'bom'] }
 /** 约束影响到哪些闸门。标了 scope: 'drc' 的（走线电流）只管画板以后。 */
-const scopeOf = item => withFollows(item.scope === 'drc' ? ['drc'] : [...KIND_SCOPE[item.kind], ...(item.kind === 'cost' && Object.keys(assemblyWishes({ items: { [item.id]: item } })).length > 0 ? ['drc'] : [])])
+const scopeOf = item => withFollows(item.scope === 'drc' ? ['drc'] : KIND_SCOPE[item.kind])
 const passedIn = contract => summarize(contract).gates.filter(gate => gate.state === 'pass').map(gate => gate.gate)
 export const GATE_STATUS = ['pass', 'fail', 'waived']
 // 原理图由用户提供时没有检查的闸门，状态是 provided：能往下走，但不算通过，汇报时单独列出。
@@ -105,8 +104,9 @@ function checkItem(item) {
   if (!KINDS.includes(item.kind)) fail('BAD_ITEM', `${item.id}: kind 只能是 ${KINDS.join(' / ')}`)
   if (!SOURCES.includes(item.source)) fail('BAD_ITEM', `${item.id}: source 只能是 ${SOURCES.join(' / ')}`)
   if (typeof item.text !== 'string' || item.text.trim() === '') fail('BAD_ITEM', `${item.id}: text 不能为空`)
-  if (item.kind !== 'mechanical' && item.role !== undefined) fail('BAD_ITEM', `${item.id}: 只有 mechanical 约束写 role`)
-  if (item.kind === 'mechanical' && !ROLES.includes(item.role)) fail('BAD_ITEM', `${item.id}: ${item.role === undefined ? '没有写 role' : `role 只能是 ${ROLES.join(' / ')}`}。${ROLE_HELP}`)
+  const roles = ROLES_OF[item.kind]
+  if (roles === undefined && item.role !== undefined) fail('BAD_ITEM', `${item.id}: 只有 ${Object.keys(ROLES_OF).join('、')} 约束写 role`)
+  if (roles !== undefined && !roles.includes(item.role)) fail('BAD_ITEM', `${item.id}: ${item.role === undefined ? '没有写 role' : `${item.kind} 的 role 只能是 ${roles.join(' / ')}`}。${ROLE_HELP}`)
   const problem = valueProblem({ ...item, ...(item.value !== undefined ? { value: String(item.value) } : {}) })
   if (problem) fail('BAD_ITEM', `${item.id}（role: ${item.role}）: ${problem}`)
   if (item.scope !== undefined) {
@@ -156,10 +156,12 @@ function applyItems(contract, items, { unlockApprovedBy, confirming } = {}) {
 
 /** 有结构约束的，整块板的大小必须定下来，而且只能定一次：孔位、连接器、板框都要对着它算。元件放哪面也只能说一次。 */
 function checkBoard(contract) {
+  for (const [role, why] of Object.entries(ONLY_ONE)) {
+    const same = Object.values(contract.items).filter(item => item.role === role)
+    if (same.length > 1) fail('BAD_ITEM', `${same.map(item => item.id).join('、')} 都标了 role: ${role}，${why}`)
+  }
   const mechanical = Object.values(contract.items).filter(item => item.kind === 'mechanical')
   const boards = mechanical.filter(item => item.role === 'board')
-  const sides = mechanical.filter(item => item.role === 'sides')
-  if (sides.length > 1) fail('BAD_ITEM', `${sides.map(item => item.id).join('、')} 都标了 role: sides，整块板的元件放哪面只能有一条；点名某个器件放哪面的标 place`)
   if (mechanical.length === 0 || boards.length === 1) return contract
   if (boards.length === 0) fail('BAD_ITEM', '没有哪条约束定下整块板的大小：要有一条 role 为 board 的 mechanical 约束，text 写“板子尺寸”；用户没说多大就给建议值，source 写 assumed')
   return fail('BAD_ITEM', `${boards.map(item => `${item.id}（${item.text}${item.value !== undefined ? `：${item.value}` : ''}）`).join('、')} 都标了 role: board，整块板的大小只能有一条：留用户定的那条，说的是别的东西的标 other，只是限度的标 board_limit`)

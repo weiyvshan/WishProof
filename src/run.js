@@ -20,8 +20,7 @@ import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { boardReading } from './board-reading.js'
 import { mechanicalBlock } from './fixed.js'
-import { ROLES, ROLE_HELP } from './roles.js'
-import { readPolicy } from './sides.js'
+import { ROLES, ROLES_OF, ROLE_HELP } from './roles.js'
 import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
@@ -36,7 +35,7 @@ export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用�
 - 每条约束一个编号：类别首字母大写加序号（function→F、electrical→E、interface→I、mechanical→M、cost→C、manufacturing→MF），如 F1、E2、MF1。
 - source：用户原话里明确说了的写 user；由别的约束、数据手册或常识推出的写 derived，并在 text 里写明依据；用户没说、但设计必需而你替用户定的写 assumed。
 - 用户没说的必需参数一律写成 assumed，不要替用户拍板：供电电压范围、板子尺寸、层数、接口类型与数量、数量与成本目标、板厂与工艺。
-- 层数必须有一条（manufacturing 类），value 写“2”或“4”：程序只做两层板和四层板，用户要别的层数时先告诉用户。
+- 每条 manufacturing 约束也要写 role：层数写 layers，必须有一条，value 写“2”或“4”（程序只做两层板和四层板，用户要别的层数时先告诉用户）；用户要指定贴片方式的写 smt，value 写“标准型”或“经济型”；要不要拼板写 panel，value 写“不拼板”或“拼板，…”“加工艺边，5mm”；用户同意位号放不下时不印的写 labels，value 写“放不下的可以不印”；其余的（板厂、板厚、表面工艺）写 other。单面贴还是双面贴不写在这里，写成 role 为 sides 的 mechanical 约束。
 - 元件放哪面必须有一条（mechanical 类，role 写 sides），text 写“元件放哪面”，value 写“只放顶面”“只放底面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名某个器件放哪面的写成 place。某一面有块地方不能放元件（要贴外壳、电池）的，写一条 role 为 keepout 的，text 写为什么，value 写“底面 20x10mm @ (25,15)”（哪一面、长x宽、中心，圆的写“底面 直径 10mm @ (25,15)”，不写哪面就是两面都不放）；外壳限制元件高度的写一条 role 为 other 的，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
 - 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；安装孔写 hole，连接器固定在哪、某个器件放哪面写 place，整块板的元件放哪面写 sides，禁放区写 keepout；其余的（屏幕、外壳、电池、底板、拼板的大小，元件限高）写 other。前三种的 value 只能写下面这几种写法，几样之间用分号隔开，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束。
@@ -102,8 +101,11 @@ export function defaultRunners({ session } = {}) {
 /** 有执行器的闸门：由 run 核对并登记。 */
 export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
 
-// 动了这条约束，要不要把现在认成的板子念回去：结构约束，和写在制造要求里、说到放哪面的。
-const aboutBoard = item => item.kind === 'mechanical' || readPolicy(item) !== undefined
+/** 动了结构、制造约束，或别的类别里说到贴片方式、放宽而程序不认的，把现在认成的板子念回去。 */
+function boardFor(contract, touched, event) {
+  const board = boardReading(contract, event)
+  return touched.some(item => item && (ROLES_OF[item.kind] !== undefined || board?.check?.some(line => line.startsWith(`${item.id}（`)))) ? board : undefined
+}
 
 /**
  * Agent 经工具或命令行做的契约操作。和程序内部的登记分开：
@@ -121,8 +123,7 @@ export async function agentLedger(action, args = {}) {
   // 动了结构约束：把程序现在认成多大带回去，标错了当场能看出来。
   const contract = await readContract(rest.project_dir)
   const touched = [...(rest.items ?? []).map(item => contract.items[item.id]), ...(rest.remove ?? []).map(id => before?.items[id])]
-  if (!touched.some(item => item && aboutBoard(item))) return result
-  const board = boardReading(contract, { before, words: [rest.reason, rest.unlock_approved_by].filter(Boolean).join('\n') || contract.wish })
+  const board = boardFor(contract, touched, { before, words: [rest.reason, rest.unlock_approved_by].filter(Boolean).join('\n') || contract.wish })
   return board === undefined ? result : { ...result, board }
 }
 
@@ -559,7 +560,7 @@ export async function answerWish({ project_dir: projectDir, answers, approved_by
   await log(projectDir, { stage: 'answer', confirmed, words })
   // 板子的大小是这时定下来的：念回去核对，数字抄错了当场能看出来
   const contract = await readContract(projectDir)
-  const board = confirmed.some(id => aboutBoard(contract.items[id])) ? boardReading(contract, { before, words }) : undefined
+  const board = boardFor(contract, confirmed.map(id => contract.items[id]), { before, words })
   return {
     confirmed,
     remaining: summary.unconfirmedAssumptions,

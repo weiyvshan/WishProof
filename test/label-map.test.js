@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { hideWish, labelMap } from '../src/label-map.js'
+import { readLabelsItem } from '../src/make-value.js'
 
-const items = (...values) => ({ items: Object.fromEntries(values.map((value, i) => [`MF${i + 1}`, { id: `MF${i + 1}`, kind: 'manufacturing', source: 'user', text: '位号丝印', ...(typeof value === 'string' ? { value } : value) }])) })
+const items = (...values) => ({ items: Object.fromEntries(values.map((value, i) => [`MF${i + 1}`, { id: `MF${i + 1}`, kind: 'manufacturing', role: 'labels', source: 'user', text: '位号丝印', ...(typeof value === 'string' ? { value } : value) }])) })
 const REFS = ['R1', 'R3', 'R5', 'R6', 'C1', 'J1', 'U2', 'LED_1']
 /** 同意哪些不印；没有同意时是 undefined。 */
 const allowed = (...values) => { const wish = hideWish(items(...values)); return wish.id === undefined ? undefined : REFS.filter(wish.allows) }
@@ -22,8 +23,20 @@ test('位号不印：不同意的、说别的东西的、限定认不出的，�
   }
   assert.equal(allowed('全部必须印'), undefined)
   assert.equal(allowed({ value: '放不下的可以不印', source: 'assumed' }), undefined, '假设不算同意')
-  assert.deepEqual(hideWish(items({ text: '丝印', value: '板边文字不印' }, '字高至少 1mm')).unclear, [])
+  assert.deepEqual(hideWish(items({ role: 'other', text: '丝印', value: '板边文字不印' }, { role: 'other', value: '字高至少 1mm' })).unclear, [])
+  assert.deepEqual(hideWish(items({ role: 'other', value: '放不下的可以不印' })).unclear, ['MF1'], '没标 labels 的不算同意')
   assert.equal(hideWish(undefined).id, undefined)
+})
+
+test('位号不印：范围写在内容里的退回，不放大成整块板', () => {
+  const why = (text, value = '放不下的可以不印') => readLabelsItem({ text, value }).problem
+  for (const text of ['R1~R5 的位号丝印', '位号丝印，J1、U2 必须印', '电阻的位号丝印', '除连接器外的位号丝印', '底部的位号丝印', '底面位号丝印', '位号丝印（用户不同意省）']) {
+    assert.match(why(text), /管哪几个位号写进 value/u, text)
+    assert.equal(allowed({ text, value: '放不下的可以不印' }), undefined, text)
+  }
+  for (const text of ['位号', '位号丝印', '丝印位号']) assert.equal(why(text), undefined, text)
+  assert.match(why('位号丝印', '全部不印'), /做不到全部不印/u)
+  for (const value of ['位号放不下的可以不印', '放不下时可以不印', 'SWD 放不下可以不印']) assert.equal(why('位号丝印', value), undefined, value)
 })
 
 test('位号不印：几条合起来算，写了必须印的优先', () => {

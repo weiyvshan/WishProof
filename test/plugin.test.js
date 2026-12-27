@@ -122,7 +122,7 @@ test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) =
   t.after(() => rm(dir, { recursive: true, force: true }))
   const items = [
     { id: 'F1', kind: 'function', source: 'user', text: '呼吸灯', value: '' },
-    { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' },
+    { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'assumed', text: '层数', value: '2' },
   ]
   const tool = runTool
 

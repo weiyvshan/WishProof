@@ -19,7 +19,8 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
-import { HIDE_FORMAT, hideWish, labelMaps } from '../label-map.js'
+import { hideWish, labelMaps } from '../label-map.js'
+import { HIDE_FORMAT, readLayersItem } from '../make-value.js'
 import { placeLabels } from '../label-place.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
@@ -472,14 +473,10 @@ export function currentProblems(board, contract) {
   return problems
 }
 
-/** 契约里的层数（manufacturing 类、内容提到“层”）；没有时返回 undefined。 */
+/** 契约里的层数（role: layers）；没有时返回 undefined。 */
 export function layerCount(contract) {
-  for (const item of Object.values(contract.items)) {
-    if (item.kind !== 'manufacturing' || !/层/u.test(item.text)) continue
-    const match = /^\s*(\d+)/u.exec(item.value ?? '')
-    if (match) return Number(match[1])
-  }
-  return undefined
+  const item = Object.values(contract.items).find(({ role }) => role === 'layers')
+  return item && readLayersItem(item).layers
 }
 
 /**

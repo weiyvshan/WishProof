@@ -115,12 +115,13 @@ test('连接器背面：4 只以上通孔脚的整块留空，契约写明可以
   assert.deepEqual(issues({ jack: 'U9' }), [])
   assert.equal(issues({ jack: 'U9', footprint: 'HDR-TH_4P' }).length, 1)
   assert.deepEqual(issues({}, { J1: 'M5' }), [])
-  const backs = (text, source) => boardSides(items(['M5', text, undefined, source])).backs
+  const relax = (value, source = 'user') => ({ items: { M5: { id: 'M5', kind: 'mechanical', role: 'relax', source, text: '放宽', value } } })
+  const backs = (value, source) => boardSides(relax(value, source)).backs
   assert.deepEqual(backs('J1 背面可以放元件'), { J1: 'M5' })
   assert.deepEqual(backs('USB1 的另一面允许放元件'), { USB1: 'M5' })
   assert.deepEqual(backs('J1 背面不能放元件'), {})
   assert.deepEqual(backs('J1 背面可以放元件', 'assumed'), {})
-  assert.deepEqual(boardSides(items(['M5', 'J1 背面可以放元件'])).allowed, [1], '只放开这个连接器，不等于整块板两面都能放')
+  assert.deepEqual(boardSides(relax('J1 背面可以放元件')).allowed, [1], '只放开这个连接器，不等于整块板两面都能放')
 })
 
 test('限高：认得出来，交付时列出来；不当成禁放区和板子尺寸', () => {
@@ -190,7 +191,7 @@ async function project() {
     { id: 'M2', kind: 'mechanical', role: 'sides', source: 'user', text: '元件放哪面', value: '两面都可以放' },
     { id: 'M3', kind: 'mechanical', role: 'keepout', source: 'user', text: '底面 3x2mm @ (15,5) 不放元件' },
     { id: 'M4', kind: 'mechanical', role: 'other', source: 'user', text: '底面元件限高', value: '2mm' },
-    { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
+    { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' },
   ] })
   await mkdir(join(dir, 'wish'), { recursive: true })
   const put = (name, value) => writeFile(join(dir, 'wish', name), JSON.stringify(value), 'utf8')

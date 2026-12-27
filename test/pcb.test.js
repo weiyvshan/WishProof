@@ -338,7 +338,7 @@ const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '分压' },
   { id: 'E1', kind: 'electrical', source: 'user', text: '输入电流', value: '500mA' },
   { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '15.24x12.7mm' },
-  { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
+  { id: 'MF1', kind: 'manufacturing', role: 'layers', source: 'user', text: '层数', value: '2' },
 ]
 
 // 默认先把板型定下来（只有通用电路），多数测试从布局这一步开始；profile: false 时停在定板型之前。
@@ -1132,12 +1132,12 @@ test('位号丝印：放不下的要用户同意才不印；不印的在编辑�
   assert.match(refused.at(-1), /由用户选：加大板子、改成两面放，或者这些位号不印.*"source":"user".*放不下的可以不印/u)
   // Agent 自己写不印不算数，也不能用假设代替。
   assert.equal((await run({ board, components: components.map(item => (item.ref === 'C1' ? { ...item, label: { hidden: true } } : item)) })).needs.stage, 'placement')
-  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: 'R1 放不下可以不印' }] })
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', role: 'labels', source: 'user', text: '位号丝印', value: 'R1 放不下可以不印' }] })
   assert.match((await run({ board, components })).needs.rejected.at(-1), /契约 MF9 已经同意了一部分，不包括这几个/u)
-  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: '必须全部印，不允许省略' }] })
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', role: 'other', source: 'user', text: '位号丝印', value: '必须全部印，不允许省略' }] })
   assert.match((await run({ board, components })).needs.rejected.at(-1), /契约 MF9 提到了位号不印，但写法程序认不准，当作没同意/u)
 
-  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', source: 'user', text: '位号丝印', value: '放不下的可以不印' }] })
+  await runLedger('upsert', { project_dir: dir, items: [{ id: 'MF9', kind: 'manufacturing', role: 'labels', source: 'user', text: '位号丝印', value: '放不下的可以不印' }] })
   assert.match((await run({ board, components }, true)).checked.note, /程序放了 3 个位号丝印.*1 个位号放不下，按契约 MF9 不印：C1/u)
   assert.equal((await run({ board, components })).needs.stage, 'routing')
   const passed = await run(routing)
@@ -1602,7 +1602,7 @@ test('公开案例的摆放数据照着复现，过得了现在的预检', async
 test('drc：摆放固定以后才补的板子尺寸、贴片要求，布线时对着摆放再查一遍', async () => {
   for (const [items, add, why] of [
     [ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '20x20mm' }, /不等于契约 M1/u],
-    [ITEMS, { id: 'MF9', kind: 'manufacturing', source: 'user', text: '贴片用经济型' }, /契约 MF9 写了用经济型贴片/u],
+    [ITEMS, { id: 'MF9', kind: 'manufacturing', role: 'smt', source: 'user', text: '贴片方式', value: '经济型' }, /契约 MF9 写了用经济型贴片/u],
   ]) {
     const dir = await project(items)
     const small = clone(PARTS)

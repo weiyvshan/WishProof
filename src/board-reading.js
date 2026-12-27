@@ -1,9 +1,11 @@
 // 程序把板子认成了多大：拆完约束、确认假设、改了结构约束时念给用户听，认错了一眼能看出来。
 // check 是提醒，不拦：可能标错了 role，或者数字和用户刚说的对不上。从文字里认意思会有认错的，所以只提醒。
+import { tierOf } from './assembly.js'
 import { limitIn, normalize, readBoardItem } from './board-value.js'
 import { boardOutline } from './outline.js'
+import { isBoardItem } from './roles.js'
 import { readHoleItem, readKeepoutItem, readPlaceItem, readSidesItem } from './place-value.js'
-import { REF_TEXT, faceOf, facesOf, forbidsParts, isSideItem, isZoneItem, readPolicy } from './sides.js'
+import { REF_TEXT, faceOf, facesOf, forbidsParts, isSideItem, isZoneItem, readPolicy, saysRelax } from './sides.js'
 
 const show = mil => Math.round(mil * 0.0254 * 100) / 100
 const whole = item => `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
@@ -117,6 +119,26 @@ const PLACE_HINT = {
   face: '里写了放哪一面，程序不会照它做：放哪面另写一条 role 为 place 的，value 只写“放底面”或“放顶面”',
 }
 
+// 制造要求和放宽没标对 role 的：程序不会照它做。
+const MAKING_HINT = {
+  relax: ['mechanical', '像在说放宽（背面放元件、输入电容放另一面）'],
+  labels: ['manufacturing', '像在说位号不印'],
+  smt: ['manufacturing', '像在说贴片用哪一种'],
+  panel: ['manufacturing', '像在说拼板'],
+  layers: ['manufacturing', '像在说层数'],
+}
+/** 写得像哪一种，标对了的返回 undefined。roles 是契约里已经有的。 */
+function readsAsMaking(item, roles) {
+  if (item.role !== undefined && item.role !== 'other') return undefined
+  const text = whole(item)
+  if (saysRelax(item)) return 'relax'
+  // “位号要印，不印 logo”说的不是位号不印
+  if (/位号[^,;，；。]{0,14}(?:不[^,:]{0,3}印|省略|省掉|隐藏|不显示)|不印位号/u.test(text)) return 'labels'
+  if (!roles.has('smt') && tierOf(text) !== undefined && !/型\s*(?:贴片)?\s*(?:USB|Type|LED|[座口]|连接器|母座)/iu.test(text)) return 'smt'
+  if (!roles.has('panel') && ['manufacturing', 'cost'].includes(item.kind) && /拼板|拼版|工艺边/u.test(text)) return 'panel'
+  return !roles.has('layers') && item.kind === 'manufacturing' && /^层数|[一二两四六八\d]\s*层板|^[一二两四六八\d]\s*层$/u.test(normalize(text)) ? 'layers' : undefined
+}
+
 /** 安装孔、固定位置照 value 做，内容里另外说了的程序不会做：说出来。 */
 function onlyInText(item) {
   // 去掉“不需要接地”“无避让要求”这类说不要的
@@ -143,6 +165,7 @@ function onlyInText(item) {
     const said = readPolicy({ ...item, value: undefined })?.allowed
     return said !== undefined && String(said) !== String(readSidesItem(item).allowed) ? '另一种放法' : undefined
   }
+  if (item.role !== 'place') return undefined
   const { layer, facing, where, problem } = readPlaceItem(item)
   if (problem !== undefined) return undefined
   const face = faceOf(text)
@@ -180,7 +203,16 @@ export function boardReading(contract, { words, before } = {}) {
   const thing = OTHER_THING.exec(heading)
   if (thing) check.push(`${board.id} 标的是整块板，内容写的却是“${board.text}”：请用户确认说的是不是这块板`)
   else if (limitIn(heading.replace(/最小系统/gu, '')) !== undefined && !items.some(item => item.role === 'board_limit')) check.push(`${board.id}“${board.text}”像是上限或下限，标的却是定下来的大小：请用户确认板子就做 ${box.join(' × ')} mm`)
-  for (const item of items) if (item.role === 'other' && readsAsBoard(item)) check.push(`${item.id}（${whole(item)}）像在说板框，标的却是 other，程序不会照它画：请用户确认，是的话改 role`)
+  const roles = new Set(items.map(item => item.role))
+  const making = new Map(items.map(item => [item.id, readsAsMaking(item, roles)]))
+  for (const item of items) {
+    const role = making.get(item.id)
+    if (role === undefined) continue
+    const [kind, what] = MAKING_HINT[role]
+    check.push(`${item.id}（${whole(item)}）${what}，程序不会照它做：是的话${item.kind === kind ? ` role 改成 ${role}` : `另写一条 ${kind} 约束，role 写 ${role}`}`)
+  }
+  for (const item of items) if (item.kind !== 'mechanical' || making.get(item.id) !== undefined) continue
+    else if (item.role === 'other' && readsAsBoard(item)) check.push(`${item.id}（${whole(item)}）像在说板框，标的却是 other，程序不会照它画：请用户确认，是的话改 role`)
     else if (item.role === 'other' && readsAsPlace(item)) check.push(`${item.id}（${whole(item)}）${PLACE_HINT[readsAsPlace(item)]}`)
   if (shape === undefined && !odd) {
     // 许愿的原话只在刚拆完约束时比：用户后来改主意了，原话不会跟着变
@@ -192,7 +224,7 @@ export function boardReading(contract, { words, before } = {}) {
       if (part) check.push(`${board.id} 的内容提到“${part[0]}”，取值里没有：请用户确认要不要`)
     }
   }
-  const fixed = items.filter(item => ['hole', 'place', 'sides', 'keepout'].includes(item.role))
+  const fixed = items.filter(item => item.role !== undefined && item.role !== 'other' && !isBoardItem(item))
   // 写在别的类别里的“双面贴片”：程序只认 role 为 sides 的那条
   const allowed = readSidesItem(items.find(item => item.role === 'sides') ?? { text: '只放顶面' }).allowed
   for (const item of items) {
@@ -209,7 +241,7 @@ export function boardReading(contract, { words, before } = {}) {
   const parts = [board, ...[...new Set(shape?.ids ?? [])].filter(id => id !== board.id).map(id => contract.items[id])]
   return {
     id: board.id,
-    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。别的结构要求：${fixed.map(whole).join('；')}` : ''}`,
+    says: `板子尺寸：${box.join(' × ')} mm${shape ? `，不是普通矩形（${parts.map(whole).join('；')}）` : bare(board).replace(LABEL, '') === '' ? '' : `（契约里写的是“${board.text}”）`}${fixed.length > 0 ? `。别的要求：${fixed.map(whole).join('；')}` : ''}`,
     source: { user: '用户说的', derived: '推出来的', assumed: '假设，等用户确认' }[board.source],
     ...(check.length > 0 ? { check } : {}),
   }

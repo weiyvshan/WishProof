@@ -153,6 +153,7 @@
     "MF1": {
       "id": "MF1",
       "kind": "manufacturing",
+      "role": "layers",
       "text": "层数",
       "value": "2",
       "source": "user",
@@ -163,6 +164,7 @@
     "MF2": {
       "id": "MF2",
       "kind": "manufacturing",
+      "role": "other",
       "text": "板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片",
       "value": "JLCPCB",
       "source": "user",
