@@ -10,6 +10,7 @@ import { UNIT_NAMES, importDxf } from '../src/dxf.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { importKicad } from '../src/kicad-import.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
+import { ROLES, ROLE_HELP } from '../src/roles.js'
 import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
 import { statsWish } from '../src/stats.js'
 import { versionStatus } from '../src/version.js'
@@ -80,6 +81,7 @@ const itemSchema = {
     source: { type: 'string', required: true, enum: SOURCES, description: 'user 用户说的 | derived 推导（text 里写依据）| assumed 待用户确认的假设' },
     text: { type: 'string', required: true },
     value: { type: 'string', description: '可核对的取值，如 3.0~4.2V、40x30mm' },
+    role: { type: 'string', enum: ROLES, description: ROLE_HELP },
   },
 }
 // 契约操作里另有 scope；拆约束（wish_run 的 items）时还没有板子，不给这个字段。

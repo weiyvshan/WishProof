@@ -4,7 +4,7 @@ import { assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holeP
 import { placePart } from '../src/pcb-check.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), text, ...(value !== undefined ? { value } : {}) }])) })
 const places = (...rows) => fixedPlaces(contract(SIZE, ...rows))
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 const holesOf = (text, value) => { const { holes, problems } = places(['M2', text, value]); assert.deepEqual(problems, [], `${text} ${value}`); return holes.map(hole => [mm(hole.x), mm(hole.y), mm(hole.diameter), mm(hole.zone * 2)]) }

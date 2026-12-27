@@ -3,7 +3,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { assemblyWishes } from './assembly.js'
+import { readBoardItem } from './board-value.js'
 import { isTransient, replaceFile, sweepTemp, withLock } from './file-lock.js'
+import { ROLES, ROLE_HELP, ROLE_NAMES, isBoardItem } from './roles.js'
 
 export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
 export const SOURCES = ['user', 'derived', 'assumed']
@@ -103,6 +105,10 @@ function checkItem(item) {
   if (!KINDS.includes(item.kind)) fail('BAD_ITEM', `${item.id}: kind 只能是 ${KINDS.join(' / ')}`)
   if (!SOURCES.includes(item.source)) fail('BAD_ITEM', `${item.id}: source 只能是 ${SOURCES.join(' / ')}`)
   if (typeof item.text !== 'string' || item.text.trim() === '') fail('BAD_ITEM', `${item.id}: text 不能为空`)
+  if (item.kind !== 'mechanical' && item.role !== undefined) fail('BAD_ITEM', `${item.id}: 只有 mechanical 约束写 role`)
+  if (item.kind === 'mechanical' && !ROLES.includes(item.role)) fail('BAD_ITEM', `${item.id}: ${item.role === undefined ? '没有写 role' : `role 只能是 ${ROLES.join(' / ')}`}。${ROLE_HELP}`)
+  const { problem } = isBoardItem(item) ? readBoardItem({ ...item, ...(item.value !== undefined ? { value: String(item.value) } : {}) }) : {}
+  if (problem) fail('BAD_ITEM', `${item.id}（role: ${item.role}）: ${problem}`)
   if (item.scope !== undefined) {
     if (item.scope !== 'drc') fail('BAD_ITEM', `${item.id}: scope 只能是 drc`)
     if (item.kind !== 'electrical' || itemCurrents(item).length === 0) fail('BAD_ITEM', `${item.id}: scope 为 drc 的只能是写着电流的 electrical 约束，给 PCB 走线定宽度用`)
@@ -110,7 +116,7 @@ function checkItem(item) {
 }
 
 /** 这几项变了才算改了要求；来源、锁定变了不算。 */
-const requirement = item => JSON.stringify([item.kind, item.text.trim(), item.value === undefined ? null : String(item.value), item.scope ?? null])
+const requirement = item => JSON.stringify([item.kind, item.text.trim(), item.value === undefined ? null : String(item.value), item.scope ?? null, item.role ?? null])
 
 /**
  * 写进约束。confirming 只由 confirm 给：假设变成用户确认过的，只有这一条路。
@@ -133,6 +139,7 @@ function applyItems(contract, items, { unlockApprovedBy, confirming } = {}) {
     contract.items[item.id] = {
       id: item.id,
       kind: item.kind,
+      ...(item.role !== undefined ? { role: item.role } : {}),
       text: item.text.trim(),
       ...(item.value !== undefined ? { value: String(item.value) } : {}),
       ...(item.scope !== undefined ? { scope: item.scope } : {}),
@@ -145,6 +152,15 @@ function applyItems(contract, items, { unlockApprovedBy, confirming } = {}) {
     changed.push(item.id)
   }
   return changed
+}
+
+/** 有结构约束的，整块板的大小必须定下来，而且只能定一次。孔位、连接器、板框都要对着它算。 */
+function checkBoard(contract) {
+  const mechanical = Object.values(contract.items).filter(item => item.kind === 'mechanical')
+  const boards = mechanical.filter(item => item.role === 'board')
+  if (mechanical.length === 0 || boards.length === 1) return contract
+  if (boards.length === 0) fail('BAD_ITEM', '没有哪条约束定下整块板的大小：要有一条 role 为 board 的 mechanical 约束，text 写“板子尺寸”；用户没说多大就给建议值，source 写 assumed')
+  return fail('BAD_ITEM', `${boards.map(item => `${item.id}（${item.text}${item.value !== undefined ? `：${item.value}` : ''}）`).join('、')} 都标了 role: board，整块板的大小只能有一条：留用户定的那条，说的是别的东西的标 other，只是限度的标 board_limit`)
 }
 
 function own(contract, id) {
@@ -210,7 +226,7 @@ export function renderMarkdown(contract) {
     '| 编号 | 类别 | 内容 | 取值 | 来源 | 锁定 | 改于 |',
     '|---|---|---|---|---|---|---|',
     ...Object.values(contract.items).map(item =>
-      `| ${item.id} | ${item.kind} | ${item.text}${item.scope === 'drc' ? '（只用于画板）' : ''} | ${item.value ?? ''} | ${item.source} | ${item.locked ? '是' : ''} | 第 ${item.changed} 版 |`),
+      `| ${item.id} | ${item.kind} | ${item.text}${item.scope === 'drc' ? '（只用于画板）' : ''}${ROLE_NAMES[item.role] ? `（${ROLE_NAMES[item.role]}）` : ''} | ${item.value ?? ''} | ${item.source} | ${item.locked ? '是' : ''} | 第 ${item.changed} 版 |`),
     '',
     ...(confirmed.length > 0 ? ['## 用户确认过的假设', '', ...confirmed.map(item => `- ${item.id}：“${item.confirmedBy}”`), ''] : []),
     '## 闸门',
@@ -246,7 +262,7 @@ const handlers = {
       history: [{ revision: 1, at: new Date().toISOString(), reason: '初始许愿' }],
     }
     for (const id of applyItems(contract, args.items ?? [])) if (contract.items[id].scope !== undefined) fail('BAD_ITEM', `${id}: 建契约时不写 scope，画板时补走线电流才用`)
-    return contract
+    return checkBoard(contract)
   },
 
   // 同一版本内补充、细化约束（需求本身没变）。需求变了用 revise。
@@ -273,7 +289,7 @@ const handlers = {
       const atBoard = item.kind === 'electrical' && item.scope === undefined && old === undefined && !passed.includes('drc') && summarize(contract).gates.every(gate => isSettled(gate.state) || GATES.indexOf(gate.gate) >= GATES.indexOf('drc'))
       fail('NEEDS_REVISE', `${id}：这一版的 ${hit.join('、')} 已经通过，${old !== undefined ? '改已有的约束' : '再加这一条会影响它们，'}要用 revise 开新版本：reason 写用户的原话，affects 至少写 ${GATES.filter(gate => scope.includes(gate)).join('、')}（不写就全部重做）${atBoard ? '。只是给 PCB 走线定宽度的电流，在这条里加上 "scope":"drc" 再 upsert，不用重做前面的' : ''}`)
     }
-    return contract
+    return checkBoard(contract)
   },
 
   // 用户回答了假设：改成用户给的，记下原话并锁定。只由 run 的 answer 调用，不在 ACTIONS 里。
@@ -358,7 +374,7 @@ const handlers = {
       ...(unlock.unlockApprovedBy !== undefined ? { unlockApprovedBy: unlock.unlockApprovedBy } : {}),
       ...(kept !== undefined ? { keepApprovedBy: kept } : {}),
     })
-    return contract
+    return checkBoard(contract)
   },
 
   // against 是 run 开始跑这个闸门时读到的契约：跑的时候约束被别人改了、前面的闸门被重做了，结论对的就是旧东西，不登记。

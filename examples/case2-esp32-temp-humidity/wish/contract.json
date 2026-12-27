@@ -133,6 +133,7 @@
     "M1": {
       "id": "M1",
       "kind": "mechanical",
+      "role": "board",
       "text": "板子尺寸（第 2 版加长，给天线和传感器让出位置）",
       "value": "60x30mm",
       "source": "user",

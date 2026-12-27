@@ -22,7 +22,7 @@
 | I1 | interface | Type-C 充电，只取电不通信 |  | user | 是 | 第 1 版 |
 | I2 | interface | 电池接口：2P 线对板插座 | PH2.0 2P | user | 是 | 第 1 版 |
 | I3 | interface | 电源开关：拨动开关切断 555 电路供电，充电不受影响 | 1 个 | user | 是 | 第 1 版 |
-| M1 | mechanical | 板子尺寸 | 40x18mm | user | 是 | 第 1 版 |
+| M1 | mechanical | 板子尺寸（整块板） | 40x18mm | user | 是 | 第 1 版 |
 | MF1 | manufacturing | 层数 | 2 | user | 是 | 第 1 版 |
 | MF2 | manufacturing | 板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片 | JLCPCB | user | 是 | 第 1 版 |
 | C1 | cost | 打样数量 | 5 片 | user | 是 | 第 1 版 |

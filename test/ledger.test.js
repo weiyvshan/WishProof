@@ -39,9 +39,9 @@ test('假设没确认就不能锁定，也不能交付', async (t) => {
 
 test('锁定的约束只有带用户同意才能改', async (t) => {
   const dir = await project(t)
-  await runLedger('init', { project_dir: dir, wish: 'w', items: [item('M1', { kind: 'mechanical', value: '40x30mm' })] })
+  await runLedger('init', { project_dir: dir, wish: 'w', items: [item('M1', { kind: 'mechanical', role: 'board', value: '40x30mm' })] })
   await runLedger('lock', { project_dir: dir, ids: ['M1'] })
-  const change = { project_dir: dir, reason: '板子改大', items: [item('M1', { kind: 'mechanical', value: '50x30mm' })] }
+  const change = { project_dir: dir, reason: '板子改大', items: [item('M1', { kind: 'mechanical', role: 'board', value: '50x30mm' })] }
   await assert.rejects(runLedger('revise', change), { code: 'LOCKED' })
   const { summary } = await runLedger('status', { project_dir: dir })
   assert.equal(summary.revision, 1, '被拒绝的改版不落盘')

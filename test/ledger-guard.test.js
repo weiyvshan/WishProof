@@ -22,7 +22,7 @@ async function project(t, items = [item('E1')]) {
 }
 
 const KIND = { F: 'function', E: 'electrical', I: 'interface', M: 'mechanical', C: 'cost', MF: 'manufacturing' }
-const item = (id, extra = {}) => ({ id, kind: KIND[id.replace(/\d+$/u, '')], source: 'user', text: `约束 ${id}`, ...extra })
+const item = (id, extra = {}) => ({ id, kind: KIND[id.replace(/\d+$/u, '')], source: 'user', text: `约束 ${id}`, ...(/^M\d/u.test(id) ? (id === 'M1' ? { role: 'board', value: '40x30mm' } : { role: 'other' }) : {}), ...extra })
 const pass = async (dir, gates) => { for (const gate of gates) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `${gate}.json`, by: 'program' }) }
 const staleOf = summary => summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate)
 const before = gate => GATES.slice(0, GATES.indexOf(gate))
@@ -48,7 +48,7 @@ test('还没过到受影响的闸门时，upsert 照样能补；一样的约束�
   const dir = await project(t, [item('E1', { value: '5V' })])
   await agentLedger('upsert', { project_dir: dir, items: [item('E1', { value: '3.3V' }), item('E2')] })
   await pass(dir, before('drc'))
-  await agentLedger('upsert', { project_dir: dir, items: [item('M1', { value: '3.2mm @ (4,4)' })] })
+  await agentLedger('upsert', { project_dir: dir, items: [item('M1', { value: '40x30mm' })] })
   await assert.rejects(agentLedger('upsert', { project_dir: dir, items: [item('E3')] }), { code: 'NEEDS_REVISE' })
   const { summary } = await agentLedger('upsert', { project_dir: dir, items: [item('E1', { value: '3.3V' })] })
   assert.equal(summary.nextGate, 'drc')
@@ -114,7 +114,7 @@ test('answer 要带用户的原话，记进契约和运行记录', async (t) => 
 test('中途补的假设照样能回答', async (t) => {
   const dir = await project(t)
   await pass(dir, before('drc'))
-  await agentLedger('upsert', { project_dir: dir, items: [item('M1', { source: 'assumed', value: '3.2mm @ (4,4)' })] })
+  await agentLedger('upsert', { project_dir: dir, items: [item('M1', { source: 'assumed', value: '40x30mm' })] })
   assert.equal((await runWish({ project_dir: dir, runners: {} })).state, 'needs_input')
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }], approved_by: '可以' })
   assert.equal((await runLedger('status', { project_dir: dir })).summary.nextGate, 'drc')
@@ -141,7 +141,7 @@ test('同一次交的编号重复，整份退回；同一个编号又删又改�
   await assert.rejects(runLedger('upsert', { project_dir: dir, items: twice }), { code: 'BAD_ITEM' })
   await assert.rejects(runLedger('revise', { project_dir: dir, reason: 'x', items: twice }), { code: 'BAD_ITEM' })
   await assert.rejects(runLedger('revise', { project_dir: dir, reason: 'x', remove: ['F1'], items: [item('F1')] }), { code: 'BAD_ARGS' })
-  await assert.rejects(answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'M1', value: '2' }], approved_by: '可以' }), { code: 'BAD_ITEM' })
+  await assert.rejects(answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'M1', value: '50x30mm' }], approved_by: '可以' }), { code: 'BAD_ITEM' })
   assert.deepEqual(Object.keys((await readContract(dir)).items), ['F1', 'M1'])
 })
 
@@ -244,7 +244,7 @@ test('改版按约束类别定最小范围，affects 写窄了不收，照提示
   assert.deepEqual(await refused([], [item('C1', { value: '20 元' })]), ['selection', 'geometry', 'bom', 'export'])
   assert.deepEqual(await refused([], [item('C1', { text: '贴片用经济型' })]), ['selection', ...from('drc')], '摆放要对着它查')
   assert.deepEqual(await refused(['drc'], [], { remove: ['E1'] }), GATES, '删约束同样算')
-  assert.deepEqual(await refused(['drc'], [{ ...item('E1', { value: '12V' }), kind: 'mechanical' }]), GATES, '换类别按两头算')
+  assert.deepEqual(await refused(['drc'], [{ ...item('E1', { value: '12V' }), kind: 'mechanical', role: 'other' }]), GATES, '换类别按两头算')
   // 没动约束的改版（改走线、改画法）和原样重交的，照 Agent 写的来；往大写的照旧，不写就是全部。
   assert.deepEqual(await accepted(['drc'], [item('E1', { value: '3.3V' })]), from('drc'))
   assert.deepEqual(await accepted(['erc'], []), ['erc', 'netlist'])
@@ -267,7 +267,7 @@ test('用户同意保留的，范围可以写窄，原话记进版本记录', as
   await assert.rejects(agentLedger('revise', { ...change, items: [item('E1', { text: '改了', value: '3.3V' })], keep_approved_by: ' ' }), { code: 'NARROW_AFFECTS' })
 })
 
-test('两个公开案例的契约：旧格式照样能读，历史上的改版范围都不会被拒绝', async (t) => {
+test('两个公开案例的契约：历史上的改版范围都不会被拒绝', async (t) => {
   for (const name of ['case1-breathing-led', 'case2-esp32-temp-humidity']) {
     const source = JSON.parse(await readFile(new URL(`../examples/${name}/wish/contract.json`, import.meta.url), 'utf8'))
     const dir = await mkdtemp(join(tmpdir(), 'wishproof-guard-'))
@@ -276,7 +276,7 @@ test('两个公开案例的契约：旧格式照样能读，历史上的改版�
     await writeFile(join(dir, 'wish', 'contract.json'), JSON.stringify(source))
     assert.equal((await runLedger('status', { project_dir: dir })).summary.deliverable, true, name)
     for (const entry of source.history.slice(1)) {
-      const items = Object.values(source.items).filter(old => old.changed === entry.revision).map(({ id, kind, source: from_, text, value }) => ({ id, kind, source: from_, text: `${text}。`, value }))
+      const items = Object.values(source.items).filter(old => old.changed === entry.revision).map(({ id, kind, role, source: from_, text, value }) => ({ id, kind, role, source: from_, text: `${text}。`, value }))
       await assert.doesNotReject(runLedger('revise', { project_dir: dir, reason: entry.reason, affects: entry.affects, items, unlock_approved_by: '可以' }), `${name} 第 ${entry.revision} 版`)
     }
   }

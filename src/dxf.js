@@ -359,10 +359,21 @@ function contourOf(path) {
     if (rounds.every(({ cx, cy, radius }) => Math.hypot(cx - one.cx, cy - one.cy) < JOIN && Math.abs(radius - one.radius) < JOIN)) return circleOf({ x: one.cx, y: one.cy, r: one.radius, layer })
   }
   vertices = straighten(vertices)
+  vertices = vertices.flatMap((vertex, i) => halves(vertex, vertices[(i + 1) % vertices.length]))
   let points = flatten(pathSource(vertices).source, SAGITTA)
   if (points === undefined || Math.abs(area(points)) < 1e-3) return undefined
   if (area(points) < 0) { vertices = reversePath(vertices); points = points.reverse() }
   return { vertices, points, box: pathBounds(vertices), area: area(points), layer }
+}
+
+// 大于半圆的弧拆成两段：两端挨得很近时，坐标取整一点点，整段弧就会偏很多。
+function halves(a, b) {
+  if (!a.arc || Math.abs(a.arc) <= 180) return [a]
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const half = (a.arc * Math.PI) / 360
+  const [cx, cy] = [(a.x + b.x) / 2 - dy / 2 / Math.tan(half), (a.y + b.y) / 2 + dx / 2 / Math.tan(half)]
+  const [rx, ry] = [a.x - cx, a.y - cy]
+  return [{ ...a, arc: a.arc / 2 }, { x: cx + rx * Math.cos(half) - ry * Math.sin(half), y: cy + rx * Math.sin(half) + ry * Math.cos(half), arc: a.arc / 2 }]
 }
 
 /** 碎线（比写进契约的精度还短的直线）和一条直边上多出来的点去掉。 */
@@ -488,11 +499,11 @@ function convert(board, drawing, chosen, ids) {
   const cutouts = all.filter(cut => !all.some(outer => within(cut, outer)))
   if (all.length > cutouts.length) notes.push(`有 ${all.length - cutouts.length} 个轮廓套在别的开槽里面，没有用`)
 
-  const items = [{ id: ids.outline, kind: 'mechanical', source: 'assumed', text: '板子外形（结构图 DXF）', value: outline }]
+  const items = [{ id: ids.outline, kind: 'mechanical', role: 'board', source: 'assumed', text: '板子外形（结构图 DXF）', value: outline }]
   if (cutouts.length > 0) {
     const value = cutouts.map(cut => (cut.circle ? `直径 ${num(cut.circle.r * 2)}mm @ ${at(cut.circle.x - origin[0], cut.circle.y - origin[1])}`
       : isRectangle(cut) ? `${size(cut).map(num).join('x')}mm @ ${at((cut.box[0] + cut.box[2]) / 2 - origin[0], (cut.box[1] + cut.box[3]) / 2 - origin[1])}` : pathText(cut.vertices, origin))).join('；')
-    items.push({ id: ids.next(), kind: 'mechanical', source: 'assumed', text: '板内开槽', value })
+    items.push({ id: ids.next(), kind: 'mechanical', role: 'board_detail', source: 'assumed', text: '板内开槽', value })
   }
   const holes = []
   for (const { diameter, clear, contours } of chosen.filter(feature => feature.kind === 'hole')) {
@@ -500,7 +511,7 @@ function convert(board, drawing, chosen, ids) {
     if (free.length < contours.length) notes.push(`有 ${contours.length - free.length} 个圆在开槽里面，没有当成孔`)
     if (free.length === 0) continue
     holes.push(...free.map(hole => hole.circle))
-    items.push({ id: ids.next(), kind: 'mechanical', source: 'assumed', text: '安装孔', value: `${num(diameter)}mm @ ${free.map(({ circle }) => at(circle.x - origin[0], circle.y - origin[1])).join(' ')}${clear ? `，避让 ${num(clear)}mm` : ''}` })
+    items.push({ id: ids.next(), kind: 'mechanical', role: 'other', source: 'assumed', text: '安装孔', value: `${num(diameter)}mm @ ${free.map(({ circle }) => at(circle.x - origin[0], circle.y - origin[1])).join(' ')}${clear ? `，避让 ${num(clear)}mm` : ''}` })
   }
 
   // 没围成圈的线可能是没画完的开槽，要说出来
@@ -550,7 +561,7 @@ async function numbering(dir) {
   const used = Object.keys(contract?.items ?? {}).map(id => Number(/^M(\d+)$/u.exec(id)?.[1] ?? 0))
   let last = Math.max(0, ...used)
   const next = () => { last += 1; return `M${last}` }
-  const outline = contract && boardOutline(contract).size?.id
+  const outline = Object.values(contract?.items ?? {}).find(item => item.role === 'board')?.id
   // 沿用的那条还是假设时，只能由 answer 确认，不能用 revise 交。
   return { exists: contract !== undefined, outline: outline ?? next(), next, assumed: outline !== undefined && contract.items[outline].source === 'assumed' ? outline : undefined }
 }
@@ -619,6 +630,6 @@ export async function importDxf({ project_dir: dir, file, unit, layer, pick, fea
     ...result,
     hint: problems.length > 0
       ? 'problems 里的几条照契约画不出来：告诉用户，改图或者改要求'
-      : `把 board 的尺寸、孔和开槽，连同预览图 ${preview} 给用户核对（和图上标注的尺寸对一遍，不一样多半是图纸按比例画的，用 scale 改）。确认后${ids.assumed !== undefined ? `，${ids.assumed} 在契约里还是没确认的假设，用 answer 提交（text、value 照 items 里的写，approved_by 写用户确认的原话）；${items.length > 1 ? 'items 里其余的' : '还有别的约束要加的，'}用 contract upsert 交（source 改成 user）；契约里原来的安装孔、开槽被图纸代替的，再用 contract revise 的 remove 删掉，锁定的、没确认的要带 unlock_approved_by（用户的原话）` : ids.exists ? '用 contract revise 把 items 交进契约（source 改成 user；编号和原来一样的直接改，别的被代替的安装孔、开槽一并 remove；改动锁定的要带 unlock_approved_by，写用户的原话）' : '把 items 和别的约束一起交给 run'}`,
+      : `把 board 的尺寸、孔和开槽，连同预览图 ${preview} 给用户核对（和图上标注的尺寸对一遍，不一样多半是图纸按比例画的，用 scale 改）。确认后${ids.assumed !== undefined ? `，${ids.assumed} 在契约里还是没确认的假设，用 answer 提交（text、value 照 items 里的写，approved_by 写用户确认的原话）；${items.length > 1 ? 'items 里其余的' : '还有别的约束要加的，'}用 contract upsert 交（source 改成 user）；契约里原来的安装孔、开槽、缺口、圆角被图纸代替的，再用 contract revise 的 remove 删掉，锁定的、没确认的要带 unlock_approved_by（用户的原话）` : ids.exists ? '用 contract revise 把 items 交进契约（source 改成 user；编号和原来一样的直接改，别的被代替的安装孔、开槽、缺口、圆角一并 remove；改动锁定的要带 unlock_approved_by，写用户的原话）' : '把 items 和别的约束一起交给 run'}`,
   }
 }

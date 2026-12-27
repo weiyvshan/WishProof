@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { boardReading } from '../src/board-reading.js'
+import { readContract, runLedger } from '../src/ledger.js'
+import { INTAKE_INSTRUCTIONS, INTAKE_SCHEMA, agentLedger, answerWish, runWish } from '../src/run.js'
+import { ROLES } from '../src/roles.js'
+import { contractTool } from '../dsh-plugin/index.js'
+
+const M = (id, role, text, value, source = 'user') => ({ id, kind: 'mechanical', source, text, ...(value !== undefined ? { value } : {}), ...(role ? { role } : {}) })
+const F1 = { id: 'F1', kind: 'function', source: 'user', text: '亮灯' }
+const SIDE = M('M2', 'other', '元件放哪面', '只放顶面', 'assumed')
+
+async function project(t, items) {
+  const dir = await mkdtemp(join(tmpdir(), 'wishproof-role-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  if (items) await runLedger('init', { project_dir: dir, wish: '板子 50x30mm', items })
+  return dir
+}
+
+test('契约：结构约束必写 role，整块板恰好一条，拒绝的不落盘', async (t) => {
+  const dir = await project(t)
+  const refused = (items, pattern) => assert.rejects(runLedger('init', { project_dir: dir, wish: 'w', items }), { code: 'BAD_ITEM', message: pattern })
+  await refused([M('M1', undefined, '板子尺寸', '50x30mm')], /^M1: 没有写 role。/u)
+  await refused([M('M1', 'size', '板子尺寸', '50x30mm')], /^M1: role 只能是 board/u)
+  await refused([{ ...F1, role: 'board' }], /^F1: 只有 mechanical 约束写 role/u)
+  await refused([SIDE], /没有哪条约束定下整块板的大小/u)
+  await refused([M('M1', 'board_limit', '板子大小', '不超过 60x60mm')], /没有哪条约束定下整块板的大小/u)
+  await refused([M('M1', 'board', '板子尺寸', '50x30mm'), M('M2', 'board', '屏幕尺寸', '27x27mm')], /M1（板子尺寸：50x30mm）、M2（屏幕尺寸：27x27mm） 都标了 role: board/u)
+  await assert.rejects(readContract(dir), { code: 'NO_CONTRACT' })
+  // 没有结构约束的不要求
+  await runLedger('init', { project_dir: dir, wish: 'w', items: [F1] })
+  await assert.rejects(agentLedger('upsert', { project_dir: dir, items: [M('M3', 'other', '安装孔', '3.2mm @ (4,4)')] }), { code: 'BAD_ITEM' })
+  assert.deepEqual(Object.keys((await readContract(dir)).items), ['F1'])
+})
+
+test('契约：改版时换一条当整块板可以，删光、变成两条不行；只改 role 也算改了要求', async (t) => {
+  const dir = await project(t, [M('M1', 'board', '板子尺寸', '50x30mm'), M('M2', 'other', '底板尺寸', '80x60mm')])
+  await runLedger('lock', { project_dir: dir, ids: ['M1', 'M2'] })
+  const revise = more => agentLedger('revise', { project_dir: dir, reason: '改板子', unlock_approved_by: '板子改成 60x40', ...more })
+  await assert.rejects(revise({ remove: ['M1'] }), { code: 'BAD_ITEM' })
+  await assert.rejects(revise({ items: [M('M3', 'board', '板子尺寸', '60x40mm')] }), { code: 'BAD_ITEM' })
+  await assert.rejects(agentLedger('revise', { project_dir: dir, reason: 'x', items: [M('M2', 'board', '底板尺寸', '80x60mm')] }), { code: 'LOCKED' })
+  assert.equal((await readContract(dir)).revision, 1)
+  const swapped = await revise({ remove: ['M1'], items: [M('M3', 'board', '板子尺寸', '60x40mm')] })
+  assert.deepEqual(swapped.board, { id: 'M3', says: '板子尺寸：60 × 40 mm', source: '用户说的' })
+  assert.match(await readFile(join(dir, 'wish', 'contract.md'), 'utf8'), /\| M3 \| mechanical \| 板子尺寸（整块板） \| 60x40mm/u)
+  // 没动结构约束的不带
+  assert.equal((await agentLedger('upsert', { project_dir: dir, items: [F1] })).board, undefined)
+})
+
+test('run：没标 role 的退回；确认假设时把认成多大念给用户听，用户明说的也带上', async (t) => {
+  const dir = await project(t)
+  const wish = '做一块 5 厘米乘三厘米的小灯板'
+  const back = await runWish({ project_dir: dir, wish, items: [F1, M('M1', undefined, '板子尺寸', '50x30mm'), SIDE] })
+  assert.deepEqual([back.state, back.board], ['needs_items', undefined])
+  assert.match(back.rejected.reason, /M1: 没有写 role/u)
+  const asked = await runWish({ project_dir: dir, wish, items: [F1, M('M1', 'board', '板子尺寸', '50x30mm'), SIDE] })
+  assert.equal(asked.state, 'needs_input')
+  assert.deepEqual(asked.questions.map(item => item.id), ['M2'])
+  assert.deepEqual(asked.board, { id: 'M1', says: '板子尺寸：50 × 30 mm', source: '用户说的' }, '厘米、中文数字都对得上，不提醒')
+  assert.match(asked.hint, /board\.says 和 board\.check 也念给用户/u)
+  // 回答里改了数，role 还在
+  await agentLedger('upsert', { project_dir: dir, items: [M('M1', 'board', '板子尺寸', '50x30mm')] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'M2' }], approved_by: '可以' })
+  assert.equal((await readContract(dir)).items.M2.role, 'other')
+  // 没有假设要确认时，刚拆完约束那一次也带
+  const other = await project(t)
+  const direct = await runWish({ project_dir: other, wish: '40x20mm 的灯板', items: [F1, M('M1', 'board', '板子尺寸', '40x20mm')], runners: {} })
+  assert.deepEqual([direct.state, direct.board.says], ['blocked', '板子尺寸：40 × 20 mm'])
+  assert.equal((await runWish({ project_dir: other, runners: {} })).board, undefined, '后面不再重复')
+})
+
+test('提醒：用户刚说完时核对一次数字；标的和内容不像、形状对不上；只提醒不拦', () => {
+  const made = (wish, items) => ({ wish, revision: 1, history: [], items: Object.fromEntries(items.map(item => [item.id, item])) })
+  const heard = (words, value, ...more) => boardReading(made('w', [M('M1', 'board', '板子尺寸', value), ...more]), { words }).check?.join('；') ?? ''
+  // 换算对得上的不提醒
+  for (const [words, value] of [
+    ['5cm x 3cm', '50x30mm'], ['5x3 cm', '50x30mm'], ['50*30 的板子', '50x30mm'], ['５０ｘ３０毫米', '50x30mm'], ['五厘米乘三厘米', '50x30mm'], ['二十五乘四十毫米', '25x40mm'], ['一百二乘三十', '120x30mm'], ['一百五十乘八十', '150x80mm'],
+    ['半径 2 厘米的圆板', '圆形，直径 40mm'], ['半径1.5英寸圆板', '圆形，直径 76.2mm'], ['2 英寸见方', '50.8x50.8mm'], ['2000mil x 1200mil', '50.8x30.48mm'], ['四厘米半见方', '45x45mm'], ['1分米见方', '100x100mm'], ['长 60mm，宽 40mm', '60x40mm'], ['板子 50x30\n宽一点，60', '60x30mm'],
+  ]) assert.equal(heard(words, value), '', words)
+  // 编出来的数不能用别的数凑
+  for (const [words, value] of [['做一块灯板', '50x30mm'], ['5V 2A 的充电板', '50x20mm'], ['ESP32-C3 温湿度板，5V 供电', '50x30mm'], ['3 颗 LED、5V 供电的灯板', '50x30mm'], ['做 10 块两层板，5V 供电', '100x50mm'], ['一个小板子，两路输出，三个按键', '30x20mm'], ['做 50 块，用 30mA 的灯', '50x30mm']]) assert.match(heard(words, value), /^M1 写的是用户说的，但用户的话里没找到/u, words)
+  assert.match(heard('板子 50x40', '50x30mm'), /没找到 30：/u)
+  const board = M('M1', 'board', '板子尺寸', '50x30mm')
+  const check = (wish, ...items) => boardReading(made(wish, items)).check?.join('；') ?? ''
+  assert.equal(check('做一块灯板', board), '', '不是刚说完时不核对数字')
+  assert.equal(boardReading(made('w', [{ ...board, value: '50x30mm，圆角 R3' }]), { words: '四个角倒圆', before: made('w', [board]) }).check, undefined, '大小没变不再问')
+  assert.equal(boardReading(made('w', [M('M1', 'board', '板子外形（结构图 DXF）', '48.5x31.2mm')]), { words: '照结构图做' }).check, undefined)
+
+  for (const text of ['屏幕尺寸', 'OLED 尺寸', '显示器大小', '外壳内腔尺寸', '底板尺寸', 'Display size']) assert.match(check('w', { ...board, text }), /标的是整块板，内容写的却是/u, text)
+  for (const text of ['板子尺寸（给天线和电池让出位置）', '屏幕驱动板尺寸', '电池保护板尺寸', 'ESP32 模块板尺寸', '板子尺寸，配外壳', 'STM32 最小系统板尺寸']) assert.equal(check('w', { ...board, text }), '', text)
+  assert.match(boardReading(made('w', [{ ...board, text: '灯板尺寸' }])).says, /（契约里写的是“灯板尺寸”）$/u)
+  assert.match(check('w', { ...board, text: '板子最大尺寸' }), /像是上限或下限/u)
+  assert.match(check('w', { ...board, text: '板子尺寸（带圆角）' }), /提到“圆角”/u)
+  // 板框的一部分标成了 other：不会画，要说出来
+  for (const [text, value] of [['板子尺寸', '60x40mm'], ['板子尺寸', '60x40mm，圆角 R3'], ['整板尺寸', '60mm x 40mm'], ['板子四角圆角', 'R3'], ['板框四角圆角 R3'], ['缺口', '右边，中心离下边 10mm，宽 8mm，深 5mm'], ['板内开槽', '20x2mm @ (25,15)'], ['板子大小', '不超过 40x20mm'], ['板子形状', '圆形']]) assert.match(check('w', board, M('M2', 'other', text, value)), /^M2（.*像在说板框，标的却是 other/u, `${text} ${value}`)
+  for (const [text, value] of [['底板尺寸', '20x10mm'], ['屏幕尺寸', '27x27mm'], ['安装孔', '3.2mm @ (4,4)'], ['外壳开槽', '20x2mm @ (25,15)'], ['元件放哪面', '只放顶面'], ['Type-C 口', '朝左，中心离下边 15mm'], ['底面 20x10mm @ (25,15) 不放元件']]) assert.equal(check('w', board, M('M2', 'other', text, value)), '', text)
+  for (const text of ['圆形呼吸灯板', '圆板', '圆盘灯板', '异型板', 'a round LED board']) assert.match(check('w', board, { ...F1, text }), /契约里的板子是普通矩形/u, text)
+  const round = made('做一块圆形的呼吸灯板', [{ ...board, source: 'assumed' }])
+  assert.match(boardReading(round, { words: round.wish }).check[0], /用户许愿时说“圆形的呼吸灯板”/u)
+  assert.equal(boardReading(round, { words: '算了，改成矩形 50x30', before: made('w', [M('M1', 'board', '板子尺寸', '圆形，直径 40mm')]) }).check, undefined, '用户改主意了不再拿许愿的话比')
+  // 说明里解释建议值怎么来的，不算上限
+  for (const text of ['板子尺寸（用户只说不超过 60x60mm，建议值）', '板子尺寸（按最大的模组定）', '板子尺寸（直角，不要圆角）']) assert.equal(check('w', { ...board, text }), '', text)
+  // 画不出的形状不说成矩形
+  assert.match(check('做一块椭圆的灯板', { ...board, value: '椭圆，50x30mm' }), /^M1（板子尺寸：椭圆，50x30mm）程序画不出“椭圆”/u)
+  for (const text of ['12 颗 LED 在板上排成圆形', '圆形屏幕驱动板', '圆形旋钮控制板', '圆形太阳能板供电', 'L形排针转接板', 'PCB 天线用 L 形匹配网络']) assert.equal(check('w', board, { ...F1, text }), '', text)
+  assert.equal(boardReading(made('w', [board, M('M3', 'board_detail', '四角圆角', 'R3')])).says, '板子尺寸：50 × 30 mm，不是普通矩形（板子尺寸：50x30mm；四角圆角：R3）')
+})
+
+test('改大小时的几种说法：抄对了不提醒，抄错了提醒', () => {
+  const made = value => ({ wish: '板子 50x30mm', revision: 1, history: [], items: { M1: M('M1', 'board', '板子尺寸', value) } })
+  const heard = (words, from, to, text) => { const now = made(to); if (text) now.items.M1.text = text; return boardReading(now, { words, before: made(from) }).check?.join() ?? '' }
+  for (const [words, from, to] of [
+    ['改成 60x40', '50x30mm', '60x40mm'], ['加长 10mm', '50x30mm', '60x30mm'], ['宽再加 5mm', '50x30mm', '50x35mm'], ['长宽各加 1cm', '50x30mm', '60x40mm'], ['50x30 有点小，长改到 60', '50x30mm', '60x30mm'],
+    ['从 50x30 改成长 60', '50x30mm', '60x30mm'], ['板子加宽到 40，屏幕换 27x27 的', '50x30mm', '50x40mm'], ['板子从 70x45 加长到 80', '70x45mm', '80x45mm'], ['那就改成矩形吧', '椭圆 50x30mm', '50x30mm'], ['四角倒圆', '50x30mm', '50x30mm，圆角 R3'],
+  ]) assert.equal(heard(words, from, to), '', words)
+  for (const [words, from, to] of [['改成 60x40', '50x30mm', '60x30mm'], ['加长 10mm', '50x30mm', '65x30mm'], ['长改到 60', '50x30mm', '60x35mm'], ['可以', '50x30mm', '60x40mm']]) assert.notEqual(heard(words, from, to), '', words)
+  assert.match(heard('板子改成 60x40', '50x35mm', '60x45mm', '板子外形（结构图 DXF）'), /用户说的是 60 × 40/u)
+})
+
+test('板框的一部分改了、删了，也把现在的板子念回来', async (t) => {
+  const dir = await project(t, [M('M1', 'board', '板子尺寸', '50x30mm'), M('M3', 'board_detail', '四角圆角', 'R3', 'assumed'), M('M4', 'other', '安装孔', '3.2mm @ (6,6)')])
+  assert.match((await answerWish({ project_dir: dir, answers: [{ id: 'M3', value: 'R5' }], approved_by: '圆角 5 吧' })).board.says, /四角圆角：R5/u)
+  assert.equal((await agentLedger('revise', { project_dir: dir, reason: '圆角不要了', remove: ['M3'], unlock_approved_by: '圆角不要了' })).board.says, '板子尺寸：50 × 30 mm')
+})
+
+test('answer 改了板子大小：当场念回来，数字抄错的提醒', async (t) => {
+  const dir = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x30mm', 'assumed'), SIDE])
+  const wrong = await answerWish({ project_dir: dir, answers: [{ id: 'M1', value: '60x30mm' }, { id: 'M2' }], approved_by: '板子改成 60x40，其他可以' })
+  assert.equal(wrong.board.says, '板子尺寸：60 × 30 mm')
+  assert.deepEqual(wrong.board.check, ['M1 写的是 60 × 30 mm，用户说的是 60 × 40 mm：请用户核对'])
+  const other = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x35mm', 'assumed'), SIDE])
+  const caught = await answerWish({ project_dir: other, answers: [{ id: 'M1', value: '65x35mm' }], approved_by: '宽一点，60，层数改成 4 层' })
+  assert.match(caught.board.check[0], /没找到 65/u)
+  assert.match(caught.hint, /^先把 board\.says 和 board\.check 念给用户/u)
+  const agreed = await project(t, [F1, M('M1', 'board', '板子尺寸', '50x35mm', 'assumed')])
+  assert.equal((await answerWish({ project_dir: agreed, answers: [{ id: 'M1' }], approved_by: '可以，做 10 块' })).board.check, undefined, '原样同意的不核对')
+  await assert.rejects(answerWish({ project_dir: other, answers: [{ id: 'M2', value: '只放顶面' }, { id: 'M1' }], approved_by: '可以' }), { code: 'BAD_ARGS' })
+})
+
+test('契约：板框写法不对的当场退回；画不出的形状记下来', async (t) => {
+  const dir = await project(t)
+  await assert.rejects(runLedger('init', { project_dir: dir, wish: 'w', items: [M('M1', 'board', '板子尺寸', '50x30mm，公差 ±0.2mm')] }), { code: 'BAD_ITEM', message: /^M1（role: board）: “公差 ±0.2mm” 不是板框的写法/u })
+  await runLedger('init', { project_dir: dir, wish: 'w', items: [M('M1', 'board', '板子尺寸', '椭圆 50x30mm')] })
+})
+
+test('给模型的说明、schema 和 DSH 插件里都有 role，取值一致', () => {
+  assert.match(INTAKE_INSTRUCTIONS, /每条 mechanical 约束都要写 role/u)
+  assert.deepEqual(INTAKE_SCHEMA.properties.items.items.properties.role.enum, ROLES)
+  assert.deepEqual(contractTool.parameters.items.items.properties.role.enum, ROLES)
+})

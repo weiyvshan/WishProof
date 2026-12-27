@@ -21,7 +21,7 @@
 | I1 | interface | Type-C 供电 |  | user | 是 | 第 1 版 |
 | I2 | interface | Type-C 供电，并走 USB 2.0 数据，用于烧录固件和看串口日志（用户：“USB需要数据 用作烧录以及串口看日志等等”） | USB 2.0 全速 | user | 是 | 第 1 版 |
 | I3 | interface | 采集数据经 USB 虚拟串口输出到电脑，不另放串口排针（用户确认方案 B 时同意） | USB 虚拟串口 | user | 是 | 第 1 版 |
-| M1 | mechanical | 板子尺寸（第 2 版加长，给天线和传感器让出位置） | 60x30mm | user | 是 | 第 2 版 |
+| M1 | mechanical | 板子尺寸（第 2 版加长，给天线和传感器让出位置）（整块板） | 60x30mm | user | 是 | 第 2 版 |
 | MF1 | manufacturing | 层数（第 2 版改四层：顶层、底层走线，内层 1 整层地，内层 2 整层 3.3V） | 4 | user | 是 | 第 2 版 |
 | MF2 | manufacturing | 板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片 | JLCPCB | user | 是 | 第 1 版 |
 | C1 | cost | 打样数量 | 5 片 | user | 是 | 第 1 版 |

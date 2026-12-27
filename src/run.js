@@ -18,7 +18,9 @@ import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
+import { boardReading } from './board-reading.js'
 import { mechanicalBlock } from './fixed.js'
+import { ROLES, ROLE_HELP, isBoardItem } from './roles.js'
 import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
@@ -36,7 +38,8 @@ export const INTAKE_INSTRUCTIONS = `以资深硬件工程师的身份，把用�
 - 层数必须有一条（manufacturing 类），value 写“2”或“4”：程序只做两层板和四层板，用户要别的层数时先告诉用户。
 - 元件放哪面必须有一条（mechanical 类），text 写“元件放哪面”，value 写“只放顶面”或“两面都可以放”；用户没说时写“只放顶面”、source 写 assumed，请用户确认。点名要放在某一面的器件各写一条 mechanical 约束，如“Type-C 放底面，朝左，中心离下边 15mm”；某一面有块地方不能放元件（要贴外壳、电池）也写一条，如“底面 20x10mm @ (25,15) 不放元件”；外壳限制元件高度的也写一条，如“底面元件限高 2mm”（程序不查，交付时提醒用户核对）。方向和坐标一律按从顶面看。
 - value 写可核对的取值（如 3.0~4.2V、40x30mm）；没有取值时省略。
-- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
+- 每条 mechanical 约束都要写 role，标明说的是什么，程序只照它认板子大小，不从文字里猜：整块板定下来的大小或轮廓写 board，必须有、只能有一条，用户没说就写 assumed；只是上限或下限的写 board_limit（value 写“不超过 60x60mm”“不小于 40x20mm”，只限一条边的写“宽不超过 25mm”），另外还要有一条 board；圆角、缺口、开槽另写一条时写 board_detail；其余的（屏幕、外壳、电池、底板、拼板的大小，安装孔，连接器位置，元件放哪面，禁放区）写 other。前三种的 value 只能写下面这几种写法，几样之间用分号隔开，不能夹别的字：说明写在 text 里，公差、板厚写成 manufacturing 约束，孔位另写一条 other。
+- 板子尺寸写成“长x宽mm”（如 40x30mm）。板框不是矩形的也写进 mechanical 约束，坐标用毫米、原点在外接矩形的左下角：“圆形，直径 40mm”；“50x30mm，圆角 R3”；缺口写“缺口 右边，中心离下边 10mm，宽 8mm，深 5mm”；板内开槽写“开槽 20x2mm @ (25,15)”，板子中间的大圆孔写“开槽 直径 20mm @ (25,15)”；别的形状写出各个顶点“轮廓 (0,0) (50,0) (50,20) (30,20) (30,30) (0,30)”。用户只说了形状没给尺寸的，写成 assumed 给出建议值；不要改成矩形，也不要漏掉。用户给了 DXF 结构图的，用 wishproof dxf（工具 wish_dxf）转成约束，不要照着图手抄坐标。
 - 用户要安装孔，或要连接器固定在某个位置（配外壳）时，各写一条 mechanical 约束，坐标用毫米、原点在板子左下角：安装孔写“3.2mm @ (4,4) (46,4)”（孔径加每个孔的圆心，可以再加“避让 6mm”，是螺丝头的直径；要接地的写“3.2mm @ (4,4)，焊盘 6mm，接 GND”）；连接器写“朝左，中心离下边 15mm”，要定端面再加“x=-1mm”。用户没给坐标或孔径的，写成 assumed 给出建议值。
 - 不编造电流、阻抗、安规距离等关键数值；拿不准就写成 assumed 让用户确认。`
 
@@ -50,6 +53,7 @@ const ITEM_SCHEMA = {
     source: { type: 'string', enum: SOURCES },
     text: { type: 'string' },
     value: { type: 'string' },
+    role: { type: 'string', enum: ROLES, description: ROLE_HELP },
   },
 }
 
@@ -107,7 +111,15 @@ export async function agentLedger(action, args = {}) {
   if (action === 'gate' && rest.status === 'pass' && AUTOMATED_GATES.includes(rest.gate)) {
     throw new LedgerError('NOT_MANUAL', `闸门 ${rest.gate} 由 run 核对并登记，不能手工登记通过：用 run 把数据交给它`)
   }
-  return runLedger(action, rest)
+  if (!['init', 'upsert', 'revise'].includes(action)) return runLedger(action, rest)
+  const before = action === 'init' ? undefined : await readContract(rest.project_dir)
+  const result = await runLedger(action, rest)
+  // 动了结构约束：把程序现在认成多大带回去，标错了当场能看出来。
+  const contract = await readContract(rest.project_dir)
+  const touched = [...(rest.items ?? []).map(item => contract.items[item.id]), ...(rest.remove ?? []).map(id => before?.items[id])]
+  if (!touched.some(item => item?.kind === 'mechanical')) return result
+  const board = boardReading(contract, { before, words: [rest.reason, rest.unlock_approved_by].filter(Boolean).join('\n') || contract.wish })
+  return board === undefined ? result : { ...result, board }
 }
 
 const caller = new AsyncLocalStorage()
@@ -359,11 +371,14 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
 }
 
 export async function runWish(args) {
+  const fresh = args.items !== undefined
   const result = await advance(args)
   // 用过的模块停用、有新版、找不到了：不管停在哪一步都要提醒，做完的工程也一样。
   const contract = await readContract(args.project_dir).catch(() => undefined)
   const warnings = contract === undefined ? [] : await moduleWarnings(contract, args.scan)
-  return warnings.length > 0 ? { ...result, module_warnings: warnings } : result
+  // 用户明说的尺寸不会再问，标错了用户看不到：确认假设时、刚拆完约束时一起带上。
+  const board = contract !== undefined && (fresh || result.state === 'needs_input') ? boardReading(contract, fresh ? { words: contract.wish } : {}) : undefined
+  return { ...result, ...(board !== undefined ? { board } : {}), ...(warnings.length > 0 ? { module_warnings: warnings } : {}) }
 }
 
 async function advance({ project_dir: projectDir, wish, items, data: given, data_file: dataFile, runners = defaultRunners() }) {
@@ -394,7 +409,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       revision: contract.revision,
       questions,
       ...(block !== undefined ? { warning: block.reason, guide: skillGuide('intake') } : {}),
-      hint: `逐条请用户确认或给出取值，然后用 answer 提交，approved_by 写用户回答的原话；全部确认后再运行 run${block !== undefined ? '。warning 里的结构要求程序做不到或认不出，问的时候一起告诉用户，由用户决定怎么改' : ''}`,
+      hint: `逐条请用户确认或给出取值，然后用 answer 提交，approved_by 写用户回答的原话；全部确认后再运行 run。返回里有 board 时，把 board.says 和 board.check 也念给用户核对，说得不对就用 contract upsert 改，unlock_approved_by 写用户的原话${block !== undefined ? '。warning 里的结构要求程序做不到或认不出，问的时候一起告诉用户，由用户决定怎么改' : ''}`,
     }
   }
 
@@ -534,12 +549,17 @@ export async function answerWish({ project_dir: projectDir, answers, approved_by
   if (!Array.isArray(answers) || answers.length === 0) throw new LedgerError('BAD_ARGS', 'answer 需要 answers：[{id, value?, text?}]')
   const words = typeof approvedBy === 'string' ? approvedBy.trim() : ''
   if (words === '') throw new LedgerError('NEEDS_APPROVAL', 'answer 需要 approved_by：用户回答这些问题的原话。用户还没回答就先问，不要替用户确认')
+  const before = await readContract(projectDir)
   const { summary } = await runLedger('confirm', { project_dir: projectDir, answers, words })
   const confirmed = answers.map(answer => answer.id)
   await log(projectDir, { stage: 'answer', confirmed, words })
+  // 板子的大小是这时定下来的：念回去核对，数字抄错了当场能看出来
+  const contract = await readContract(projectDir)
+  const board = confirmed.some(id => isBoardItem(contract.items[id])) ? boardReading(contract, { before, words }) : undefined
   return {
     confirmed,
     remaining: summary.unconfirmedAssumptions,
-    hint: summary.unconfirmedAssumptions.length === 0 ? '假设已全部确认，运行 run 继续' : '还有假设没确认',
+    ...(board !== undefined ? { board } : {}),
+    hint: `${board?.check ? '先把 board.says 和 board.check 念给用户核对，再继续。' : ''}${summary.unconfirmedAssumptions.length === 0 ? '假设已全部确认，运行 run 继续' : '还有假设没确认'}`,
   }
 }

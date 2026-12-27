@@ -6,6 +6,8 @@
 // 连接器背面：4 只以上通孔脚的连接器，背面默认整块留空；“J1 背面可以放元件”放开，来源要是 user。
 // 开关电源的例外：“U2 的输入电容可以放另一面”，来源要是 user（见 pcb-decap.js）。
 
+import { isBoardItem } from './roles.js'
+
 const MIL_PER_MM = 1 / 0.0254
 const round = value => Math.round(value * 1000) / 1000
 
@@ -139,6 +141,7 @@ const BACK_PINS = 4 // 通孔脚达到这么多的连接器，背面要留给焊
 export function boardSides(contract, size) {
   const out = { allowed: [1], zones: [], waived: {}, backs: {}, problems: [] }
   for (const item of Object.values(contract.items)) {
+    if (isBoardItem(item)) continue
     const fail = reason => out.problems.push({ id: item.id, text: `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`, reason })
     const back = backRef(item)
     if (back !== undefined) {
@@ -199,7 +202,7 @@ export function checkSides(board, { allowed, from, zones, backs = {} }, assigned
     if (board.pads.filter(pad => pad.ref === jack.ref && pad.layer === 12).length < BACK_PINS) continue
     const [x0, y0, x1, y1] = jack.box
     const behind = board.comps.filter(({ layer = 1, box }) => layer !== (jack.layer ?? 1) && Math.min(Math.min(x1, box[2]) - Math.max(x0, box[0]), Math.min(y1, box[3]) - Math.max(y0, box[1])) > 0.15)
-    if (behind.length > 0) issues.push({ kind: 'connector_back', message: `${behind.map(comp => comp.ref).join('、')} 在连接器 ${jack.ref} 的背面：通孔脚要在这一面焊接和返修，${jack.ref} 的外框背面整块留空。实在放不下就告诉用户，用户同意后用 contract revise 记一条“${jack.ref} 背面可以放元件”（来源 user）` })
+    if (behind.length > 0) issues.push({ kind: 'connector_back', message: `${behind.map(comp => comp.ref).join('、')} 在连接器 ${jack.ref} 的背面：通孔脚要在这一面焊接和返修，${jack.ref} 的外框背面整块留空。实在放不下就告诉用户，用户同意后用 contract revise 记一条“${jack.ref} 背面可以放元件”（role 写 other、来源 user）` })
   }
   return issues
 }

@@ -276,7 +276,7 @@ test('评审：用户提意见时退回到指定的一步，回来时材料重�
 test('人工评审：等用户表态时又补了约束、重做了前面的，材料重出，不收照旧材料的表态', async (t) => {
   const approve = { data: { review: { decision: 'approve', approved_by: '可以' } } }
   for (const meddle of [
-    dir => runLedger('upsert', { project_dir: dir, items: [{ id: 'M9', kind: 'mechanical', source: 'user', text: '限高后补的' }] }),
+    dir => runLedger('upsert', { project_dir: dir, items: [{ id: 'M9', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸（限高后补的）', value: '50x30mm' }] }),
     dir => runLedger('gate', { project_dir: dir, gate: 'integration', status: 'pass', evidence: 'wish/重做过.md', by: 'program' }),
   ]) {
     const dir = await project(t, 'integration')

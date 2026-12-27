@@ -104,7 +104,7 @@ export function checkDecaps({ board, nets, rules, padToPoint, joined, waived = {
         continue
       }
       if (switching.length > 0 && !output.has(net) && waived[ref] === undefined) {
-        issues.push({ kind: 'decap_side', message: `${ref} 是开关电源芯片，它的电源 ${net} 只在另一面有电容（${[...new Set(close.map(pair => pair.cap.ref))].join('、')}）：至少一颗要和 ${ref} 放同一面、离引脚 ${rules.decap} mil 以内，高频电流不能绕过过孔。外壳让这一面实在放不下时，停下来告诉用户原因，用户同意后用 contract revise 记一条“${ref} 的输入电容可以放另一面”（来源 user）` })
+        issues.push({ kind: 'decap_side', message: `${ref} 是开关电源芯片，它的电源 ${net} 只在另一面有电容（${[...new Set(close.map(pair => pair.cap.ref))].join('、')}）：至少一颗要和 ${ref} 放同一面、离引脚 ${rules.decap} mil 以内，高频电流不能绕过过孔。外壳让这一面实在放不下时，停下来告诉用户原因，用户同意后用 contract revise 记一条“${ref} 的输入电容可以放另一面”（role 写 other、来源 user）` })
         continue
       }
       const routes = close.map(pair => route(pair, grounds)).sort((a, b) => a.excess - b.excess)

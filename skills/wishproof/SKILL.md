@@ -43,6 +43,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 
 - **`guide`：** 这一步的说明文件，**动手前先读**。里面是 `instructions` 没说的写法、注意事项和常见的错。
 - **`passed`：** 这次调用里通过的闸门。`note` 写着要你接着做的事，截图能看就打开看；**看不了图时把路径告诉用户、请用户看，汇报里写明是谁看的，不要说自己看过**。以后要查，在 `wish/contract.json` 的 `gates.<闸门>.note`。
+- **`board`：** 程序把板子认成了多大。`says` 念给用户核对，`check` 逐条问清楚再往下做。
 - **`module_warnings`：** 用到的模块停用、有新版、还没确认或找不到了。任何时候都可能出现，原样告诉用户，由用户决定。
 - 返回的内容和这里、和 `guide` 对不上时，先怀疑跑的是旧代码，见 [guide/trouble.md](guide/trouble.md)。不要到流程外面去补检查。
 

@@ -26,7 +26,7 @@
 | E1 | electrical | 单节锂电池供电 | 3.0~4.2V | user | 是 |
 | I1 | interface | Type-C 充电 |  | user | 是 |
 | E2 | electrical | 充电输入 5V，由 Type-C 推出 | 5V | derived |  |
-| M1 | mechanical | 板子尺寸 | 50x30mm | user | 是 |
+| M1 | mechanical | 板子尺寸（整块板） | 50x30mm | user | 是 |
 | MF1 | manufacturing | 层数 | 2 | user | 是 |
 
 之后要改需求：
@@ -144,7 +144,7 @@ node src/cli.js run --dir demo --wish "做一块锂电池供电的 555 呼吸灯
 
 元件可以放在板子的两面。放哪面由用户定，写在契约里，没写的按只放顶面：
 
-| 要求 | 契约里怎么写（`mechanical` 约束） |
+| 要求 | 契约里怎么写（`mechanical` 约束，`role` 写 `other`） |
 |---|---|
 | 整块板的元件放哪面 | `元件放哪面`：`只放顶面` 或 `两面都可以放`。没写时按只放顶面 |
 | 某个器件放哪面 | `Type-C 放底面，朝左，中心离下边 15mm`；只指定面的写 `L1 放底面` |

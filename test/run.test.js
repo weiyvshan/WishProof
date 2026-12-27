@@ -15,7 +15,7 @@ async function project(t) {
 const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '555 驱动 LED 呼吸', value: '' },
   { id: 'E1', kind: 'electrical', source: 'user', text: '单节锂电池供电', value: '3.0~4.2V' },
-  { id: 'M1', kind: 'mechanical', source: 'assumed', text: '板子尺寸', value: '40x30mm' },
+  { id: 'M1', kind: 'mechanical', role: 'board', source: 'assumed', text: '板子尺寸', value: '40x30mm' },
   { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' },
 ]
 

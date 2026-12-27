@@ -337,7 +337,7 @@ test('电流出处：要引用契约里写着这个电流的约束，数值对�
 const ITEMS = [
   { id: 'F1', kind: 'function', source: 'user', text: '分压' },
   { id: 'E1', kind: 'electrical', source: 'user', text: '输入电流', value: '500mA' },
-  { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '15.24x12.7mm' },
+  { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '15.24x12.7mm' },
   { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
 ]
 
@@ -504,7 +504,7 @@ test('geometry：读回的板没问题才过；断头线、飞线都拦下', asy
 })
 
 test('镀铜的安装孔走 drc 和 geometry：当成焊盘查间距和连通，走线能接，读回核对网络', async () => {
-  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: '1mm @ (13.5,11)，焊盘 2mm，接 DIV' }]
+  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '安装孔', value: '1mm @ (13.5,11)，焊盘 2mm，接 DIV' }]
   const dir = await project(items)
   const contract = await readContract(dir)
   const run = (editor, data, from = contract) => createDrcRunner({ editor })({ projectDir: dir, contract: from, data })
@@ -689,7 +689,7 @@ test('drc：编辑器里已有用户画的异形板框时停下，不读封装�
 
 test('安装孔和固定的连接器：说明里下发位置，摆放、画板、读回都核对', async () => {
   // PLAN 的 J1 在 (150, 330)、外框 y 258～445；孔放在右上角。
-  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: '2mm @ (13,10.5)' }, { id: 'M3', kind: 'mechanical', source: 'user', text: '电源插座', value: '朝左，y=8.92mm' }]
+  const items = [...ITEMS, { id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '安装孔', value: '2mm @ (13,10.5)' }, { id: 'M3', kind: 'mechanical', role: 'other', source: 'user', text: '电源插座', value: '朝左，y=8.92mm' }]
   const dir = await project(items)
   const contract = await readContract(dir)
   const plan = clone(PLAN)
@@ -1178,7 +1178,7 @@ test('位号丝印：放不下的要用户同意才不印；不印的在编辑�
 
 test('位号丝印：程序放的避开契约的安装孔，也放在异形板框里面', async () => {
   const place = async (value, text, height = 500) => {
-    const dir = await project([...ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: value ?? '15.24mm x 12.7mm' }, ...(text ? [{ id: 'M2', kind: 'mechanical', source: 'user', text: '安装孔', value: text }] : [])])
+    const dir = await project([...ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: value ?? '15.24mm x 12.7mm' }, ...(text ? [{ id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '安装孔', value: text }] : [])])
     const editor = fakeEditor({ methods: { async footprints() { return clone(LABELLED) } } })
     const { board, components } = clone(PLAN)
     const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: { board: { ...board, height }, components } })
@@ -1601,7 +1601,7 @@ test('公开案例的摆放数据照着复现，过得了现在的预检', async
 
 test('drc：摆放固定以后才补的板子尺寸、贴片要求，布线时对着摆放再查一遍', async () => {
   for (const [items, add, why] of [
-    [ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '20x20mm' }, /不等于契约 M1/u],
+    [ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '20x20mm' }, /不等于契约 M1/u],
     [ITEMS, { id: 'MF9', kind: 'manufacturing', source: 'user', text: '贴片用经济型' }, /契约 MF9 写了用经济型贴片/u],
   ]) {
     const dir = await project(items)

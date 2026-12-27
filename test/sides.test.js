@@ -13,7 +13,7 @@ import { INTAKE_INSTRUCTIONS } from '../src/run.js'
 import { boardSides, checkSides } from '../src/sides.js'
 
 const SIZE = ['M1', '板子尺寸', '50x30mm']
-const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, source, text, ...(value !== undefined ? { value } : {}) }])) })
+const contract = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, kind = 'mechanical', source = 'user']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), source, text, ...(value !== undefined ? { value } : {}) }])) })
 const sidesOf = (...rows) => { const c = contract(SIZE, ...rows); return boardSides(c, boardOutline(c).size) }
 const mm = value => Math.round(value * 0.0254 * 100) / 100
 
@@ -342,8 +342,8 @@ async function project(policy, { items = [], circuit = CIRCUIT } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-sides-'))
   await runLedger('init', { project_dir: dir, wish: '双面板', items: [
     { id: 'E1', kind: 'electrical', source: 'user', text: '供电电流', value: '200mA' },
-    { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '25.4x20.32mm' },
-    ...(policy ? [{ id: 'M2', kind: 'mechanical', source: 'user', text: '元件放哪面', value: policy }] : []),
+    { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '25.4x20.32mm' },
+    ...(policy ? [{ id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '元件放哪面', value: policy }] : []),
     { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
     ...items,
   ] })

@@ -87,7 +87,7 @@ test('命令行：参数写错时什么都不做；结果是一行 JSON', async 
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-cli-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const items = join(dir, 'items.json')
-  await writeFile(items, JSON.stringify({ wish: '小灯板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '亮灯' }, { id: 'M1', kind: 'mechanical', source: 'assumed', text: '板子尺寸', value: '30x20mm' }] }))
+  await writeFile(items, JSON.stringify({ wish: '小灯板', items: [{ id: 'F1', kind: 'function', source: 'user', text: '亮灯' }, { id: 'M1', kind: 'mechanical', role: 'board', source: 'assumed', text: '板子尺寸', value: '30x20mm' }] }))
   const wrong = cli(['run', '--dir', dir, '--arg', items])
   assert.equal(wrong.status, 1)
   assert.match(JSON.parse(wrong.stdout).error, /不认识的参数 --arg，是不是想写 --args？/u)

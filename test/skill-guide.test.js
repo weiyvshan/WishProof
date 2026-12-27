@@ -65,7 +65,7 @@ test('run：第一次要数据和停下来时带上说明文件，被退回重�
   const dir = await project(t)
   const first = await runWish({ project_dir: dir, wish: '做一块板' })
   assert.equal(first.guide, skillGuide('intake'))
-  const items = [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '椭圆 50x30mm' }, { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' }]
+  const items = [{ id: 'F1', kind: 'function', source: 'user', text: '测温' }, { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '椭圆 50x30mm' }, { id: 'MF1', kind: 'manufacturing', source: 'assumed', text: '层数', value: '2' }]
   assert.equal((await runWish({ project_dir: dir, wish: '做一块板', items: [] })).guide, undefined)
   const asked = await runWish({ project_dir: dir, wish: '做一块板', items })
   assert.equal(asked.state, 'needs_input')

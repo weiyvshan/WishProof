@@ -6,7 +6,9 @@
 // 连接器：“朝左，中心离下边 15mm”，或“朝左，y=15mm，x=-1mm”。中心是沿板边方向的中心；
 //        朝左、朝右时 x 是端面（开口那一面）的位置，朝上、朝下时 y 是端面的位置，可以不写。
 // 指定放哪面：“Type-C 放底面，朝左，中心离下边 15mm”。方向和坐标一律按从顶面看。别的器件也能只指定面：“L1 放底面”。
-import { HOLE_WORD, SHAPE_FORMAT, boardOutline, isHoleItem } from './outline.js'
+import { SHAPE_FORMAT } from './board-value.js'
+import { HOLE_WORD, boardOutline, isHoleItem } from './outline.js'
+import { isBoardItem } from './roles.js'
 import { PCB_RULES, inPolygon, insideGap, rotate, segmentSegment } from './pcb-check.js'
 import { regionOf } from './shape.js'
 import { LAYER_FACE, LAYER_SIDE, REF_TEXT, boardSides, faceOf, isSideItem } from './sides.js'
@@ -123,7 +125,7 @@ export function fixedPlaces(contract, rules = PCB_RULES) {
   const ports = []
   const problems = []
   for (const item of Object.values(contract.items)) {
-    if (item.kind !== 'mechanical') continue
+    if (item.kind !== 'mechanical' || isBoardItem(item)) continue
     const text = `${item.text}${item.value !== undefined ? `：${item.value}` : ''}`
     const fail = reason => problems.push({ id: item.id, text, reason })
     if (isHoleItem(item)) {
@@ -195,7 +197,7 @@ export function mechanicalBlock(contract) {
   return {
     unsupported: [...outline, ...fixed, ...sides],
     reason: [
-      outline.length > 0 ? `契约里的板框没法照着画：${list(outline)}。${SHAPE_FORMAT}` : '',
+      outline.length > 0 ? `契约里的板框没法照着画：${list(outline)}${outline.some(entry => entry.reason.includes(SHAPE_FORMAT)) ? '' : `。${SHAPE_FORMAT}`}` : '',
       fixed.length > 0 ? `契约里的固定位置没法照着做：${list(fixed)}` : '',
       sides.length > 0 ? `契约里的正反面要求没法照着做：${list(sides)}` : '',
     ].filter(Boolean).join('。'),

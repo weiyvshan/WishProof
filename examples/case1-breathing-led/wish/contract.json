@@ -142,6 +142,7 @@
     "M1": {
       "id": "M1",
       "kind": "mechanical",
+      "role": "board",
       "text": "板子尺寸",
       "value": "40x18mm",
       "source": "user",

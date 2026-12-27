@@ -14,7 +14,7 @@ import { checkGerber, checkPlacement, parseGerber } from '../src/manufacture.js'
 import { countColors, mirrorPng, pngSize } from '../src/png-crop.js'
 import { boardSides, checkSides, heightLimits, missingZones } from '../src/sides.js'
 
-const items = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, source = 'user', kind = 'mechanical']) => [id, { id, kind, source, text, ...(value ? { value } : {}) }])) })
+const items = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, source = 'user', kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : 'other' } : {}), source, text, ...(value ? { value } : {}) }])) })
 
 // ---------- 截图 ----------
 
@@ -186,10 +186,10 @@ const components = ['R1', 'R2'].map(ref => ({ ref, lcsc: 'C1' }))
 async function project() {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-sides-out-'))
   await runLedger('init', { project_dir: dir, wish: '双面板', items: [
-    { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '20x10mm' },
-    { id: 'M2', kind: 'mechanical', source: 'user', text: '元件放哪面', value: '两面都可以放' },
-    { id: 'M3', kind: 'mechanical', source: 'user', text: '底面 3x2mm @ (15,5) 不放元件' },
-    { id: 'M4', kind: 'mechanical', source: 'user', text: '底面元件限高', value: '2mm' },
+    { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '20x10mm' },
+    { id: 'M2', kind: 'mechanical', role: 'other', source: 'user', text: '元件放哪面', value: '两面都可以放' },
+    { id: 'M3', kind: 'mechanical', role: 'other', source: 'user', text: '底面 3x2mm @ (15,5) 不放元件' },
+    { id: 'M4', kind: 'mechanical', role: 'other', source: 'user', text: '底面元件限高', value: '2mm' },
     { id: 'MF1', kind: 'manufacturing', source: 'user', text: '层数', value: '2' },
   ] })
   await mkdir(join(dir, 'wish'), { recursive: true })

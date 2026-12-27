@@ -153,7 +153,7 @@ test('DXF：整张图纸先选板框、再选孔和槽；板子视图上搭着�
 
 test('DXF：接到已有的契约时沿用板子尺寸的编号；照契约画不出来的列在 problems 里', async (t) => {
   const { dir, run } = await project(t)
-  await runLedger('init', { project_dir: dir, wish: 'x', items: [{ id: 'M2', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '40x30mm' }, { id: 'M5', kind: 'mechanical', source: 'user', text: '高度', value: '10mm' }] })
+  await runLedger('init', { project_dir: dir, wish: 'x', items: [{ id: 'M2', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '40x30mm' }, { id: 'M5', kind: 'mechanical', role: 'other', source: 'user', text: '高度', value: '10mm' }] })
   const result = await run(dxf([rect(0, 0, 50, 30), circle(4, 4, 1.6)]))
   assert.deepEqual(result.items.map(item => item.id), ['M2', 'M6'])
   assert.match(result.hint, /revise/u)
@@ -164,7 +164,7 @@ test('DXF：接到已有的契约时沿用板子尺寸的编号；照契约画�
 
 test('DXF：板子尺寸还是没确认的假设时，照 hint 做能交进契约', async (t) => {
   const { dir, run } = await project(t)
-  await runLedger('init', { project_dir: dir, wish: 'x', items: [{ id: 'M1', kind: 'mechanical', source: 'assumed', text: '板子尺寸', value: '40x30mm' }] })
+  await runLedger('init', { project_dir: dir, wish: 'x', items: [{ id: 'M1', kind: 'mechanical', role: 'board', source: 'assumed', text: '板子尺寸', value: '40x30mm' }] })
   const { items, hint } = await run(dxf([rect(0, 0, 50, 30), circle(4, 4, 1.6)]))
   assert.match(hint, /M1 .*answer.*upsert/u)
   const [outline, ...rest] = items
@@ -183,4 +183,17 @@ test('DXF：没写单位、二进制、不是 DXF、没有闭合板框，都说�
   await assert.rejects(run('hello\nworld\n'), { code: 'BAD_DXF' })
   await assert.rejects(run(dxf([line(0, 0, 50, 0), line(50, 0, 50, 30), line(50, 30, 0, 30)])), { code: 'NO_OUTLINE', message: /1 组线没有围成圈/u })
   await assert.rejects(importDxf({ project_dir: dir, file: 'none.dxf' }), { code: 'NO_FILE' })
+})
+
+test('DXF：圆板上开了窄的平口，转出来的约束照样读得回同一个形状', async (t) => {
+  const { run } = await project(t)
+  for (const [r, chord, facing] of [[20, 3, 45], [30, 2, 0], [15, 2, 180], [50, 8, 270], [25, 3, 90]]) {
+    const half = (Math.asin(chord / 2 / r) * 180) / Math.PI
+    const at = angle => [100 + r * Math.cos((angle * Math.PI) / 180), 100 + r * Math.sin((angle * Math.PI) / 180)]
+    const result = await run(dxf([arc(100, 100, r, facing + half, facing - half + 360), line(...at(facing - half), ...at(facing + half))]))
+    assert.deepEqual([result.ok, result.problems], [true, undefined], `R${r} 平口 ${chord} 朝 ${facing}°`)
+    const semi = await run(dxf([arc(100, 100, r, facing + half, facing - half + 360), arc(...[0, 1].map(i => (at(facing - half)[i] + at(facing + half)[i]) / 2), chord / 2, facing + 90, facing + 270)]))
+    assert.deepEqual([semi.ok, semi.problems], [true, undefined], `R${r} 半圆口 ${chord} 朝 ${facing}°`)
+    assert.ok(!/弧-?(?:19\d|[23]\d\d)/u.test(result.items[0].value), '大于半圆的弧拆成两段')
+  }
 })
