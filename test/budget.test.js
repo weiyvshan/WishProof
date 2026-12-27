@@ -189,3 +189,10 @@ test('预算不能手工登记通过；登记为 fail 后 run 退回来重做，
   assert.equal(previous.revision, 1)
   assert.deepEqual(previous.rails, good().rails, 'previous 和 schema 同形')
 })
+
+test('只用于画板的约束不能当系统预算的依据', () => {
+  const scoped = { ...CONTRACT, items: { ...CONTRACT.items, E9: { id: 'E9', kind: 'electrical', source: 'user', text: '输入能供多少', value: '500mA', scope: 'drc' } } }
+  const why = (change) => { const data = good(); change(data); return checkBudget(data, scoped).problems }
+  assert.match(why((d) => { d.blocks[0].constraints.push('E9') }).join(), /blocks\[0\].*E9 标了只用于画板/u)
+  assert.match(why((d) => { d.rails[0].constraint = 'E9' }).join(), /rails\[0\].*E9 标了只用于画板/u)
+})

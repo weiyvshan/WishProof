@@ -135,7 +135,7 @@ test('run：板框要求做不到时，确认假设时先提醒，第一个闸�
   assert.equal(asked.state, 'needs_input')
   assert.match(asked.warning, /M1（板子尺寸：椭圆，长 40 mm）/u)
 
-  await answerWish({ project_dir: dir, answers: [{ id: 'MF1' }] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'MF1' }], approved_by: '可以' })
   const stopped = await runWish({ project_dir: dir, runners })
   assert.equal(stopped.state, 'blocked')
   assert.match(stopped.reason, /画不出“椭圆”.*板框的写法/u)

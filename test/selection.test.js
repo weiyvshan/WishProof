@@ -184,7 +184,7 @@ test('改版后选型失效，返回上一版选型供增量修改，可原样�
   const dir = await ready(t)
   const runners = { selection: createSelectionRunner({ library: fakeLibrary() }) }
   await runWish({ project_dir: dir, runners, data: { selection: { parts: await goodParts(dir) } } })
-  await runLedger('revise', { project_dir: dir, reason: '加一个按键', affects: ['selection'], items: [{ id: 'F2', kind: 'function', source: 'user', text: '按键开关' }] })
+  await runLedger('revise', { project_dir: dir, reason: '加一个按键', affects: ['selection'], keep_approved_by: '预算不用重做', items: [{ id: 'F2', kind: 'function', source: 'user', text: '按键开关' }] })
   await runLedger('lock', { project_dir: dir, ids: ['F2'] })
 
   const again = await runWish({ project_dir: dir, runners })
@@ -260,4 +260,13 @@ test('对照系统预算和用户选定的核心器件：模块名要在预算�
   const ok = await runWish({ project_dir: dir, runners, data: { selection: { parts: inBudget } } })
   assert.equal((await readContract(dir)).gates.selection.status, 'pass')
   assert.equal(ok.gate, 'erc')
+})
+
+test('只用于画板的约束不能当选型的依据', async (t) => {
+  const dir = await ready(t)
+  await runLedger('revise', { project_dir: dir, reason: 'x', affects: ['selection'], items: [{ id: 'E9', kind: 'electrical', source: 'user', text: '负载', value: '3A', scope: 'drc' }] })
+  const parts = await goodParts(dir)
+  parts[0].constraints.push('E9')
+  const result = await runWish({ project_dir: dir, runners: { selection: createSelectionRunner({ library: fakeLibrary() }) }, data: { selection: { parts } } })
+  assert.match(result.rejected.join(), /parts\[0\].*E9 标了只用于画板/u)
 })

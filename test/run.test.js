@@ -62,10 +62,10 @@ test('不合法的约束被退回，改正后重交可以通过', async (t) => {
 test('确认假设后锁定，run 停在第一个没有执行器的闸门', async (t) => {
   const dir = await project(t)
   await intake(dir)
-  const partial = await answerWish({ project_dir: dir, answers: [{ id: 'M1', value: '50x30mm' }] })
+  const partial = await answerWish({ project_dir: dir, answers: [{ id: 'M1', value: '50x30mm' }], approved_by: '可以' })
   assert.deepEqual(partial.remaining, ['MF1'])
   assert.equal((await runWish({ project_dir: dir })).state, 'needs_input')
-  await answerWish({ project_dir: dir, answers: [{ id: 'MF1' }] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'MF1' }], approved_by: '可以' })
 
   const result = await runWish({ project_dir: dir, runners: {} })
   assert.equal(result.state, 'blocked')
@@ -79,7 +79,7 @@ test('确认假设后锁定，run 停在第一个没有执行器的闸门', asyn
 test('闸门执行器按顺序跑，失败就停下，全过才算完成', async (t) => {
   const dir = await project(t)
   await intake(dir)
-  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
   const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
@@ -103,7 +103,7 @@ test('已有契约时不能重新许愿或再交约束；参数不全时报错',
   await intake(dir)
   await assert.rejects(runWish({ project_dir: dir, wish: '换一块板' }), { code: 'EXISTS' })
   await assert.rejects(runWish({ project_dir: dir, items: ITEMS }), { code: 'EXISTS' })
-  await assert.rejects(answerWish({ project_dir: dir, answers: [{ id: 'F1' }] }), { code: 'BAD_ARGS' })
+  await assert.rejects(answerWish({ project_dir: dir, answers: [{ id: 'F1' }], approved_by: '可以' }), { code: 'BAD_ARGS' })
 })
 
 test('needs 有界输出：说明内联，大块数据落盘给路径；小的原样返回', async (t) => {
@@ -149,7 +149,7 @@ test('needs 有界输出：说明内联，大块数据落盘给路径；小的�
 test('一轮里通过的闸门带着结论和截图路径返回，截图路径不登记', async (t) => {
   const dir = await project(t)
   await intake(dir)
-  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
   for (const gate of ['budget', 'core']) await runLedger('gate', { project_dir: dir, gate, status: 'pass', evidence: `wish/${gate}.md`, by: 'program' })
   const runners = {
     selection: async () => ({ status: 'pass', evidence: 'wish/selection.md', note: '3 个器件' }),
@@ -169,7 +169,7 @@ test('一轮里通过的闸门带着结论和截图路径返回，截图路径�
 test('闸门退回前面的步骤重做时，中间已经通过的闸门一起作废、重跑', async (t) => {
   const dir = await project(t)
   await intake(dir)
-  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }] })
+  await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
   const names = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']

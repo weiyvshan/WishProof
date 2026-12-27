@@ -2,9 +2,10 @@
 // 1. 程序把契约、选定的核心器件、各模块的检查结果、整板电流和“程序没有核对的”汇成 wish/review.md；
 // 2. 用户看过后，Agent 交回用户的决定和原话：通过，或提了意见要退回到哪一步。
 // 评审材料生成之后的下一次调用才收决定，免得没给用户看就交。
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { GATES } from '../ledger.js'
+import { GATES, basisOf } from '../ledger.js'
 import { RATING_KINDS } from './module.js'
 
 const REVIEW_JSON = 'wish/review.json'
@@ -118,7 +119,9 @@ export function createReviewRunner() {
   return async function review({ projectDir, contract, data }) {
     const saved = await readJson(projectDir, REVIEW_JSON)
     // 这一版出过材料、用户还没表态，才能收决定；提过意见退回重做后，材料要重出。
-    const ready = saved?.revision === contract.revision && saved.decision === undefined
+    // 等用户表态时又补了约束、重做了前面的闸门，材料讲的就是旧设计，也要重出。
+    const basis = createHash('sha256').update(basisOf(contract, 'review')).digest('hex').slice(0, 16)
+    const ready = saved?.revision === contract.revision && saved.decision === undefined && saved.basis === basis
     const ask = rejected => ({
       needs: {
         stage: 'decide',
@@ -136,7 +139,7 @@ export function createReviewRunner() {
     if (!ready) {
       await mkdir(join(projectDir, 'wish'), { recursive: true })
       await writeFile(join(projectDir, REVIEW_MD), await renderPackage(projectDir, contract), 'utf8')
-      await writeFile(join(projectDir, REVIEW_JSON), `${JSON.stringify({ revision: contract.revision, at: new Date().toISOString() }, null, 2)}\n`, 'utf8')
+      await writeFile(join(projectDir, REVIEW_JSON), `${JSON.stringify({ revision: contract.revision, basis, at: new Date().toISOString() }, null, 2)}\n`, 'utf8')
       return ask(data === undefined ? undefined : ['这一版的评审材料刚生成，用户还没看过：先把 wish/review.md 讲给用户，等用户表态后再交 decision'])
     }
     if (data === undefined) return ask()

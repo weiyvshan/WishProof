@@ -21,7 +21,7 @@ import { statsMarkdown, statsWish } from './stats.js'
 const USAGE = `用法：
   wishproof run      --dir <工程目录> [--wish "<一句话需求>"] [--args <JSON 文件>] [--data <JSON 文件>]   # 从当前状态往前推，停在需要外部输入或还没实现的地方
   wishproof check    --dir <工程目录> --data <JSON 文件>        # 只预检一个闸门的数据（erc、drc）：返回问题清单，不画、不登记
-  wishproof answer   --dir <工程目录> [--args <JSON 文件>]      # 回答 run 提出的问题：{"answers":[{"id":"M1","value":"50x30mm"}]}
+  wishproof answer   --dir <工程目录> [--args <JSON 文件>]      # 回答 run 提出的问题：{"answers":[{"id":"M1","value":"50x30mm"}],"approved_by":"用户回答的原话"}
   wishproof contract <${ACTIONS.join('|')}> --dir <工程目录> [--args <JSON 文件>]
   wishproof lib search --key <型号或料号> [--size 20] [--page 1] [--community]   # 搜嘉立创系统器件库
   wishproof lib get    --lcsc <C编号,C编号...>                                 # 按 C 编号核对器件

@@ -128,6 +128,7 @@ function checkConstraints(parts, contract) {
   parts.forEach((part, index) => {
     for (const id of part.constraints) {
       if (contract.items[id] === undefined) problems.push(`parts[${index}]（${part.mpn}）引用的约束 ${id} 不存在`)
+      else if (contract.items[id].scope === 'drc') problems.push(`parts[${index}]（${part.mpn}）引用的约束 ${id} 标了只用于画板（scope 为 drc），不能当选型的依据`)
       used.add(id)
     }
   })

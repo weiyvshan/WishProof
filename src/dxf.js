@@ -551,7 +551,8 @@ async function numbering(dir) {
   let last = Math.max(0, ...used)
   const next = () => { last += 1; return `M${last}` }
   const outline = contract && boardOutline(contract).size?.id
-  return { exists: contract !== undefined, outline: outline ?? next(), next }
+  // 沿用的那条还是假设时，只能由 answer 确认，不能用 revise 交。
+  return { exists: contract !== undefined, outline: outline ?? next(), next, assumed: outline !== undefined && contract.items[outline].source === 'assumed' ? outline : undefined }
 }
 
 /**
@@ -618,6 +619,6 @@ export async function importDxf({ project_dir: dir, file, unit, layer, pick, fea
     ...result,
     hint: problems.length > 0
       ? 'problems 里的几条照契约画不出来：告诉用户，改图或者改要求'
-      : `把 board 的尺寸、孔和开槽，连同预览图 ${preview} 给用户核对（和图上标注的尺寸对一遍，不一样多半是图纸按比例画的，用 scale 改）。确认后${ids.exists ? '用 contract revise 把 items 交进契约（source 改成 user，原来的板子尺寸、安装孔、开槽被它们代替的一并 remove）' : '把 items 和别的约束一起交给 run'}`,
+      : `把 board 的尺寸、孔和开槽，连同预览图 ${preview} 给用户核对（和图上标注的尺寸对一遍，不一样多半是图纸按比例画的，用 scale 改）。确认后${ids.assumed !== undefined ? `，${ids.assumed} 在契约里还是没确认的假设，用 answer 提交（text、value 照 items 里的写，approved_by 写用户确认的原话）；${items.length > 1 ? 'items 里其余的' : '还有别的约束要加的，'}用 contract upsert 交（source 改成 user）；契约里原来的安装孔、开槽被图纸代替的，再用 contract revise 的 remove 删掉，锁定的、没确认的要带 unlock_approved_by（用户的原话）` : ids.exists ? '用 contract revise 把 items 交进契约（source 改成 user；编号和原来一样的直接改，别的被代替的安装孔、开槽一并 remove；改动锁定的要带 unlock_approved_by，写用户的原话）' : '把 items 和别的约束一起交给 run'}`,
   }
 }

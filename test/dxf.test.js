@@ -7,6 +7,7 @@ import { importDxf } from '../src/dxf.js'
 import { fixedPlaces } from '../src/fixed.js'
 import { runLedger } from '../src/ledger.js'
 import { boardOutline } from '../src/outline.js'
+import { answerWish } from '../src/run.js'
 import { area, flatten } from '../src/shape.js'
 
 // ---------- 造 DXF ----------
@@ -159,6 +160,17 @@ test('DXF：接到已有的契约时沿用板子尺寸的编号；照契约画�
   const bad = await run(dxf([rect(0, 0, 50, 30), circle(1, 4, 1.6), rect(0.1, 10, 5, 5)]))
   assert.equal(bad.ok, false)
   assert.match(bad.problems.join('；'), /离板边不到/u)
+})
+
+test('DXF：板子尺寸还是没确认的假设时，照 hint 做能交进契约', async (t) => {
+  const { dir, run } = await project(t)
+  await runLedger('init', { project_dir: dir, wish: 'x', items: [{ id: 'M1', kind: 'mechanical', source: 'assumed', text: '板子尺寸', value: '40x30mm' }] })
+  const { items, hint } = await run(dxf([rect(0, 0, 50, 30), circle(4, 4, 1.6)]))
+  assert.match(hint, /M1 .*answer.*upsert/u)
+  const [outline, ...rest] = items
+  await answerWish({ project_dir: dir, answers: [{ id: outline.id, text: outline.text, value: outline.value }], approved_by: '就按图纸' })
+  const { summary } = await runLedger('upsert', { project_dir: dir, items: rest.map(item => ({ ...item, source: 'user' })) })
+  assert.deepEqual([summary.items, summary.unconfirmedAssumptions], [2, []])
 })
 
 test('DXF：没写单位、二进制、不是 DXF、没有闭合板框，都说清楚', async (t) => {

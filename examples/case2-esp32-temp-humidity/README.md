@@ -113,6 +113,7 @@
 D=examples/case2-esp32-temp-humidity-repro
 I=examples/case2-esp32-temp-humidity/inputs
 node src/cli.js run    --dir $D --args $I/items.json
+node src/cli.js answer --dir $D --args $I/usb-answers.json
 node src/cli.js contract upsert --dir $D --args $I/usb-data.json
 node src/cli.js answer --dir $D --args $I/answers.json
 node src/cli.js contract upsert --dir $D --args $I/e2-1a.json

@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { EdaError } from '../src/eda.js'
 import { existingOutlineProblem, toBoard, toParts } from '../src/eda-pcb.js'
-import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, itemCurrents, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
+import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
 import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, printedHeight, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
-import { readContract, runLedger } from '../src/ledger.js'
+import { itemCurrents, readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
 
 // 封装尺寸取自 V4.1.126 系统库：R0603、C0603、PH2.0 2P 插座。
@@ -1461,5 +1461,31 @@ test('公开案例的摆放数据照着复现，过得了现在的预检', async
       const { board, problems } = resolvePlan((given.data ?? given).drc, parts, nets, { layers: copperLayers(layerCount(contract) ?? 2) })
       assert.deepEqual([problems, checkBoard(board, { nets }).filter(issue => PLACEMENT_KINDS.has(issue.kind)).map(issue => issue.message)], [[], []], `${name} ${file}`)
     }
+  }
+})
+
+test('drc：摆放固定以后才补的板子尺寸、贴片要求，布线时对着摆放再查一遍', async () => {
+  for (const [items, add, why] of [
+    [ITEMS.filter(item => item.id !== 'M1'), { id: 'M1', kind: 'mechanical', source: 'user', text: '板子尺寸', value: '20x20mm' }, /不等于契约 M1/u],
+    [ITEMS, { id: 'MF9', kind: 'manufacturing', source: 'user', text: '贴片用经济型' }, /契约 MF9 写了用经济型贴片/u],
+  ]) {
+    const dir = await project(items)
+    const small = clone(PARTS)
+    small.C1.footprint = 'C0201'
+    const editor = fakeEditor({ methods: { async footprints() { return clone(small) } } })
+    const fitted = { ...clone(CIRCUIT), components: Object.keys(PARTS).map(ref => ({ ref, lcsc: 'C1' })) }
+    await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: fitted }), 'utf8')
+    const run = createDrcRunner({ editor })
+    const send = async data => run({ projectDir: dir, contract: await readContract(dir), data })
+    const first = await send({ profile: { features: [] } })
+    assert.equal(first.needs.stage, 'placement')
+    const { board, components, ...routing } = clone(PLAN)
+    assert.equal((await send({ board, components })).needs.stage, 'routing')
+    await runLedger('upsert', { project_dir: dir, items: [add] })
+    const late = await send(routing)
+    assert.equal(late.needs?.stage, 'placement')
+    assert.match(late.needs.rejected.join(), why)
+    assert.equal(editor.calls.draw.length, 0)
+    await rm(dir, { recursive: true, force: true })
   }
 })

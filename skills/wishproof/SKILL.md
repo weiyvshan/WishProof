@@ -21,7 +21,7 @@ description: 许愿式硬件开发。用户用一句话描述想要的电路板�
 wishproof run    --dir <工程目录> --wish "<用户原话>"   # 新工程
 wishproof run    --dir <工程目录> --args items.json     # 交回约束：{"wish":"<用户原话>","items":[...]}
 wishproof run    --dir <工程目录>                       # 续跑
-wishproof answer --dir <工程目录> --args answers.json   # {"answers":[{"id":"M1","value":"50x30mm"},{"id":"MF1"}]}
+wishproof answer --dir <工程目录> --args answers.json   # {"answers":[{"id":"M1","value":"50x30mm"},{"id":"MF1"}],"approved_by":"用户回答的原话"}
 wishproof run    --dir <工程目录> --args data.json      # 交回闸门数据：{"data":{"selection":{"parts":[...]}}}
 wishproof check  --dir <工程目录> --data wish/draft.json   # 只预检：文件内容 {"erc":{...}} 或 {"drc":{...}}
 wishproof run    --dir <工程目录> --data wish/draft.json   # 预检没问题后，把同一个文件正式交回
@@ -80,9 +80,9 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 | 操作 | 用途 | 参数 |
 |---|---|---|
 | `init` | 新工程第一步 | `wish`（用户原话）、`items` |
-| `upsert` | 同一版内补充、细化约束 | `items` |
+| `upsert` | 同一版内补充、细化约束；受影响的闸门已经通过就不收 | `items` |
 | `lock` | 用户确认后锁定 | `ids` |
-| `revise` | 用户变更需求，版本加一 | `reason`、`items`、`remove`、`affects` |
+| `revise` | 用户变更需求，版本加一 | `reason`、`items`、`remove`、`affects`、`keep_approved_by` |
 | `gate` | 登记闸门结果 | `gate`、`status`、`evidence`、`note` |
 | `status` | 查看现状和下一个闸门 | 无 |
 
@@ -91,6 +91,11 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
 `source` 取 `user`（用户说的）、`derived`（由别的约束或数据手册推出，`text` 里写明依据）、`assumed`（你的假设，等用户确认）。
 
 锁定的约束改不动。用户明确同意修改时，带上 `unlock_approved_by`，值是用户同意的原话。
+
+- **假设只能用 `answer` 确认。** `upsert`、`revise` 不能把 `assumed` 改成别的来源（报 `ASSUMED`）。`answer` 要带 `approved_by`，写用户回答的原话，记进契约；取值和假设的不一样、又有闸门照假设通过了的，那些闸门作废。用户要改一条锁定的约束、但没给取值时，用 `revise` 把它改成 `assumed` 写上建议值（带 `unlock_approved_by`），再请用户确认。用户说不要这一条时，用 `revise` 的 `remove` 删，带上 `unlock_approved_by`。
+- **闸门通过以后，改约束走 `revise`。** 这一版已有闸门通过，`upsert` 不能再改已有的约束；新增的约束会影响到已经通过的闸门时也不收（报 `NEEDS_REVISE`）。例外只有画板时补的走线电流：`electrical` 约束写着电流，加上 `"scope":"drc"`，表示只用于画板，前面的闸门不用重做；`currents` 里要引用它，预算和选型不收它当依据。它要是整板的要求（输入能供多少、负载要多少），就不能这样写。
+- **一次交的编号不能重复**，重复时整份退回。
+- **一个工程同一时间只让一个会话做。** 契约正被另一个会话写着时报 `BUSY`，稍后再试；闸门跑到一半契约被别的会话改了报 `CHANGED`，结果不登记，先弄清是谁在改，再运行 `run`。
 
 ## 各闸门
 
@@ -128,7 +133,7 @@ wishproof dxf --dir <工程目录> --file <DXF 文件>
 
 | state | 情况 | 你要做的 |
 |---|---|---|
-| `converted` | 转好了，`items` 是约束，板框、开槽、安装孔各自成条 | 把 `board` 的尺寸、孔、槽和预览图给用户核对，`notes` 逐条说明；确认后把 `items` 交进契约：新工程和别的约束一起交给 `run`，已有契约用 `revise`，并 `remove` 被代替的旧约束 |
+| `converted` | 转好了，`items` 是约束，板框、开槽、安装孔各自成条 | 把 `board` 的尺寸、孔、槽和预览图给用户核对，`notes` 逐条说明；确认后把 `items` 交进契约：新工程和别的约束一起交给 `run`；已有契约用 `revise`，编号一样的直接改，别的被代替的旧约束 `remove`；板子尺寸还是没确认的假设时，那一条用 `answer` 提交，照返回的 `hint` 做 |
 | `choose` | 图里有几个可能的板框：整张图纸常有图框和几个视图，最大的往往是图框 | 把 `candidates` 和预览图给用户选，带上 `--pick <编号>` 再跑 |
 | `choose_features` | 选中的视图里有圆和图形，可能只是焊盘、器件外形 | 问用户哪些真的要开孔、开槽，带上 `--pick` 和 `--features 1,3`（一个都不要写 `none`）再跑 |
 
@@ -180,7 +185,7 @@ wishproof dxf --dir <工程目录> --file <DXF 文件>
 - 各模块的 `max_ma` 按电源树逐级汇总（开关电源按功率和效率折算），每条轨不超过供电能力的 80%。
 - 跨模块信号两端电平不一致时写了 `shift`；同一个引脚没有分给两个信号。
 
-`blocks` 里的模块名后面一直用：核心器件、选型表、原理图的功能块都用同样的名字。电流这时是按同类器件估的，`basis` 写清楚估算依据；契约里没有的关键指标（输入能供多少电流、负载要多少）不要编，先问用户、用 `upsert` 补进契约。电流超了而契约指标压不下来，也停下来问用户。
+`blocks` 里的模块名后面一直用：核心器件、选型表、原理图的功能块都用同样的名字。电流这时是按同类器件估的，`basis` 写清楚估算依据；契约里没有的关键指标（输入能供多少电流、负载要多少）不要编，先问用户、用 `upsert` 补进契约（报 `NEEDS_REVISE` 时改用 `revise`）。电流超了而契约指标压不下来，也停下来问用户。
 
 通过后写 `wish/budget.md`（给人看，含每条轨的汇总电流和占用比例）和 `wish/budget.json`。这一步只在本地核对，支持 `check` 预检。
 
@@ -424,7 +429,7 @@ wishproof datasheet  --dir <工程目录> --lcsc C7593             # 下载手�
 - **地要连成片。** 顶层被走线切出来的地铜里打过孔接到底层；不要留细铜条。
 - **换规范：** 整份换掉这个文件，或者设环境变量 `WISHPROOF_PCB_GUIDE` 指向另一份，保留“布局布线规范”这个二级标题；按电路类型下发的小节标题写成 `### [类型] 名称`。程序核对的数值在 `src/pcb-check.js` 的 `PCB_RULES` 里，不随文件变。
 
-电源网络的电流要有出处：`currents` 的每一项写 `{"amps", "from"}`，`from` 是契约里写着这个电流的约束编号，程序拿数值和那条约束对，对不上或没有出处就退回。契约里没有这个数（用户没说，或者是从数据手册、几路相加算出来的），先向用户确认，用 `contract upsert` 记成一条 `electrical` 约束再引用，不要自己取一个数。四层及以上的板程序还不做，`drc` 会报 `blocked`。
+电源网络的电流要有出处：`currents` 的每一项写 `{"amps", "from"}`，`from` 是契约里写着这个电流的约束编号，程序拿数值和那条约束对，对不上或没有出处就退回。契约里没有这个数（用户没说，或者是从数据手册、几路相加算出来的），先向用户确认，用 `contract upsert` 记成一条 `electrical` 约束（加上 `"scope":"drc"`）再引用，不要自己取一个数。四层及以上的板程序还不做，`drc` 会报 `blocked`。
 
 ### 8. 可制造性与交付（闸门 `dfm`、`bom`、`export`）
 
@@ -465,6 +470,16 @@ wishproof kicad --dir <结果目录> --repo <GitHub 仓库> [--commit <提交号
 
 1. 先说清楚这次变更动了哪些约束、其中哪些是锁定的。锁定的要用户明确同意。
 2. `revise`，`reason` 写用户的原话。只有能确定某个闸门不受影响时才用 `affects` 缩小范围，并在汇报里说明理由；拿不准就让全部闸门失效。写了 `drc` 时，读回和制造文件的几个闸门对的是旧板子，程序自动一起失效；写了 `erc` 时 `netlist` 也一样；只重做制造文件的，`geometry` 会跟着重新读一遍板子。
+
+   动了约束的，程序按类别定最小范围，`affects` 写窄了会被拒绝（`NARROW_AFFECTS`），这时什么都还没改，照它给的补全再交。你可以往上加，不能减；用户明确说哪些不用重做时，才带 `keep_approved_by`（用户原话）。
+
+   | 动了哪类约束 | 至少重做 |
+   |---|---|
+   | `electrical` | 全部 |
+   | `function`、`interface` | 除 `core` 以外的全部；要换芯片时自己加上 `core` |
+   | `mechanical`、`manufacturing`，和 `scope` 为 `drc` 的电流 | `drc` 和它后面的 |
+   | `cost` | `selection`、`geometry`、`bom`、`export`；写的是贴片用哪一种、要不要拼板时，再加 `drc` 和它后面的 |
+
 3. 在原工程上修改，不重建工程。原理图改前改后各导出一份网表，逐引脚对比，差异里只应出现预期的引脚。
 4. 导入 PCB 后核对差异：只应有预期的新增、删除元件和焊盘网络变化；受影响的已布铜清理后重布。
 5. 重跑失效的闸门并登记。每个锁定的约束逐条复核一遍，写进汇报。

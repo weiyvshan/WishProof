@@ -22,7 +22,7 @@ export const BUDGET_INSTRUCTIONS = `以资深硬件工程师的身份，在选�
 - 程序按电源树把 max_ma 逐级汇总：线性和直通按电流相等折算到上一级，开关电源按 输出电压 × 电流 ÷（输入最低电压 × 效率）折算。每条轨的汇总电流不能超过 capacity_ma 的 ${Math.round((1 - BUDGET_MARGIN) * 100)}%。线性稳压的输入最低电压要高于输出最高电压。有 or_from 时，每种供电情况各算一遍，每条轨取最大的。
 - signals：跨模块的信号。写 name、from、to（模块）、from_rail、to_rail（两端各用哪条轨供电）。驱动端电压比接收端电源高 ${LEVEL_OVER_V}V 以上，或低于接收端电源的 ${LEVEL_VIH_RATIO} 倍时，shift 里写怎么处理（分压、电平转换、开漏上拉，或手册写明耐压的页码）。没有跨模块信号时交空数组。
 - pins：有 MCU 或多功能引脚的芯片时，写每个用到的引脚：block、pin（引脚名或引脚号）、function（用的是哪个复用功能）、signal（接的信号）。同一个模块的同一个引脚只能出现一次。没有这类芯片时交空数组。
-- 电流、电压拿不准的不要编：契约里没有的关键指标，先停下来问用户，用契约的 upsert 补上再做预算。`
+- 电流、电压拿不准的不要编：契约里没有的关键指标，先停下来问用户，用契约的 upsert 补上再做预算；报 NEEDS_REVISE 时照它说的改用 revise。`
 
 const NUMBER = { type: 'number', minimum: 0 }
 const SOURCES = ['input', 'linear', 'switching', 'direct']
@@ -195,6 +195,7 @@ function checkBlocks(data, contract) {
   data.blocks.forEach((block, index) => {
     for (const id of block.constraints) {
       if (contract.items[id] === undefined) problems.push(`blocks[${index}]（${block.name}）引用的约束 ${id} 不存在`)
+      else if (contract.items[id].scope === 'drc') problems.push(`blocks[${index}]（${block.name}）引用的约束 ${id} 标了只用于画板（scope 为 drc），不能当系统预算的依据`)
       used.add(id)
     }
   })
@@ -219,6 +220,7 @@ function checkRails(data, contract, blocks) {
     if (rail.source === 'input') {
       if (!nonEmpty(rail.constraint)) problems.push(`${at}：输入电源要在 constraint 里写规定它的约束编号；契约里没有就先问用户`)
       else if (contract.items[rail.constraint] === undefined) problems.push(`${at}：约束 ${rail.constraint} 不存在`)
+      else if (contract.items[rail.constraint].scope === 'drc') problems.push(`${at}：约束 ${rail.constraint} 标了只用于画板（scope 为 drc），不能当输入电源的依据`)
       for (const field of ['from', 'block', 'efficiency', 'or_from']) if (rail[field] !== undefined) problems.push(`${at}：输入电源不写 ${field}`)
       continue
     }

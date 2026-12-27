@@ -132,7 +132,7 @@ test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) =
   assert.equal(asked.state, 'needs_input')
   assert.deepEqual(asked.questions.map(q => q.id), ['MF1'])
 
-  const answered = JSON.parse(await tool.execute({ action: 'answer', project_dir: dir, answers: [{ id: 'MF1' }] }))
+  const answered = JSON.parse(await tool.execute({ action: 'answer', project_dir: dir, answers: [{ id: 'MF1' }], approved_by: '两层就行' }))
   assert.deepEqual(answered.remaining, [])
   const budget = JSON.parse(await tool.execute({ action: 'run', project_dir: dir }))
   assert.equal(budget.state, 'needs_data')
@@ -140,7 +140,7 @@ test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) =
   const wrongGate = JSON.parse(await tool.execute({ action: 'run', project_dir: dir, data: { drc: {} } }))
   assert.equal(wrongGate.rejected, 'BAD_ARGS')
 
-  const rejected = JSON.parse(await tool.execute({ action: 'answer', project_dir: dir, answers: [{ id: 'X9' }] }))
+  const rejected = JSON.parse(await tool.execute({ action: 'answer', project_dir: dir, answers: [{ id: 'X9' }], approved_by: '可以' }))
   assert.equal(rejected.rejected, 'NO_ITEM')
 })
 

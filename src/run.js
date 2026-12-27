@@ -21,7 +21,7 @@ import { createSelectionRunner } from './gates/selection.js'
 import { mechanicalBlock } from './fixed.js'
 import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
-import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger } from './ledger.js'
+import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
 import { scanLibrary } from './module-store.js'
 import { moduleWarnings } from './module-use.js'
 import { countRules, projectNames } from './stats.js'
@@ -334,7 +334,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
   } else if (wish !== undefined && wish.trim() !== '' && wish.trim() !== contract.wish) {
     throw new LedgerError('EXISTS', '这个目录已经有契约了。需求变更走改版，不要重新许愿')
   } else if (items !== undefined) {
-    throw new LedgerError('EXISTS', '这个目录已经有契约了。补充约束用契约的 upsert，需求变更用 revise')
+    throw new LedgerError('EXISTS', '这个目录已经有契约了。补充约束用契约的 upsert，需求变更、或已经有闸门通过后再改约束用 revise')
   }
 
   // 假设没确认完，后面的步骤一律不做。
@@ -347,7 +347,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       revision: contract.revision,
       questions,
       ...(block !== undefined ? { warning: block.reason } : {}),
-      hint: `逐条请用户确认或给出取值，然后用 answer 提交；全部确认后再运行 run${block !== undefined ? '。warning 里的结构要求程序做不到或认不出，问的时候一起告诉用户，由用户决定怎么改' : ''}`,
+      hint: `逐条请用户确认或给出取值，然后用 answer 提交，approved_by 写用户回答的原话；全部确认后再运行 run${block !== undefined ? '。warning 里的结构要求程序做不到或认不出，问的时候一起告诉用户，由用户决定怎么改' : ''}`,
     }
   }
 
@@ -393,7 +393,9 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
   const passed = []
   const done = result => (passed.length > 0 ? { ...result, passed } : result)
   for (;;) {
-    const { summary } = await runLedger('status', { project_dir: projectDir })
+    // 走到哪一步和拿来核对的契约要出自同一次读取：分两次读，中间被别人改了就看不出来。
+    const against = await readContract(projectDir)
+    const summary = summarize(against)
     if (summary.deliverable) {
       return done({
         state: 'done',
@@ -419,7 +421,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
         gates: summary.gates,
       })
     }
-    const result = await runner({ projectDir, contract: await readContract(projectDir), data: pending?.[gate] })
+    const result = await runner({ projectDir, contract: against, data: pending?.[gate] })
     pending = undefined
     if (result.needs !== undefined) {
       const rejected = result.needs.rejected
@@ -431,8 +433,14 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       return done({ state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates })
     }
     const { image, project_file: projectFile, reopen, ...verdict } = result
+    try {
+      await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program', against })
+    } catch (error) {
+      // 没登记上的不能在记录里写成通过。
+      if (error instanceof LedgerError) await log(projectDir, { stage: gate, refused: error.code })
+      throw error
+    }
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
-    await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program' })
     // 这个闸门是重做的：它后面在这一版上通过的闸门被作废了，告诉 Agent 接下来要重跑哪些。
     const invalidated = (await readContract(projectDir)).gates[gate]?.invalidated ?? []
     if (invalidated.length > 0) await log(projectDir, { stage: gate, invalidated })
@@ -451,30 +459,18 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
 }
 
 /**
- * 提交用户对假设的回答：确认（可附新取值）的改成 user 并锁定。
- * @param {{project_dir: string, answers: Array<{id: string, value?: string, text?: string}>}} args
+ * 提交用户对假设的回答：确认（可附新取值）的改成 user 并锁定。approved_by 是用户回答的原话，记进契约。
+ * @param {{project_dir: string, answers: Array<{id: string, value?: string, text?: string}>, approved_by: string}} args
  */
-export async function answerWish({ project_dir: projectDir, answers }) {
+export async function answerWish({ project_dir: projectDir, answers, approved_by: approvedBy }) {
   if (!Array.isArray(answers) || answers.length === 0) throw new LedgerError('BAD_ARGS', 'answer 需要 answers：[{id, value?, text?}]')
-  const contract = await readContract(projectDir)
-  const items = answers.map((answer) => {
-    const item = contract.items[answer?.id]
-    if (item === undefined) throw new LedgerError('NO_ITEM', `没有约束 ${answer?.id}`)
-    if (item.source !== 'assumed') throw new LedgerError('BAD_ARGS', `${item.id} 不是待确认的假设`)
-    const value = answer.value ?? item.value
-    return {
-      id: item.id,
-      kind: item.kind,
-      source: 'user',
-      text: answer.text ?? item.text,
-      ...(value !== undefined ? { value: String(value) } : {}),
-    }
-  })
-  await runLedger('upsert', { project_dir: projectDir, items })
-  const { summary } = await runLedger('lock', { project_dir: projectDir, ids: items.map(item => item.id) })
-  await log(projectDir, { stage: 'answer', confirmed: items.map(item => item.id) })
+  const words = typeof approvedBy === 'string' ? approvedBy.trim() : ''
+  if (words === '') throw new LedgerError('NEEDS_APPROVAL', 'answer 需要 approved_by：用户回答这些问题的原话。用户还没回答就先问，不要替用户确认')
+  const { summary } = await runLedger('confirm', { project_dir: projectDir, answers, words })
+  const confirmed = answers.map(answer => answer.id)
+  await log(projectDir, { stage: 'answer', confirmed, words })
   return {
-    confirmed: items.map(item => item.id),
+    confirmed,
     remaining: summary.unconfirmedAssumptions,
     hint: summary.unconfirmedAssumptions.length === 0 ? '假设已全部确认，运行 run 继续' : '还有假设没确认',
   }

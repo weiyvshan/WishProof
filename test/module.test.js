@@ -272,3 +272,19 @@ test('评审：用户提意见时退回到指定的一步，回来时材料重�
   assert.match(again.rejected.join('\n'), /评审材料刚生成/)
   assert.doesNotMatch(await readFile(join(dir, 'wish', 'review.md'), 'utf8'), /## 评审结论/)
 })
+
+test('人工评审：等用户表态时又补了约束、重做了前面的，材料重出，不收照旧材料的表态', async (t) => {
+  const approve = { data: { review: { decision: 'approve', approved_by: '可以' } } }
+  for (const meddle of [
+    dir => runLedger('upsert', { project_dir: dir, items: [{ id: 'M9', kind: 'mechanical', source: 'user', text: '限高后补的' }] }),
+    dir => runLedger('gate', { project_dir: dir, gate: 'integration', status: 'pass', evidence: 'wish/重做过.md', by: 'program' }),
+  ]) {
+    const dir = await project(t, 'integration')
+    assert.equal((await runWish({ project_dir: dir, runners: RUNNERS() })).gate, 'review')
+    await meddle(dir)
+    const early = await runWish({ project_dir: dir, runners: RUNNERS(), ...approve })
+    assert.match(early.rejected[0], /材料刚生成/u)
+    assert.match(await readFile(join(dir, 'wish', 'review.md'), 'utf8'), /限高后补的|重做过/u)
+    assert.deepEqual((await runWish({ project_dir: dir, runners: RUNNERS(), ...approve })).passed.map(item => item.gate), ['review'])
+  }
+})

@@ -21,6 +21,7 @@ import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, pr
 import { checkPours } from '../pcb-pour.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
+import { itemCurrents } from '../ledger.js'
 import { assemblyNote, assemblyOf, placedRefs } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
 import { inferNetKind, saveProjectFile } from './schematic.js'
@@ -257,7 +258,7 @@ function pcbRouting(rules, layers = 2) {
 - tracks 每条写 net、layer、width 和一串拐点 points。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
-- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA），再引用它。不要自己取一个数。
+- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA；加上 "scope":"drc"，表示只用于画板，不用重做前面的闸门），再引用它。不要自己取一个数。
 - 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil，离槽孔（slots）至少 ${rules.slot} mil，哪个网络都一样，每一层都要让开。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：至少两层各有走线或同网络覆铜接它。
 - 去耦电容和芯片不在同一面时：电源脚和电容的电源焊盘各用短线接到同一个过孔（网络有内层平面时可以各接一个），两段加起来不超过 ${rules.decapPath} mil；电容的地脚、芯片离这个电源脚最近的地脚，${rules.decapGround} mil 以内各有一个接上的接地过孔，可以是同一个。底层的贴片焊盘走线写 layer 2。
@@ -403,22 +404,13 @@ async function writeWish(projectDir, name, content) {
 /** 契约里的板子尺寸（mechanical 类、取值形如 50x30mm），换成 mil；没有时返回 undefined。 */
 export const boardSize = contract => boardOutline(contract).size
 
-const CURRENT = /(\d+(?:\.\d+)?)\s*(mA|A)(?![A-Za-z])/gu
-
-/** 一条约束里写着的电流（A）：从取值和内容里找形如 500mA、1.2A 的数。 */
-export function itemCurrents(item) {
-  const found = []
-  for (const match of `${item?.value ?? ''} ${item?.text ?? ''}`.matchAll(CURRENT)) found.push(Number(match[1]) * (match[2] === 'mA' ? 0.001 : 1))
-  return found
-}
-
 /**
  * 核对计划里的电流有没有出处：每个网络都要引用一条契约约束，数值和那条约束里写的电流一致。
  * board 是 resolvePlan 的结果。返回问题清单。
  */
 export function currentProblems(board, contract) {
   const problems = []
-  const ask = '先向用户确认这个电流，用 contract upsert 记成一条 electrical 约束（取值里写上电流），再引用它'
+  const ask = '先向用户确认这个电流，用 contract upsert 记成一条 electrical 约束（取值里写上电流，加上 "scope":"drc"，表示只用于画板），再引用它'
   for (const [net, amps] of Object.entries(board.currents ?? {})) {
     const from = board.currentFrom?.[net]
     if (from === undefined) { problems.push(`currents.${net} 没有写出处：写成 {"amps": ${amps}, "from": "约束编号"}，from 是契约里写着这个电流的那一条。契约里没有就${ask}，不要自己取数`); continue }
@@ -426,7 +418,12 @@ export function currentProblems(board, contract) {
     if (item === undefined) { problems.push(`currents.${net} 引用的 ${from} 不在契约里`); continue }
     const stated = itemCurrents(item)
     if (stated.length === 0) problems.push(`currents.${net} 引用的 ${from}（${item.text}${item.value ? `：${item.value}` : ''}）里没有写电流。${ask}`)
-    else if (!stated.some(value => Math.abs(value - amps) <= value * 0.01)) problems.push(`currents.${net} 写的 ${amps} A 和 ${from} 里的 ${stated.map(value => `${value} A`).join('、')} 对不上：照契约写；这个网络的电流确实不同（比如几路相加），${ask}`)
+    else if (!stated.some(value => Math.abs(value - amps) <= value * 0.01)) problems.push(`currents.${net} 写的 ${amps} A 和 ${from} 里的 ${stated.map(value => `${value} A`).join('、')} 对不上：照契约写；${item.scope === 'drc' ? `${from} 本身写错了的，用 contract revise 改它（affects 写 drc）；` : ''}这个网络的电流确实不同（比如几路相加），${ask}`)
+  }
+  // 标了只用于画板的，前面的闸门都没看过它：这里也没引用，就是写了一条谁都没核对的要求。
+  const cited = new Set(Object.values(board.currentFrom ?? {}))
+  for (const item of Object.values(contract.items)) {
+    if (item.scope === 'drc' && !cited.has(item.id)) problems.push(`约束 ${item.id}（${item.text}）标了只用于画板（scope 为 drc），currents 里没有哪个网络引用它：是走线的电流就引用上；是整板的要求（输入能供多少、负载要多少）就用 contract revise 去掉 scope，让前面的闸门重做；已经用不上了，就用 contract revise 把它 remove（affects 写 drc）`)
   }
   return problems
 }
@@ -849,6 +846,9 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
     if (problems.length > 0) return needsRouting(placement, problems)
     const unsourced = currentProblems(board, contract)
     if (unsourced.length > 0) return needsRouting(placement, unsourced)
+    // 摆放固定以后契约里还能补约束（板子尺寸、贴片用哪一种）：摆放是照补之前的契约核对的，这里再对一遍。
+    const late = [sizeProblem(data, size, shape !== undefined || hasCoordinates(places)), orderOf(board).problem].filter(Boolean)
+    if (late.length > 0) return needsPlacement(late)
     const issues = inspect()
     if (issues.length > 0) return needsRouting(placement, issues.map(issue => issue.message))
     if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}` } }

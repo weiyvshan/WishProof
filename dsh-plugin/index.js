@@ -82,6 +82,14 @@ const itemSchema = {
     value: { type: 'string', description: '可核对的取值，如 3.0~4.2V、40x30mm' },
   },
 }
+// 契约操作里另有 scope；拆约束（wish_run 的 items）时还没有板子，不给这个字段。
+const contractItemSchema = {
+  ...itemSchema,
+  properties: {
+    ...itemSchema.properties,
+    scope: { type: 'string', enum: ['drc'], description: 'upsert / revise：只给 PCB 走线定宽度用的电流写 drc，画板时补这一条不用重做前面的闸门。只用于写着电流的 electrical 约束，写了就要在 currents 里引用；整板的要求（输入能供多少、负载要多少）不能写' },
+  },
+}
 
 /** `wish_contract` 的定义，传给 DSH 的 defineTool。 */
 export const contractTool = {
@@ -92,16 +100,17 @@ export const contractTool = {
       type: 'string',
       required: true,
       enum: ACTIONS,
-      description: 'init 新建 | upsert 同版内补充约束 | lock 锁定已确认的约束 | revise 用户变更需求（版本加一，闸门失效）| gate 登记闸门结果 | status 只读',
+      description: 'init 新建 | upsert 同版内补充约束（受影响的闸门已经通过时会被拒绝，改用 revise）| lock 锁定已确认的约束 | revise 用户变更需求（版本加一，闸门失效）| gate 登记闸门结果 | status 只读',
     },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
     wish: { type: 'string', description: 'init：用户许愿的原话' },
-    items: { type: 'array', items: itemSchema, description: 'init / upsert / revise：新增或修改的约束' },
+    items: { type: 'array', items: contractItemSchema, description: 'init / upsert / revise：新增或修改的约束' },
     ids: { type: 'array', items: { type: 'string' }, description: 'lock：要锁定的约束编号' },
     remove: { type: 'array', items: { type: 'string' }, description: 'revise：要删除的约束编号' },
     reason: { type: 'string', description: 'revise：用户提出变更的原话' },
-    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效。写了 drc，读回和制造文件的几个闸门自动一起失效' },
-    unlock_approved_by: { type: 'string', description: '修改或删除锁定约束时必填：用户同意的原话' },
+    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效。写了 drc，读回和制造文件的几个闸门自动一起失效。改动的约束按类别有最小范围，写窄了会被拒绝（NARROW_AFFECTS），照它给的补全再交' },
+    keep_approved_by: { type: 'string', description: 'revise：用户明确说某些闸门不用重做、要比最小范围还窄时才填，写用户的原话' },
+    unlock_approved_by: { type: 'string', description: '修改或删除锁定的约束、删除没确认的假设时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
     status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。只用于还没自动化的闸门；有执行器的闸门（wish_run 会核对的）不能在这里登记 pass。waived 需要 note 写用户同意豁免的原话' },
     approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十三个闸门都有执行器，登记 pass 会被拒绝' },
@@ -162,6 +171,7 @@ export const createRunTool = ({ version = versionStatus } = {}) => ({
         },
       },
     },
+    approved_by: { type: 'string', description: 'answer 必填：用户回答这些问题的原话，记进契约。用户还没回答就不要提交' },
   },
   output: {
     schema: { type: 'string' },
