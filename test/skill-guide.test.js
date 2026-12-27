@@ -11,7 +11,9 @@ import { answerWish, runWish } from '../src/run.js'
 import { skillGuide } from '../src/skill-guide.js'
 
 const ROOT = fileURLToPath(new URL('../skills/wishproof/', import.meta.url))
-const main = await readFile(join(ROOT, 'SKILL.md'), 'utf8')
+// Windows 上检出的文件可能是 \r\n 换行。
+const read = async path => (await readFile(path, 'utf8')).replaceAll('\r\n', '\n')
+const main = await read(join(ROOT, 'SKILL.md'))
 
 async function project(t) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-guide-'))
@@ -34,7 +36,7 @@ test('技能说明：每个闸门都有自己的文件，主文件的表里都�
 test('技能说明：文件之间的链接都指得到', async () => {
   const files = ['SKILL.md', 'schematic-style.md', 'pcb-layout.md', ...(await readdir(join(ROOT, 'guide'))).map(file => `guide/${file}`)]
   for (const file of files) {
-    const text = await readFile(join(ROOT, file), 'utf8')
+    const text = await read(join(ROOT, file))
     for (const [, target] of text.matchAll(/\]\((?!https?:)([^)#\s]+)\)/gu)) assert.ok(existsSync(join(ROOT, dirname(file), target)), `${file} 里的链接 ${target} 指不到`)
   }
 })
@@ -45,13 +47,13 @@ test('技能说明：主文件只放每次都用得上的，闸门的细节不�
 
 test('技能说明：JSON 例子都能解析，预算的例子真的过得了核对', async () => {
   for (const file of await readdir(join(ROOT, 'guide'))) {
-    const text = await readFile(join(ROOT, 'guide', file), 'utf8')
+    const text = await read(join(ROOT, 'guide', file))
     for (const [, block] of text.matchAll(/```json\n([\s\S]*?)```/gu)) {
       const body = block.trim().replace(/^"fixed":/u, '{"fixed":').replace(/\]$/u, match => (block.trim().startsWith('"fixed"') ? `${match}}` : match))
       assert.doesNotThrow(() => JSON.parse(body), `${file}：${block.slice(0, 80)}`)
     }
   }
-  const budget = await readFile(skillGuide('budget'), 'utf8')
+  const budget = await read(skillGuide('budget'))
   const { data } = JSON.parse(/```json\n([\s\S]*?)```/u.exec(budget)[1])
   const items = [['F1', 'function', '测温湿度'], ['E2', 'electrical', 'USB 供电', '5V 500mA'], ['I1', 'interface', '串口输出']]
   const contract = { revision: 1, items: Object.fromEntries(items.map(([id, kind, text, value]) => [id, { id, kind, source: 'user', text, ...(value ? { value } : {}) }])), gates: {} }
