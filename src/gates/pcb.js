@@ -11,6 +11,7 @@ import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
+import { filmMode, recordTake } from '../film.js'
 import { readJson, writeWish } from '../json-file.js'
 import { toBoard, toParts } from '../eda-pcb.js'
 import { countColors, mirrorPng } from '../png-crop.js'
@@ -435,6 +436,8 @@ function roomAdvice(issues, hide) {
 /** 读回来只有程序放的位号有问题：文字的实际长度和估的不一样，重放一次就好。 */
 const onlyAuto = (issues, board) => issues.every(issue => issue.kind.startsWith('label_')) && (board.labels ?? []).length > 0 && board.labels.every(label => label.auto)
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+const STEP_BATCH = 8 // 逐步拍时每拍一张画多少条线
 
 /** 契约里的板子尺寸（mechanical 类、取值形如 50x30mm），换成 mil；没有时返回 undefined。 */
 export const boardSize = contract => boardOutline(contract).size
@@ -910,7 +913,7 @@ function settleRouting(ctx, placement, given) {
 
 /** 照核对过的计划画板、保存，返回闸门的结论。 */
 async function drawBoard(ctx, { data: plan, board, notes }) {
-  const { editor, rules, projectDir, contract, layerTotal, stack, shape, sides, places, profile, previous } = ctx
+  const { editor, rules, projectDir, contract, schematic, layerTotal, stack, shape, sides, places, profile, previous } = ctx
   const revision = contract.revision
   const data = withAuto(plan, board)
   const labels = new Map((board.labels ?? []).map(label => [label.ref, { x: label.x, y: label.y, rotation: label.rotation, size: label.size }]))
@@ -919,13 +922,20 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
   const planned = mergeTexts(board.texts ?? [])
   const oldTexts = mergeTexts(previous?.drawnTexts ?? previous?.plan?.texts ?? [])
   if (planned.length > 0) await writeWish(projectDir, 'pcb.json', { ...previous, drawnTexts: mergeTexts(oldTexts, planned) })
+  // 逐步拍时一个功能块一个功能块地摆，走线分得细一些
+  let film = filmMode()
+  const blocks = film === 'full' ? schematic?.circuit?.blocks ?? [] : []
+  const ordered = board.comps.map(comp => ({ comp, at: blocks.findIndex(({ refs }) => refs.includes(comp.ref)) })).map(({ comp, at }) => ({ comp, at, block: blocks[at]?.name })).sort((a, b) => a.at - b.at)
+  // 板上有原理图功能块里没有的器件：逐步拍要清掉器件重新导入，会把它丢了，退回平时的拍法
+  if (film === 'full' && ordered.some(({ at }) => at < 0)) film = true
   let drawn
   try {
     drawn = await editor.draw(projectDir, {
       board: { width: board.width, height: board.height, inset: rules.edge, ...(shape ? { outline: shape.outer, cutouts: shape.cutouts.map(cutout => cutout.source) } : {}) },
       layers: layerTotal,
       holes: places.holes.map(({ number, x, y, diameter }) => { const pad = stack.mounts.find(item => item.ref === number); return { number, x, y, diameter, ...(pad ? { net: pad.net, pad: pad.w } : {}) } }),
-      components: board.comps.map(comp => ({
+      components: ordered.map(({ comp, block }) => ({
+        ...(block ? { block } : {}),
         ref: comp.ref,
         x: comp.x,
         y: comp.y,
@@ -934,13 +944,14 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
         pads: board.pads.filter(pad => pad.ref === comp.ref).map(pad => ({ number: pad.number, x: pad.x, y: pad.y, net: pad.net })),
         ...(labels.has(comp.ref) ? { label: labels.get(comp.ref) } : {}),
       })),
-      batches: batches(board, rules.batch),
+      batches: batches(board, film === 'full' ? STEP_BATCH : rules.batch),
       pours: board.pours,
       zones: sides.zones.map(({ layer, box, circle }) => ({ ...(layer ? { layer } : {}), box, ...(circle ? { circle } : {}) })),
       keepouts: board.keepouts.map(({ box, circle, pourOnly }) => ({ box, ...(circle ? { circle } : {}), ...(pourOnly ? { pourOnly } : {}) })),
       ...(board.texts ? { texts: board.texts.map(({ text, x, y, rotation, size }) => ({ text, x, y, rotation, size })) } : {}),
       // 上次画的文字要先删掉；用户自己加的不在里面。
       ...(oldTexts.length > 0 ? { oldTexts } : {}),
+      ...(film ? { film } : {}),
     })
   } catch (error) {
     if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
@@ -959,18 +970,25 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
     written: { ...drawn.created, batches: drawn.batches },
     ...(drawn.timings ? { timings: drawn.timings } : {}),
   })
+  const record = extra => recordTake(projectDir, { revision, subject: 'pcb', gate: 'drc', film: drawn.film, ...extra })
   if (drawn.error !== undefined) {
+    await record({ error: drawn.error })
     return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存；重跑 run 会删掉板上的铜重画` }
   }
-  if (drawn.saved !== true) return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
-  return judgeBoard(ctx, { data, board, notes, drawn, oldTexts })
+  if (drawn.saved !== true) {
+    await record({ error: '保存失败' })
+    return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
+  }
+  return judgeBoard(ctx, { data, board, notes, drawn, oldTexts, record })
 }
 
 /** 画好、存好之后：留下截图和位号图，核对编辑器 DRC、飞线、覆铜和读回来的板。 */
-async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide }, { data, board, notes, drawn, oldTexts }) {
+async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide }, { data, board, notes, drawn, oldTexts, record }) {
   const revision = contract.revision
   if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
   const shots = await saveSides(projectDir, revision, drawn.sides)
+  // 同一版重画、这次没截到的，不能留着上一次的让人去看；正被别的程序开着、删不掉的就算了
+  for (const [name, taken] of [['', drawn.png], ['-top', shots.top], ['-bottom', shots.bottom]]) if (!taken) await rm(join(projectDir, 'wish', `pcb-r${revision}${name}.png`), { force: true }).catch(() => {})
   const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
   const exported = await saveProjectFile(projectDir, revision, drawn)
   const maps = labelMaps(board)
@@ -1007,6 +1025,18 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
     ...(back ? { read_back: back.issues } : {}),
     ...(pourFile ? { pour_file: pourFile } : {}),
   })
+  const count = (value, from) => ({ value, from })
+  await record({
+    finals: { final: drawn.png ? `wish/pcb-r${revision}.png` : undefined, top: shots.top, bottom: shots.bottom },
+    numbers: {
+      器件: count(board.comps.length, PCB_JSON),
+      走线: count(drawn.created.lines, PCB_JSON),
+      过孔: count(drawn.created.vias, PCB_JSON),
+      覆铜: count(drawn.created.pours, PCB_JSON),
+      'DRC 违规': count(drawn.drc.totalCount, evidence),
+      没布通的飞线: count(drawn.ratlines.total, evidence),
+    },
+  })
   const failed = []
   if (drawn.drc.failedItems > 0 || drawn.drc.state === 'incomplete') failed.push(`编辑器 DRC 有 ${drawn.drc.failedItems} 条规则没检查成，结果不完整`)
   if (drawn.drc.totalCount > 0) failed.push(`编辑器 DRC 有 ${drawn.drc.totalCount} 项违规：${drawn.drc.violations.slice(0, 5).map(describe).join('；')}`)
@@ -1021,7 +1051,7 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
   return {
     status: 'pass',
     evidence,
-    note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}截图在 wish/pcb-r${revision}.png${shotText}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
+    note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}${drawn.png ? `截图在 wish/pcb-r${revision}.png${shotText}` : `这次没有带回全图（${drawn.pngError ?? '没有截到'}）${shots.top || shots.bottom ? shotText : ''}，请用户在编辑器里看`}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
     ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
     ...(exported.project_file ? { project_file: exported.project_file } : {}),
   }

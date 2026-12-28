@@ -3,7 +3,7 @@
 // 由宿主里的 Agent 用自己的会话模型产出，再交回 run；交回的数据先过契约内核的校验。
 // 每次调用 runWish 都从契约的当前状态出发往前推，遇到需要外部输入、没实现的步骤
 // 或没过的闸门就停下来，返回一个结果对象；处理后再调用一次即可续跑。
-import { AsyncLocalStorage } from 'node:async_hooks'
+import { existsSync } from 'node:fs'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { editorLibrary } from './eda.js'
@@ -19,6 +19,9 @@ import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
 import { createSelectionRunner } from './gates/selection.js'
 import { boardReading } from './board-reading.js'
+import { callerInfo } from './caller.js'
+import { filmed, filming, recordRejection, recordVerdict } from './film.js'
+import { modelsBackup } from './film-backup.js'
 import { mechanicalBlock } from './fixed.js'
 import { ROLES, ROLES_OF, ROLE_HELP } from './roles.js'
 import { askBeforeExport, createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
@@ -30,6 +33,8 @@ import { skillGuide } from './skill-guide.js'
 import { countRules, groupRules, projectNames } from './stats.js'
 import { syncProvided, uncoveredPower, userSchematic } from './user-schematic.js'
 import { CODE_VERSION } from './version.js'
+
+export { asCaller } from './caller.js'
 
 // 画板要用的那几类约束怎么写，两种工程一样。
 const BOARD_RULES = `- 每条 manufacturing 约束也要写 role：层数写 layers，必须有一条，value 写“2”或“4”（程序只做两层板和四层板，用户要别的层数时先告诉用户）；用户要指定贴片方式的写 smt，value 写“标准型”或“经济型”；要不要拼板写 panel，value 写“不拼板”或“拼板，…”“加工艺边，5mm”；用户同意位号放不下时不印的写 labels，text 只写“位号丝印”，value 写“放不下的可以不印”，点名要印的写“除 J1、U2 外，放不下的可以不印”；其余的（板厂、板厚、表面工艺）写 other。单面贴还是双面贴不写在这里，写成 role 为 sides 的 mechanical 约束。
@@ -124,10 +129,21 @@ function boardFor(contract, touched, event) {
  * 这里登记的闸门一律算手工；有执行器的闸门不能手工登记通过，只能由 run 核对。
  */
 export async function agentLedger(action, args = {}) {
+  const { project_dir: projectDir, by: _by, ...given } = args
+  return action === 'status' ? ledgerAction(action, args) : filmed(`contract ${action}`, projectDir, { given, renews: action === 'revise' }, () => ledgerAction(action, args))
+}
+
+async function ledgerAction(action, args) {
   const { by, ...rest } = args
   if (!ACTIONS.includes(action)) throw new LedgerError('BAD_ACTION', `action 只能是 ${ACTIONS.join(' / ')}`)
   if (action === 'gate' && rest.status === 'pass' && AUTOMATED_GATES.includes(rest.gate)) {
     throw new LedgerError('NOT_MANUAL', `闸门 ${rest.gate} 由 run 核对并登记，不能手工登记通过：用 run 把数据交给它`)
+  }
+  if (action === 'gate') {
+    const result = await runLedger(action, rest)
+    // 看了截图不满意，手工退回重画的：原因记到那次画图上
+    if (rest.status === 'fail') await recordRejection(rest.project_dir, { ...rest, revision: result.summary.revision })
+    return result
   }
   if (!['init', 'upsert', 'revise'].includes(action)) return runLedger(action, rest)
   const before = action === 'init' ? undefined : await readContract(rest.project_dir)
@@ -139,30 +155,18 @@ export async function agentLedger(action, args = {}) {
   return board === undefined ? result : { ...result, board }
 }
 
-const caller = new AsyncLocalStorage()
-
-/**
- * 记下这次调用是哪个宿主会话发起的：work 里写的每条运行日志都带上 who
- * （如 { session, parent_session }），宿主的工程页据此认出本会话在做的工程。
- * 命令行调用不经过这里，日志里没有这一项。
- */
-export function asCaller(who, work) {
-  return who === undefined ? work() : caller.run(who, work)
-}
-
 async function log(projectDir, entry) {
   const dir = join(projectDir, 'wish')
   await mkdir(dir, { recursive: true })
-  const who = caller.getStore()
-  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, code: CODE_VERSION, ...environment(), ...who })}\n`, 'utf8')
+  await appendFile(join(dir, 'run-log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry, code: CODE_VERSION, ...callerInfo() })}\n`, 'utf8')
 }
 
-// 是哪个宿主、哪个模型在跑，程序自己看不出来：由启动它的一方用环境变量告诉它，记进每条日志，
-// 比较不同宿主和模型时按它分。没设就不记。
-function environment() {
-  const host = process.env.WISHPROOF_HOST?.trim()
-  const model = process.env.WISHPROOF_MODEL?.trim()
-  return { ...(host ? { host } : {}), ...(model ? { model } : {}) }
+/** 交来的闸门数据和别的参数分开记。要在做之前读：交来的文件之后可能被改。读不了的照原样记，看得出交了什么。 */
+async function submission(projectDir, { data, data_file, ...given }) {
+  if (!filming() || (data === undefined && data_file === undefined)) return { given }
+  return loadData(projectDir, data, data_file).then(
+    loaded => ({ given, data: loaded }),
+    () => ({ given: { ...given, ...(data !== undefined ? { data } : {}), ...(data_file !== undefined ? { data_file } : {}) } }))
 }
 
 // 退回的问题按规则计数，记进日志：之后能统计哪条规则退回得最多（wishproof stats）。
@@ -353,7 +357,12 @@ async function loadData(projectDir, data, dataFile) {
  * 给用脚本生成坐标的做法用：改一版查一版，查到没问题再用 run 正式交。
  * @param {{project_dir: string, data?: object, data_file?: string, runners?: object}} args
  */
-export async function checkWish({ project_dir: projectDir, data: given, data_file: dataFile, runners = defaultRunners() }) {
+export async function checkWish(args) {
+  const { project_dir: projectDir, data, data_file } = args
+  return filmed('check', projectDir, await submission(projectDir, { data, data_file }), () => check(args))
+}
+
+async function check({ project_dir: projectDir, data: given, data_file: dataFile, runners = defaultRunners() }) {
   const data = await loadData(projectDir, given, dataFile)
   const gates = Object.keys(data ?? {})
   if (gates.length !== 1) throw new LedgerError('BAD_ARGS', 'check 要给一个闸门的数据：{"data":{"<闸门>":{...}}}，或用 data_file 指向这样的文件')
@@ -391,6 +400,11 @@ export async function checkWish({ project_dir: projectDir, data: given, data_fil
 }
 
 export async function runWish(args) {
+  const { project_dir: projectDir, wish, items, data, data_file } = args
+  return filmed('run', projectDir, await submission(projectDir, { ...(wish !== undefined ? { wish } : {}), ...(items !== undefined ? { items } : {}), data, data_file }), () => runOnce(args))
+}
+
+async function runOnce(args) {
   const fresh = args.items !== undefined
   const result = await advance(args)
   // 用过的模块停用、有新版、找不到了：不管停在哪一步都要提醒，做完的工程也一样。
@@ -398,7 +412,7 @@ export async function runWish(args) {
   const warnings = contract === undefined ? [] : await moduleWarnings(contract, args.scan)
   // 用户明说的尺寸不会再问，标错了用户看不到：确认假设时、刚拆完约束时一起带上。
   const board = contract !== undefined && (fresh || result.state === 'needs_input') ? boardReading(contract, fresh ? { words: contract.wish } : {}) : undefined
-  return { ...result, ...(board !== undefined ? { board } : {}), ...(warnings.length > 0 ? { module_warnings: warnings } : {}) }
+  return { ...result, ...(board !== undefined ? { board } : {}), ...(warnings.length > 0 ? { module_warnings: warnings } : {}), ...(existsSync(modelsBackup(args.project_dir)) ? { film_warning: '上次补拍空板时中断了，板上器件的 3D 模型可能还没还原（只影响 3D 显示，不影响电路和制造文件）：先跑一次 wishproof film，它会先还原' } : {}) }
 }
 
 async function advance({ project_dir: projectDir, wish, items, data: given, data_file: dataFile, runners = defaultRunners() }) {
@@ -542,10 +556,14 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       await runLedger('gate', { project_dir: projectDir, gate, ...verdict, by: 'program', against })
     } catch (error) {
       // 没登记上的不能在记录里写成通过。
-      if (error instanceof LedgerError) await log(projectDir, { stage: gate, refused: error.code })
+      if (error instanceof LedgerError) {
+        await log(projectDir, { stage: gate, refused: error.code })
+        await recordVerdict(projectDir, { gate, status: 'refused', note: error.message })
+      }
       throw error
     }
     await log(projectDir, { stage: gate, status: verdict.status, evidence: verdict.evidence })
+    await recordVerdict(projectDir, { gate, ...verdict })
     // 这个闸门是重做的：它后面在这一版上通过的闸门被作废了，告诉 Agent 接下来要重跑哪些。
     const after = (await readContract(projectDir)).gates
     const invalidated = after[gate]?.invalidated ?? []
@@ -556,7 +574,9 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       // 这个闸门查出要返工：把要重做的前面几步也登记为不通过，下次 run 从最靠前的那一步接着走。
       const back = GATES.filter(name => (reopen ?? []).includes(name) && name !== gate)
       for (const name of back) {
-        await runLedger('gate', { project_dir: projectDir, gate: name, status: 'fail', evidence: verdict.evidence, note: `由 ${gate} 退回：${verdict.note}`, by: 'program' })
+        const note = `由 ${gate} 退回：${verdict.note}`
+        await runLedger('gate', { project_dir: projectDir, gate: name, status: 'fail', evidence: verdict.evidence, note, by: 'program' })
+        await recordRejection(projectDir, { revision: against.revision, gate: name, evidence: verdict.evidence, note })
       }
       if (back.length > 0) await log(projectDir, { stage: gate, reopened: back })
       return done({ state: 'failed', revision: summary.revision, gate, guide: skillGuide(gate), evidence: verdict.evidence, note: verdict.note, ...redo, ...(back.length > 0 ? { reopened: back, next: back[0] } : {}) })
@@ -569,7 +589,12 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
  * 提交用户对假设的回答：确认（可附新取值）的改成 user 并锁定。approved_by 是用户回答的原话，记进契约。
  * @param {{project_dir: string, answers: Array<{id: string, value?: string, text?: string}>, approved_by: string}} args
  */
-export async function answerWish({ project_dir: projectDir, answers, approved_by: approvedBy }) {
+export async function answerWish(args) {
+  const { project_dir: projectDir, answers, approved_by } = args
+  return filmed('answer', projectDir, { given: { answers, approved_by } }, () => answerOnce(args))
+}
+
+async function answerOnce({ project_dir: projectDir, answers, approved_by: approvedBy }) {
   if (!Array.isArray(answers) || answers.length === 0) throw new LedgerError('BAD_ARGS', 'answer 需要 answers：[{id, value?, text?}]')
   const words = typeof approvedBy === 'string' ? approvedBy.trim() : ''
   if (words === '') throw new LedgerError('NEEDS_APPROVAL', 'answer 需要 approved_by：用户回答这些问题的原话。用户还没回答就先问，不要替用户确认')

@@ -3,8 +3,9 @@
 //
 // 板上的铜（走线、过孔、板框、覆铜）全部由程序按计划画：每次重画先删掉板上已有的这几类图元。
 // 器件由“从原理图导入变更”带进来，程序只改它们的位置、朝向和放在哪一面。
-import { EdaError, invoke } from './eda.js'
-import { BOUND_BOARD, LOST_BOARD, PROJECT_FILE_CODE, ensureProject, guarded } from './eda-schematic.js'
+import { EdaError, dropProgramWindow, invoke } from './eda.js'
+import { FETCH_CODE, FILM_CODE, collectFilm } from './film.js'
+import { BOUND_BOARD, LOST_BOARD, PROJECT_FILE_CODE, TURN_CODE, ensureProject, guarded, recover } from './eda-schematic.js'
 import { notRectangle, shapeProblem } from './outline.js'
 import { flipLayer, placeSlots, rotate } from './pcb-check.js'
 import { contourPoints } from './pcb-pour.js'
@@ -210,30 +211,35 @@ return out;`
 // 顶面、底面各截一张：只显示这一面的铜、丝印，加上板框和多层。底面那张还是从顶面看的，本地再镜像。
 // 实测于 V4.1.140：打开文档后第一次改图层显示，画面一直不刷新，再改一次才生效，所以先空切一次；之后每次约 4 秒才画好，
 // 要等画面变了并且连着两张一样。截到的是不是这一面由本地按图层颜色核对。界面上的“翻转板子”没有找到能调用的接口。
-export const SIDES_CODE = `async function captureImage() {
-  const f = await eda.dmt_EditorControl.getCurrentRenderedAreaImage();
+export const SIDES_CODE = `async function captureImage(api = eda, tab) {
+  const f = await api.dmt_EditorControl.getCurrentRenderedAreaImage(tab);
   const buf = new Uint8Array(await f.arrayBuffer());
   let s = '';
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(s);
 }
-async function captureSides(whole) {
+// 收起四周的面板，画布大一圈，截图就清楚一些。收不起来不要紧。
+async function widenCanvas(ms = 1500) {
+  for (const name of ['closeLeftPanel', 'closeRightPanel', 'closeBottomPanel']) { try { await __eda.sys_PanelControl[name](); } catch (e) {} }
+  await sleep(ms);
+}
+// views 是 [名字, 当前层, 要显示的层]，返回 {名字: 图, palette: {层: 颜色}}；没刷新出来的那张不带。whole 是动图层之前的截图。
+async function captureEach(whole, views) {
   const all = await eda.pcb_Layer.getAllLayers();
   const shown = all.filter(l => l.layerStatus === 1).map(l => l.id);
-  const color = id => (all.find(l => l.id === id) || {}).color;
-  const sides = { colors: [color(1), color(2)] };
-  const show = async layer => { await eda.pcb_Layer.selectLayer(layer); await eda.pcb_Layer.setLayerVisible([layer, layer + 2, 11, 12], true); };
+  const taken = { palette: Object.fromEntries(all.map(l => [l.id, l.color])) };
+  const show = async ([, layer, ids]) => { await eda.pcb_Layer.selectLayer(layer); await eda.pcb_Layer.setLayerVisible(ids, true); };
   try {
-    await show(2);
+    await show(views[views.length - 1]);
     await sleep(300);
     let before = whole;
-    for (const [name, layer] of [['top', 1], ['bottom', 2]]) {
-      await show(layer);
+    for (const view of views) {
+      await show(view);
       let last;
       for (const start = Date.now(); Date.now() - start < 8000;) {
         await sleep(400);
         const now = await captureImage();
-        if (now !== before && now === last) { sides[name] = now; break; }
+        if (now !== before && now === last) { taken[view[0]] = now; break; }
         last = now;
       }
       before = last;
@@ -242,14 +248,87 @@ async function captureSides(whole) {
     await eda.pcb_Layer.setLayerVisible(shown, true);
     await eda.pcb_Layer.selectLayer(1);
   }
-  return sides;
+  return taken;
+}
+async function captureSides(whole) {
+  const { palette, ...sides } = await captureEach(whole, [['top', 1, [1, 3, 11, 12]], ['bottom', 2, [2, 4, 11, 12]]]);
+  return { colors: [palette[1], palette[2]], ...sides };
 }
 `
 
-export const DRAW_CODE = `${CONTEXT}
+// 画板过程中的截图。实测于 V4.1.140：脚本里改了板子，画布不会自己刷新，缩放只挪动旧画面，照截会得到上一版的板；
+// 改一次图层显示、隔一会再改回来才会画出现在的内容。切的是文档层（13），上面没有东西，截到中间状态也看不出差别。
+// 板框画好以前对准全部图元，之后都对准板框，几张的画幅一样。
+export const CANVAS_CODE = `async function refreshCanvas(going) {
+  const shown = (await __eda.pcb_Layer.getAllLayers()).some(l => l.id === 13 && l.layerStatus === 1);
+  going();
+  const [off, on] = shown ? ['setLayerInvisible', 'setLayerVisible'] : ['setLayerVisible', 'setLayerInvisible'];
+  try {
+    await __eda.pcb_Layer[off](13);
+    await sleep(600);
+  } finally {
+    await __eda.pcb_Layer[on](13); // 只动这一层：截图卡住过、恢复得晚时，也不会藏掉后来加的内层
+  }
+}
+let filmed, filmedWhole;
+const canvas = whole => async (going) => {
+  // 逐步拍的要拍得大。每次都收：从原理图导入时编辑器会把底部面板又弹出来，占掉一半高度。
+  if (ARGS.film === 'full') { await widenCanvas(600); going(); }
+  if (whole) await __eda.dmt_EditorControl.zoomToAllPrimitives();
+  else await __eda.pcb_Document.zoomToBoardOutline();
+  await sleep(400);
+  going();
+  const before = await captureImage(__eda);
+  const comparable = whole === filmedWhole; // 画幅一样时，和上一张不同就说明内容更新了
+  const keep = png => { filmed = png; filmedWhole = whole; return png; };
+  let last;
+  // 刷新以后要变了、并且连着两张一样才算画好；一次没反应再来一次。
+  for (let round = 0; round < 2; round++) {
+    going();
+    await refreshCanvas(going);
+    for (const start = Date.now(); Date.now() - start < 5000;) {
+      await sleep(300);
+      going();
+      const now = await captureImage(__eda);
+      if (now === last && now !== before) return keep(now);
+      last = now;
+    }
+    // 编辑器有时自己先刷新了，再触发也不会变：和上一张不同就是新的。
+    if (comparable && last !== filmed) return keep(last);
+  }
+  if (last === filmed) throw new Error('画面和上一张一样，没有刷新出来');
+  return { png: keep(last), doubt: '触发刷新以后画面没有变化，可能是旧画面' };
+};
+// 逐步拍的：镜头不动，和上一张不同就是新的，不用先拍一张来比。
+const still = async (going) => {
+  await refreshCanvas(going);
+  let last;
+  for (const start = Date.now(); Date.now() - start < 6000;) {
+    await sleep(300);
+    going();
+    const now = await captureImage(__eda);
+    if (now === last && now !== filmed) return filmed = now;
+    last = now;
+  }
+  throw new Error('画面和上一张一样，没有刷新出来');
+};
+// 把一层提到最前面拍，拍完换回顶层。只为拍照，出错也只是少一张。
+const onLayer = layer => async (going) => {
+  try {
+    await __eda.pcb_Layer.selectLayer(layer);
+    return await still(going);
+  } finally {
+    await __eda.pcb_Layer.selectLayer(1);
+  }
+};
+`
+
+export const DRAW_CODE = `${TURN_CODE}${CONTEXT}
 ${SIDES_CODE}
 ${PROJECT_FILE_CODE}
 ${TEARDROP_CODE}
+${FILM_CODE}
+${CANVAS_CODE}
 const out = { created: { lines: 0, vias: 0, pours: 0, keepouts: 0, zones: 0, holes: 0, cutouts: 0 }, batches: [], timings: {} };
 let step = '打开 PCB';
 let phase = step, phaseAt = Date.now();
@@ -257,8 +336,13 @@ const enter = name => { out.timings[phase] = (out.timings[phase] || 0) + Date.no
 let openGroup = null;
 try {
   await settle();
-  enter('从原理图导入变更');
-  if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('importChanges 返回 false');
+  // 逐步拍时从空板画起：连器件一起清掉再导入，才拍得到器件刚导进来、堆在板外的样子。绑定的是用户工程的副本时不清。
+  const full = ARGS.film === 'full' && !ARGS.bound;
+  const importParts = async () => {
+    enter('从原理图导入变更');
+    if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('importChanges 返回 false');
+  };
+  if (!full) await importParts();
 
   enter('删除旧的铜');
   out.clearedTeardrops = await clearTeardrops();
@@ -279,6 +363,14 @@ try {
     const drawn = (await eda.pcb_PrimitiveString.getAll()).filter(s => s.getState_Layer() === 3 && ARGS.oldTexts.some(t => t.text === s.getState_Text() && Math.abs(t.x - s.getState_X()) < 0.6 && Math.abs(t.y - s.getState_Y()) < 0.6)).map(s => s.getState_PrimitiveId());
     if (drawn.length) await eda.pcb_PrimitiveString.delete(drawn);
   }
+  if (full) {
+    const parts = await eda.pcb_PrimitiveComponent.getAllPrimitiveId();
+    if (parts.length) await eda.pcb_PrimitiveComponent.delete(parts);
+    if ((await eda.pcb_PrimitiveComponent.getAllPrimitiveId()).length) throw new Error('旧器件没删干净');
+    await filmStep('空的 PCB', canvas(true));
+    await importParts();
+  }
+  await filmShot('imported', canvas(true));
 
   // 铜层数：新建的 PCB 是两层；四层板要先加出内层 1（15）、内层 2（16）才能往上铺铜。旧图元已经删掉，层数可以改回两层。
   if (ARGS.layers) {
@@ -289,13 +381,37 @@ try {
     await settle();
   }
 
+  const drawBoard = async () => {
+    enter('板框');
+    const frame = ARGS.board.outline || [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
+    if (!(await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(frame), 10))) throw new Error('板框没画出来');
+    // 板内开槽：多层上的实心区域，不带网络。覆铜重建时自己会让开，导出后在板框层或非金属化钻孔文件里。
+    for (const [index, source] of (ARGS.board.cutouts || []).entries()) {
+      step = '开槽';
+      if (!(await eda.pcb_PrimitiveFill.create(12, eda.pcb_MathPolygon.createPolygon(source), '', 0, 0, false))) throw new Error('第 ' + (index + 1) + ' 个开槽没画出来');
+      out.created.cutouts++;
+    }
+    // 安装孔：不镀铜的是和孔一样大、没有网络的通孔焊盘，导出后在非金属化钻孔文件里；镀铜的带焊盘和网络，在金属化钻孔文件里。
+    for (const h of ARGS.holes || []) {
+      step = '安装孔';
+      const size = h.net ? h.pad : h.diameter;
+      const made = await eda.pcb_PrimitivePad.create(12, h.number, h.x, h.y, 0, ['ELLIPSE', size, size], h.net || '', ['ROUND', h.diameter], 0, 0, 0, Boolean(h.net), 0);
+      if (!made) throw new Error(h.number + ' 没画出来');
+      out.created.holes++;
+    }
+  };
+  if (full) { await drawBoard(); await filmStep('画好板框', canvas(true)); }
+
   enter('摆放器件');
   const byRef = {};
   for (const c of await eda.pcb_PrimitiveComponent.getAll()) byRef[c.getState_Designator()] = c.getState_PrimitiveId();
   const missing = ARGS.components.filter(c => !byRef[c.ref]).map(c => c.ref);
   const extra = Object.keys(byRef).filter(ref => !ARGS.components.some(c => c.ref === ref));
   if (missing.length || extra.length) throw new Error('板上的器件和计划对不上' + (missing.length ? '，缺 ' + missing.join('、') : '') + (extra.length ? '，多 ' + extra.join('、') : ''));
-  for (const c of ARGS.components) await eda.pcb_PrimitiveComponent.modify(byRef[c.ref], { layer: c.layer || 1, x: c.x, y: c.y, rotation: c.rotation });
+  for (const c of ARGS.components) {
+    await eda.pcb_PrimitiveComponent.modify(byRef[c.ref], { layer: c.layer || 1, x: c.x, y: c.y, rotation: c.rotation });
+    await filmStep('摆放 ' + c.ref + (c.block ? '：' + c.block : ''), still);
+  }
   // 核对：每个焊盘都落在本地算出的位置上、网络也一致，否则后面的走线全是错的。
   const off = [];
   for (const c of ARGS.components) {
@@ -330,23 +446,8 @@ try {
   const unknown = [...new Set([...ARGS.batches.flatMap(b => [...b.lines, ...b.vias]), ...ARGS.pours, ...(ARGS.holes || []).filter(h => h.net)].map(x => x.net))].filter(net => !known.has(net));
   if (unknown.length) throw new Error('板上没有这些网络：' + unknown.join('、'));
 
-  enter('板框');
-  const frame = ARGS.board.outline || [0, 0, 'L', ARGS.board.width, 0, ARGS.board.width, ARGS.board.height, 0, ARGS.board.height, 0, 0];
-  if (!(await eda.pcb_PrimitivePolyline.create('', 11, eda.pcb_MathPolygon.createPolygon(frame), 10))) throw new Error('板框没画出来');
-  // 板内开槽：多层上的实心区域，不带网络。覆铜重建时自己会让开，导出后在板框层或非金属化钻孔文件里。
-  for (const [index, source] of (ARGS.board.cutouts || []).entries()) {
-    step = '开槽';
-    if (!(await eda.pcb_PrimitiveFill.create(12, eda.pcb_MathPolygon.createPolygon(source), '', 0, 0, false))) throw new Error('第 ' + (index + 1) + ' 个开槽没画出来');
-    out.created.cutouts++;
-  }
-  // 安装孔：不镀铜的是和孔一样大、没有网络的通孔焊盘，导出后在非金属化钻孔文件里；镀铜的带焊盘和网络，在金属化钻孔文件里。
-  for (const h of ARGS.holes || []) {
-    step = '安装孔';
-    const size = h.net ? h.pad : h.diameter;
-    const made = await eda.pcb_PrimitivePad.create(12, h.number, h.x, h.y, 0, ['ELLIPSE', size, size], h.net || '', ['ROUND', h.diameter], 0, 0, 0, Boolean(h.net), 0);
-    if (!made) throw new Error(h.number + ' 没画出来');
-    out.created.holes++;
-  }
+  if (!full) await drawBoard();
+  await filmShot('placed', canvas(false));
 
   enter('走线和过孔');
   for (const [index, batch] of ARGS.batches.entries()) {
@@ -367,16 +468,19 @@ try {
     out.created.lines += batch.lines.length;
     out.created.vias += batch.vias.length;
     out.batches.push({ lines: batch.lines.length, vias: batch.vias.length });
+    if (index < ARGS.batches.length - 1) await filmStep('布线 ' + (index + 1) + '/' + ARGS.batches.length + '：' + [...new Set([...batch.lines, ...batch.vias].map(x => x.net))].slice(0, 4).join('、'), still);
   }
+  await filmShot('routed', canvas(false));
 
   enter('覆铜');
   // 覆铜边框一律画成外接矩形往里收：重建时编辑器自己沿板边、缺口、开槽让开。
-  for (const q of ARGS.pours) {
+  const pourOne = async (q) => {
     const inset = ARGS.board.inset;
     const shape = [inset, inset, 'L', ARGS.board.width - inset, inset, ARGS.board.width - inset, ARGS.board.height - inset, inset, ARGS.board.height - inset, inset, inset];
     await eda.pcb_PrimitivePour.create(q.net, q.layer, eda.pcb_MathPolygon.createPolygon(shape), 'solid', false, q.net + ({ 1: '_TOP', 2: '_BOT', 15: '_IN1', 16: '_IN2' }[q.layer] || '_L' + q.layer));
     out.created.pours++;
-  }
+  };
+  if (!full) for (const q of ARGS.pours) await pourOne(q);
   // 禁铺区：多层（12）的禁止区域，禁止布线、填充、覆铜、内电层（规则 5、6、7、8），只挖覆铜的不带 5；要赶在重建覆铜之前画，覆铜重建时按它挖开。
   for (const [index, k] of (ARGS.keepouts || []).entries()) {
     step = '禁铺区';
@@ -393,8 +497,20 @@ try {
     if (!made) throw new Error('第 ' + (index + 1) + ' 个禁放区没画出来');
     out.created.zones++;
   }
-  if (ARGS.pours.length) await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+  if (full) {
+    for (const q of ARGS.pours) {
+      step = '覆铜 ' + q.net;
+      await pourOne(q);
+      await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+      await filmStep('覆铜：' + q.net + ' 铺在' + ({ 1: '顶层', 2: '底层', 15: '内层 1', 16: '内层 2' }[q.layer] || '第 ' + q.layer + ' 层'), onLayer(q.layer));
+    }
+  }
+  if (ARGS.pours.length) {
+    await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+    await filmShot('poured', canvas(false));
+  }
 
+  await filmSettle();
   if (ARGS.save !== false) {
     enter('保存');
     out.saved = await eda.pcb_Document.save();
@@ -407,6 +523,7 @@ try {
   out.ratlines = { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net, start: r.start, end: r.end })) };
   out.components = await attachLibrary(await readComponents());
   out.copper = await readCopper();
+  await filmSettle();
   enter('截图');
   try {
     await eda.pcb_Document.zoomToBoardOutline();
@@ -417,12 +534,15 @@ try {
   enter('导出工程文件');
   if (out.saved) Object.assign(out, await projectFile());
   enter('结束');
-  return out;
+  if (ARGS.film) { out.film = film; out.filmId = filmStore.id; out.timings['采集'] = filmMs; }
+  return fitResult(out);
 } catch (e) {
+  out.error = step + '：' + String((e && e.message) || e); // 要赶在 enter 之前：它会改 step
   if (openGroup) { try { await __eda.pcb_Document.rollbackCommandGroup(openGroup); out.rolledBack = true; } catch (x) {} }
+  await filmShot('stopped', canvas(true));
   enter('结束');
-  out.error = step + '：' + String((e && e.message) || e);
-  return out;
+  if (ARGS.film) { out.film = film; out.filmId = filmStore.id; out.timings['采集'] = filmMs; }
+  return fitResult(out);
 }`
 
 /** 多边形焊盘的轮廓点：只认直线段（数字和 'L'），有圆弧等别的记号时返回 undefined。 */
@@ -684,8 +804,10 @@ export function scriptArgs(args, project) {
 }
 
 export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
+  let used
   const call = async (projectDir, code, args, timeoutMs) => {
     const project = await ensureProject(projectDir)
+    used = project.sessionId
     const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), scriptArgs(args, project), { session: session ?? project.sessionId, timeoutMs })
     if (value === null || typeof value !== 'object') throw new EdaError('编辑器脚本没有返回结果')
     return { project, ...value }
@@ -703,7 +825,16 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     },
     /** 按计划画板、保存、跑 DRC，返回 {project, saved, drc, ratlines, components, copper, png?} 或带 error。 */
     async draw(projectDir, plan) {
-      return call(projectDir, DRAW_CODE, plan, drawTimeoutMs)
+      let drawn
+      try {
+        drawn = await call(projectDir, DRAW_CODE, plan, plan.film === 'full' ? 3 * drawTimeoutMs : drawTimeoutMs)
+      } catch (error) {
+        // 整段超时的，脚本可能还在窗口里接着画：关掉窗口
+        if (error instanceof EdaError && used !== undefined) throw new EdaError(await recover({ sessionId: used }, error.message), error.detail)
+        throw error
+      }
+      // 图在窗口里，直接取：再走一遍 ensureProject 会把共用的窗口切回这个工程
+      return collectFilm(drawn, args => invoke(FETCH_CODE, args, { session: session ?? used, timeoutMs: 120000 }))
     },
     /** 读回板上现有的器件、铜和飞线：{components, copper, ratlines}。 */
     async read(projectDir) {
@@ -712,6 +843,14 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     /** 导出制造文件（只读）。want 取 gerber、bom、pickAndPlace；返回 {名字: {name, size, base64} 或 {error}}。 */
     async manufacture(projectDir, want) {
       return call(projectDir, MANUFACTURE_CODE, { want }, 300000)
+    },
+    /** 补拍素材的脚本（见 board-film.js）。 */
+    async shoot(projectDir, code, args) {
+      return call(projectDir, code, args, 240000)
+    },
+    /** 关掉刚用的程序窗口，还在里面跑的脚本跟着停；下次用时重开。关掉了返回 true。 */
+    async close() {
+      return used !== undefined && dropProgramWindow(used)
     },
   }
 }

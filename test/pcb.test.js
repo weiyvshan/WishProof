@@ -11,6 +11,8 @@ import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { itemCurrents, readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
 
+delete process.env.WISHPROOF_CAPTURE // 本机关掉了采集也照测
+
 // 封装尺寸取自 V4.1.126 系统库：R0603、C0603、PH2.0 2P 插座。
 const chip = (ref, nets, [w, h] = [32, 34], half = 30) => ({
   ref,
@@ -419,6 +421,66 @@ test('drc：预检不过就退回，不碰编辑器', async () => {
   assert.match(wrongSize.needs.rejected[0], /不等于契约 M1/u)
   assert.equal(editor.calls.draw.length, 0)
   await rm(dir, { recursive: true, force: true })
+})
+
+test('drc：过程图、最终截图和数字记进演示素材；中途出错的也记；关掉采集时不叫编辑器截', async (t) => {
+  const take = async (editor) => {
+    const dir = await project()
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
+    return readFile(join(dir, 'wish', 'film', 'r1', 'manifest.json'), 'utf8').then(text => JSON.parse(text).takes[0], () => undefined)
+  }
+  const film = [{ stage: 'routed', at: 'x', png: Buffer.from('布线').toString('base64') }]
+  const editor = fakeEditor({ drawn: { film } })
+  const good = await take(editor)
+  assert.equal(editor.calls.draw[0].film, true)
+  assert.deepEqual([good.gate, good.shots.map(shot => shot.stage)], ['drc', ['routed', 'final']])
+  assert.deepEqual([good.numbers.走线, good.numbers['DRC 违规']], [{ value: 4, from: 'pcb-1/pcb.json' }, { value: 0, from: 'pcb-1/drc-r1.json' }])
+  const failed = await take(fakeEditor({ drawn: { film: [{ ...film[0], stage: 'stopped' }], error: '覆铜：出错' } }))
+  assert.deepEqual([failed.error, failed.shots.map(shot => shot.stage)], ['覆铜：出错', ['stopped']])
+  assert.equal((await take(fakeEditor({ drawn: { saved: false } }))).error, '保存失败')
+
+  const old = process.env.WISHPROOF_CAPTURE
+  t.after(() => { if (old === undefined) delete process.env.WISHPROOF_CAPTURE; else process.env.WISHPROOF_CAPTURE = old })
+  process.env.WISHPROOF_CAPTURE = '0'
+  const quiet = fakeEditor()
+  assert.equal(await take(quiet), undefined)
+  assert.equal(quiet.calls.draw[0].film, undefined)
+})
+
+test('drc：逐步拍时按功能块排、走线分得细；有功能块之外的器件时退回平时的拍法', async (t) => {
+  t.after(() => { delete process.env.WISHPROOF_CAPTURE })
+  process.env.WISHPROOF_CAPTURE = 'full'
+  const draw = async (edit) => {
+    const dir = await project()
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const file = join(dir, 'wish', 'schematic.json')
+    const schematic = JSON.parse(await readFile(file, 'utf8'))
+    schematic.circuit.blocks = edit()
+    await writeFile(file, JSON.stringify(schematic))
+    const editor = fakeEditor()
+    const result = await createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
+    assert.equal(result.status, 'pass', result.note)
+    return editor.calls.draw[0]
+  }
+  const refs = PLAN.components.map(({ ref }) => ref)
+  const [last, ...others] = [...refs].reverse()
+  const full = await draw(() => [{ name: '甲', refs: [last] }, { name: '乙', refs: others }])
+  assert.deepEqual([full.film, full.components[0].ref, full.components[0].block, full.components.length], ['full', last, '甲', refs.length])
+  const plain = await draw(() => [{ name: '甲', refs: [last] }])
+  assert.deepEqual([plain.film, plain.components.length], [true, refs.length])
+})
+
+test('drc：同一版重画、这次没带回截图的，不留上一次的旧图，说明里写清楚', async (t) => {
+  const dir = await project()
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const draw = async drawn => createDrcRunner({ editor: fakeEditor({ drawn }) })({ projectDir: dir, contract: await readContract(dir), data: clone(PLAN) })
+  assert.match((await draw({})).note, /截图在 wish\/pcb-r1\.png/u)
+  const again = await draw({ png: undefined, pngError: '画完的数据太大' })
+  assert.equal(again.status, 'pass')
+  assert.match(again.note, /没有带回全图（画完的数据太大）/u)
+  assert.doesNotMatch(again.note, /pcb-r1\.png/u)
+  await assert.rejects(readFile(join(dir, 'wish', 'pcb-r1.png')), { code: 'ENOENT' })
 })
 
 test('drc：通过后落盘计划、DRC 结果和截图', async () => {

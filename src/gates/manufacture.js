@@ -112,7 +112,7 @@ function inspectGerber(bytes, board, rules) {
  * dfm 在这一版查过的那份 Gerber：证据里记的文件还在、校验和没变才返回它的内容。
  * 编辑器每次导出的包都不一样（里面带导出时间），export 再导一次就和 dfm 记的校验和对不上，所以复用这一份。
  */
-async function checkedGerber(projectDir, revision) {
+export async function checkedGerber(projectDir, revision) {
   const dfm = await readJson(projectDir, `wish/dfm-r${revision}.json`)
   if (dfm?.revision !== revision || dfm.gerber?.file === undefined || (dfm.issues ?? []).length > 0) return undefined
   const bytes = await readFile(join(projectDir, dfm.gerber.file)).catch(() => undefined)

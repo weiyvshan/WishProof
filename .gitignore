@@ -25,3 +25,4 @@ examples/*/datasheets/
 examples/*/wish/needs-*.json
 examples/*/wish/check-*.json
 examples/*/wish/scratch/
+examples/*/wish/film/

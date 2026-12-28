@@ -1,3 +1,4 @@
+import { stepOrder } from '../src/film.js'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -10,6 +11,8 @@ import { guarded } from '../src/eda-schematic.js'
 import { DEFAULT_STYLE_PATH, parseStyle } from '../src/schematic-style.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkWish, runWish } from '../src/run.js'
+
+delete process.env.WISHPROOF_CAPTURE // 本机关掉了采集也照测
 
 // 引脚和外形取自 V4.1.126 系统库的真实符号。
 const SYMBOLS = {
@@ -417,6 +420,17 @@ test('erc：先给出各器件的引脚表，交回后画图、登记，netlist 
   assert.equal((await readFile(join(dir, 'wish', 'schematic-r1.png'), 'utf8')), 'png')
   assert.equal((await readFile(join(dir, 'wish', 'project-r1.epro2'), 'utf8')), 'PK-sch')
   assert.equal(JSON.parse(await readFile(join(dir, 'wish', 'erc-r1.json'), 'utf8')).project_file, 'wish/project-r1.epro2')
+  // 逐步拍时交给编辑器的计划：东西一样多，每样都标了属于哪一块
+  const plan = editor.calls.draw[0]
+  const stepped = stepOrder(plan, saved.circuit.blocks)
+  assert.deepEqual([stepped.components.length, stepped.wires.length, stepped.steps.component.length], [plan.components.length, plan.wires.length, plan.components.length])
+  assert.ok(stepped.steps.wire.every(Boolean) && stepped.steps.component.every(Boolean), JSON.stringify(stepped.steps))
+  // 演示素材：最终截图、数字，登记以后补上闸门的结论
+  assert.equal(editor.calls.draw[0].film, true)
+  const [take] = JSON.parse(await readFile(join(dir, 'wish', 'film', 'r1', 'manifest.json'), 'utf8')).takes
+  assert.deepEqual([take.id, take.shots.map(shot => shot.file)], ['schematic-1', ['schematic-1/1-final.png']])
+  assert.deepEqual(take.numbers.器件, { value: 3, from: 'schematic-1/schematic.json' })
+  assert.deepEqual([take.result.status, take.result.evidence], ['pass', 'schematic-1/erc-r1.json'])
 })
 
 test('erc 分两步：连接关系核对后固定，再交画法；画法这一步不用再写连接', async (t) => {

@@ -2,11 +2,14 @@
 //
 // 新副本先在 wish/sync/ 里当成一个单独的工程走一遍 layout（复制、读、确认、清空 PCB），全部读好才换上去：
 // 中途停下、出错，旧副本、契约和画好的板都不受影响。旧副本不删，由用户删。
+import { existsSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { EdaError } from './eda.js'
 import { editorLayout } from './eda-layout.js'
 import { readRecord, writeRecord } from './eda-schematic.js'
+import { filmed } from './film.js'
+import { modelsBackup } from './film-backup.js'
 import { readJson, writeWish } from './json-file.js'
 import { circuitChanges, placedProblems, runLayout, toCircuit } from './layout-read.js'
 import { LedgerError, PROVIDED_GATES, runLedger } from './ledger.js'
@@ -18,7 +21,14 @@ const UNUSED = 'unused 里是比对时建的、用不上的副本，程序不删
 const some = (list, limit = 8) => `${list.slice(0, limit).join('；')}${list.length > limit ? ` 等 ${list.length} 处` : ''}`
 
 /** 命令 `wishproof layout`：带 sync 的走同步，其余的照常绑定和读原理图。 */
-export async function openLayout({ sync = false, ...args }, options) {
+export async function openLayout(args, options) {
+  const { dir, ...given } = args
+  // 换副本以后就碰不到旧副本了：上次拍空板没还原好的，先还原
+  if (existsSync(modelsBackup(dir))) throw new LedgerError('NOT_READY', '上次补拍空板时中断了，板上器件的 3D 模型还没有还原：先跑一次 wishproof film，它会先还原，再来同步或重读原理图')
+  return filmed('layout', dir, { renews: args.sync === true, given: Object.fromEntries(Object.entries(given).filter(([key, value]) => key !== 'again' && value !== undefined && value !== false)) }, () => open(args, options))
+}
+
+async function open({ sync = false, ...args }, options) {
   // 上次同步换到一半断了的，不管这次要做什么，先接着换完。
   const swap = await readJson(args.dir, SWAP_JSON)
   const result = swap !== undefined ? await finishSwap(args.dir, swap) : await (sync ? syncLayout(args, options) : runLayout(args, options))

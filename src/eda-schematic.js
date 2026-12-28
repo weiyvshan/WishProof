@@ -5,6 +5,7 @@
 // 不用源数据接口（sch_Source*）：全在线模式下工程在云端，源数据接口画的导线、文字关掉窗口就丢（V4.1.126 实测）。
 import { basename } from 'node:path'
 import { EdaError, closeWindow, dropProgramWindow, invoke, listSessions, programWindow } from './eda.js'
+import { FETCH_CODE, FILM_CODE, collectFilm } from './film.js'
 import { readJson, writeWish } from './json-file.js'
 
 // 器件库符号：外形包围盒和引脚（坐标相对锚点，旋转 0 时）。
@@ -33,6 +34,7 @@ return p ? { uuid: p.uuid } : null;`
  * 给编辑器脚本套一层限时：脚本里每次 eda.xxx.yyy() 调用都限时，超时就报错并让整段脚本停下，
  * 之后的编辑器调用一律不再执行。实测编辑器偶尔会卡在某次编辑上（如删除器件）不返回，
  * 这时同一窗口里别的编辑全部失败；卡住的调用过一阵又会自己接着跑，不停下就会在图上多画一份。
+ * 画图脚本开头加上 TURN_CODE：命令被打断后重跑时，窗口里旧的那次还在画，新的一次开始它就停手。
  */
 const OP_TIMEOUT_MS = 30000
 const SLOW_OP_TIMEOUT_MS = 120000
@@ -40,6 +42,7 @@ const SLOW_OPS = ['delete', 'save', 'check', 'waitForAllDocsConsistent', 'getExp
 export function guarded(code, { op = OP_TIMEOUT_MS, slow = SLOW_OP_TIMEOUT_MS } = {}) {
   return `const __eda = eda;
 let __aborted;
+let __replaced = () => false;
 const __guard = new Proxy(__eda, { get(root, space) {
   const target = root[space];
   if (target === null || typeof target !== 'object') return target;
@@ -47,6 +50,7 @@ const __guard = new Proxy(__eda, { get(root, space) {
     const member = obj[name];
     if (typeof member !== 'function') return member;
     return (...args) => {
+      if (!__aborted && __replaced()) __aborted = '又开始画了新的一次，这一次停下';
       if (__aborted) return Promise.reject(new Error(__aborted));
       const result = member.apply(obj, args);
       if (!result || typeof result.then !== 'function') return result;
@@ -64,6 +68,11 @@ const eda = __guard;
 ${code}
 }`
 }
+
+export const TURN_CODE = `const __turn = {};
+globalThis.__wishproofTurn = __turn;
+__replaced = () => globalThis.__wishproofTurn !== __turn;
+`
 
 // 新建工程：createProject 自带 Board1（原理图 + PCB），不要再建。
 // 窗口刚打开时账户信息还没加载完，createProject 会抛错（实测 V4.1.126），隔一秒重试。
@@ -138,9 +147,9 @@ async function readNetlist() {
 /**
  * 把当前工程整个导出成 epro2（ZIP 容器，含全部原理图页和 PCB），base64 带回，存到 wish/ 下给宿主里的查看器看。
  * 接口要账号有“工程管理 > 下载工程”权限，没有时直接抛错；导不出不影响闸门，只把原因带回去。
- * 结果要经命令行的标准输出带回，太大的工程不带。原理图和 PCB 两段画图脚本共用。
+ * 编辑器一次最多带回 8 MB（V4.1.140 实测，超了整个结果都丢），base64 又大三分之一，太大的工程不带。原理图和 PCB 两段画图脚本共用。
  */
-export const PROJECT_FILE_LIMIT = 24 * 1024 * 1024
+export const PROJECT_FILE_LIMIT = 5 * 1024 * 1024
 export const PROJECT_FILE_CODE = `async function projectFile() {
   try {
     const f = await eda.sys_FileManager.getProjectFile('wishproof', undefined, 'epro2');
@@ -165,7 +174,7 @@ export const PROJECT_FILE_CODE = `async function projectFile() {
 // - 编辑器会把同网络的导线合并成一组，导线 ID 会变；所以画完按“画之前没有的导线”记下 ID。
 // - 取消或设置引脚“不连接”时要带上原坐标，否则引脚的 Y 会取反。
 // - 一点接四段的十字接点，sch_PrimitiveWire.create 一律失败（modify 也不生效）；单独再画一段、端点落在接点上，是连通的。
-const DRAW_CODE = `${CONTEXT}
+const DRAW_CODE = `${TURN_CODE}${CONTEXT}
 ${PROJECT_FILE_CODE}
 const created = { components: {}, wires: [], labels: [], flags: [], texts: [], frames: [] };
 const remove = ARGS.remove || {};
@@ -178,6 +187,18 @@ const stats = {};
 let phase = '打开图页';
 let phaseAt = Date.now();
 const enter = name => { timings[phase] = (timings[phase] || 0) + Date.now() - phaseAt; phase = name; phaseAt = Date.now(); };
+${FILM_CODE}
+// 过程图和最终截图一样用导出：画幅固定是整张图页，几张能逐张叠上。
+const pageImage = async () => filmBase64(await __eda.sch_ManufactureData.getExportDocumentFile('schematic', 'PNG', undefined, 'Current Schematic Page'));
+const filmResult = () => { if (ARGS.film) timings['采集'] = filmMs; return ARGS.film ? { film, filmId: filmStore.id } : {}; };
+// 逐步拍：一样东西画了 every 个、或者这一块画完了，就拍一张。
+const stepped = async (kind, index, every, title) => {
+  const names = ARGS.steps && ARGS.steps[kind];
+  if (!names) return;
+  let since = 0;
+  while (since < index && names[index - since - 1] === names[index]) since++;
+  if ((since + 1) % every === 0 || names[index + 1] !== names[index]) await filmStep(title + (names[index] ? '：' + names[index] : ''), pageImage);
+};
 // 批量删除：逐个删每个约 0.8 秒（V4.1.126 实测，124 个图元 95 秒），一次传一组快得多。
 // 只删当前还在的 ID（失效的 ID 可能让整批失败）；删完核对，没删掉的再逐个补删。
 async function wipe(api, ids) {
@@ -233,6 +254,7 @@ try {
       if (value !== undefined && String(a.getState_Value()) !== value) await eda.sch_PrimitiveAttribute.modify(a.getState_PrimitiveId(), { value });
     }
   }
+  await filmStep('空白图纸', pageImage);
   // 功能块的框。
   enter('画框');
   for (const f of ARGS.frames) {
@@ -241,13 +263,14 @@ try {
     if (!rect) throw new Error('画框失败');
     created.frames.push(rect.getState_PrimitiveId());
   }
+  await filmStep('画好各功能块的框', pageImage);
   enter('放置器件');
   const devices = {};
   for (const d of [].concat((await eda.lib_Device.getByLcscIds([...new Set(ARGS.components.map(c => c.lcsc))])) || [])) {
     devices[(d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId] = d;
   }
   const pinIds = {};
-  for (const c of ARGS.components) {
+  for (const [index, c] of ARGS.components.entries()) {
     step = '放置 ' + c.ref;
     if (!devices[c.lcsc]) throw new Error('器件库里取不到 ' + c.lcsc);
     const placed = await eda.sch_PrimitiveComponent.create(devices[c.lcsc], c.x, c.y, undefined, c.rotation, c.mirror, true, true);
@@ -267,6 +290,7 @@ try {
       }
       pinIds[c.ref][number] = { id: pin.getState_PrimitiveId(), x, y };
     }
+    await stepped('component', index, 1, '放置 ' + c.ref);
   }
   // 芯片的位号、型号文字挪到计划的位置（左下角对齐），避开导线。
   enter('摆放位号文字');
@@ -285,9 +309,10 @@ try {
     const second = model || name;
     if (second) await eda.sch_PrimitiveAttribute.modify(second.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}), ...(model ? { valueVisible: true, keyVisible: false } : {}) });
   }
+  await filmShot('placed', pageImage);
   enter('画线');
   // 十字接点（一点接四段）：create 不接受（V4.1.126 实测，界面里手画可以），先画其余各段，再把每个十字处的一段单独画上。
-  for (const group of ARGS.wires) {
+  for (const [index, group] of ARGS.wires.entries()) {
     step = '画线 ' + JSON.stringify(group);
     const count = {};
     for (const s of group) for (const p of [s[0] + ',' + s[1], s[2] + ',' + s[3]]) count[p] = (count[p] || 0) + 1;
@@ -305,21 +330,24 @@ try {
       step = '画十字接点的一段 ' + JSON.stringify(s);
       if (!(await eda.sch_PrimitiveWire.create(s))) throw new Error('画线失败：' + JSON.stringify(s));
     }
+    await stepped('wire', index, 4, '连线');
   }
   enter('网络标签');
-  for (const l of ARGS.labels) {
+  for (const [index, l] of ARGS.labels.entries()) {
     step = '网络标签 ' + l.net + ' (' + l.x + ', ' + l.y + ')';
     await eda.sch_PrimitiveAttribute.createNetLabel(l.x, l.y, l.net);
     const name = (await eda.sch_PrimitiveAttribute.getAll()).find(a => a.getState_Key() === 'Name' && a.getState_Value() === l.net && a.getState_X() === l.x && a.getState_Y() === l.y);
     if (!name) throw new Error('网络名 ' + l.net + ' 没写上（' + l.x + ', ' + l.y + '）');
     await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { rotation: l.rotation, alignMode: l.align });
+    await stepped('label', index, Infinity, '标网络名');
   }
   enter('电源和地符号');
-  for (const f of ARGS.flags) {
+  for (const [index, f] of ARGS.flags.entries()) {
     step = f.net + ' 符号 (' + f.x + ', ' + f.y + ')';
     const flag = await eda.sch_PrimitiveComponent.createNetFlag(f.type, f.net, f.x, f.y, f.rotation, false);
     if (!flag) throw new Error(f.net + ' 符号放置失败');
     created.flags.push(flag.getState_PrimitiveId());
+    await stepped('flag', index, Infinity, '放电源和地符号');
   }
   enter('说明文字');
   for (const t of ARGS.texts) {
@@ -328,6 +356,7 @@ try {
     if (!text) throw new Error('说明文字写入失败');
     created.texts.push(text.getState_PrimitiveId());
   }
+  await filmStep('写说明文字', pageImage);
   enter('不连接标记');
   for (const n of ARGS.noConnect) {
     step = '不连接标记 ' + n.ref + '.' + n.pin;
@@ -335,6 +364,8 @@ try {
     if (!pin) throw new Error('找不到引脚 ' + n.ref + '.' + n.pin);
     await eda.sch_PrimitivePin.modify(pin.id, { x: pin.x, y: pin.y, noConnected: true });
   }
+  await filmShot('wired', pageImage);
+  await filmSettle();
   step = '保存和检查';
   enter('保存');
   created.wires = await newWires();
@@ -371,11 +402,12 @@ try {
   enter('导出工程文件');
   const file = saved ? await projectFile() : {};
   enter('结束');
-  return { created, saved, drc, netlist, png, ...file, timings, stats };
+  return fitResult({ created, saved, drc, netlist, png, ...file, ...filmResult(), timings, stats });
 } catch (e) {
   created.wires = (await attempt(newWires)) || created.wires;
+  await filmShot('stopped', pageImage);
   enter('结束');
-  return { created, error: step + '：' + String((e && e.message) || e), timings, stats };
+  return fitResult({ created, error: step + '：' + String((e && e.message) || e), ...filmResult(), timings, stats });
 }`
 
 // 图页上现有图元的 ID（图纸框除外）。画之前记下来，画到一半整段超时时，下次重画据此找出画了一半的图元。
@@ -448,7 +480,7 @@ export async function ensureProject(projectDir, { description = '', selecting = 
 
 /** 编辑器卡住（单次调用超时被 guarded 停下，或整段脚本超时）时关掉程序窗口，下次重开；返回给用户看的说明。 */
 const STUCK = /没有响应|timed out/u
-async function recover(project, message) {
+export async function recover(project, message) {
   if (!STUCK.test(message)) return message
   const closed = await dropProgramWindow(project.sessionId).catch(() => false)
   return `${message.replace(/；?关掉这个编辑器窗口后重新运行/u, '')}；${closed ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行'}`
@@ -479,12 +511,13 @@ export function editorSchematic({ session, drawTimeoutMs = 600000 } = {}) {
       const project = await ensureProject(projectDir, { description })
       let value
       try {
-        value = await invoke(guarded(DRAW_CODE), { ...plan, projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: drawTimeoutMs })
+        value = await invoke(guarded(DRAW_CODE), { ...plan, projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: plan.film === 'full' ? 3 * drawTimeoutMs : drawTimeoutMs })
       } catch (error) {
         if (error instanceof EdaError) throw new EdaError(await recover(project, error.message), error.detail)
         throw error
       }
       if (value === null || typeof value !== 'object') throw new EdaError('画图脚本没有返回结果')
+      await collectFilm(value, args => invoke(FETCH_CODE, args, { session: project.sessionId, timeoutMs: 120000 }))
       if (typeof value.error === 'string') value.error = await recover(project, value.error)
       return { project, ...value }
     },

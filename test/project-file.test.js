@@ -40,7 +40,7 @@ test('导不出工程文件时只带回原因，不抛错', async () => {
   assert.match((await exportWith(async () => { throw new Error('没有下载工程权限') })).epro2Error, /没有下载工程权限/u)
   assert.match((await exportWith(async () => undefined)).epro2Error, /没有返回工程文件/u)
   const big = await exportWith(async () => ({ size: PROJECT_FILE_LIMIT + 1, arrayBuffer: async () => assert.fail('太大的文件不该读') }))
-  assert.match(big.epro2Error, /超过 24 MB/u)
+  assert.match(big.epro2Error, /超过 5 MB/u)
   assert.equal(big.epro2, undefined)
 })
 

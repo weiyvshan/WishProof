@@ -55,6 +55,31 @@ function loops(layer) {
 }
 
 /**
+ * 画一层铜：透明背景，只有这一层的铜，按板框裁好、打好孔，加一圈板框线。各层画幅相同，都从顶面往下看、不镜像，叠起来就对齐。
+ * key 是 readGerberPackage 里的层名（GTL、G1、G2、GBL）。有画不准的写法时抛 Error。
+ */
+export function copperView(pack, key, color, name) {
+  const { GKO: outline, [key]: copper } = pack.layers
+  if (outline?.box === undefined || copper === undefined) throw new Error(`缺板框或铜层 ${key}`)
+  if (copper.odd?.length > 0) throw new Error(`Gerber 里有这里画不准的写法：${copper.odd.join('、')}`)
+  const rings = loops(outline)
+  if (rings === undefined) throw new Error('板框没有闭合')
+  const [minX, minY, maxX, maxY] = outline.box
+  const pad = 1
+  const [width, height] = [maxX - minX + 2 * pad, maxY - minY + 2 * pad]
+  const holes = pack.drills.flatMap(drill => drill.holes).map(({ x, y, x2 = x, y2 = y, diameter }) => `<path d="M${n(x)} ${n(y)}L${n(x2)} ${n(y2)}" stroke="#000" stroke-width="${n(diameter)}" stroke-linecap="round"/>`).join('')
+  const frame = rings.map(path).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width * 40)}" height="${n(height * 40)}" role="img" aria-label="${name}的铜">
+<defs><mask id="copper-${key}" maskUnits="userSpaceOnUse" x="${n(minX - pad)}" y="${n(minY - pad)}" width="${n(width)}" height="${n(height)}"><path d="${frame}" fill="#fff" fill-rule="evenodd"/>${holes}</mask></defs>
+<g transform="matrix(1 0 0 -1 ${n(pad - minX)} ${n(maxY + pad)})">
+<g mask="url(#copper-${key})"><g color="${color}" fill="currentColor">${shapes(copper)}</g></g>
+<path d="${frame}" fill="none" stroke="${color}" stroke-width="0.15" stroke-linejoin="round"/>
+</g>
+</svg>
+`
+}
+
+/**
  * 画一面。pack 是 readGerberPackage 的结果，side 是 'T' 或 'B'；底面左右镜像，就是翻过板子看到的样子。
  * 有画不准的写法时抛 Error，不画一张似是而非的图。
  */

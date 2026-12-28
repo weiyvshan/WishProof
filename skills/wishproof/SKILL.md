@@ -62,7 +62,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 | 用户追加或变更需求；要用 `contract` 改约束、登记闸门 | [guide/contract.md](guide/contract.md) |
 | 用户已经有嘉立创EDA 的原理图，只要布局布线（先用 `wish_layout`，不是 `run`）；这样的工程原理图改过 | [guide/layout.md](guide/layout.md) |
 | 用户给一个 KiCad 工程，想看、分析或参考 | [guide/kicad.md](guide/kicad.md) |
-| 用户问哪一步最费劲、老是被什么退回；怀疑是旧代码；编辑器窗口的问题 | [guide/trouble.md](guide/trouble.md) |
+| 用户问哪一步最费劲、老是被什么退回；怀疑是旧代码；编辑器窗口的问题；要做演示视频 | [guide/trouble.md](guide/trouble.md) |
 
 ## 坐标多的数据：脚本生成，先预检
 

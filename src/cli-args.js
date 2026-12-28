@@ -24,6 +24,7 @@ export const COMMANDS = {
   'module review': { values: ['--from', '--plan', '--library', '--out'] },
   'module check': { values: ['--dir', '--from'] },
   dxf: { values: ['--dir', '--file', '--unit', '--layer', '--pick', '--features', '--scale', '--hole-max'] },
+  film: { values: ['--dir', '--step'] },
   stats: { values: ['--dir', '--top'], flags: ['--md'], repeat: ['--dir'] },
   doctor: {},
 }

@@ -3,6 +3,7 @@
 import { access, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { COMMANDS, readOptions } from './cli-args.js'
+import { filmBoard } from './board-film.js'
 import { fetchDatasheet } from './datasheet.js'
 import { doctor } from './doctor.js'
 import { importDxf } from './dxf.js'
@@ -48,6 +49,7 @@ const USAGE = `用法：
   wishproof module check --dir <模块目录> [--from <kicad 的结果目录>]                       # 检查模块；给了 --from 再逐引脚核对回原网表
   wishproof dxf      --dir <工程目录> --file <DXF 文件> [--unit mm|cm|inch|mil] [--layer <图层>] [--scale 1] [--hole-max 6.3]
                        # 读结构图，把板框、开槽、安装孔转成契约的约束；整张图纸时先列候选，再带 --pick <编号> [--features 1,3 或 none] 跑
+  wishproof film     --dir <工程目录> [--step 5]               # 板子画好以后补拍演示素材：3D 转一圈（每隔几度一张）、同角度的空板和装好的板、每层铜一张
   wishproof stats    --dir <工程目录> [--dir <另一个工程>...] [--top 10] [--md]   # 统计运行记录：每个闸门交了几次、退回的问题按规则各多少条；--md 输出给人看的表
   wishproof doctor                                              # 编辑器连没连上、现在是哪一版代码（code）
 
@@ -59,6 +61,7 @@ run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 i
 也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
 dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对，文件在 wish/out-r<版本>/。闸门不能用 contract gate 手工登记通过。
 设环境变量 WISHPROOF_HOST、WISHPROOF_MODEL 时，运行记录的每一条都带上宿主和模型的名字，stats 里能看到。
+对话文字和画图过程的截图默认存进 wish/film/，做演示视频用；WISHPROOF_CAPTURE=0 关掉，=full 时从空白画起、每一步一张。照存档数据重画时设 WISHPROOF_REPLAY=1，素材里会标明是重放。
 run、check、lib、datasheet、module bind 可以加 --session <会话ID> 指定编辑器窗口，默认用第一个打开的。
 参数和值之间用空格；写错的参数会报出来，不会执行。`
 
@@ -178,6 +181,7 @@ const HANDLERS = {
   'module review': given => reviewModules({ from: given['--from'], plan: given['--plan'], library: given['--library'], out: given['--out'] }),
   'module check': given => checkFolder({ dir: projectDir(given), from: given['--from'] }),
   dxf,
+  film: given => filmBoard({ dir: projectDir(given), step: numeric(given, '--step') }),
   stats,
   doctor: () => doctor(),
 }

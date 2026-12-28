@@ -5,9 +5,10 @@
 //      分两步要数据：先只交连接关系，核对后固定在 wish/schematic-connections.json；再交画法。也收一次交齐的。
 // netlist：从编辑器导出网表，逐引脚对照交回的连接关系。
 import { createHash } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { EdaError } from '../eda.js'
+import { filmMode, recordTake, stepOrder } from '../film.js'
 import { readJson, writeWish } from '../json-file.js'
 import { checkValue } from '../library.js'
 import { keptModules, mergeModules, moduleNotes, moduleTexts, PORTS_SCHEMA, readUse } from '../module-use.js'
@@ -526,7 +527,9 @@ export function createErcRunner({ editor, single }) {
 
     let drawn
     try {
-      drawn = await editor.draw(projectDir, { ...plan, remove }, { description: contract.wish })
+      // 单独画一个模块的不是一块板，不采集。
+      const film = single ? undefined : filmMode()
+      drawn = await editor.draw(projectDir, { ...(film === 'full' ? stepOrder(plan, circuit.blocks) : plan), remove, ...(film ? { film } : {}) }, { description: contract.wish })
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `画原理图时${error.message}` }
       throw error
@@ -552,21 +555,35 @@ export function createErcRunner({ editor, single }) {
       ...(drawn.timings ? { timings: drawn.timings } : {}),
       ...(drawn.stats ? { stats: drawn.stats } : {}),
     })
+    const film = extra => (single ? undefined : recordTake(projectDir, { revision, subject: 'schematic', gate: 'erc', film: drawn.film, ...extra }))
     if (drawn.error !== undefined) {
+      await film({ error: drawn.error })
       return { status: 'fail', evidence: SCHEMATIC_JSON, note: `画图中途出错：${drawn.error}。已画的图元记在 ${SCHEMATIC_JSON}，下次重画会先删掉` }
     }
     if (drawn.saved !== true) {
+      await film({ error: '保存失败' })
       return { status: 'fail', evidence: SCHEMATIC_JSON, note: '图画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
     }
-    if (drawn.png) await writeFile(join(projectDir, 'wish', `schematic-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
+    if (!drawn.png) await rm(join(projectDir, 'wish', `schematic-r${revision}.png`), { force: true }).catch(() => {})
+    else await writeFile(join(projectDir, 'wish', `schematic-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
     const exported = await saveProjectFile(projectDir, revision, drawn)
     const evidence = `wish/erc-r${revision}.json`
-    await writeWish(projectDir, `erc-r${revision}.json`, { revision, project: drawn.project.projectName, saved: drawn.saved, ...(exported.project_file ? { project_file: exported.project_file } : {}), violations: drawn.drc })
     const wrong = unexpected(drawn.drc, circuit)
+    await writeWish(projectDir, `erc-r${revision}.json`, { revision, project: drawn.project.projectName, saved: drawn.saved, ...(exported.project_file ? { project_file: exported.project_file } : {}), problems: wrong.length, violations: drawn.drc })
+    const count = (value, from) => ({ value, from })
+    await film({
+      finals: { final: drawn.png ? `wish/schematic-r${revision}.png` : undefined },
+      numbers: {
+        器件: count(circuit.components.length, SCHEMATIC_JSON),
+        功能块: count(circuit.blocks.length, SCHEMATIC_JSON),
+        网络: count(circuit.nets.length, SCHEMATIC_JSON),
+        编辑器检查出的问题: count(wrong.length, evidence),
+      },
+    })
     if (wrong.length > 0) {
       return { status: 'fail', evidence, note: `编辑器原理图检查有 ${wrong.length} 项：${wrong.slice(0, 5).map(describe).join('；')}${exported.warning ?? ''}` }
     }
-    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r${revision}.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 erc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交画法，连接关系不用重交${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
+    return { status: 'pass', evidence, note: `${circuit.components.length} 个器件、${circuit.blocks.length} 个功能块、${circuit.nets.length} 个网络，画法核对和编辑器原理图检查都无问题。${drawn.png ? `原理图截图在 wish/schematic-r${revision}.png` : `这次没有带回原理图截图（${drawn.pngError ?? '没有截到'}），请用户在编辑器里看`}：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 ${style.source} 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 erc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交画法，连接关系不用重交${exported.tail}`, ...(drawn.png ? { image: `wish/schematic-r${revision}.png` } : {}), ...(exported.project_file ? { project_file: exported.project_file } : {}) }
   }, { check: true })
 }
 

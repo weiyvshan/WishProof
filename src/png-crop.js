@@ -71,7 +71,30 @@ export function mirrorPng(png) {
   return assemble(png, width, rows)
 }
 
-/** 图里和每个颜色（“#ff0000”）同色调的像素各有多少，深浅不论。读不懂的图返回 undefined。 */
+/**
+ * 纯黑背景的图里，画出来的东西离画面中心最远到哪：1 是碰到画面边缘，0 是什么都没画。
+ * 四角不是纯黑（背景不对）或图读不懂时返回 undefined。
+ */
+export function extent(png) {
+  const size = pngSize(png)
+  if (size === undefined || size.channels < 3) return undefined
+  const { width, height, channels } = size
+  const rows = pixels(png, size, height)
+  const lit = (row, x) => row[x * channels] + row[x * channels + 1] + row[x * channels + 2] > 0
+  if ([rows[0], rows[height - 1]].some(row => lit(row, 0) || lit(row, width - 1))) return undefined
+  let most = 0
+  for (let y = 0; y < height; y++) {
+    let left = 0
+    while (left < width && !lit(rows[y], left)) left += 1
+    if (left === width) continue
+    let right = width - 1
+    while (!lit(rows[y], right)) right -= 1
+    most = Math.max(most, Math.abs(2 * y + 1 - height) / height, Math.abs(2 * left + 1 - width) / width, Math.abs(2 * right + 1 - width) / width)
+  }
+  return most
+}
+
+/** 图里和每个颜色（“#ff0000”）同色调的像素各有多少，深浅不论；灰的（标尺、网格、焊盘）不算。读不懂的图返回 undefined。 */
 export function countColors(png, colors) {
   const size = pngSize(png)
   if (size === undefined || size.channels < 3) return undefined
@@ -80,7 +103,7 @@ export function countColors(png, colors) {
   for (const row of pixels(png, size, size.height)) {
     for (let i = 0; i < row.length; i += size.channels) {
       const length = Math.hypot(row[i], row[i + 1], row[i + 2])
-      if (length < 60) continue
+      if (length < 60 || Math.max(row[i], row[i + 1], row[i + 2]) - Math.min(row[i], row[i + 1], row[i + 2]) < 12) continue
       wanted.forEach(({ rgb, length: own }, index) => { if ((row[i] * rgb[0] + row[i + 1] * rgb[1] + row[i + 2] * rgb[2]) / (length * own) > 0.98) counts[index] += 1 })
     }
   }
