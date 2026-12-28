@@ -249,6 +249,21 @@ test('dfm：导出 Gerber 读一遍，过了落盘证据；有问题不过；没
   const thin = await createDfmRunner({ editor: fakeEditor({ gerber: gerberFiles({ 'Gerber_BottomLayer.GBL': layer([[10, 'C,0.1016']], `G54D10*\n${line(2, 5, 8, 5)}`) }) }) })({ projectDir: dir, contract })
   assert.equal(thin.status, 'fail')
   assert.match(thin.note, /底层铜上有 1 段线宽只有 0\.102 mm/u)
+  // 用户自己的原理图，封装丝印细、用户同意过：放宽到他同意的线宽，更细的照样不过；没同意过的不放宽
+  const user = confirmed => Promise.all([
+    writeFile(join(dir, 'wish', 'eda.json'), JSON.stringify({ projectUuid: 'copy', schematic: 'user', source: { uuid: 'src' }, board: { name: 'B' } })),
+    writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ source: 'user', project: { uuid: 'copy', name: 'x' }, board: 'B', circuit: { components: [], nets: [], no_connect: [] }, confirmed })),
+  ])
+  const silk = width => createDfmRunner({ editor: fakeEditor({ gerber: gerberFiles({ 'Gerber_TopSilkscreenLayer.GTO': layer([[10, `C,${width}`]], `G54D10*\n${line(3, 7, 6, 7)}`) }) }) })({ projectDir: dir, contract })
+  const [before, record] = await Promise.all(['schematic.json', 'eda.json'].map(name => readFile(join(dir, 'wish', name), 'utf8').catch(() => undefined)))
+  assert.equal((await silk('0.1')).status, 'fail')
+  await user([{ kind: 'thin_silk', refs: ['D3'], thinnest: 0.1 }])
+  const faint = await silk('0.1')
+  assert.deepEqual([faint.status, /D3 的封装丝印比 0\.15 mm 的下限细，用户同意过/u.test(faint.note)], ['pass', true])
+  assert.equal((await silk('0.08')).status, 'fail')
+  await user([])
+  assert.equal((await silk('0.1')).status, 'fail')
+  for (const [name, text] of [['schematic.json', before], ['eda.json', record]]) await (text === undefined ? rm(join(dir, 'wish', name)) : writeFile(join(dir, 'wish', name), text))
   const broken = await createDfmRunner({ editor: { async manufacture() { return { gerber: { name: 'x', size: 5, base64: Buffer.from('hello').toString('base64') } } } } })({ projectDir: dir, contract })
   assert.match(broken.note, /Gerber 包打不开/u)
   const missing = await createDfmRunner({ editor: fakeEditor({ drop: ['gerber'] }) })({ projectDir: dir, contract })

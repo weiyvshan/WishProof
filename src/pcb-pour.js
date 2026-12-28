@@ -203,11 +203,11 @@ function betweenFixed(board, x, y, rules) {
 
 /**
  * 细颈两侧是什么：这一层上离 (x, y) 最近的别的网络的走线、过孔、焊盘或板边，再找一个在它对面的。
- * 返回 [{what, gap}]，gap 是 (x, y) 到它铜边的距离；最多两个，旁边没有东西时为空。
+ * 返回 [{what, gap, ref?}]，gap 是 (x, y) 到它铜边的距离，ref 是焊盘所在的器件；最多两个，旁边没有东西时为空。
  */
 export function neckSides(board, pour, x, y) {
   const near = []
-  const add = (what, gap, tx, ty) => { if (gap <= NECK_REACH) near.push({ what, gap: Math.max(0, round(gap)), dx: tx - x, dy: ty - y }) }
+  const add = (what, gap, tx, ty, ref) => { if (gap <= NECK_REACH) near.push({ what, gap: Math.max(0, round(gap)), dx: tx - x, dy: ty - y, ref }) }
   for (const track of board.tracks) {
     if (track.layer !== pour.layer || track.net === pour.net) continue
     const vx = track.x2 - track.x1
@@ -222,7 +222,7 @@ export function neckSides(board, pour, x, y) {
   }
   for (const pad of board.pads) {
     if (pad.net === pour.net || (pad.layer !== 12 && pad.layer !== pour.layer)) continue
-    add(`焊盘 ${pad.id}${pad.net ? `（${pad.net}）` : ''}`, padToSegment(pad, [x, y], [x, y]), pad.x, pad.y)
+    add(`焊盘 ${pad.id}${pad.net ? `（${pad.net}）` : ''}`, padToSegment(pad, [x, y], [x, y]), pad.x, pad.y, pad.ref)
   }
   if (board.region) {
     for (const [what, contour] of [['板边', board.region.outer], ...board.region.cutouts.map(cutout => [cutout.id, cutout.points])]) {
@@ -247,7 +247,7 @@ export function neckSides(board, pour, x, y) {
   const first = near[0]
   if (first === undefined) return []
   const opposite = near.find(other => other !== first && other.dx * first.dx + other.dy * first.dy < 0)
-  return [first, opposite].filter(Boolean).map(({ what, gap }) => ({ what, gap }))
+  return [first, opposite].filter(Boolean).map(({ what, gap, ref }) => ({ what, gap, ...(ref ? { ref } : {}) }))
 }
 
 /**
@@ -344,16 +344,19 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
         if (owner[other] === owner[cell]) continue
         const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
         if (met.has(pair)) continue
-        met.add(pair)
+        // 改不了的地方不算，也不记成“这两块已经报过”：它们可能在别处还有一条真要改的细颈。
         if (betweenFixed(board, i + 0.5, j + 0.5, rules)) continue
         const sides = neckSides(board, pour, i + 0.5, j + 0.5)
+        // 夹在同一个器件的两个焊盘中间：宽度由封装定死，改不了（排针的脚之间、0805 的两个焊盘之间都是这样）。
+        if (sides.length === 2 && sides[0].ref !== undefined && sides[0].ref === sides[1].ref) continue
+        met.add(pair)
         const between = sides.length === 2
           ? `夹着它的是 ${sides[0].what} 和 ${sides[1].what}。`
           : sides.length === 1 ? `它旁边是 ${sides[0].what}，另一侧 ${NECK_REACH} mil 内没有别的网络的铜。` : ''
         issues.push({
           kind: 'pour_neck',
           at: [round(i + 0.5), round(j + 0.5)],
-          between: sides,
+          between: sides.map(({ what, gap }) => ({ what, gap })),
           message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块。${between}把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层`,
         })
       }

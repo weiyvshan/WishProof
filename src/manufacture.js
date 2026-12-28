@@ -526,7 +526,8 @@ function length(text) {
 
 /**
  * 核对贴片坐标。rows 是 parseTable 的结果；refs 是板上应有的位号；box 是 Gerber 板框的范围（毫米，可缺）。
- * planned 是画板时的摆放：Map 位号 → {side: 'T' | 'B', x, y, rotation}（毫米，相对板框左下角，从顶面看），有它时逐个比面、坐标和角度。
+ * planned 是画板时的摆放：Map 位号 → {side: 'T' | 'B', x, y, rotation, mid?: [x, y]}（毫米，相对板框左下角，从顶面看），有它时逐个比面、坐标和角度。
+ * x、y 是器件原点，对应文件里的 Ref X、Ref Y；mid 是各焊盘中心的中点，对应 Mid X、Mid Y（V4.1.148 实测）。焊盘不以原点对称的封装，两样不一样。
  * 返回 {placed: [{ref, x, y, layer, rotation}], problems}。
  */
 export function checkPlacement(rows, refs, box, planned) {
@@ -551,7 +552,13 @@ export function checkPlacement(rows, refs, box, planned) {
       const name = { T: '顶面', B: '底面' }
       const side = row.Layer.trim().charAt(0).toUpperCase()
       if (name[side] && side !== want.side) problems.push(`${ref} 在贴片坐标里是${name[side]}，板上放在${name[want.side]}`)
-      if (box !== undefined && Math.hypot(x - box[0] - want.x, y - box[1] - want.y) > 0.05) problems.push(`${ref} 在贴片坐标里的位置是 (${round(x - box[0])}, ${round(y - box[1])}) mm，板上是 (${round(want.x)}, ${round(want.y)}) mm`)
+      if (box !== undefined) {
+        const off = (a, b, [wx, wy]) => Math.hypot(a - box[0] - wx, b - box[1] - wy) > 0.05
+        const wrong = (what, a, b, [wx, wy]) => problems.push(`${ref} 在贴片坐标里的${what}是 (${round(a - box[0])}, ${round(b - box[1])}) mm，板上是 (${round(wx)}, ${round(wy)}) mm`)
+        const [refX, refY] = [length(row['Ref X']), length(row['Ref Y'])]
+        if (refX !== undefined && refY !== undefined && off(refX, refY, [want.x, want.y])) wrong('原点', refX, refY, [want.x, want.y])
+        else if (off(x, y, want.mid ?? [want.x, want.y])) wrong('位置', x, y, want.mid ?? [want.x, want.y])
+      }
       const turn = (((Number(row.Rotation ?? 0) - want.rotation) % 360) + 360) % 360
       if (!(Math.min(turn, 360 - turn) <= 0.5)) problems.push(`${ref} 在贴片坐标里转了 ${row.Rotation}°，板上是 ${want.rotation}°`)
     }

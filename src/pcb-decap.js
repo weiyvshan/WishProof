@@ -19,7 +19,7 @@ const least = values => values.reduce((best, value) => Math.min(best, value), In
  * board、nets、rules 同 checkBoard。padToPoint(pad, x, y) 是焊盘边缘到一点的距离。
  * joined(pad, through, layer)：焊盘和过孔（或通孔焊盘）在 layer 这一层上有没有用铜连着。
  * waived：{位号: 约束编号}，用户同意输入电容放另一面的芯片。
- * 返回 [{kind, message}]：decap_far、decap_side 摆放时就能查；decap_via 要等布线之后。
+ * 返回 [{kind, message}]：decap_far、decap_side、decap_loop 摆放时就能查；decap_via 要等布线之后。
  */
 // 用户自己的原理图里，芯片也有叫 IC1 的，位号也有小写、带下划线的。只放宽到这里：CN1 是插座，不能当成电容。
 const CHIP = /^(?:U|IC)[_-]?\d/iu
@@ -97,7 +97,14 @@ export function checkDecaps({ board, nets, rules, padToPoint, joined, waived = {
       })))
       if (pairs.length === 0) continue
       const close = pairs.filter(pair => pair.distance <= rules.decap + TOL)
-      if (close.some(pair => pair.same)) continue
+      const beside = close.filter(pair => pair.same)
+      if (beside.length > 0) {
+        // 开关电源的输入电容，地这一头也要近：高频电流从电容流进芯片，再从芯片的地脚流回电容，两头都近环才小。
+        if (switching.length === 0 || output.has(net) || grounds.length === 0) continue
+        const back = nearest(beside.map(({ cap }) => ({ cap, ...nearest(grounds.map(pin => ({ pin, distance: Math.hypot(pin.x - cap.cold.x, pin.y - cap.cold.y) }))) })))
+        if (back.distance > rules.decap + TOL) issues.push({ kind: 'decap_loop', message: `${ref} 是开关电源芯片，输入电容 ${back.cap.ref} 的电源脚够近，地却离芯片的地脚 ${back.pin.id} 有 ${round(back.distance)} mil，超过 ${rules.decap} mil，高频回路太大。把电容转个方向或挪一挪，让两个焊盘都靠近 ${ref} 的电源脚和地脚` })
+        continue
+      }
       if (close.length === 0) {
         const best = nearest(pairs)
         issues.push({ kind: 'decap_far', message: `${ref} 的电源 ${net}：最近的去耦电容 ${best.cap.ref} 离 ${best.pin.id} 有 ${Math.round(best.distance * 1000) / 1000} mil，超过 ${rules.decap} mil（约 ${Math.round(rules.decap * 0.254) / 10} mm）。把电容挪到电源脚旁边，电源先经过电容再进引脚` })

@@ -121,10 +121,20 @@ export function readCircuit({ placed, components, footprints = {}, erc, imported
 
   // 封装本身的毛病：画完板才报，那时已经改不了。自己画图的工程在选型时查，这里没有选型，开工前就查。
   const unread = []
+  const faint = []
   for (const [id, group] of groupBy(components.filter(item => item.footprintId), item => item.footprintId)) {
     const refs = sorted(group.map(item => item.ref))
     if (footprints[id] === undefined || footprints[id].error !== undefined) { unread.push(...refs); continue }
-    for (const { what, then } of footprintFaults(footprints[id])) stop('footprint', refs, `${some(refs)} 的${what}：${then}。请换一个封装，或者在封装里改好（封装 ${group[0].footprint}）`)
+    for (const { kind, what, then, thinnest, listed } of footprintFaults(footprints[id])) {
+      // 丝印细只是印得淡，立创的封装里很常见，不为它拦下用户的工程；焊盘离槽孔太近是真的画不了。
+      if (kind === 'silk') faint.push({ refs, thinnest, listed })
+      else stop('footprint', refs, `${some(refs)} 的${what}：${then}。请换一个封装，或者在封装里改好（封装 ${group[0].footprint}）`)
+    }
+  }
+  // thinnest 是用户同意的最细线宽（毫米），导出后 dfm 照它放宽。
+  if (faint.length > 0) {
+    faint.sort((a, b) => inOrder(a.refs[0], b.refs[0]))
+    confirm.push({ kind: 'thin_silk', refs: sorted(faint.flatMap(item => item.refs)), thinnest: Math.min(...faint.map(item => item.thinnest)), message: `封装里的丝印线太细：${faint.map(item => `${some(item.refs, 6)}（${item.listed}）`).join('、')}，低于 0.15 mm 的下限，印出来可能淡或断线，不影响电路。介意就在原工程里换封装或改封装` })
   }
   ask('footprint_unread', sorted(unread), `读不到封装的内容：${some(sorted(unread))}。封装丝印太细、焊盘离槽孔太近这两样没有查，要到画完板才知道`)
 

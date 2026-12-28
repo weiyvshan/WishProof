@@ -7,6 +7,7 @@
 // 四层板另有 15（内层 1）、16（内层 2）；通孔焊盘的层是 12（每层都有铜）。
 // 器件的 layer 是它放在哪一面：1 顶层（省略时）、2 底层。坐标一律按从顶面看；放在底层的封装先上下镜像（y 取反）
 // 再旋转（V4.1.140 实测）。位号也一样用 0、90：底层的字由编辑器镜像，从背面看就是正的。
+import { isLightBranch } from './pcb-branch.js'
 import { checkDecaps } from './pcb-decap.js'
 import { LAYER_FACE, SIDE_LAYER } from './sides.js'
 
@@ -16,6 +17,7 @@ export const PCB_RULES = {
   slot: 12,           // 走线、过孔、别的器件的焊盘到槽孔（编辑器和铜到板边同一档，11.8；同一封装里的焊盘是 6，选器件时查）
   minWidth: 6,        // 最细走线
   powerWidth: 15,     // 电源网络走线的下限，另按电流用 IPC-2221 核对
+  neck: 80,           // 焊盘比电源线窄时，离焊盘中心这么远以内可以收窄到焊盘那么宽
   viaHole: 12,        // 过孔最小孔径
   viaRing: 6,         // 过孔最小环宽（单边），0.15 mm：嘉立创博客给的设计目标，工艺下限更小
   decap: 200,         // 芯片电源脚到同网络去耦电容焊盘的最大距离（中心到中心），约 5 mm
@@ -42,9 +44,9 @@ export function silkFloorMm(rules = PCB_RULES) {
 
 /** 摆放定下来就能查的问题（器件、焊盘离板边、去耦电容的距离、位号丝印）；摆放这一步只核对这些。 */
 export const PLACEMENT_KINDS = new Set([
-  'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far',
+  'off_board', 'body_overlap', 'body_gap', 'pad_edge', 'outline_on_pad', 'slot_pad', 'decap_far', 'decap_loop',
   'label_missing', 'label_no_room', 'label_direction', 'label_size', 'label_off_board', 'label_on_pad', 'label_on_body', 'label_far', 'label_overlap', 'label_row_side', 'label_row_align',
-  'text_direction', 'text_size', 'text_off_board', 'text_on_pad', 'text_on_body', 'text_overlap', 'text_on_hole',
+  'text_direction', 'text_size', 'text_wrong_pin', 'text_off_board', 'text_on_pad', 'text_on_body', 'text_overlap', 'text_on_hole',
   'hole_body', 'label_on_hole', 'port_facing', 'port_position', 'port_side', 'decap_side', 'side_not_allowed', 'side_zone', 'connector_back',
 ])
 
@@ -290,9 +292,9 @@ export function labelLength(measured, size) {
   return round(((measured.length - LABEL_DEFAULT.stroke) * size) / measured.size + LABEL_DEFAULT.stroke)
 }
 
-// 自己加的丝印文字画之前量不到长度，按每个字的宽估：编辑器默认字体里字母数字平均约 0.5 倍字高，留一点余量；汉字按一个多字高。
+// 自己加的丝印文字画之前量不到长度，按每个字的宽估：编辑器默认字体里字母数字约 0.5～0.6 倍字高，下划线和 W、M 更宽（V4.1.148 量过 18 个引脚名）；汉字按一个多字高。
 // 画完读回真实的文字框再查一遍。
-const textLength = (text, size) => round([...text].reduce((sum, char) => sum + (char.codePointAt(0) < 0x2000 ? 0.6 : 1.1), 0) * size + LABEL_DEFAULT.stroke)
+const textLength = (text, size) => round([...text].reduce((sum, char) => sum + (char.codePointAt(0) >= 0x2000 ? 1.1 : char === '_' ? 0.9 : /[WM]/u.test(char) ? 0.8 : 0.6), 0) * size + LABEL_DEFAULT.stroke)
 
 // 两个矩形 [minX, minY, maxX, maxY] 之间的距离；重叠时为负数（重叠的深度）。
 export function boxGap(a, b) {
@@ -668,6 +670,22 @@ function mergeIssues(issues) {
   return out.map(({ group, worst, count, ...issue }) => (count > 1 ? { ...issue, message: `${issue.message}（这条线另有 ${count - 1} 段同样的问题，上面是最严重的一段）` } : issue))
 }
 
+const SOCKET = /^(?:J|CN|P|H|CON|X)[_-]?\d/iu
+/**
+ * 插座旁边标的网络名，离它最近的脚却是别的网络：照着接线会接错。双排针两排不是同一组信号时最容易标到另一排旁边。
+ * 只管文字正好是网络名、附近这个插座上又确实有这个网络的脚的。没问题返回 undefined。
+ */
+function wrongPin(text, board, nets) {
+  const nameOf = net => String(nets[net]?.schematic ?? net).toUpperCase()
+  const word = text.text.trim().toUpperCase()
+  const pins = board.pads.filter(pad => SOCKET.test(pad.ref) && pad.net !== '').map(pad => ({ pad, gap: boxGap(text.box, padBox(pad)) })).filter(({ gap }) => gap <= 200).sort((a, b) => a.gap - b.gap)
+  const [closest] = pins
+  if (closest === undefined || nameOf(closest.pad.net) === word) return undefined
+  const right = pins.find(({ pad }) => pad.ref === closest.pad.ref && nameOf(pad.net) === word)
+  if (right === undefined || right.gap <= closest.gap + 5) return undefined
+  return `丝印文字“${text.text}”离 ${closest.pad.id}（${nets[closest.pad.net]?.schematic ?? closest.pad.net}）最近，${right.pad.id} 才是 ${text.text}：照着接线会接错。挪到 ${right.pad.id} 那一排旁边，或者把 ${closest.pad.ref} 转个方向`
+}
+
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
@@ -676,7 +694,7 @@ const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y
  * waived：契约里用户同意输入电容放另一面的开关电源芯片，{位号: 约束编号}。
  * 返回问题列表 [{kind, message}]，全部要清零。
  */
-export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
+export function checkBoard(board, { rules = PCB_RULES, nets, waived, light = new Set() } = {}) {
   const issues = []
   const add = (kind, message, group, worst = 0) => issues.push({ kind, message, ...(group !== undefined ? { group, worst } : {}) })
   const { width: W, height: H, region } = board
@@ -720,6 +738,13 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
 
   // 2. 走线本身：线宽、方向、在板内。
   const power = net => nets?.[net]?.kind === 'power'
+  // 只供 1 kΩ 以上电阻的支路（反馈取样、上拉）电流很小，不按整条网络的电流加宽。
+  const branch = track => light.size > 0 && isLightBranch(board, board.tracks.indexOf(track), light)
+  // 细脚距芯片的电源脚比电源线还窄，照满宽画会碰到旁边的脚：焊盘附近的一段收窄到焊盘的宽度，电流的瓶颈本来就在引脚上。
+  const necked = (track, need) => board.pads.some((pad) => {
+    const narrow = Math.min(pad.w, pad.h)
+    return pad.net === track.net && padOnLayer(pad, track.layer) && narrow < need && track.width >= narrow - 1 && [[track.x1, track.y1], [track.x2, track.y2]].every(([x, y]) => Math.hypot(x - pad.x, y - pad.y) <= rules.neck + TOL)
+  })
   for (const track of board.tracks) {
     const dx = Math.abs(track.x2 - track.x1)
     const dy = Math.abs(track.y2 - track.y1)
@@ -732,11 +757,11 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     if (power(track.net)) {
       const amps = board.currents?.[track.net]
       const need = Math.max(rules.powerWidth, amps ? Math.ceil(widthForCurrent(amps)) : 0)
-      if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}${amps ? `，${amps} A` : ''}）线宽 ${track.width} mil，电源线至少 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
+      if (track.width < need - TOL && !necked(track, need) && !branch(track)) add('power_width', `${track.id}（${track.net}${amps ? `，${amps} A` : ''}）线宽 ${track.width} mil，电源线至少 ${need} mil（引脚比这还窄的，只有离焊盘中心 ${rules.neck} mil 以内可以收窄到焊盘的宽度；末端只接 1 kΩ 以上电阻的支路不受这一条限制）`, `power_width|${lineOf(track.id)}`, track.width)
     } else if (nets?.[track.net]?.kind === 'signal' && board.currents?.[track.net] > 0) {
       // 名字看不出是电源（5V_USB、电机输出），但写明了电流：照电流核对。
       const need = Math.ceil(widthForCurrent(board.currents[track.net]))
-      if (track.width < need - TOL) add('power_width', `${track.id}（${track.net}，${board.currents[track.net]} A）线宽 ${track.width} mil，这个电流至少要 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
+      if (track.width < need - TOL && !necked(track, need) && !branch(track)) add('power_width', `${track.id}（${track.net}，${board.currents[track.net]} A）线宽 ${track.width} mil，这个电流至少要 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
     }
   }
   if (nets !== undefined) {
@@ -989,6 +1014,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
       else if (label === undefined || label.visible === false) add('label_missing', `${comp.ref} 的位号没有显示在${LAYER_FACE[layerOf(comp)].replace('面', '层')}丝印上`)
     }
     const shown = [...labels.filter(label => label.visible !== false), ...(board.texts ?? [])]
+    if (nets !== undefined) for (const text of board.texts ?? []) { const wrong = wrongPin(text, board, nets); if (wrong) add('text_wrong_pin', wrong) }
     const nameOf = item => (item.text === undefined ? `${item.ref} 的位号丝印` : `丝印文字“${item.text}”`)
     for (const label of shown) {
       const name = nameOf(label)

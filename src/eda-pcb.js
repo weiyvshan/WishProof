@@ -252,7 +252,7 @@ async function captureEach(whole, views) {
 }
 async function captureSides(whole) {
   const { palette, ...sides } = await captureEach(whole, [['top', 1, [1, 3, 11, 12]], ['bottom', 2, [2, 4, 11, 12]]]);
-  return { colors: [palette[1], palette[2]], ...sides };
+  return { colors: [palette[1], palette[2]], outline: palette[11], ...sides };
 }
 `
 
@@ -526,6 +526,7 @@ try {
   await filmSettle();
   enter('截图');
   try {
+    await widenCanvas(600);
     await eda.pcb_Document.zoomToBoardOutline();
     await sleep(1500);
     out.png = await captureImage();

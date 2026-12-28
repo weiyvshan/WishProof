@@ -158,14 +158,14 @@ export function footprintFaults(pkg, { rules = PCB_RULES } = {}) {
     }
     if (thin.size > 0) {
       const listed = [...thin].sort((a, b) => a[0] - b[0]).map(([mm, times]) => `${times} 段 ${mm} mm`).join('、')
-      faults.push({ what: `封装丝印太细（${listed}，下限 ${round(floor)} mm）`, then: '导出制造文件后 dfm 过不了，封装里的丝印在布局布线时改不了' })
+      faults.push({ kind: 'silk', thinnest: Math.min(...thin.keys()), listed, what: `封装丝印太细（${listed}，下限 ${round(floor)} mm）`, then: '导出制造文件后 dfm 过不了，封装里的丝印在布局布线时改不了' })
     }
   }
   if (Array.isArray(pkg?.pads) && Array.isArray(pkg?.slots)) {
     const near = slotGaps(pkg).filter(item => item.gap < rules.clearance - 0.01).sort((a, b) => a.gap - b.gap)
     if (near.length > 0) {
       const listed = near.slice(0, 4).map(item => `焊盘 ${item.pad} 离槽孔 ${Math.round(item.gap * 100) / 100} mil`).join('、')
-      faults.push({ what: `封装自己的焊盘离槽孔太近（${listed}${near.length > 4 ? ` 等 ${near.length} 处` : ''}，要 ${rules.clearance} mil）`, then: '摆到板上编辑器 DRC 会报焊盘和槽孔（Slot Region）间距不足，挪器件、改走线都解决不了' })
+      faults.push({ kind: 'slot', what: `封装自己的焊盘离槽孔太近（${listed}${near.length > 4 ? ` 等 ${near.length} 处` : ''}，要 ${rules.clearance} mil）`, then: '摆到板上编辑器 DRC 会报焊盘和槽孔（Slot Region）间距不足，挪器件、改走线都解决不了' })
     }
   }
   return faults

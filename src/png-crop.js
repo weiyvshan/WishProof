@@ -110,6 +110,24 @@ export function countColors(png, colors) {
   return counts
 }
 
+/** 图里和这个颜色（“#ff00ff”）同色调的像素占的范围 [x, y, 宽, 高]，深浅不论（编辑器画出来比图层颜色暗一半）；没有或图读不懂时返回 undefined。 */
+export function colorBox(png, color) {
+  const size = pngSize(png)
+  if (size === undefined || size.channels < 3 || !/^#[0-9a-f]{6}/iu.test(color ?? '')) return undefined
+  const rgb = [1, 3, 5].map(at => Number.parseInt(color.slice(at, at + 2), 16))
+  const own = Math.hypot(...rgb)
+  let [left, top, right, bottom] = [Infinity, Infinity, -1, -1]
+  for (const [y, row] of pixels(png, size, size.height).entries()) {
+    for (let x = 0; x < size.width; x++) {
+      const [a, b, c] = [row[x * size.channels], row[x * size.channels + 1], row[x * size.channels + 2]]
+      const length = Math.hypot(a, b, c)
+      if (length < 100 || (a * rgb[0] + b * rgb[1] + c * rgb[2]) / (length * own) < 0.995) continue
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = y
+    }
+  }
+  return right < 0 ? undefined : [left, top, right - left + 1, bottom - top + 1]
+}
+
 /** 裁出 [x, y, 宽, 高]，超出图的部分去掉。 */
 export function cropPng(png, [left, top, wide, tall]) {
   const size = pngSize(png)

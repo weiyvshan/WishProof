@@ -7,21 +7,23 @@
 // geometry：从编辑器读回板上实际的图元，再做一遍本地检查（断头线、锐角、直角、未布通飞线）。
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EdaError } from '../eda.js'
 import { filmMode, recordTake } from '../film.js'
 import { readJson, writeWish } from '../json-file.js'
 import { toBoard, toParts } from '../eda-pcb.js'
-import { countColors, mirrorPng } from '../png-crop.js'
+import { colorBox, countColors, cropPng, mirrorPng } from '../png-crop.js'
 import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeepouts, holePads, mechanicalBlock } from '../fixed.js'
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
+import { lightRefs } from '../pcb-branch.js'
 import { netPads, priorPlacement, priorRouting, renameAutoNets } from '../pcb-previous.js'
+import { tidyTracks } from '../pcb-tidy.js'
 import { hideWish, labelMaps } from '../label-map.js'
 import { HIDE_FORMAT, readLayersItem } from '../make-value.js'
 import { placeLabels } from '../label-place.js'
@@ -265,7 +267,7 @@ function pcbRouting(rules, layers = 2) {
 - tracks 每条写 net、layer、width 和一串拐点 points。tracks、vias、pours、currents 里的网络名一律写 nets 的 name（编辑器里的名字，块内直连的是 $1N… 这样的自动名），schematic 只是原理图里的原名。点可以写 "位号.焊盘号"（如 "U1.4"，程序换成这个焊盘的中心）或 [x, y]。线头必须落在同网络的焊盘中心、过孔中心或另一段同网络走线上，不留断头。
 - 只走 0°、45°、90° 方向。走线中间的拐弯用 45° 倒角，不留 90° 直角；任何两段线的夹角都不小于 90°。在焊盘、过孔上两条线垂直引出，以及 T 形接头不算拐弯。焊盘中心常不是整数，斜线的拐点照着焊盘坐标算：45° 时横、竖走的距离相等。
 - 从细长焊盘（长宽比大于 1.15）出线：先沿焊盘长轴走出焊盘，再拐弯；拐点放在焊盘外。
-- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA；加上 "scope":"drc"，表示只用于画板，不用重做前面的闸门），再引用它。不要自己取一个数。
+- 线宽：信号线常用 10 mil，最细 ${rules.minWidth} mil；电源网络至少 ${rules.powerWidth} mil，并按电流核对（IPC-2221，1 oz 外层、温升 10 ℃：1 A 约需 ${Math.ceil(widthForCurrent(1))} mil，2 A 约需 ${Math.ceil(widthForCurrent(2))} mil）。引脚比要求的线宽还窄时，离焊盘中心 ${rules.neck} mil 以内可以收窄到焊盘的宽度，出来以后马上加宽或打过孔。currents 写出每个电源网络的最大电流和出处：{"网络": {"amps": 电流（A）, "from": "约束编号"}}，from 是契约里写着这个电流的那一条，程序会拿它和契约对。契约里没有这个数（用户没说，或者是你从数据手册、几路相加算出来的）：先向用户确认，用 contract upsert 记成一条 electrical 约束（取值里写上电流，如 520mA；加上 "scope":"drc"，表示只用于画板，不用重做前面的闸门），再引用它。不要自己取一个数。
 - 不同网络的铜之间至少 ${rules.clearance} mil；走线、过孔离板边至少 ${rules.edge} mil，离槽孔（slots）至少 ${rules.slot} mil，哪个网络都一样，每一层都要让开。间距按铜的边算：线中心到焊盘边至少 ${rules.clearance} mil 加半个线宽。
 - vias 写 net、x、y，默认孔径 ${VIA_DEFAULT.hole}、外径 ${VIA_DEFAULT.diameter} mil；自己写 hole、diameter 时孔径不小于 ${rules.viaHole}、单边环宽不小于 ${rules.viaRing} mil。过孔不打在焊盘上（不做塞孔时焊料会被孔吸走），打在焊盘外，用短线引回焊盘中心。每个过孔都要真的换层：至少两层各有走线或同网络覆铜接它。
 - 去耦电容和芯片不在同一面时：电源脚和电容的电源焊盘各用短线接到同一个过孔（网络有内层平面时可以各接一个），两段加起来不超过 ${rules.decapPath} mil；电容的地脚、芯片离这个电源脚最近的地脚，${rules.decapGround} mil 以内各有一个接上的接地过孔，可以是同一个。底层的贴片焊盘走线写 layer 2。
@@ -609,8 +611,10 @@ function sidesSummary(board, plan, { waived }) {
  * 顶面、底面各一张截图：核对截到的确实是那一面（这一面的铜的颜色要比另一面多），底面的左右镜像，存成 wish/pcb-r<版本>-top.png、-bottom.png。
  * 编辑器刷新得慢，截错、截不到都有可能：不对的不存，返回存下的 {top?, bottom?}。
  */
-async function saveSides(projectDir, revision, sides) {
+async function saveSides(projectDir, revision, sides, board) {
   const saved = {}
+  const zoom = `wish/pcb-r${revision}-zoom`
+  await rm(join(projectDir, zoom), { recursive: true, force: true }) // 同一版重画过的，旧图对不上了
   for (const [index, name] of ['top', 'bottom'].entries()) {
     if (typeof sides?.[name] !== 'string') continue
     const png = Buffer.from(sides[name], 'base64')
@@ -619,6 +623,14 @@ async function saveSides(projectDir, revision, sides) {
     if (counts === undefined || counts[index] <= counts[1 - index]) continue
     saved[name] = `wish/pcb-r${revision}-${name}.png`
     await writeFile(join(projectDir, saved[name]), name === 'bottom' ? mirrorPng(png) : png)
+    // 按板框裁成几块，看走线用：整板一张图缩小了看，几 mil 的小弯看不出来。
+    const box = colorBox(png, sides.outline)
+    for (const [i, part] of (box ? zoomTiles(board, box) : []).entries()) {
+      await mkdir(join(projectDir, zoom), { recursive: true })
+      const image = cropPng(png, part)
+      await writeFile(join(projectDir, zoom, `${name}-${i + 1}.png`), name === 'bottom' ? mirrorPng(image) : image)
+      saved.zoom = zoom
+    }
   }
   return saved
 }
@@ -631,7 +643,7 @@ const describe = violation => `${violation.errorType}${violation.obj1Type ? `（
  * 等 drc 登记通过之后才由 geometry 发现，就只能开新版本了。
  * actual：{components, copper, ratlines}。返回 {board, keepouts, issues}。
  */
-function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
+function readBack(actual, { plan, contract, schematic, light, rules, oldTexts = [] }) {
   const places = fixedPlaces(contract, rules)
   const keepouts = [...keepoutBoxes(plan), ...holeKeepouts(places.holes, plan.board)]
   const { size, shape } = boardOutline(contract)
@@ -651,7 +663,7 @@ function readBack(actual, { plan, contract, schematic, rules, oldTexts = [] }) {
     // 两脚器件翻不翻面，焊盘位置可能一样，要单独核对放在哪一面。放错面会引出一串断头线，所以先报这个。
     const planned = new Map((plan.components ?? []).map(item => [item.ref, SIDE_LAYER[item.side ?? 'top']]))
     for (const comp of board.comps) if (planned.has(comp.ref) && planned.get(comp.ref) !== comp.layer) issues.push({ kind: 'side_mismatch', message: `${comp.ref} 在编辑器里放在${LAYER_FACE[comp.layer]}，计划要放${LAYER_FACE[planned.get(comp.ref)]}` })
-    issues.push(...checkBoard(board, { rules, nets, waived: sides.waived }))
+    issues.push(...checkBoard(board, { rules, nets, waived: sides.waived, light }))
     const mounts = holePads(places.holes, nets)
     const { assigned, problems } = assignPorts(plan, places.ports, toParts(actual.components))
     issues.push(...problems.map(message => ({ kind: 'port_unassigned', message })), ...mounts.problems.map(message => ({ kind: 'hole_net', message })), ...compareHoles(places.holes, board.holes, mounts.pads), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned))
@@ -721,11 +733,11 @@ async function openBoard({ editor, rules, projectDir, contract, check }) {
   if (mounts.problems.length > 0) return { blocked: `${mounts.problems.join('；')}。原理图里有的网络：${Object.entries(nets).map(([name, net]) => net.schematic ?? name).slice(0, 30).join('、')}。告诉用户，用 contract revise 改这条约束，或者改原理图` }
   stack.mounts = mounts.pads
   const previous = await readJson(projectDir, PCB_JSON)
-  return { ctx: { editor, rules, projectDir, contract, check, schematic, layerTotal, stack, size, shape, sides, places, hide, parts, nets, previous, basis: basisOf(parts, nets) } }
+  return { ctx: { editor, rules, projectDir, contract, check, schematic, layerTotal, stack, size, shape, sides, places, hide, parts, nets, light: await smallLoads(projectDir, schematic), previous, basis: basisOf(parts, nets) } }
 }
 
 /** 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。 */
-function resolveBoard({ rules, parts, nets, stack, places, shape, sides, hide }, plan) {
+function resolveBoard({ rules, parts, nets, light, stack, places, shape, sides, hide }, plan) {
   const { board, problems } = resolvePlan(plan, parts, nets, stack)
   const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
   if (shape !== undefined) board.region = regionOf(shape)
@@ -734,7 +746,7 @@ function resolveBoard({ rules, parts, nets, stack, places, shape, sides, hide },
     // 没写坐标的位号在这里放。布线之后再算一次：过孔的位置这时才知道。
     placeLabels(board, parts, { rules, holes: places.holes, hide })
   }
-  return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
+  return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived, light }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
 }
 
 /**
@@ -894,8 +906,24 @@ async function settlePlacement(ctx, data, before) {
   }
 }
 
+const TIDY_NAME = 'pcb-tidy.json'
+/** 走线能拉直很多时返回拉直后的 {data, before, after}，差不多直了的返回 undefined。拉直的结果过不了检查也当没有。 */
+function tidier(ctx, data) {
+  const { board } = resolveBoard(ctx, data)
+  const { tracks, before, after } = tidyTracks(data.tracks, board, { rules: ctx.rules })
+  if (before - after < Math.max(10, before * 0.1)) return undefined
+  const again = resolveBoard(ctx, { ...data, tracks })
+  return again.problems.length === 0 && again.inspect().length === 0 ? { data: { tracks }, before, after } : undefined
+}
+
+/** 只流过很小电流的电阻的位号。取值在原理图里，自己画图的工程在选型表里。 */
+async function smallLoads(projectDir, schematic) {
+  const chosen = new Map(((await readJson(projectDir, 'wish/selection.json'))?.parts ?? []).map(part => [part.lcsc, part.value]))
+  return lightRefs((schematic?.circuit?.components ?? []).map(item => ({ ref: item.ref, value: item.value ?? chosen.get(item.lcsc) })))
+}
+
 /** 第三步，布线：连同固定好的摆放一起核对。返回 {needs}、{checked}，或可以画的 {data, board, notes}。 */
-function settleRouting(ctx, placement, given) {
+async function settleRouting(ctx, placement, given) {
   const { contract, check, rules, places, sides, hide, size, shape, orderOf } = ctx
   const data = { ...pick(placement, PLACEMENT_KEYS), ...renameAutoNets(pick(given, ROUTING_KEYS), ctx.parts) }
   const { board, problems, notes, inspect } = resolveBoard(ctx, data)
@@ -907,8 +935,21 @@ function settleRouting(ctx, placement, given) {
   if (late.length > 0) return askPlacement(ctx, late)
   const issues = inspect()
   if (issues.length > 0) return askRouting(ctx, placement, [...issues.map(issue => issue.message), ...roomAdvice(issues, hide)])
+  const tidied = tidier(ctx, data)
+  if (tidied !== undefined) {
+    await writeWish(ctx.projectDir, TIDY_NAME, { drc: { ...pick(given, ROUTING_KEYS), ...tidied.data } })
+    return askRouting(ctx, placement, [`走线太碎：${tidied.before} 段里有 ${tidied.before - tidied.after} 段是多余的小弯，拉直以后只要 ${tidied.after} 段，头尾和过孔都不用动。多半是寻路脚本按格点走、焊盘中心又不在格点上留下的。拉直好的走线在 wish/${TIDY_NAME}（drc 这一项就能直接交），放大看过没问题就交它；也可以改自己的脚本`])
+  }
   if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
   return { data, board, notes }
+}
+
+/** 板子在图里占 [left, top, wide, tall]，分成几块：每块约 1000 mil 见方，最多 3 × 3，从左上到右下一行一行排，边上各多带一点。 */
+export function zoomTiles({ width, height }, [left, top, wide, tall]) {
+  const [across, down] = [width, height].map(size => Math.max(1, Math.min(3, Math.round(size / 1000))))
+  if (across * down === 1) return []
+  const [w, h] = [wide / across, tall / down]
+  return Array.from({ length: across * down }, (_, i) => [left + (i % across) * w - w * 0.03, top + Math.floor(i / across) * h - h * 0.03, w * 1.06, h * 1.06].map(Math.round))
 }
 
 /** 照核对过的计划画板、保存，返回闸门的结论。 */
@@ -983,10 +1024,10 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
 }
 
 /** 画好、存好之后：留下截图和位号图，核对编辑器 DRC、飞线、覆铜和读回来的板。 */
-async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide }, { data, board, notes, drawn, oldTexts, record }) {
+async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide, light }, { data, board, notes, drawn, oldTexts, record }) {
   const revision = contract.revision
   if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
-  const shots = await saveSides(projectDir, revision, drawn.sides)
+  const shots = await saveSides(projectDir, revision, drawn.sides, board)
   // 同一版重画、这次没截到的，不能留着上一次的让人去看；正被别的程序开着、删不掉的就算了
   for (const [name, taken] of [['', drawn.png], ['-top', shots.top], ['-bottom', shots.bottom]]) if (!taken) await rm(join(projectDir, 'wish', `pcb-r${revision}${name}.png`), { force: true }).catch(() => {})
   const shotText = `${shots.top ? `，只看顶面的是 ${shots.top}` : ''}${shots.bottom ? `，只看底面的是 ${shots.bottom}（已左右镜像，就是翻过板子看到的样子）` : ''}${shots.top && shots.bottom ? '' : `（${[shots.top ? '' : '顶面', shots.bottom ? '' : '底面'].filter(Boolean).join('、')}的单独截图这次没截到，看这张全图；底面的器件在全图里是暗的、反的）`}`
@@ -998,7 +1039,7 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
   const mapText = maps.length > 0 ? `。${board.labelsHidden.size} 个位号放不下，按契约 ${hide?.id} 没有印：${[...board.labelsHidden].join('、')}${viaNote(board)}。位号图在 ${maps.map(({ name }) => `wish/label-map-r${revision}-${name}.svg`).join('、')}，每个器件都标了位号，焊接、维修时对着看，告诉用户` : ''
 
   // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-  const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, rules, oldTexts }) : undefined
+  const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, light, rules, oldTexts }) : undefined
   const filled = back?.board
   const poured = filled ? checkPours(filled, { rules }) : []
   // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
@@ -1051,7 +1092,7 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
   return {
     status: 'pass',
     evidence,
-    note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}${drawn.png ? `截图在 wish/pcb-r${revision}.png${shotText}` : `这次没有带回全图（${drawn.pngError ?? '没有截到'}）${shots.top || shots.bottom ? shotText : ''}，请用户在编辑器里看`}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
+    note: `${board.comps.length} 个器件、${drawn.created.lines} 段走线、${drawn.created.vias} 个过孔、${drawn.created.pours} 块覆铜${board.texts ? `、${board.texts.length} 处丝印文字（${board.texts.map(({ text }) => text).join('、')}）` : ''}${board.keepouts.length > 0 ? `、${board.keepouts.length} 块禁铺区` : ''}${shape ? `、异形板框${shape.cutouts.length > 0 ? `和 ${shape.cutouts.length} 个开槽` : ''}` : ''}${fixedSummary(places, data)}，本地预检和编辑器 DRC 都无问题，飞线 0 条${unknownSlots(board)}${sidesSummary(board, data, sides)}${smallText(board, rules)}${mapText}。${notes.map(note => `${note}。`).join('')}${drawn.png ? `截图在 wish/pcb-r${revision}.png${shotText}${shots.zoom ? `。放大的分块图在 ${shots.zoom}/（从左上到右下编号，底面的已镜像），走线要看这几张：整板图缩小了看，碎线、绕线、粗细不对都看不出来` : ''}` : `这次没有带回全图（${drawn.pngError ?? '没有截到'}）${shots.top || shots.bottom ? shotText : ''}，请用户在编辑器里看`}。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交${exported.tail}`,
     ...(drawn.png ? { image: `wish/pcb-r${revision}.png` } : {}),
     ...(exported.project_file ? { project_file: exported.project_file } : {}),
   }
@@ -1090,7 +1131,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
       return askPlacement(ctx, ['还没有固定摆放：先交 board 和 components，摆放核对通过后再交走线'])
     }
 
-    const routed = settleRouting(ctx, placement, data)
+    const routed = await settleRouting(ctx, placement, data)
     return routed.board === undefined ? routed : drawBoard(ctx, routed)
   }, { check: true })
 }
@@ -1111,7 +1152,7 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       if (error instanceof EdaError) return { blocked: `读 PCB 时${error.message}` }
       throw error
     }
-    const { board, keepouts, issues } = readBack(actual, { plan: record.plan, contract, schematic, rules })
+    const { board, keepouts, issues } = readBack(actual, { plan: record.plan, contract, schematic, light: await smallLoads(projectDir, schematic), rules })
     if (board.width !== undefined) issues.push(...checkPours(board, { rules }))
     if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
 

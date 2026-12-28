@@ -116,12 +116,12 @@ test('电源网络的名字：用户常用的写法认得出；检测、使能�
   assert.deepEqual(summary.maybe_power, ['+BATT', 'VBUS_DET', 'VM', 'VOUT', 'XVDD'].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })))
 })
 
-test('封装本身的毛病开工前就停：丝印太细、焊盘离槽孔太近；读不到的要说', () => {
+test('封装本身的毛病开工前就说：焊盘离槽孔太近要改；丝印太细、读不到的确认一次就继续', () => {
   const pad = { num: '1', x: 0, y: 0, angle: 0, shape: { padType: 'RECT', width: 20, height: 20 } }
   const check = footprint => readCircuit(reading((read) => { for (const item of read.components) item.footprintId = 'f'; read.footprints = { f: footprint } }))
   const thin = check({ silk: [3.937, 10] })
-  assert.deepEqual(thin.mustFix.map(item => [item.kind, item.refs]), [['footprint', ['R1', 'U1']]])
-  assert.match(thin.mustFix[0].message, /丝印太细（1 段 0\.1 mm.*在封装里改好/u)
+  assert.deepEqual([thin.mustFix, thin.confirm.map(item => [item.kind, item.refs, item.thinnest])], [[], [['thin_silk', ['R1', 'U1'], 0.1]]])
+  assert.match(thin.confirm[0].message, /R1、U1（1 段 0\.1 mm）.*不影响电路/u)
   assert.match(check({ silk: [], pads: [pad], slots: [['CIRCLE', 14, 0, 3]] }).mustFix[0].message, /焊盘 1 离槽孔 1 mil/u)
   assert.deepEqual(check({ silk: [10], pads: [pad], slots: [['CIRCLE', 40, 0, 3]] }).mustFix, [])
   assert.deepEqual(kinds(check({ error: 'x' }).confirm), ['footprint_unread'])
@@ -164,8 +164,8 @@ test('流程：空的 PCB 上导入偶尔失败、偶尔读不到封装，都不
   state.read = reading()
   assert.equal((await agree()).state, 'ready')
 
-  const thin = { f: { silk: [2] } }
-  const other = await setup(t, reading((read) => { for (const item of read.components) item.footprintId = 'f'; read.footprints = thin }))
+  const tight = { f: { silk: [], pads: [{ num: '1', x: 0, y: 0, angle: 0, shape: { padType: 'RECT', width: 20, height: 20 } }], slots: [['CIRCLE', 14, 0, 3]] } }
+  const other = await setup(t, reading((read) => { for (const item of read.components) item.footprintId = 'f'; read.footprints = tight }))
   assert.deepEqual(kinds((await other.run()).problems), ['footprint'])
   other.state.read = reading((read) => { for (const item of read.components) item.footprintId = 'f'; read.footprints = { f: { error: 'x' } } })
   assert.equal((await other.run()).state, 'needs_confirm')

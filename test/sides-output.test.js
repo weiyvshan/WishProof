@@ -11,7 +11,7 @@ import { createDfmRunner, createExportRunner } from '../src/gates/manufacture.js
 import { crc32, zip } from '../src/kicad-source.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkGerber, checkPlacement, parseGerber } from '../src/manufacture.js'
-import { countColors, mirrorPng, pngSize } from '../src/png-crop.js'
+import { colorBox, countColors, mirrorPng, pngSize } from '../src/png-crop.js'
 import { boardSides, checkSides, heightLimits, missingZones } from '../src/sides.js'
 
 const items = (...rows) => ({ items: Object.fromEntries(rows.map(([id, text, value, source = 'user', kind = 'mechanical']) => [id, { id, kind, ...(kind === 'mechanical' ? { role: /板子(?:尺寸|外形)/u.test(text) ? 'board' : /^(?:板内)?(?:缺口|开槽)/u.test(text) ? 'board_detail' : /(?:安装|螺丝)孔/u.test(text) ? 'hole' : /^(?:放|朝|在|中心|底面，|顶面，)/u.test(value ?? '') ? 'place' : /元件放哪面|元件都放/u.test(text) ? 'sides' : /禁放|不放元件|不能放元件/u.test(text) ? 'keepout' : 'other' } : {}), source, text, ...(value ? { value } : {}) }])) })
@@ -37,6 +37,13 @@ function png(width, height, at) {
 const RED = [178, 0, 0]
 const BLUE = [0, 0, 180]
 const BLACK = [0, 0, 0]
+
+test('截图：按图层颜色找板框，画出来暗一半也认得，红的蓝的不算', () => {
+  const frame = png(20, 12, (x, y) => ([3, 15].includes(x) && y >= 2 && y <= 9 ? [128, 0, 128] : x < 3 ? RED : x > 15 ? BLUE : BLACK))
+  assert.deepEqual(colorBox(frame, '#ff00ff'), [3, 2, 13, 8])
+  assert.equal(colorBox(frame, '#00ff00'), undefined)
+  assert.equal(colorBox(frame, undefined), undefined)
+})
 
 test('截图：左右镜像一个像素不差，镜像两次变回来；数颜色不管深浅', () => {
   const image = png(7, 3, (x, y) => (x < 2 ? RED : x === 6 && y === 0 ? BLUE : BLACK))
@@ -175,6 +182,14 @@ test('贴片坐标：每个器件的面、位置、角度和板上一致', () =>
   assert.deepEqual(problems([R1, ['C1', 12, 6, 'T', '270']]), ['C1 在贴片坐标里是顶面，板上放在底面'])
   assert.match(problems([R1, ['C1', 10, 6, 'B', '270']])[0], /C1 在贴片坐标里的位置是 \(9, 5\) mm，板上是 \(11, 5\) mm/u)
   assert.match(problems([R1, ['C1', 12, 6, 'B', '90']])[0], /转了 90°，板上是 270°/u)
+})
+
+test('贴片坐标：焊盘不以原点对称的封装，原点对原点、焊盘中点对中点', () => {
+  const planned = new Map([['LED1', { side: 'T', x: 10, y: 5, rotation: 0, mid: [9.95, 5] }]])
+  const problems = row => checkPlacement([{ Designator: 'LED1', Layer: 'T', Rotation: '0', ...row }], ['LED1'], [0, 0, 20, 10], planned).problems
+  assert.deepEqual(problems({ 'Mid X': '9.94mm', 'Mid Y': '5mm', 'Ref X': '10mm', 'Ref Y': '5mm' }), [])
+  assert.match(problems({ 'Mid X': '9.94mm', 'Mid Y': '5mm', 'Ref X': '11mm', 'Ref Y': '5mm' })[0], /原点是 \(11, 5\) mm，板上是 \(10, 5\)/u)
+  assert.match(problems({ 'Mid X': '10.5mm', 'Mid Y': '5mm', 'Ref X': '10mm', 'Ref Y': '5mm' })[0], /位置是 \(10\.5, 5\) mm，板上是 \(9\.95, 5\)/u)
 })
 
 // ---------- 走一遍闸门 ----------

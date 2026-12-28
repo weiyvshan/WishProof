@@ -59,10 +59,16 @@ async function placedBoard(projectDir, shape) {
   const { board } = resolvePlan({ board: plan.board, components: plan.components }, parts, {})
   if (shape) board.region = regionOf(shape)
   const mm = value => value * MM_PER_MIL
+  // 各焊盘中心的中点，贴片坐标文件里的 Mid 就是它。
+  const middle = (ref) => {
+    const own = board.pads.filter(pad => pad.ref === ref)
+    const half = key => mm((Math.min(...own.map(pad => pad[key])) + Math.max(...own.map(pad => pad[key]))) / 2)
+    return own.length > 0 ? { mid: [half('x'), half('y')] } : {}
+  }
   return {
     // 要板厂贴的，按它们数两面各几个、有没有太小的封装。
     fitted: placedRefs((await readJson(projectDir, 'wish/schematic.json'))?.circuit),
-    planned: new Map(board.comps.map(comp => [comp.ref, { side: SIDE[comp.layer], x: mm(comp.x), y: mm(comp.y), rotation: comp.rotation }])),
+    planned: new Map(board.comps.map(comp => [comp.ref, { side: SIDE[comp.layer], x: mm(comp.x), y: mm(comp.y), rotation: comp.rotation, ...middle(comp.ref) }])),
     pads: board.pads.filter(pad => SIDE[pad.layer] !== undefined).map(pad => ({ id: pad.id, side: SIDE[pad.layer], x: mm(pad.x), y: mm(pad.y) })),
     // 拼板的连接点要避开的：器件外框和天线净空。
     boxes: board.comps.map(comp => comp.box.map(mm)),
@@ -132,6 +138,13 @@ async function saveViews(projectDir, revision, pack) {
   } catch (error) {
     return { note: `。裸板效果图没画成（${error.message}），不影响这个闸门` }
   }
+}
+
+/** 用户自己的原理图里，封装丝印太细、用户看过同意了的：丝印的下限放到他同意的那个线宽，结果里照实写出来。 */
+async function silkRules(projectDir, rules) {
+  const agreed = (await userSchematic(projectDir))?.confirmed?.find(item => item.kind === 'thin_silk')
+  if (agreed === undefined) return { rules, note: '' }
+  return { rules: { ...rules, silkWidth: Math.min(rules.silkWidth, agreed.thinnest / MM_PER_MIL) }, note: `。${agreed.refs.join('、')} 的封装丝印比 ${Math.round(rules.silkWidth * MM_PER_MIL * 100) / 100} mm 的下限细，用户同意过，印出来可能淡或断线` }
 }
 
 /** 选型表按 C 编号汇总：lcsc → {mpn, qty}。 */
@@ -204,13 +217,14 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     if (fetched.failed) return { status: 'fail', evidence: `wish/geometry-r${revision}.json`, note: fetched.failed }
     const gerber = `wish/out-r${revision}/gerber.zip`
     await writeOut(projectDir, gerber, fetched.files.gerber)
-    const { summary, issues, pack } = inspectGerber(fetched.files.gerber, board, rules)
+    const silk = await silkRules(projectDir, rules)
+    const { summary, issues, pack } = inspectGerber(fetched.files.gerber, board, silk.rules)
     const views = await saveViews(projectDir, revision, pack)
     await writeOut(projectDir, evidence, {
       revision,
       ...(views.files ? { views: views.files } : {}),
       gerber: { file: gerber, bytes: fetched.files.gerber.length, sha256: sha256(fetched.files.gerber) },
-      limits: { unit: 'mm', drill: rules.viaHole * MM_PER_MIL, copperWidth: rules.minWidth * MM_PER_MIL, silkWidth: rules.silkWidth * MM_PER_MIL },
+      limits: { unit: 'mm', drill: rules.viaHole * MM_PER_MIL, copperWidth: rules.minWidth * MM_PER_MIL, silkWidth: silk.rules.silkWidth * MM_PER_MIL },
       ...summary,
       issues,
     })
@@ -221,7 +235,7 @@ export function createDfmRunner({ editor, rules = PCB_RULES }) {
     return {
       status: 'pass',
       evidence,
-      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的${board.region ? `，形状和契约一致${board.region.cutouts.length > 0 ? `，${board.region.cutouts.length} 个开槽都在` : ''}，外接矩形 ` : '矩形，'}${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置、孔径、镀不镀铜都与契约一致` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查${views.note}`,
+      note: `读了导出的 Gerber（${Object.keys(summary.layers).length} 个图层文件${board.layers === 4 ? '，含两个内层' : ''}、${summary.drills.length} 个钻孔文件）：板框是闭合的${board.region ? `，形状和契约一致${board.region.cutouts.length > 0 ? `，${board.region.cutouts.length} 个开槽都在` : ''}，外接矩形 ` : '矩形，'}${summary.board.width} × ${summary.board.height} mm，和板子一致；${summary.holes} 个孔都在板内${board.holes.length > 0 ? `，其中 ${board.holes.length} 个安装孔的位置、孔径、镀不镀铜都与契约一致` : ''}、孔径不小于 ${Math.round(rules.viaHole * MM_PER_MIL * 1000) / 1000} mm；铜层最细线 ${Math.min(...[thin.GTL, thin.GBL, thin.G1, thin.G2].filter(value => value !== undefined))} mm，丝印最细线 ${thin.GTO ?? thin.GBO ?? '（没有丝印线）'} mm${silk.note}。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查${views.note}`,
     }
   }
 }
@@ -284,7 +298,7 @@ export function createExportRunner({ editor, rules = PCB_RULES }) {
       files[`label_map_${name}`] = { file, bytes: Buffer.byteLength(svg), sha256: sha256(Buffer.from(svg, 'utf8')) }
       await writeOut(projectDir, file, svg)
     }
-    const gerber = inspectGerber(fetched.files.gerber, board, rules)
+    const gerber = inspectGerber(fetched.files.gerber, board, (await silkRules(projectDir, rules)).rules)
     const bom = checkBom(parseTable(decodeText(fetched.files.bom)), design.components, design.parts)
     const placement = checkPlacement(parseTable(decodeText(fetched.files.pickAndPlace)), design.refs, gerber.pack?.layers.GKO?.box, board.planned)
     const limits = heightLimits(contract)

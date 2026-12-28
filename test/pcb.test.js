@@ -61,6 +61,7 @@ const PLAN = {
   currents: { VIN: { amps: 0.5, from: 'E1' } },
 }
 const clone = value => JSON.parse(JSON.stringify(value))
+const pickPlacement = ({ board, components }) => ({ board, components })
 const kinds = (plan) => {
   const { board, problems } = resolvePlan(plan, PARTS, NETS)
   assert.deepEqual(problems, [])
@@ -189,6 +190,18 @@ test('电源线太细、没给电流', () => {
   const heavy = clone(PLAN)
   heavy.currents.VIN.amps = 2
   assert.ok(kinds(heavy).includes('power_width'))
+})
+
+test('电源线：引脚比线宽要求还窄时，焊盘附近可以收窄；离远了、比焊盘还细的都不行', () => {
+  const pad = (id, x, w) => ({ id, ref: id.split('.')[0], number: '1', net: 'VCC', layer: 1, x, y: 100, w, h: 40, rot: 0, shape: 'RECT' })
+  const wide = (tracks, w = 8) => checkBoard({ width: 1000, height: 1000, comps: [], pads: [pad('U1.1', 100, w), pad('C1.1', 500, 40)], vias: [], pours: [], keepouts: [], labels: [], currents: { VCC: 1 }, tracks: tracks.map(([x1, x2, width], i) => ({ id: `t${i}`, net: 'VCC', layer: 1, x1, y1: 100, x2, y2: 100, width })) }, { nets: { VCC: { kind: 'power', pads: [] } } }).filter(issue => issue.kind === 'power_width').map(issue => issue.message.split('（')[0])
+  assert.deepEqual(wide([[100, 160, 8], [160, 500, 15]]), [])
+  assert.deepEqual(wide([[160, 100, 8], [160, 500, 15]]), [], '方向反过来画的一样')
+  assert.deepEqual(wide([[100, 190, 8], [190, 500, 15]]), ['t0'], '太长')
+  assert.deepEqual(wide([[100, 160, 6], [160, 500, 15]]), ['t0'], '比焊盘还细')
+  assert.deepEqual(wide([[100, 140, 8], [140, 175, 8], [175, 500, 15]]), [], '收窄的地方可以分几段')
+  assert.deepEqual(wide([[100, 160, 8], [160, 200, 8], [200, 500, 15]]), ['t1'], '第二段离远了')
+  assert.deepEqual(wide([[440, 500, 10], [100, 440, 15]]), ['t0'], '焊盘够宽，不用收窄')
 })
 
 test('过孔：打在焊盘上、没起换层作用、离别的网络太近', () => {
@@ -901,6 +914,31 @@ test('覆铜细颈：退回里写出夹着它的是哪两样东西', () => {
   // 旁边什么都没有时不硬凑。
   assert.deepEqual(neckSides({ ...board, tracks: [] }, board.pours[0], 140, 150), [])
   assert.deepEqual(neckSides({ ...board, tracks: [] }, board.pours[0], 20, 150).map(side => side.what), ['左板边'])
+})
+
+test('覆铜细颈：夹在同一个器件两个焊盘中间的不算，封装定死改不了；两个器件之间的照样报', () => {
+  const pad = (id, y) => ({ id, ref: id.split('.')[0], net: 'SIG', layer: 1, x: 140, y, rot: 0, shape: 'RECT', w: 30, h: 10 })
+  const necks = (a, b) => checkPours({ width: 400, height: 300, comps: [], tracks: [], vias: [{ net: 'GND', x: 70, y: 70, hole: 12, diameter: 24, id: 'v0' }], pads: [pad(a, 60), pad(b, 80)], pours: [{ net: 'GND', layer: 1 }], fills: [{ layer: 1, net: 'GND', pieces: [dumbbell(68, 72)], spokes: [] }] }).filter(issue => issue.kind === 'pour_neck')
+  assert.deepEqual(necks('J1.1', 'J1.3'), [])
+  const [neck] = necks('J1.1', 'R2.1')
+  assert.deepEqual(Object.keys(neck.between[0]), ['what', 'gap'])
+})
+
+test('drc：走线碎成一串小弯时退回，拉直好的写成文件，直接交它就过', async () => {
+  const dir = await project()
+  const plan = clone(PLAN)
+  const zigzag = [0, 1, 2].flatMap(i => [[198 + 6 * i, 200], [199 + 6 * i, 201], [201 + 6 * i, 201], [202 + 6 * i, 200]])
+  plan.tracks[0].points = ['R1.2', ...zigzag, 'R2.1']
+  const editor = fakeEditor()
+  const run = async (data, check = true) => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data, check })
+  const back = await run(plan)
+  assert.match(back.needs.rejected.join(), /走线太碎：\d+ 段里有 1\d 段是多余的小弯.*wish\/pcb-tidy\.json/u)
+  const { drc } = JSON.parse(await readFile(join(dir, 'wish', 'pcb-tidy.json'), 'utf8'))
+  assert.deepEqual(drc.tracks[0].points, ['R1.2', 'R2.1'])
+  assert.deepEqual(drc.currents, PLAN.currents, '别的照原样带着')
+  assert.equal((await run({ ...pickPlacement(plan), ...drc })).checked.stage, 'routing')
+  assert.equal((await run(PLAN)).checked.stage, 'routing', '本来就直的不管')
+  assert.equal(editor.calls.draw.length, 0)
 })
 
 test('drc：覆铜有问题时把读回的填充存下来', async () => {
