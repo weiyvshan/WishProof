@@ -14,6 +14,34 @@ export function netPads(board) {
 
 const samePad = (a, b) => a[0] === b[0] && a[3] === b[3] && Math.abs(a[1] - b[1]) <= TOL && Math.abs(a[2] - b[2]) <= TOL
 
+const AUTO_NET = /^\$\d+N\d+$/u
+
+/**
+ * 编辑器给没命名的网络自动编号（$1N85），换个工程、重画一次原理图就会变。交回的走线里写着旧编号的，
+ * 按它接的焊盘换成现在的名字：一个编号接到的焊盘现在都在同一个自动编号的网络上才换，说不准的不动，照旧报出来。
+ */
+export function renameAutoNets(routing, parts) {
+  const netAt = new Map(Object.values(parts).flatMap(part => part.pads.map(pad => [`${part.ref}.${pad.number}`, pad.net])))
+  const found = new Map()
+  for (const track of Array.isArray(routing.tracks) ? routing.tracks : []) {
+    const { net, points } = track ?? {}
+    if (!AUTO_NET.test(net) || !Array.isArray(points)) continue
+    for (const point of points) if (netAt.has(point)) found.set(net, (found.get(net) ?? new Set()).add(netAt.get(point)))
+  }
+  const names = new Map([...found].filter(([, now]) => now.size === 1).map(([old, now]) => [old, [...now][0]]).filter(([, now]) => AUTO_NET.test(now)))
+  // 两个旧编号不能并成一个网络；换成的名字别处还在用、又说不准那是哪个的，也不换
+  const used = [...['tracks', 'vias', 'pours'].flatMap(key => (Array.isArray(routing[key]) ? routing[key].map(item => item?.net) : [])), ...Object.keys(routing.currents ?? {})]
+  const taken = [...names.values(), ...new Set(used.filter(net => !names.has(net)))]
+  for (const [old, now] of [...names]) if (taken.filter(name => name === now).length > 1) names.delete(old)
+  const rename = name => names.get(name) ?? name
+  const list = items => (Array.isArray(items) ? items.map(item => (names.has(item?.net) ? { ...item, net: rename(item.net) } : item)) : items)
+  return {
+    ...routing,
+    ...Object.fromEntries(['tracks', 'vias', 'pours'].filter(key => routing[key] !== undefined).map(key => [key, list(routing[key])])),
+    ...(routing.currents !== null && typeof routing.currents === 'object' && !Array.isArray(routing.currents) ? { currents: Object.fromEntries(Object.entries(routing.currents).map(([net, value]) => [rename(net), value])) } : {}),
+  }
+}
+
 /** 上一版的摆放：去掉已经没有的器件，列出新增的。placement 是上一版的 {board, components, texts}。 */
 export function priorPlacement({ board, components = [], ...rest }, parts) {
   const has = ref => parts[ref] !== undefined

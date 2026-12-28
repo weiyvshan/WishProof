@@ -49,6 +49,10 @@ export const PLACEMENT_KINDS = new Set([
 ])
 
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差
+/** 线段是不是 0°、45°、90° 方向。端点接焊盘的坐标是读出来的，差 0.1 mil 看不出斜，也不影响制造。 */
+const straight = (dx, dy) => Math.min(Math.abs(dx), Math.abs(dy), Math.abs(Math.abs(dx) - Math.abs(dy))) <= TOL
+/** 线段的方向（度）。算作正的，归到最近的 45° 整数倍：短线段差 0.1 mil 就偏好几度，直接比夹角会认错拐角。 */
+const heading = (dx, dy) => { const angle = (Math.atan2(dy, dx) * 180) / Math.PI; return straight(dx, dy) ? Math.round(angle / 45) * 45 : angle }
 const round = value => Math.round(value * 1000) / 1000
 
 // ---------- 几何 ----------
@@ -719,7 +723,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
   for (const track of board.tracks) {
     const dx = Math.abs(track.x2 - track.x1)
     const dy = Math.abs(track.y2 - track.y1)
-    if (Math.min(dx, dy, Math.abs(dx - dy)) > 0.05) add('direction', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 不是 0°、45°、90° 方向：${directionFix(track)}`)
+    if (!straight(dx, dy)) add('direction', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 不是 0°、45°、90° 方向：${directionFix(track)}`)
     if (track.width < rules.minWidth) add('width', `${track.id}（${track.net}）线宽 ${track.width} mil，小于 ${rules.minWidth}`, `width|${lineOf(track.id)}`, track.width)
     const keep = rules.edge + track.width / 2
     if (region ? insideGap(region.outer, [track.x1, track.y1], [track.x2, track.y2]) < keep - TOL : Math.min(track.x1, track.x2) < keep - TOL || Math.min(track.y1, track.y2) < keep - TOL || Math.max(track.x1, track.x2) > W - keep + TOL || Math.max(track.y1, track.y2) > H - keep + TOL) {
@@ -846,7 +850,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     const ends = [[track.x1, track.y1, track.x2, track.y2], [track.x2, track.y2, track.x1, track.y1]]
     for (const [x, y, ox, oy] of ends) {
       const here = joint(track, x, y)
-      const angle = (Math.atan2(oy - y, ox - x) * 180) / Math.PI
+      const angle = heading(ox - x, oy - y)
       here.directions.push(angle)
       let connected = false
       const inside = board.pads.find(pad => pad.net === track.net && padOnLayer(pad, track.layer) && padToPoint(pad, x, y) <= TOL)
@@ -881,7 +885,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
           flat.join(trackKey(index), trackKey(otherIndex))
           if (!atEnd) {
             // T 形接头：把被接那段线的两个方向也算进这个接点，用来查锐角。
-            const through = (Math.atan2(other.y2 - other.y1, other.x2 - other.x1) * 180) / Math.PI
+            const through = heading(other.x2 - other.x1, other.y2 - other.y1)
             if (!here.tee) { here.tee = true; here.directions.push(through, through + 180) }
           }
         }
@@ -904,7 +908,7 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived } = {}) {
     for (const pad of board.pads) {
       if (pad.net !== track.net || !padOnLayer(pad, track.layer) || !through(pad.x, pad.y)) continue
       link(index, padKey(pad), track.layer)
-      const relative = ((((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI - padLongAxis(pad)) % 180) + 180) % 180
+      const relative = (((heading(b[0] - a[0], b[1] - a[1]) - padLongAxis(pad)) % 180) + 180) % 180
       if (padAspect(pad) > 1.15 && Math.min(relative % 90, 90 - (relative % 90)) > 1) add('oblique_exit', `${track.id}（${track.net}）斜着穿过细长焊盘 ${pad.id}：先沿焊盘长轴走出焊盘再拐`)
     }
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { netPads, priorPlacement, priorRouting } from '../src/pcb-previous.js'
+import { netPads, priorPlacement, priorRouting, renameAutoNets } from '../src/pcb-previous.js'
 
 const pads = list => netPads({ pads: list.map(([id, net, x, y, layer = 1]) => ({ id, net, x, y, layer })) })
 const BEFORE = [['R1.1', 'VCC', 0, 0], ['R2.1', 'VCC', 100, 0], ['C1.1', 'VCC', 200, 0], ['R1.2', 'SDA', 0, 50], ['U1.3', 'SDA', 100, 50], ['R2.2', '$1N7', 100, 90], ['U1.4', '$1N7', 200, 90], ['U1.9', '', 300, 90]]
@@ -58,4 +58,26 @@ test('上一版的摆放：没有了的器件去掉，新增的列出来', () =>
   const old = { board: { width: 1, height: 1, overhang: ['J1', 'J2'], fixed: [{ ref: 'J2' }] }, components: [{ ref: 'J1' }, { ref: 'J2' }, { ref: 'R1' }], texts: [{ text: '+' }] }
   assert.deepEqual(priorPlacement(old, { J1: {}, R1: {}, R10: {}, R2: {} }), { board: { width: 1, height: 1, overhang: ['J1'], fixed: [] }, components: [{ ref: 'J1' }, { ref: 'R1' }], texts: [{ text: '+' }], added: ['R2', 'R10'], removed: ['J2'] })
   assert.deepEqual(priorPlacement(old, { J1: {}, J2: {}, R1: {} }), old)
+})
+
+test('自动编号的网络换了名字：按接的焊盘换成现在的，过孔、覆铜、电流跟着换；说不准的不动', () => {
+  const parts = { R1: { ref: 'R1', pads: [{ number: '1', net: '$1N20' }, { number: '2', net: 'GND' }] }, D1: { ref: 'D1', pads: [{ number: '1', net: '$1N20' }, { number: '2', net: '$1N21' }] }, R2: { ref: 'R2', pads: [{ number: '1', net: '$1N21' }] } }
+  const line = (net, ...points) => ({ net, layer: 1, width: 7, points })
+  const names = routing => renameAutoNets(routing, parts).tracks.map(({ net }) => net)
+  const plan = { tracks: [line('$1N7', 'R1.1', [5, 5]), line('$1N7', [5, 5], 'D1.1'), line('$1N8', 'D1.2', 'R2.1'), line('GND', 'R1.2', [0, 0])], vias: [{ net: '$1N7', x: 5, y: 5 }], pours: [{ net: 'GND', layer: 1 }], currents: { $1N7: { amps: 1 }, GND: { amps: 2 } } }
+  const now = renameAutoNets(plan, parts)
+  assert.deepEqual(now.tracks.map(({ net }) => net), ['$1N20', '$1N20', '$1N21', 'GND'])
+  assert.deepEqual([now.vias[0].net, now.pours, now.currents], ['$1N20', plan.pours, { $1N20: { amps: 1 }, GND: { amps: 2 } }])
+  // 新旧编号对调了也认得出
+  assert.deepEqual(names({ tracks: [line('$1N21', 'R1.1', 'D1.1'), line('$1N20', 'D1.2', 'R2.1')] }), ['$1N20', '$1N21'])
+  // 同一个编号接到两个网络、两个编号并到一个网络、起了名字的网络、没接焊盘的：都不动
+  assert.deepEqual(names({ tracks: [line('$1N7', 'R1.1', 'D1.2')] }), ['$1N7'])
+  assert.deepEqual(names({ tracks: [line('$1N7', 'R1.1'), line('$1N8', 'D1.1')] }), ['$1N7', '$1N8'])
+  assert.deepEqual(names({ tracks: [line('LED', 'R1.1')] }), ['LED'])
+  assert.deepEqual(names({ tracks: [line('$1N7', 'R1.1'), line('$1N20', [1, 1], [2, 2])] }), ['$1N7', '$1N20'])
+  assert.deepEqual(renameAutoNets({}, parts), {})
+  // 电流里新旧两个编号都写了：换了会互相盖掉，不换，照旧报出来
+  const twice = renameAutoNets({ tracks: [line('$1N7', 'R1.1')], currents: { $1N7: { amps: 1 }, $1N20: { amps: 0.005 } } }, parts)
+  assert.deepEqual([twice.tracks[0].net, twice.currents], ['$1N7', { $1N7: { amps: 1 }, $1N20: { amps: 0.005 } }])
+  assert.deepEqual(renameAutoNets({ tracks: [null, line('$1N7', 'R1.1')] }, parts).tracks[1].net, '$1N20')
 })

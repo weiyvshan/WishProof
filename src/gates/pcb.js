@@ -21,7 +21,7 @@ import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
-import { netPads, priorPlacement, priorRouting } from '../pcb-previous.js'
+import { netPads, priorPlacement, priorRouting, renameAutoNets } from '../pcb-previous.js'
 import { hideWish, labelMaps } from '../label-map.js'
 import { HIDE_FORMAT, readLayersItem } from '../make-value.js'
 import { placeLabels } from '../label-place.js'
@@ -897,7 +897,7 @@ async function settlePlacement(ctx, data, before) {
 /** 第三步，布线：连同固定好的摆放一起核对。返回 {needs}、{checked}，或可以画的 {data, board, notes}。 */
 function settleRouting(ctx, placement, given) {
   const { contract, check, rules, places, sides, hide, size, shape, orderOf } = ctx
-  const data = { ...pick(placement, PLACEMENT_KEYS), ...pick(given, ROUTING_KEYS) }
+  const data = { ...pick(placement, PLACEMENT_KEYS), ...renameAutoNets(pick(given, ROUTING_KEYS), ctx.parts) }
   const { board, problems, notes, inspect } = resolveBoard(ctx, data)
   if (problems.length > 0) return askRouting(ctx, placement, problems)
   const unsourced = currentProblems(board, contract)

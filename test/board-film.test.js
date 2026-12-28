@@ -119,6 +119,7 @@ test('补拍：转一圈、同角度的空板和装好的板、四层各一张�
   assert.deepEqual([result.state, result.spin, result.pair, result.layers], ['filmed', 12, 3, 4])
   const { studio } = await manifestOf(dir)
   assert.deepEqual(studio.spin.shots.map(({ deg }) => deg), [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330])
+  assert.equal(studio.camera.scale, editor.state.scales.at(-1))
   assert.deepEqual(studio.layers.shots.map(({ layer, pours }) => [layer, pours]), [['顶层', ['GND']], ['内层 1', undefined], ['内层 2', ['3V3']], ['底层', undefined]])
   const root = join(dir, 'wish', 'film', 'r2')
   for (const file of [...studio.spin.shots.map(s => s.file), ...studio.layers.shots.flatMap(s => [s.file, s.vector]), ...studio.pair.shots.flatMap(s => [s.bare, s.assembled])]) assert.ok(existsSync(join(root, file)), file)
@@ -149,6 +150,15 @@ test('补拍：一开始太大、太小都能调到合适；怎么调都不对�
     assert.ok(fill > 0.85 && fill < 0.98, String(fill))
   }
   await assert.rejects(filmBoard({ dir: await project(t), step: 90 }, { editor: fakeEditor({ size: 1e9 }) }), /调不出合适的大小/u)
+})
+
+test('补拍：指定大小时照用，不再自己找；写得不对的退回', async (t) => {
+  const dir = await project(t)
+  const editor = fakeEditor()
+  await filmBoard({ dir, step: 90, scale: 0.21 }, { editor })
+  assert.deepEqual([...new Set(editor.state.scales)], [0.21])
+  assert.equal((await manifestOf(dir)).studio.camera.scale, 0.21)
+  for (const scale of [0, -1, Number.NaN]) await assert.rejects(filmBoard({ dir, scale }, { editor }), { code: 'BAD_ARGS' })
 })
 
 test('补拍：两层板只拍两层；截错层的不收并写明；还没画好的、角度除不尽的不拍', async (t) => {

@@ -124,6 +124,21 @@ test('直角拐弯、锐角、斜线、断头线', () => {
   const oblique = clone(PLAN)
   oblique.tracks[2].points = ['J1.1', 'R1.1']
   assert.ok(kinds(oblique).includes('direction'))
+  // 焊盘坐标读出来就有 0.1 mil 的出入，这么一点不算斜
+  for (const [by, wrong] of [[0.1, false], [0.4, true]]) {
+    const slight = resolvePlan(clone(PLAN), PARTS, NETS).board
+    const line = slight.tracks.find(({ x1, x2, y1, y2 }) => y1 === y2 && Math.abs(x1 - x2) > 5)
+    line.y2 += by
+    assert.equal(checkBoard(slight, { nets: NETS }).some(({ kind }) => kind === 'direction'), wrong, String(by))
+  }
+
+  // 短线段差 0.1 mil 就偏将近一度：悬空的直角照样认得出，也不会误认成锐角
+  for (const y of [200, 200.1, 199.9]) {
+    const short = clone(PLAN)
+    short.tracks[2].points = ['J1.1', [189, 200], [197, y], [197, 260]]
+    const found = kinds(short)
+    assert.deepEqual([found.includes('right_angle'), found.includes('acute_angle'), found.includes('direction')], [true, false, false], String(y))
+  }
 
   const dangling = clone(PLAN)
   dangling.tracks[1].points = ['C1.1', [225, 180]]

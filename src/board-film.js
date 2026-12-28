@@ -91,6 +91,12 @@ try {
   await settle();
   // 预览只在打开时读板子和模型，已经开着的会接着用旧的：每一轮的头一批先关掉以前留下的，清空以后再开。
   if (ARGS.first) {
+    // 3D 的图不管窗口多大都是 2160 像素宽：画布越窄，板子占的像素越多。两侧的面板打开，底部的收起；
+    // 已经打开的页不会跟着重排，要关掉重开
+    for (const name of ['openLeftPanel', 'openRightPanel', 'closeBottomPanel']) { try { await eda.sys_PanelControl[name](); } catch (e) { if (__aborted) throw e; } }
+    await eda.dmt_EditorControl.closeDocument(await eda.dmt_EditorControl.openDocument(boardItem.pcb.uuid));
+    await sleep(500);
+    await settle();
     const old = await eda.dmt_EditorControl.openPcb3DPreview();
     if (!old || !(await eda.dmt_EditorControl.closeDocument(old))) throw new Error('以前打开的 3D 预览关不掉');
     await settle();
@@ -207,11 +213,13 @@ async function takeBare(editor, dir, cameras, onShot) {
 }
 
 /**
- * 命令 `wishproof film`：给画好的板子补拍素材。step 是转圈时每隔几度一张。
+ * 命令 `wishproof film`：给画好的板子补拍素材。step 是转圈时每隔几度一张；scale 是相机的放大倍数，不写就自己找，
+ * 要和以前拍的一样大时，照清单里 studio.camera.scale 写。
  * 每次拍进一个新文件夹，拍全了清单才指过去，再清掉旧的：中途失败时上一次的还在。
  */
-export async function filmBoard({ dir, step = 5 }, { editor = editorPcb() } = {}) {
+export async function filmBoard({ dir, step = 5, scale }, { editor = editorPcb() } = {}) {
   if (!Number.isInteger(step) || step < 1 || step > 90 || 360 % step !== 0) throw new LedgerError('BAD_ARGS', '--step 要写能整除 360 的整数度数，1 到 90，如 5、10、15')
+  if (scale !== undefined && !(scale > 0)) throw new LedgerError('BAD_ARGS', '--scale 要写大于 0 的数，照以前清单里 studio.camera.scale 写')
   if (!isAbsolute(dir)) throw new LedgerError('BAD_ARGS', '工程目录要写绝对路径')
   const contract = await readContract(dir)
   // 上一次拍空板没还原好的先还原，不管现在能不能拍
@@ -267,7 +275,7 @@ export async function filmBoard({ dir, step = 5 }, { editor = editorPcb() } = {}
       if (right || drawn) flat.push({ layer: layer.name, ...(drawn ? { vector: `${folder}/${vector}` } : {}), ...(right ? await save(`layers/${index + 1}-${layer.key}.png`, png) : {}), ...(nets.length > 0 ? { pours: nets } : {}) })
     }
 
-    stage.scale = await findScale(editor, dir, stage)
+    stage.scale = scale ?? await findScale(editor, dir, stage)
     const angles = Array.from({ length: 360 / step }, (_, index) => index * step)
     const spin = []
     const pair = VIEWS.map(view => ({ view: view.key, deg: view.deg, elevation: view.el }))
@@ -291,6 +299,7 @@ export async function filmBoard({ dir, step = 5 }, { editor = editorPcb() } = {}
       folder,
       board: { width, height, unit: 'mil' },
       background: '#000000',
+      camera: { center: stage.center, distance: stage.distance, scale: stage.scale },
       spin: { step, elevation: ELEVATION, note: '相机绕着板子转，deg 每大一档，相机往板子右边转一档；首尾相接，可以循环播放', shots: spin },
       pair: { note: '同一个机位，bare 是空板，assembled 是装好器件的板；空板上的焊盘和丝印都在', shots: pair },
       layers: { note: '都从顶面往下看，没有镜像，位置和缩放一样。vector 是照核对过的 Gerber 画的矢量图，透明背景，放多大都清楚，叠起来就对齐；file 是编辑器截图，清晰度跟窗口大小走', shots: flat },

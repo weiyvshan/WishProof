@@ -264,6 +264,21 @@ try {
     created.frames.push(rect.getState_PrimitiveId());
   }
   await filmStep('画好各功能块的框', pageImage);
+  // 芯片的位号、型号文字挪到计划的位置（左下角对齐），避开导线。
+  const placeText = async (c, attrs) => {
+    if (!c.attrs) return;
+    step = '摆放 ' + c.ref + ' 的位号、型号文字';
+    const mine = attrs.filter(a => a.getState_ParentPrimitiveId() === created.components[c.ref]);
+    const designator = mine.find(a => a.getState_Key() === 'Designator');
+    const name = mine.find(a => a.getState_Key() === 'Name' && String(a.getState_Value()).startsWith('={'));
+    if (designator) await eda.sch_PrimitiveAttribute.modify(designator.getState_PrimitiveId(), { x: c.attrs.designator[0], y: c.attrs.designator[1], alignMode: 3 });
+    // 有的芯片在库里让第二行显示 Value，而 Value 填的是“2.4GHz”这类参数：没有取值的器件改为显示它的型号属性。
+    // 不能改第二行的值，否则编辑器检查报 ATTRMATCHCODE（属性和料号不匹配）。
+    const model = !c.showsValue && name && name.getState_Value() !== '={Manufacturer Part}' && mine.find(a => a.getState_Key() === 'Manufacturer Part');
+    if (model) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { valueVisible: false });
+    const second = model || name;
+    if (second) await eda.sch_PrimitiveAttribute.modify(second.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}), ...(model ? { valueVisible: true, keyVisible: false } : {}) });
+  };
   enter('放置器件');
   const devices = {};
   for (const d of [].concat((await eda.lib_Device.getByLcscIds([...new Set(ARGS.components.map(c => c.lcsc))])) || [])) {
@@ -290,24 +305,14 @@ try {
       }
       pinIds[c.ref][number] = { id: pin.getState_PrimitiveId(), x, y };
     }
+    if (ARGS.steps && c.attrs) await placeText(c, await eda.sch_PrimitiveAttribute.getAll());
     await stepped('component', index, 1, '放置 ' + c.ref);
   }
-  // 芯片的位号、型号文字挪到计划的位置（左下角对齐），避开导线。
+  // 逐步拍的，每个器件放下时已经摆好了
   enter('摆放位号文字');
-  const attrs = await eda.sch_PrimitiveAttribute.getAll();
-  for (const c of ARGS.components) {
-    if (!c.attrs) continue;
-    step = '摆放 ' + c.ref + ' 的位号、型号文字';
-    const mine = attrs.filter(a => a.getState_ParentPrimitiveId() === created.components[c.ref]);
-    const designator = mine.find(a => a.getState_Key() === 'Designator');
-    const name = mine.find(a => a.getState_Key() === 'Name' && String(a.getState_Value()).startsWith('={'));
-    if (designator) await eda.sch_PrimitiveAttribute.modify(designator.getState_PrimitiveId(), { x: c.attrs.designator[0], y: c.attrs.designator[1], alignMode: 3 });
-    // 有的芯片在库里让第二行显示 Value，而 Value 填的是“2.4GHz”这类参数：没有取值的器件改为显示它的型号属性。
-    // 不能改第二行的值，否则编辑器检查报 ATTRMATCHCODE（属性和料号不匹配）。
-    const model = !c.showsValue && name && name.getState_Value() !== '={Manufacturer Part}' && mine.find(a => a.getState_Key() === 'Manufacturer Part');
-    if (model) await eda.sch_PrimitiveAttribute.modify(name.getState_PrimitiveId(), { valueVisible: false });
-    const second = model || name;
-    if (second) await eda.sch_PrimitiveAttribute.modify(second.getState_PrimitiveId(), { x: c.attrs.name[0], y: c.attrs.name[1], alignMode: 3, ...(c.attrs.vertical ? { rotation: 90 } : {}), ...(model ? { valueVisible: true, keyVisible: false } : {}) });
+  if (!ARGS.steps) {
+    const attrs = await eda.sch_PrimitiveAttribute.getAll();
+    for (const c of ARGS.components) await placeText(c, attrs);
   }
   await filmShot('placed', pageImage);
   enter('画线');
