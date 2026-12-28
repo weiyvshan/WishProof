@@ -1,0 +1,7 @@
+{"data":{"core":{"module_needs":[
+ {"block":"Type-C 输入","category":"取电","power":[{"role":"power_out","rail":"VBUS","max_ma":409}],"interfaces":["usb2"]},
+ {"block":"稳压","category":"线性稳压","power":[{"role":"power_in","rail":"VBUS","max_ma":409},{"role":"power_out","rail":"3V3","max_ma":399}],"interfaces":[]},
+ {"block":"USB 转串口","category":"通信","power":[{"role":"power_in","rail":"3V3","max_ma":13}],"interfaces":["usb2","uart"]},
+ {"block":"ESP32 模组","category":"主控","power":[{"role":"power_in","rail":"3V3","max_ma":383}],"interfaces":["uart","i2c"]},
+ {"block":"温湿度传感器","category":"传感器","measures":["温度","湿度"],"power":[{"role":"power_in","rail":"3V3","max_ma":2.2}],"interfaces":["i2c"]}
+]}}}

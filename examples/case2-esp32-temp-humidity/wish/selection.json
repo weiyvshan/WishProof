@@ -1,6 +1,6 @@
 {
   "revision": 4,
-  "at": "2026-12-24T10:06:43.186Z",
+  "at": "2026-12-28T14:39:12.835Z",
   "parts": [
     {
       "block": "Type-C 输入",
@@ -73,6 +73,7 @@
         "lcscName": "单向ESD 5.5V截止 峰值脉冲电流：5A@8/20us",
         "datasheet": "https://www.ti.com/cn/lit/ds/symlink/tpd2eusb30.pdf",
         "designator": "D",
+        "standoff_v": 5.5,
         "key": true,
         "needsDatasheet": false,
         "flags": []
@@ -97,6 +98,7 @@
         "lcscName": "单向TVS 7V截止 峰值浪涌电流：16.6A@10/1000us",
         "datasheet": "https://item.szlcsc.com/datasheet/SMF7.0A/1600212.html",
         "designator": "D",
+        "standoff_v": 7,
         "key": true,
         "needsDatasheet": false,
         "flags": []

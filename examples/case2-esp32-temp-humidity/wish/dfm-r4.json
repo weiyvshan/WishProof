@@ -1,9 +1,13 @@
 {
   "revision": 4,
+  "views": {
+    "top": "wish/board-r4-top.svg",
+    "bottom": "wish/board-r4-bottom.svg"
+  },
   "gerber": {
     "file": "wish/out-r4/gerber.zip",
-    "bytes": 103884,
-    "sha256": "cfe6448305235ddf6bfc3b40df3a1a1cf590eb4531655e94ad7dadcf2352b858"
+    "bytes": 101655,
+    "sha256": "85f92b0606b1d096f442ac73bb14e500fe89ed7ca89d5aedcfbd087fab49aa93"
   },
   "limits": {
     "unit": "mm",
@@ -51,6 +55,9 @@
     "from": "文件头写的单位是毫米"
   },
   "holes": 54,
+  "pads": {
+    "top": 141
+  },
   "thinnest": {
     "GTL": 0.152,
     "GBL": 0.203,

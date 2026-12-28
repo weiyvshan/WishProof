@@ -3,8 +3,8 @@
   "files": {
     "gerber": {
       "file": "wish/out-r3/gerber.zip",
-      "bytes": 101531,
-      "sha256": "c41b1b8f0582f7689bb9ebb4a40068d7235969fe174625d8ae8af4de1f1a84cd"
+      "bytes": 102203,
+      "sha256": "00523268fe356ee2e081e0d1a6daa66d68640a316228731d494f12517cfd63be"
     },
     "bom": {
       "file": "wish/out-r3/bom.csv",
@@ -78,6 +78,9 @@
       "from": "文件头写的单位是毫米"
     },
     "holes": 53,
+    "pads": {
+      "top": 137
+    },
     "thinnest": {
       "GTL": 0.152,
       "GBL": 0.203,

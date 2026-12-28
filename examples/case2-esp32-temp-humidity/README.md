@@ -6,13 +6,15 @@
 
 ## 当前进度
 
-需求契约第 4 版，十三个闸门都通过，可以交付。`wish/` 里的成品是 2026-12-24 照 [inputs/](inputs/) 从许愿开始重放出来的：嘉立创EDA专业版 V4.1.140，在新建的工程里画，宿主 Claude Code。
+需求契约第 4 版，十三个闸门都通过，可以交付。`wish/` 里的成品是 2026-12-28 照 [inputs/](inputs/) 从许愿开始重放出来的：嘉立创EDA专业版 V4.1.140，在新建的工程里画，中间没有手改数据，宿主 Claude Code（会话模型 Claude Opus 5.6）。走通以后为了拍过程，第 4 版的原理图和板子又照同样的数据重画过几次，设计没有动，记录在 `wish/run-log.jsonl` 里。
 
-设计是 2026-12-19 定下的（宿主 Claude Code，会话模型 Claude Fable 5.2；那一次的成品和运行记录在仓库历史的提交 `72be015` 里）。用户的确认、选型、改版和评审意见都是当时的原话，重放时照用，没有重新问过；契约里的改版时间是重放的时间。电路、选型和约束没有变，所以没有开新版本，这次改的只有摆放和走线（会话模型 Claude Opus 5.6）：
+设计是 2026-12-19 定下的（宿主 Claude Code，会话模型 Claude Fable 5.2；那一次的成品和运行记录在仓库历史的提交 `72be015` 里）。用户的确认、选型、改版和评审意见都是当时的原话，重放时照用，没有重新问过；契约里的改版时间是重放的时间。电路、选型和约束没有变，所以没有开新版本。
+
+2026-12-28 改的是原理图的画法：两处横放的地符号（U2 的 1 脚、U4 的 2 脚）离旁边的导线太近，现在的预检会退回，挪开了，连接没有变。2026-12-24 改的是摆放和走线（会话模型 Claude Opus 5.6）：
 
 - V4.1.140 新建的工程要求器件外框（含丝印）之间至少隔 3.937 mil（0.1 mm）。原来的摆放有 6 对器件不够（U1 和 U2、Q1 和 R3、Q2 和 R4、U3 和 C4、U3 和 C5、SW2 和 C7），本地预检会退回。
 - 挪了 7 个器件：U1、C1、R3 上移 3 mil，C4 上移 5 mil，C5 上移 9 mil，Q2 下移 7 mil，C7 右移 4.5 mil。外框之间都留到 4 mil 以上，相关的走线、过孔和位号跟着改。板子尺寸、分区、走线段数和过孔数没有变。
-- 第 3 版的板子用同样的摆放一起重画了，`wish/` 里第 3 版的成品也是这次的。
+- 第 3 版的板子用同样的摆放一起重画了，`wish/` 里第 3 版的成品也是重放时画的。
 
 ## 改版经过（2026-12-19）
 
@@ -41,7 +43,7 @@
 - 模块检查（第 4 版）：稳压结温那条计算第一次没把状态灯的电流算进去，补上后重交。
 - 布线（第 3 版）：第一次交回后覆铜检查报 IO0 走线和传感器焊盘之间的地铜只剩一条细颈，把 IO0 的线压低 22 mil 把这条缝堵死后通过。
 
-2026-12-24 重放时退回过一次：第 4 版布线，新工程里读回的 D4 焊盘坐标和原计划差 0.1 mil，D4 到地过孔的线不再竖直，预检退回；过孔跟着挪 0.1 mil 后通过。
+2026-12-24 重放时退回过一次：第 4 版布线，新工程里读回的 D4 焊盘坐标和原计划差 0.1 mil，D4 到地过孔的线不再竖直，预检退回；过孔跟着挪 0.1 mil 后通过。读数本来就只精确到 0.1 mil，后来程序放宽了这个容差，2026-12-28 重放时没有退回。
 
 ## 闸门和证据
 
@@ -107,7 +109,7 @@
 
 ## 复现
 
-需要 Node.js 20 以上、嘉立创EDA专业版客户端（已登录），在仓库根目录运行。[inputs/](inputs/) 里是本次 Agent 交回的数据。下面的步骤 2026-12-24 在 V4.1.140 上照着从头跑通过；`inputs/` 里第 1 版的选型和原理图是加了静电保护之后的那一份，第 4 版的是换成绿灯之后的那一份，所以复现时不会经过上面“退回过的”那几步，也不会经过“换成绿灯”那次退回（那次的评审意见留在 `inputs/review-r4-changes.json`）。
+需要 Node.js 20 以上、嘉立创EDA专业版客户端（已登录），在仓库根目录运行。[inputs/](inputs/) 里是本次 Agent 交回的数据。下面的步骤 2026-12-28 在 V4.1.140 上照着从头跑通过，中间没有手改数据；`core-needs.json`、`core-modules.json` 是那时补的：有了模块库以后，选核心器件前要先看库里有没有现成的模块，这个设计定下时还没有模块库，所以都不用；`inputs/` 里第 1 版的选型和原理图是加了静电保护之后的那一份，第 4 版的是换成绿灯之后的那一份，所以复现时不会经过上面“退回过的”那几步，也不会经过“换成绿灯”那次退回（那次的评审意见留在 `inputs/review-r4-changes.json`）。
 
 ```bash
 D=examples/case2-esp32-temp-humidity-repro
@@ -119,6 +121,8 @@ node src/cli.js answer --dir $D --args $I/answers.json
 node src/cli.js contract upsert --dir $D --args $I/e2-1a.json
 node src/cli.js contract upsert --dir $D --args $I/esd.json
 node src/cli.js run    --dir $D --args $I/budget.json
+node src/cli.js run    --dir $D --args $I/core-needs.json
+node src/cli.js run    --dir $D --args $I/core-modules.json
 node src/cli.js run    --dir $D --args $I/core-candidates.json
 node src/cli.js run    --dir $D --args $I/core-choices.json
 node src/cli.js datasheet --dir $D --lcsc C2891839
@@ -149,4 +153,4 @@ node src/cli.js run    --dir $D --args $I/pcb-placement.json
 node src/cli.js run    --dir $D --args $I/pcb-routing.json
 ```
 
-两次布线（`pcb-routing-r3.json`、`pcb-routing.json`）那一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`。布线计划里自动命名的网络（`$1N…`）每个新工程都会换名字，要照 `wish/needs-drc.json` 里 `pads` 的网络名改过再交；焊盘坐标也可能差 0.1 mil，预检会指出来。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。重放当时有三份下载不到，用的是 2026-12-19 下载的；之后命令修好了，四份都能下载，其中 CH340C 下到的和当时用的不是同一份文件，页码可能对不上。
+两次布线（`pcb-routing-r3.json`、`pcb-routing.json`）那一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`。布线计划里自动编号的网络（`$1N…`）每个新工程都会换名字，程序按走线接的焊盘换成现在的，不用手改；报“不在原理图里”时才照 `wish/needs-drc.json` 里 `pads` 的网络名改。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。重放当时有三份下载不到，用的是 2026-12-19 下载的；之后命令修好了，四份都能下载，其中 CH340C 下到的和当时用的不是同一份文件，页码可能对不上。

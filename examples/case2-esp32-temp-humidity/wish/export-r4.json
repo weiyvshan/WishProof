@@ -3,8 +3,8 @@
   "files": {
     "gerber": {
       "file": "wish/out-r4/gerber.zip",
-      "bytes": 103884,
-      "sha256": "cfe6448305235ddf6bfc3b40df3a1a1cf590eb4531655e94ad7dadcf2352b858"
+      "bytes": 101655,
+      "sha256": "85f92b0606b1d096f442ac73bb14e500fe89ed7ca89d5aedcfbd087fab49aa93"
     },
     "bom": {
       "file": "wish/out-r4/bom.csv",
@@ -14,7 +14,7 @@
     "pickAndPlace": {
       "file": "wish/out-r4/pick-and-place.csv",
       "bytes": 13402,
-      "sha256": "f73c26cbc1e9832abbb20ed662cdbdee6292da01aba5bcc0add0c2134d9c5c55"
+      "sha256": "a8bf7f97bf3faab4cbec45995a47e34417b59db5807b65fc51dbe84e446c2735"
     }
   },
   "gerber": {
@@ -78,6 +78,9 @@
       "from": "文件头写的单位是毫米"
     },
     "holes": 54,
+    "pads": {
+      "top": 141
+    },
     "thinnest": {
       "GTL": 0.152,
       "GBL": 0.203,
@@ -92,6 +95,20 @@
   "placement": {
     "unit": "mm",
     "components": [
+      {
+        "ref": "C1",
+        "x": 13.208,
+        "y": 23.95,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "C2",
+        "x": 25.654,
+        "y": 25.019,
+        "layer": "T",
+        "rotation": 90
+      },
       {
         "ref": "C3",
         "x": 25.324,
@@ -114,6 +131,20 @@
         "rotation": 0
       },
       {
+        "ref": "C6",
+        "x": 49.157,
+        "y": 28.956,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "C7",
+        "x": 30.594,
+        "y": 3.292,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
         "ref": "D1",
         "x": 11.176,
         "y": 14.986,
@@ -121,9 +152,23 @@
         "rotation": 0
       },
       {
+        "ref": "D2",
+        "x": 32.004,
+        "y": 28.194,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
         "ref": "D3",
         "x": 11.557,
         "y": 19.304,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "D4",
+        "x": 48.133,
+        "y": 2.04,
         "layer": "T",
         "rotation": 0
       },
@@ -177,6 +222,69 @@
         "rotation": 270
       },
       {
+        "ref": "R5",
+        "x": 30.226,
+        "y": 14.224,
+        "layer": "T",
+        "rotation": 90
+      },
+      {
+        "ref": "R6",
+        "x": 24.521,
+        "y": 10.16,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R7",
+        "x": 28.321,
+        "y": 28.194,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "R8",
+        "x": 40.64,
+        "y": 2.545,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "R9",
+        "x": 37.846,
+        "y": 3.556,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "R10",
+        "x": 51.128,
+        "y": 2.794,
+        "layer": "T",
+        "rotation": 270
+      },
+      {
+        "ref": "SW1",
+        "x": 37.338,
+        "y": 27.559,
+        "layer": "T",
+        "rotation": 0
+      },
+      {
+        "ref": "SW2",
+        "x": 26.162,
+        "y": 2.794,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
+        "ref": "U1",
+        "x": 20.066,
+        "y": 25.248,
+        "layer": "T",
+        "rotation": 180
+      },
+      {
         "ref": "U2",
         "x": 19.812,
         "y": 16.256,
@@ -191,116 +299,11 @@
         "rotation": 180
       },
       {
-        "ref": "D4",
-        "x": 48.133,
-        "y": 2.04,
-        "layer": "T",
-        "rotation": 0
-      },
-      {
-        "ref": "U1",
-        "x": 20.066,
-        "y": 25.248,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "R5",
-        "x": 30.226,
-        "y": 14.224,
-        "layer": "T",
-        "rotation": 90
-      },
-      {
-        "ref": "SW2",
-        "x": 26.162,
-        "y": 2.794,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "C2",
-        "x": 25.654,
-        "y": 25.019,
-        "layer": "T",
-        "rotation": 90
-      },
-      {
-        "ref": "R7",
-        "x": 28.321,
-        "y": 28.194,
-        "layer": "T",
-        "rotation": 0
-      },
-      {
-        "ref": "SW1",
-        "x": 37.338,
-        "y": 27.559,
-        "layer": "T",
-        "rotation": 0
-      },
-      {
-        "ref": "C1",
-        "x": 13.208,
-        "y": 23.95,
-        "layer": "T",
-        "rotation": 90
-      },
-      {
         "ref": "U4",
         "x": 33.782,
         "y": 2.54,
         "layer": "T",
         "rotation": 90
-      },
-      {
-        "ref": "R8",
-        "x": 40.64,
-        "y": 2.545,
-        "layer": "T",
-        "rotation": 270
-      },
-      {
-        "ref": "C7",
-        "x": 30.594,
-        "y": 3.292,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "R9",
-        "x": 37.846,
-        "y": 3.556,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "D2",
-        "x": 32.004,
-        "y": 28.194,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "C6",
-        "x": 49.157,
-        "y": 28.956,
-        "layer": "T",
-        "rotation": 180
-      },
-      {
-        "ref": "R10",
-        "x": 51.128,
-        "y": 2.794,
-        "layer": "T",
-        "rotation": 270
-      },
-      {
-        "ref": "R6",
-        "x": 24.521,
-        "y": 10.16,
-        "layer": "T",
-        "rotation": 0
       }
     ]
   },

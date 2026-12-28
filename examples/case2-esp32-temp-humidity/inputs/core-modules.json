@@ -1,0 +1,5 @@
+{"data":{"core":{"module_choices":[
+ {"block":"Type-C 输入","module":null,"approved_by":"照 2026-12-19 选定的芯片复现，那时还没有模块库；当时的原话：都按推荐的来"},
+ {"block":"ESP32 模组","module":null,"approved_by":"照 2026-12-19 选定的芯片复现，那时还没有模块库；当时的原话：都按推荐的来"},
+ {"block":"温湿度传感器","module":null,"approved_by":"照 2026-12-19 选定的芯片复现，那时还没有模块库；当时的原话：都按推荐的来"}
+]}}}
