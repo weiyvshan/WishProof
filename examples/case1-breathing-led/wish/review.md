@@ -84,7 +84,7 @@
 | budget | pass | wish/budget.md | 4 个模块，3 条电源轨，占用最高的是 VBUS（59%）；1 个跨模块信号，0 个引脚分配。电流是选型前的估算 |
 | core | pass | wish/core.md | 2 个核心器件由用户选定，都是推荐项；库存和价格未核对 |
 | selection | pass | wish/selection.md | 21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对 |
-| erc | pass | wish/erc-r1.json | 24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\Code\wishboard\skills\wishproof\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看 |
+| erc | pass | wish/erc-r1.json | 24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\Code\wishboard\.claude\worktrees\layout-finish\skills\wishproof\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 erc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交画法，连接关系不用重交。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看 |
 | netlist | pass | wish/netlist-check-r1.md | 网表与连接关系逐引脚一致 |
 | module | pass | wish/module.md | 4 个模块：17 个芯片引脚的电压、29 项额定值的余量、9 条外围计算都通过；手册里的数（引脚允许的电压、额定值、公式）由 Agent 给出，程序没有核对 |
 | integration | pass | wish/integration.md | 3 条电源轨按实际器件重新汇总，占用最高的是 VBUS（579.2mA，58%）；1 个跨模块信号网络都对到了系统预算的信号上。信号的逻辑电平门限和时序没有核对 |

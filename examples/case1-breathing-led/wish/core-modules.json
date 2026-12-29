@@ -1,0 +1,103 @@
+{
+  "revision": 1,
+  "budget_at": "2026-12-29T07:14:33.770Z",
+  "needs": [
+    {
+      "block": "充电",
+      "category": "充电",
+      "power": [
+        {
+          "role": "power_in",
+          "rail": "VBUS",
+          "max_ma": 585
+        },
+        {
+          "role": "power_out",
+          "rail": "VBAT",
+          "max_ma": 575
+        }
+      ],
+      "interfaces": []
+    },
+    {
+      "block": "电池与开关",
+      "category": null,
+      "why": "只有电池插座和一个拨动开关，不是带芯片的供电切换",
+      "power": [
+        {
+          "role": "power_in",
+          "rail": "VBAT",
+          "max_ma": 10
+        },
+        {
+          "role": "power_out",
+          "rail": "VSYS",
+          "max_ma": 9.5
+        }
+      ],
+      "interfaces": []
+    },
+    {
+      "block": "555 振荡",
+      "category": null,
+      "why": "库里没有振荡、定时这一类",
+      "power": [
+        {
+          "role": "power_in",
+          "rail": "VSYS",
+          "max_ma": 1.5
+        }
+      ],
+      "interfaces": []
+    },
+    {
+      "block": "呼吸驱动",
+      "category": null,
+      "why": "三极管驱动一颗 LED，库里没有这一类",
+      "power": [
+        {
+          "role": "power_in",
+          "rail": "VSYS",
+          "max_ma": 8
+        }
+      ],
+      "interfaces": []
+    }
+  ],
+  "matches": [
+    {
+      "block": "充电",
+      "category": "充电",
+      "fits": [],
+      "misses": [
+        {
+          "id": "charger-mcp73831",
+          "why": [
+            "VBAT 最多 500mA，要 575mA"
+          ]
+        }
+      ]
+    },
+    {
+      "block": "电池与开关",
+      "category": null,
+      "why": "只有电池插座和一个拨动开关，不是带芯片的供电切换",
+      "fits": [],
+      "misses": []
+    },
+    {
+      "block": "555 振荡",
+      "category": null,
+      "why": "库里没有振荡、定时这一类",
+      "fits": [],
+      "misses": []
+    },
+    {
+      "block": "呼吸驱动",
+      "category": null,
+      "why": "三极管驱动一颗 LED，库里没有这一类",
+      "fits": [],
+      "misses": []
+    }
+  ]
+}

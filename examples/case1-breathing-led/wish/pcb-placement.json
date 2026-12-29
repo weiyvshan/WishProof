@@ -1,7 +1,7 @@
 {
   "revision": 1,
   "basis": "df3b64645942c525",
-  "at": "2026-12-24T09:55:33.468Z",
+  "at": "2026-12-29T07:19:31.150Z",
   "board": {
     "width": 1574.8,
     "height": 708.7
@@ -15,7 +15,8 @@
       "label": {
         "x": 195,
         "y": 428.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -26,7 +27,8 @@
       "label": {
         "x": 403,
         "y": 312.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -37,7 +39,8 @@
       "label": {
         "x": 408.5,
         "y": 194.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -48,7 +51,8 @@
       "label": {
         "x": 318.3,
         "y": 481,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -59,7 +63,8 @@
       "label": {
         "x": 590,
         "y": 579.7,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -70,7 +75,8 @@
       "label": {
         "x": 420.7,
         "y": 653.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -81,7 +87,8 @@
       "label": {
         "x": 627.8,
         "y": 330,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -92,7 +99,8 @@
       "label": {
         "x": 781.6,
         "y": 386,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -103,7 +111,8 @@
       "label": {
         "x": 767.7,
         "y": 615.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -114,7 +123,8 @@
       "label": {
         "x": 880,
         "y": 386,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -125,7 +135,8 @@
       "label": {
         "x": 920,
         "y": 615.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -136,7 +147,8 @@
       "label": {
         "x": 590.5,
         "y": 239.7,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -147,7 +159,8 @@
       "label": {
         "x": 858.2,
         "y": 273.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -158,7 +171,8 @@
       "label": {
         "x": 1285.6,
         "y": 416,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -169,7 +183,8 @@
       "label": {
         "x": 993,
         "y": 315.5,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -216,7 +231,8 @@
       "label": {
         "x": 1321.5,
         "y": 485,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -227,7 +243,8 @@
       "label": {
         "x": 1290,
         "y": 300.6,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -238,7 +255,8 @@
       "label": {
         "x": 1245.7,
         "y": 110,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -249,7 +267,8 @@
       "label": {
         "x": 1512.4,
         "y": 120,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -260,7 +279,8 @@
       "label": {
         "x": 1457.4,
         "y": 80,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     },
     {
@@ -271,7 +291,8 @@
       "label": {
         "x": 1471.1,
         "y": 396.4,
-        "rotation": 0
+        "rotation": 0,
+        "size": 45
       }
     }
   ]

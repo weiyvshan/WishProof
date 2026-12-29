@@ -27,6 +27,7 @@
       "text": "充电状态指示：充电中、充满各一颗指示灯",
       "value": "2 颗",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -37,6 +38,7 @@
       "text": "呼吸灯 LED 数量和颜色",
       "value": "1 颗 红色",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -47,6 +49,7 @@
       "text": "单节锂电池供电（用户说锂电池，按单节 3.7V 标称）",
       "value": "3.0~4.2V",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -67,6 +70,7 @@
       "text": "充电电流",
       "value": "500mA",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -87,6 +91,7 @@
       "text": "呼吸周期（一亮一暗）",
       "value": "约 3s",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -96,6 +101,7 @@
       "kind": "electrical",
       "text": "电池过充过放保护由电池自带保护板完成，板上不另做",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -106,6 +112,7 @@
       "text": "充电输入的供电能力：用 5V 1A 以上的充电器",
       "value": "≥1A",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -125,6 +132,7 @@
       "text": "电池接口：2P 线对板插座",
       "value": "PH2.0 2P",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -135,6 +143,7 @@
       "text": "电源开关：拨动开关切断 555 电路供电，充电不受影响",
       "value": "1 个",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -146,6 +155,7 @@
       "text": "板子尺寸",
       "value": "40x18mm",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -157,6 +167,7 @@
       "text": "层数",
       "value": "2",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -168,6 +179,7 @@
       "text": "板厂与工艺：嘉立创 FR-4 1.6mm，嘉立创贴片",
       "value": "JLCPCB",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -178,6 +190,7 @@
       "text": "打样数量",
       "value": "5 片",
       "source": "user",
+      "confirmedBy": "（当时没有逐字记下用户的话：用户同意了这几条的建议值）",
       "locked": true,
       "since": 1,
       "changed": 1
@@ -187,6 +200,7 @@
       "kind": "electrical",
       "text": "呼吸灯电路（VSYS）走线的设计电流：系统预算里 VSYS 汇总 9.5mA（wish/budget.md），走线按它的十倍设计",
       "value": "100mA",
+      "scope": "drc",
       "source": "derived",
       "locked": false,
       "since": 1,
@@ -198,7 +212,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/budget.md",
-      "at": "2026-12-24T09:50:41.006Z",
+      "at": "2026-12-29T07:14:33.774Z",
       "by": "program",
       "note": "4 个模块，3 条电源轨，占用最高的是 VBUS（59%）；1 个跨模块信号，0 个引脚分配。电流是选型前的估算"
     },
@@ -206,7 +220,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/core.md",
-      "at": "2026-12-24T09:50:51.514Z",
+      "at": "2026-12-29T07:14:40.407Z",
       "by": "program",
       "note": "2 个核心器件由用户选定，都是推荐项；库存和价格未核对"
     },
@@ -214,7 +228,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/selection.md",
-      "at": "2026-12-24T09:52:02.138Z",
+      "at": "2026-12-29T07:17:00.364Z",
       "by": "program",
       "note": "21 项器件，2 项对照了手册，4 项关键器件未按手册核对；库存和价格未核对"
     },
@@ -222,15 +236,15 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/erc-r1.json",
-      "at": "2026-12-24T09:53:30.848Z",
+      "at": "2026-12-29T07:18:07.275Z",
       "by": "program",
-      "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\\Code\\wishboard\\skills\\wishproof\\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
+      "note": "24 个器件、5 个功能块、18 个网络，画法核对和编辑器原理图检查都无问题。原理图截图在 wish/schematic-r1.png：你能看图就打开它，对照画图规范里程序判断不了的条目（风格文件 D:\\Code\\wishboard\\.claude\\worktrees\\layout-finish\\skills\\wishproof\\schematic-style.md 里没标“程序核对”的，以及标了的条目里程序没核对的部分）；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 erc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交画法，连接关系不用重交。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
     },
     "netlist": {
       "status": "pass",
       "revision": 1,
       "evidence": "wish/netlist-check-r1.md",
-      "at": "2026-12-24T09:53:36.143Z",
+      "at": "2026-12-29T07:18:14.048Z",
       "by": "program",
       "note": "网表与连接关系逐引脚一致"
     },
@@ -238,7 +252,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/module.md",
-      "at": "2026-12-24T09:53:36.313Z",
+      "at": "2026-12-29T07:18:14.543Z",
       "by": "program",
       "note": "4 个模块：17 个芯片引脚的电压、29 项额定值的余量、9 条外围计算都通过；手册里的数（引脚允许的电压、额定值、公式）由 Agent 给出，程序没有核对"
     },
@@ -246,7 +260,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/integration.md",
-      "at": "2026-12-24T09:53:36.468Z",
+      "at": "2026-12-29T07:18:15.049Z",
       "by": "program",
       "note": "3 条电源轨按实际器件重新汇总，占用最高的是 VBUS（579.2mA，58%）；1 个跨模块信号网络都对到了系统预算的信号上。信号的逻辑电平门限和时序没有核对"
     },
@@ -254,7 +268,7 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/review.md",
-      "at": "2026-12-24T09:53:36.626Z",
+      "at": "2026-12-29T07:18:15.548Z",
       "by": "program",
       "note": "用户评审通过，原话：通过评审"
     },
@@ -262,47 +276,23 @@
       "status": "pass",
       "revision": 1,
       "evidence": "wish/drc-r1.json",
-      "at": "2026-12-24T09:56:19.408Z",
+      "at": "2026-12-29T07:20:24.903Z",
       "by": "program",
-      "note": "24 个器件、110 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。截图在 wish/pcb-r1.png：你能看图就打开它，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
+      "note": "24 个器件、110 段走线、16 个过孔、2 块覆铜，本地预检和编辑器 DRC 都无问题，飞线 0 条。24 处丝印文字印出来不到 1 mm（J1（45）、R1（45）、R2（45）、C1（45）、U1（45）、R3（45）、C2（45）、R5（45）、R4（45）、D2（45）、D1（45）、J2（45） 等，括号里是字号），最小约 0.72 mm，低于嘉立创写的下限，可能看不清，下单前告诉用户。截图在 wish/pcb-r1.png，只看顶面的是 wish/pcb-r1-top.png，只看底面的是 wish/pcb-r1-bottom.png（已左右镜像，就是翻过板子看到的样子）。放大的分块图在 wish/pcb-r1-zoom/（从左上到右下编号，底面的已镜像），走线要看这几张：整板图缩小了看，碎线、绕线、粗细不对都看不出来。你能看图就打开它们，对照布局布线规范复查器件分区和朝向、电源和关键信号的走法、去耦电容离引脚多远，这些程序判断不了；看不了图就把路径告诉用户、请用户看，不要说自己看过。要改的，先用 contract gate 把 drc 登记为 fail（evidence 写截图路径，note 写哪里不对），再用 run 重交。整个工程存了一份在 wish/project-r1.epro2，宿主里装了查看器时点开它可以缩放、点选着看"
     },
     "geometry": {
       "status": "pass",
       "revision": 1,
       "evidence": "wish/geometry-r1.json",
-      "at": "2026-12-24T09:56:29.318Z",
+      "at": "2026-12-29T07:20:33.467Z",
       "by": "program",
       "note": "读回 110 段走线、16 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条"
-    },
-    "dfm": {
-      "status": "pass",
-      "revision": 1,
-      "evidence": "wish/dfm-r1.json",
-      "at": "2026-12-24T09:56:36.592Z",
-      "by": "program",
-      "note": "读了导出的 Gerber（8 个图层文件、3 个钻孔文件）：板框是闭合的矩形，40 × 18 mm，和板子一致；26 个孔都在板内、孔径不小于 0.305 mm；铜层最细线 0.203 mm，丝印最细线 0.152 mm。丝印压不压焊盘、阻焊桥、拼版和板厂的下单选项程序没有查"
-    },
-    "bom": {
-      "status": "pass",
-      "revision": 1,
-      "evidence": "wish/bom-r1.json",
-      "at": "2026-12-24T09:56:42.492Z",
-      "by": "program",
-      "note": "BOM 有 19 行、24 个器件，每个位号的 C 编号和原理图一致，型号和数量与选型表一致。库存和价格程序查不到，下单前在板厂页面核对"
-    },
-    "export": {
-      "status": "pass",
-      "revision": 1,
-      "evidence": "wish/export-r1.json",
-      "at": "2026-12-24T09:56:48.076Z",
-      "by": "program",
-      "note": "制造文件导出到 wish/out-r1/：gerber.zip、bom.csv、pick-and-place.csv。Gerber 就是 dfm 查过的那一份，校验和相同。Gerber（40 × 18 mm，26 个孔）、BOM（19 行）、贴片坐标（24 个器件，都在板框内）互相对得上，也和原理图、选型表一致；校验和记在证据文件里。下单是用户的事：把这三个文件交给用户，不要替用户下单"
     }
   },
   "history": [
     {
       "revision": 1,
-      "at": "2026-12-24T09:50:40.235Z",
+      "at": "2026-12-29T07:14:32.620Z",
       "reason": "初始许愿"
     }
   ]

@@ -24,5 +24,8 @@ examples/*/datasheets/
 # 案例目录里程序给 Agent 的中间说明和预检结果
 examples/*/wish/needs-*.json
 examples/*/wish/check-*.json
+examples/*/wish/pcb-saved.json
+examples/*/wish/recheck-r*.json
+examples/*/wish/pcb-r*-zoom/
 examples/*/wish/scratch/
 examples/*/wish/film/
