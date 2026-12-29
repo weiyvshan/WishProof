@@ -66,9 +66,9 @@ test('契约里取许愿原话、版本、进度和最近的时间，读不懂�
   assert.equal(contractInfoOf(stale).passed, 'netlist')
   const none = JSON.stringify({ revision: 1, gates: { erc: pass(1) } })
   assert.equal(contractInfoOf(none).passed, null)
-  const gates = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom'].map(gate => [gate, pass(1)]))
-  const all = JSON.stringify({ revision: 1, gates: { ...gates, export: { status: 'waived', revision: 1 } } })
-  assert.deepEqual([contractInfoOf(all).passed, contractInfoOf(all).complete], ['export', true])
+  const gates = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc'].map(gate => [gate, pass(1)]))
+  const all = JSON.stringify({ revision: 1, gates: { ...gates, geometry: { status: 'waived', revision: 1 } } })
+  assert.deepEqual([contractInfoOf(all).passed, contractInfoOf(all).complete], ['geometry', true])
   const empty = { wish: '', revision: 0, passed: null, complete: false, updatedAt: 0 }
   assert.deepEqual(contractInfoOf('{'), empty)
   assert.deepEqual(contractInfoOf('null'), empty)

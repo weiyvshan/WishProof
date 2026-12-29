@@ -10,10 +10,12 @@ import { UNIT_NAMES, importDxf } from '../src/dxf.js'
 import { EdaError, editorLibrary, queryLibrary } from '../src/eda.js'
 import { NET_KINDS } from '../src/circuit-schema.js'
 import { importKicad } from '../src/kicad-import.js'
-import { openLayout } from '../src/layout-sync.js'
+import { exportBoard } from '../src/export.js'
+import { openLayout } from '../src/layout-read.js'
 import { ACTIONS, GATES, GATE_STATUS, KINDS, LedgerError, SOURCES } from '../src/ledger.js'
 import { ROLES, ROLE_HELP } from '../src/roles.js'
 import { agentLedger, answerWish, asCaller, checkWish, runWish } from '../src/run.js'
+import { recheckBoard } from '../src/recheck.js'
 import { statsWish } from '../src/stats.js'
 import { versionStatus } from '../src/version.js'
 
@@ -112,12 +114,12 @@ export const contractTool = {
     ids: { type: 'array', items: { type: 'string' }, description: 'lock：要锁定的约束编号' },
     remove: { type: 'array', items: { type: 'string' }, description: 'revise：要删除的约束编号' },
     reason: { type: 'string', description: 'revise：用户提出变更的原话' },
-    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效。写了 drc，读回和制造文件的几个闸门自动一起失效。改动的约束按类别有最小范围，写窄了会被拒绝（NARROW_AFFECTS），照它给的补全再交' },
+    affects: { type: 'array', items: { type: 'string', enum: GATES }, description: 'revise：受影响的闸门。只有确定其余闸门不受影响时才给，省略则全部失效。写了 drc，读回的 geometry 自动一起失效。改动的约束按类别有最小范围，写窄了会被拒绝（NARROW_AFFECTS），照它给的补全再交' },
     keep_approved_by: { type: 'string', description: 'revise：用户明确说某些闸门不用重做、要比最小范围还窄时才填，写用户的原话' },
     unlock_approved_by: { type: 'string', description: '修改或删除锁定的约束、删除没确认的假设时必填：用户同意的原话' },
     gate: { type: 'string', enum: GATES, description: 'gate：闸门名' },
     status: { type: 'string', enum: GATE_STATUS, description: 'gate：结果。fail 把这一步退回重做（看截图不满意、要换芯片时用），evidence 写原因；waived 是用户决定豁免，note 写用户同意的原话；pass 只能由 wish_run 核对后登记，在这里会被拒绝' },
-    approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十三个闸门都有执行器，登记 pass 会被拒绝' },
+    approved_by: { type: 'string', description: 'gate：闸门没有执行器、要手工登记 pass 时必填，写用户同意的原话。现在十个闸门都有执行器，登记 pass 会被拒绝' },
     evidence: { type: 'string', description: 'gate：检查结果文件的路径，或一句可核对的结论' },
     note: { type: 'string', description: 'gate：补充说明' },
   },
@@ -154,7 +156,7 @@ function withVersion(result, version) {
 /** `wish_run` 的定义：驱动主流程。流程顺序由程序决定；需要模型产出的数据由 Agent 用会话模型生成后交回。version 在测试时换成假的。 */
 export const createRunTool = ({ version = versionStatus } = {}) => ({
   name: 'wish_run',
-  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；返回里有 guide 时是这一步的说明文件，动手前先读；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 可以交付。返回里有 stale_code 时正在跑的是旧代码，停下来照它的 note 告诉用户。流程顺序由程序决定，不要自己跳步。',
+  description: '驱动许愿式硬件工程的主流程，从契约的当前状态往前推并返回 state：needs_items 要你按 instructions 和 schema 把 wish 拆成约束后交回；needs_input 要把 questions 交给用户回答；needs_data 某个闸门要你按 instructions 和 schema 产出数据后用 data 交回，返回里有 files 时大块数据在 files.path 这个文件里，先读它；返回里有 guide 时是这一步的说明文件，动手前先读；blocked 编辑器没连上等外部条件不满足；failed 闸门没过；done 板子画好、查过了，handover 是交给用户的东西：制造文件默认由用户在编辑器里导出，要程序做的用 wish_board。返回里有 stale_code 时正在跑的是旧代码，停下来照它的 note 告诉用户。流程顺序由程序决定，不要自己跳步。',
   parameters: {
     action: { type: 'string', required: true, enum: ['run', 'check', 'answer'], description: 'run 推进流程 | check 只预检：把一个闸门的数据在本地核对一遍，返回问题清单，不画图、不画板、不登记（budget、erc、module、integration、drc 支持）| answer 提交用户对 questions 的回答' },
     project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
@@ -288,21 +290,42 @@ export function createKicadTool({ run = importKicad } = {}) {
 export function createLayoutTool({ run = openLayout } = {}) {
   return {
     name: 'wish_layout',
-    description: '用户已经有嘉立创EDA专业版的原理图、只要布局布线时用，代替 wish_run 的开头：把整个工程复制一份（在用户账号里新建一个 wishproof- 开头的工程，原工程只读），选定一块板子，读原理图。返回 state：needs_board 有几块板子，列给用户选；must_fix 原理图要用户先在原工程里改；needs_confirm 把 confirm 和 ask 一起列给用户，一次问完，用户同意后带 confirm 再调；ready 读好了、副本的 PCB 也清空了，接着用 wish_run；用 sync 时还有 unchanged 原理图没变、synced 换上了新副本。返回里的 guide 是说明文件，动手前先读。需要本机已打开并登录嘉立创EDA专业版；用的是同一个编辑器窗口，不要和 wish_run、wish_kicad 同时用。一次约一分钟。',
+    description: '用户已经有嘉立创EDA专业版的原理图、只要布局布线时用，代替 wish_run 的开头：把整个工程复制一份（在用户账号里新建一个 wishproof- 开头的工程，原工程只读），选定一块板子，读原理图。返回 state：needs_board 有几块板子，列给用户选；must_fix 原理图要用户先在副本里改；needs_confirm 把 confirm 和 ask 一起列给用户，一次问完，用户同意后带 confirm 再调；ready 读好了、副本的 PCB 也清空了，接着用 wish_run；开工以后用户在副本里改过原理图，不带别的参数再调一次：updated 列出改了什么，只重做受影响的部分。复制之后不再看原工程。返回里的 guide 是说明文件，动手前先读。需要本机已打开并登录嘉立创EDA专业版；用的是同一个编辑器窗口，不要和 wish_run、wish_kicad 同时用。一次约一分钟。',
     parameters: {
       project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径，用一个新目录' },
       project: { type: 'string', description: '原工程的链接（带 id= 的）或 32 位 UUID，第一次必填。不收工程名' },
       board: { type: 'string', description: '板子的名字。needs_board 时用户选的那块' },
       confirm: { type: 'string', description: 'needs_confirm 时用户同意的原话。没列给用户看过的不要写' },
       kinds: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { net: { type: 'string', required: true, description: '网络名，一字不差' }, kind: { type: 'string', required: true, enum: NET_KINDS } } }, description: '用户说哪些网络认错了，和 confirm 一起给，如 [{"net":"5V_USB","kind":"power"}]' },
-      fresh: { type: 'boolean', description: '还没开始画板时，原工程改过、要重新复制就写 true' },
-      sync: { type: 'boolean', description: '开工以后用户改过原工程的原理图：写 true，重新复制、列出改了什么，只重做受影响的部分。用户要求时才用' },
+      fresh: { type: 'boolean', description: '还没开始画板时，要从原工程重新复制就写 true' },
     },
     output: textOutput,
-    execute({ project_dir: dir, project, board, confirm, kinds, fresh, sync }) {
+    execute({ project_dir: dir, project, board, confirm, kinds, fresh }) {
       return asResult(() => {
         if (typeof dir !== 'string' || !isAbsolute(dir)) throw new LedgerError('BAD_ARGS', 'project_dir 要是绝对路径')
-        return run({ dir, project, board, confirm, kinds: kinds === undefined || kinds.length === 0 ? undefined : Object.fromEntries(kinds.map(item => [item.net, item.kind])), fresh: fresh === true, sync: sync === true })
+        return run({ dir, project, board, confirm, kinds: kinds === undefined || kinds.length === 0 ? undefined : Object.fromEntries(kinds.map(item => [item.net, item.kind])), fresh: fresh === true })
+      })
+    },
+  }
+}
+
+/** `wish_board` 的定义：板子做完以后的两件事，手工改过再查、导出制造文件。测试时换成假的。 */
+export function createBoardTool({ recheck = recheckBoard, make = exportBoard } = {}) {
+  return {
+    name: 'wish_board',
+    description: '板子做完（wish_run 返回 done）以后用。recheck：用户手工改过板子，说“查一下”时用，只读：errors 是错误，要明确告诉用户；suggestions 是建议；没有错误的记成新的基准，以后从它接着改。export：用户要程序导出制造文件时才用，先查板子再导出 Gerber、BOM、贴片坐标；板子有错误时停在 board_errors，用户说照样导出才带 words 再调。默认由用户自己在编辑器里导出，不要主动调 export。用户的窗口开着这块板时就在那个窗口里做，不用他关掉。',
+    parameters: {
+      action: { type: 'string', required: true, enum: ['recheck', 'overwrite', 'export'], description: 'recheck 再查一遍 | overwrite 用户不要手工改动、同意重画盖掉，记下来再用 wish_run | export 导出制造文件' },
+      project_dir: { type: 'string', required: true, description: '硬件工程目录的绝对路径' },
+      words: { type: 'string', description: 'overwrite 必填：用户同意盖掉的原话。export：板子有错误，用户仍说照样导出的原话' },
+    },
+    output: textOutput,
+    execute({ action, project_dir: dir, words }) {
+      return asResult(() => {
+        if (typeof dir !== 'string' || !isAbsolute(dir)) throw new LedgerError('BAD_ARGS', 'project_dir 要是绝对路径')
+        if (action === 'export') return make({ dir, anyway: words })
+        if (action === 'overwrite') return recheck({ dir, overwrite: words ?? '' })
+        return recheck({ dir })
       })
     },
   }
@@ -361,9 +384,10 @@ export const datasheetTool = createDatasheetTool()
 export const infoTool = createInfoTool()
 export const kicadTool = createKicadTool()
 export const layoutTool = createLayoutTool()
+export const boardTool = createBoardTool()
 
 /** 插件注册的全部工具。 */
-export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, layoutTool, kicadTool, dxfTool]
+export const TOOLS = [runTool, contractTool, libTool, datasheetTool, infoTool, layoutTool, boardTool, kicadTool, dxfTool]
 
 // 找宿主的 defineTool。先按包名解析（DSH 会把自带的包提供给已安装的插件）；
 // 不行再从 DSH 安装目录解析：环境变量 DSH_INSTALL_DIR，或桌面版安装包里的固定位置。

@@ -51,6 +51,9 @@ export const PLACEMENT_KINDS = new Set([
 ])
 
 const TOL = 0.15 // 编辑器读出的焊盘坐标只精确到 0.1 mil，判断“接到中心”留这点容差
+/** 认一条问题用的名字：去掉走线、过孔的编号（计划里和读回来的编号不一样），留下规则、网络和坐标。 */
+export const issueKey = ({ kind, message }) => `${kind}|${message.replace(/(?:tracks|vias)\[\d+\](?: 第 \d+ 段)?|(?:走线|过孔) [^\s（]+(?=（)/gu, '')}`
+
 /** 线段是不是 0°、45°、90° 方向。端点接焊盘的坐标是读出来的，差 0.1 mil 看不出斜，也不影响制造。 */
 const straight = (dx, dy) => Math.min(Math.abs(dx), Math.abs(dy), Math.abs(Math.abs(dx) - Math.abs(dy))) <= TOL
 /** 线段的方向（度）。算作正的，归到最近的 45° 整数倍：短线段差 0.1 mil 就偏好几度，直接比夹角会认错拐角。 */

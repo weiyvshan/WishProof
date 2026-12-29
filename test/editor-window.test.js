@@ -4,7 +4,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { dropProgramWindow, programWindow } from '../src/eda.js'
+import { EdaError, dropProgramWindow, programWindow } from '../src/eda.js'
+import { recover, usersWindow } from '../src/eda-schematic.js'
 
 /** 假的 lceda-pro：记下每条命令，按 sessions 回答 session list，open 时开一个新会话。 */
 function fakeCli(sessions) {
@@ -79,4 +80,22 @@ test('程序窗口：卡住时关掉，下次重开；不是自己登记的会�
   assert.equal(await dropProgramWindow(id, { run }), true)
   const next = await programWindow({ headless: true, run })
   assert.notEqual(next, id)
+})
+
+test('用户开着这个工程的窗口：接手它；同名的别的工程、关掉的、程序开的都不算；开了两个的分不清就停', async () => {
+  const record = { projectUuid: 'u1', projectName: 'wishproof-x' }
+  const at = (sessionId, more = {}) => ({ sessionId, status: 'alive', origin: 'user', title: 'wishproof-x | 嘉立创EDA', ...more })
+  const find = (sessions, uuid = 'u1') => usersWindow(record, sessions, async () => ({ uuid }))
+  assert.equal(await find([at('a')]), 'a')
+  assert.equal(await find([at('a')], 'u2'), undefined)
+  assert.equal(await find([at('a', { origin: 'cli' }), at('b', { status: 'closed' }), at('c', { title: 'wishproof-x2 | 嘉立创EDA' }), at('d', { title: null })]), undefined)
+  await assert.rejects(find([at('a'), at('b')]), /同时开在你的 2 个编辑器窗口里/u)
+  await assert.rejects(usersWindow(record, [at('a')], async () => { throw new EdaError('timed out') }), /没有回应.*提示框/u)
+  assert.equal(await usersWindow(undefined, [at('a')]), undefined, '还没建工程的不找')
+})
+
+test('卡在用户的窗口里：不替他关，请他自己关', async (t) => {
+  await home(t)
+  assert.match(await recover({ sessionId: 'user1', user: true }, '编辑器 60 秒没有响应'), /卡在你自己的窗口里，程序不替你关/u)
+  assert.equal(await recover({ sessionId: 'user1', user: true }, '别的错'), '别的错')
 })

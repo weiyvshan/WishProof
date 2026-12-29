@@ -8,20 +8,19 @@ import { ONLY_ONE, ROLES_OF, ROLE_HELP, ROLE_NAMES } from './roles.js'
 
 export const KINDS = ['function', 'electrical', 'interface', 'mechanical', 'cost', 'manufacturing']
 export const SOURCES = ['user', 'derived', 'assumed']
-// 出制造文件前必须在当前版本上通过的闸门，顺序即执行顺序。
-export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
+// 板子做完之前必须在当前版本上通过的闸门，顺序即执行顺序。制造文件不在里面：由用户在编辑器里导出，或用 wishproof export。
+export const GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry']
 /** 改版时不能单独保留的：左边重做，右边的结论对的就是旧东西。别的闸门要不要重做由 Agent 判断。 */
-// 制造文件的几个闸门要对着这一版读回的板查，所以连带 geometry；它只读板子，不改。
-const FOLLOWS = { erc: ['netlist'], drc: ['geometry', 'dfm', 'bom', 'export'], dfm: ['geometry', 'export'], bom: ['geometry', 'export'], export: ['geometry'] }
+const FOLLOWS = { erc: ['netlist'], drc: ['geometry'] }
 const withFollows = given => GATES.filter(gate => given.includes(gate) || given.some(from => FOLLOWS[from]?.includes(gate)))
 // 动了一条约束，至少要重做哪些闸门，按类别定。这是下限：Agent 觉得还影响别的就往上加，要少做得有用户的原话。
 // - function、interface：预算和选型都要逐条落实它们，往后的图和板跟着变。core 不在里面：加一颗状态灯不用重选芯片；
 //   要换芯片时选型会退回（芯片只能用用户选定的），由 Agent 加上。
 // - electrical：电压、电流从预算一路用到走线，核心器件的限值也对着它查。
 // - mechanical、manufacturing：板框、孔位、放哪面、层数、工艺，都是画板时用。
-// - cost：选型看成本；料换没换由 bom 对着原理图和选型表查出来。
+// - cost：选型看成本。
 const ALL_BUT_CORE = GATES.filter(gate => gate !== 'core')
-const KIND_SCOPE = { function: ALL_BUT_CORE, interface: ALL_BUT_CORE, electrical: GATES, mechanical: ['drc'], manufacturing: ['drc'], cost: ['selection', 'bom'] }
+const KIND_SCOPE = { function: ALL_BUT_CORE, interface: ALL_BUT_CORE, electrical: GATES, mechanical: ['drc'], manufacturing: ['drc'], cost: ['selection'] }
 /** 约束影响到哪些闸门。标了 scope: 'drc' 的（走线电流）只管画板以后。 */
 const scopeOf = item => withFollows(item.scope === 'drc' ? ['drc'] : KIND_SCOPE[item.kind])
 const passedIn = contract => summarize(contract).gates.filter(gate => gate.state === 'pass').map(gate => gate.gate)

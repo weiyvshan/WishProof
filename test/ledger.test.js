@@ -68,13 +68,13 @@ test('revise 指定 affects 时，其余闸门的结果带到新版本', async (
   const dir = await project(t)
   await runLedger('init', { project_dir: dir, wish: 'w', items: [item('E1')] })
   await passAll(dir)
-  const { summary } = await runLedger('revise', { project_dir: dir, reason: '只换丝印文字', affects: ['dfm', 'export'] })
+  const { summary } = await runLedger('revise', { project_dir: dir, reason: '只换丝印文字', affects: ['geometry'] })
   const stale = summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate)
-  assert.deepEqual(stale, ['geometry', 'dfm', 'export'], '制造文件要对着这一版读回的板查')
+  assert.deepEqual(stale, ['geometry'])
   assert.equal(summary.nextGate, 'geometry')
 })
 
-test('revise 只写了 drc：照着旧板子得出的读回和制造文件一起失效', async (t) => {
+test('revise 只写了 drc：照着旧板子得出的读回一起失效', async (t) => {
   const dir = await project(t)
   await runLedger('init', { project_dir: dir, wish: 'w', items: [item('E1')] })
   const staleOf = async (affects) => {
@@ -82,10 +82,8 @@ test('revise 只写了 drc：照着旧板子得出的读回和制造文件一起
     const { summary } = await runLedger('revise', { project_dir: dir, reason: '改板框', affects })
     return summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate)
   }
-  assert.deepEqual(await staleOf(['drc']), ['drc', 'geometry', 'dfm', 'bom', 'export'])
-  assert.deepEqual((await readContract(dir)).history.at(-1).affects, ['drc', 'geometry', 'dfm', 'bom', 'export'])
-  assert.deepEqual(await staleOf(['bom']), ['geometry', 'bom', 'export'])
-  assert.deepEqual(await staleOf(['export']), ['geometry', 'export'])
+  assert.deepEqual(await staleOf(['drc']), ['drc', 'geometry'])
+  assert.deepEqual((await readContract(dir)).history.at(-1).affects, ['drc', 'geometry'])
   assert.deepEqual(await staleOf(['erc']), ['erc', 'netlist'])
   assert.deepEqual(await staleOf(['integration']), ['integration'])
 })
@@ -108,19 +106,19 @@ test('手工登记闸门：通过要有用户同意的原话，契约里标明�
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await runLedger('init', { project_dir: dir, wish: '做一块呼吸灯板' })
-  await assert.rejects(runLedger('gate', { project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md' }), { code: 'NEEDS_APPROVAL' })
-  const manual = await runLedger('gate', { project_dir: dir, gate: 'dfm', status: 'pass', evidence: 'wish/dfm.md', approved_by: '可以，你手工核对' })
-  assert.deepEqual(manual.summary.manualGates, ['dfm'])
-  assert.equal(manual.summary.gates.find(gate => gate.gate === 'dfm').manual, true)
+  await assert.rejects(runLedger('gate', { project_dir: dir, gate: 'geometry', status: 'pass', evidence: 'wish/geometry.md' }), { code: 'NEEDS_APPROVAL' })
+  const manual = await runLedger('gate', { project_dir: dir, gate: 'geometry', status: 'pass', evidence: 'wish/geometry.md', approved_by: '可以，你手工核对' })
+  assert.deepEqual(manual.summary.manualGates, ['geometry'])
+  assert.equal(manual.summary.gates.find(gate => gate.gate === 'geometry').manual, true)
   const program = await runLedger('gate', { project_dir: dir, gate: 'drc', status: 'pass', evidence: 'wish/drc.json', by: 'program' })
-  assert.deepEqual(program.summary.manualGates, ['dfm'])
+  assert.deepEqual(program.summary.manualGates, ['geometry'])
   const contract = await readContract(dir)
-  assert.equal(contract.gates.dfm.by, 'manual')
-  assert.equal(contract.gates.dfm.approvedBy, '可以，你手工核对')
+  assert.equal(contract.gates.geometry.by, 'manual')
+  assert.equal(contract.gates.geometry.approvedBy, '可以，你手工核对')
   assert.equal(contract.gates.drc.by, 'program')
-  assert.match(renderMarkdown(contract), /\| dfm \| pass（手工核对，程序没有查） \|/u)
+  assert.match(renderMarkdown(contract), /\| geometry \| pass（手工核对，程序没有查） \|/u)
   // 手工登记失败不用同意。
-  await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'fail', evidence: 'BOM 与选型表差一行' })
+  await runLedger('gate', { project_dir: dir, gate: 'review', status: 'fail', evidence: '用户要改' })
 })
 
 test('一个闸门在这一版里重做，它后面已经通过的闸门作废；改版后第一次登记不算重做', async (t) => {
@@ -147,9 +145,9 @@ test('一个闸门在这一版里重做，它后面已经通过的闸门作废�
   // 改版：affects 之外的闸门带到新版本；受影响的闸门第一次登记不算重做，不会连带作废带过来的那些。
   await passAll(dir)
   await runLedger('revise', { project_dir: dir, reason: '只重做整机检查', affects: ['integration'] })
-  const first = await runLedger('gate', { project_dir: dir, gate: 'integration', status: 'pass', evidence: 'bom.json', approved_by: '可以' })
+  const first = await runLedger('gate', { project_dir: dir, gate: 'integration', status: 'pass', evidence: 'i.json', approved_by: '可以' })
   assert.equal(first.summary.deliverable, true)
   // 同一版里再登记一次才是重做：它后面的作废。
-  const second = await runLedger('gate', { project_dir: dir, gate: 'bom', status: 'pass', evidence: 'bom.json', approved_by: '可以' })
-  assert.deepEqual(second.summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate), ['export'])
+  const second = await runLedger('gate', { project_dir: dir, gate: 'drc', status: 'pass', evidence: 'drc.json', approved_by: '可以' })
+  assert.deepEqual(second.summary.gates.filter(gate => gate.state === 'stale').map(gate => gate.gate), ['geometry'])
 })

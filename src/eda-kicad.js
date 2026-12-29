@@ -127,10 +127,10 @@ const plain = message => message.replace(/，已停止画图；关掉这个编�
 // 单次调用的限时。导入超时后编辑器还会接着建工程，所以放宽些，免得重跑时多建一个。
 const SLOW_MS = 240000
 
-/** 在程序自己的窗口里跑一段脚本；卡住时关掉窗口，下次重开。 */
-export async function runInProgramWindow(code, args, { timeoutMs = 600000 } = {}) {
-  const session = await programWindow()
-  const drop = async () => ((await dropProgramWindow(session).catch(() => false)) ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行')
+/** 跑一段脚本，默认在程序自己的窗口里；project 是 ensureProject 找到的，照它的窗口来。卡住时关掉程序的窗口，下次重开。 */
+export async function runInProgramWindow(code, args, { timeoutMs = 600000, project } = {}) {
+  const session = project?.sessionId ?? await programWindow()
+  const drop = async () => (project?.user ? '卡在你自己的窗口里，程序不替你关：请关掉那个窗口（没保存的改动会丢）再运行' : (await dropProgramWindow(session).catch(() => false)) ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行')
   try {
     const value = await invoke(guarded(code, { slow: SLOW_MS }), args, { session, timeoutMs })
     if (value?.stuck) await drop() // 要核对的都读到了，只是后面的检查卡住：结果照用，窗口不能再用

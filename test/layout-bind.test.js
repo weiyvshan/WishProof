@@ -79,7 +79,7 @@ test('几块板子：停下让用户选，选好后接着用同一个副本', as
 test('选不了的板子：没有板子、没有 PCB、重名都说明怎么办，不记成选定', async (t) => {
   const dir = await folder(t)
   await assert.rejects(bindLayout({ dir, project: SOURCE }, { editor: fakeEditor([CBB], { loose: ['散图'] }) }), { code: 'NO_BOARD', message: /散图/u })
-  await assert.rejects(bindLayout({ dir, project: SOURCE }, { editor: fakeEditor([raw(1, { pcb: null })]) }), { code: 'NO_PCB', message: /--fresh/u })
+  await assert.rejects(bindLayout({ dir, project: SOURCE }, { editor: fakeEditor([raw(1, { pcb: null })]) }), { code: 'NO_PCB', message: /在副本里给它新建/u })
   assert.match((await bindLayout({ dir, project: SOURCE, board: 'Board1' }, { editor: fakeEditor([raw(1), raw(1)]) })).rejected, /2 块/u)
   assert.equal((await recordOf(dir)).board, undefined)
 })

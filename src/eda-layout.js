@@ -140,23 +140,24 @@ if (Object.keys(left).length) throw new Error('副本的 PCB 没清干净，还�
 if (!(await eda.pcb_Document.save())) throw new Error('副本的 PCB 清空了，但保存失败');
 return { cleared: now };`
 
-/** 默认的编辑器接入，全在程序自己的窗口里做。测试时换成假的。 */
+/** 默认的编辑器接入：用户开着副本的，在他的窗口里做，否则在程序自己的窗口里。测试时换成假的。 */
 export function editorLayout() {
   // 核对窗口、切到副本要好几秒，一次命令只做一遍：每段脚本开头都会核对当前工程，窗口被切走了会报出来。
   let opened
+  let project
   const open = async (projectDir, options) => {
     if (opened !== projectDir) {
-      const project = await ensureProject(projectDir, options)
+      project = await ensureProject(projectDir, options)
       opened = projectDir
       return project
     }
     const record = await readRecord(projectDir)
     checkBinding(record, options)
-    return record
+    return { ...record, sessionId: project.sessionId, ...(project.user ? { user: true } : {}) }
   }
   const bound = async (projectDir, code, args = {}) => {
-    const project = await open(projectDir)
-    return runInProgramWindow(code, scriptArgs(args, project), { timeoutMs: 180000 })
+    const target = await open(projectDir)
+    return runInProgramWindow(code, scriptArgs(args, target), { timeoutMs: 180000, project: target })
   }
   return {
     /** 把工程 uuid 复制成一个叫 name 的新工程，返回 {uuid, name, source: {uuid, name, team}}。 */
@@ -175,8 +176,8 @@ export function editorLayout() {
     },
     /** 副本里的板子（原样）：{boards: [{name, schematic, pcb}], loose: [没挂在板子下的原理图]}。 */
     async boards(projectDir) {
-      const project = await open(projectDir, { selecting: true })
-      return invoke(guarded(BOARDS_CODE), { projectUuid: project.projectUuid }, { session: project.sessionId, timeoutMs: 120000 })
+      const { projectUuid, sessionId } = await open(projectDir, { selecting: true })
+      return invoke(guarded(BOARDS_CODE), { projectUuid }, { session: sessionId, timeoutMs: 120000 })
     },
     /** 副本里选定的那块板子，图上放着哪些器件：[{type, ref, unit, footprint, pcb}]。 */
     async placed(projectDir) {
@@ -196,10 +197,17 @@ export function editorLayout() {
         return await bound(projectDir, CLEAR_CODE, { items })
       } catch (error) {
         // 删了一半没保存：关掉窗口，下次打开的还是原来的板，不会把剩下的当成用户的。
+        const { sessionId } = project
         opened = undefined
-        await dropProgramWindow(await programWindow()).catch(() => false)
+        await dropProgramWindow(sessionId).catch(() => false)
         throw error
       }
+    },
+    /** 做完了把副本让出来：关掉程序的窗口；在用户的窗口里做的不关（见 eda-pcb.js 的 release）。 */
+    async release() {
+      if (opened === undefined) return
+      opened = undefined
+      await dropProgramWindow(project.sessionId).catch(() => false)
     },
     /** 用户自己的窗口里是不是正开着叫这个名字的工程。 */
     async openByUser(name) {

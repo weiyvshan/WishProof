@@ -9,7 +9,9 @@ import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, 
 import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, printedHeight, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
 import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
 import { itemCurrents, readContract, runLedger } from '../src/ledger.js'
-import { checkWish, runWish } from '../src/run.js'
+import { agentLedger, checkWish, runWish } from '../src/run.js'
+import { exportBoard } from '../src/export.js'
+import { recheckBoard } from '../src/recheck.js'
 
 delete process.env.WISHPROOF_CAPTURE // 本机关掉了采集也照测
 
@@ -384,15 +386,20 @@ async function project(items = ITEMS, { profile = true } = {}) {
   return dir
 }
 
+// 板上现在的样子：没有画过东西。
+const BLANK = { components: [], copper: { lines: [], vias: [], polylines: [], pours: [] } }
+
 function fakeEditor(overrides = {}) {
   const calls = { draw: [] }
+  let shown = BLANK
   return {
     calls,
     async outline() { return undefined },
+    async state() { return overrides.state ?? shown },
     async footprints() { return clone(PARTS) },
     async draw(projectDir, plan) {
       calls.draw.push(plan)
-      return {
+      const drawn = {
         project: { projectUuid: 'u', projectName: 'wishproof-test' },
         created: { lines: plan.batches.reduce((sum, batch) => sum + batch.lines.length, 0), vias: 0, pours: plan.pours.length },
         batches: plan.batches.map(batch => ({ lines: batch.lines.length, vias: batch.vias.length })),
@@ -403,6 +410,8 @@ function fakeEditor(overrides = {}) {
         epro2: Buffer.from('PK-pcb').toString('base64'),
         ...overrides.drawn,
       }
+      if (drawn.components) shown = drawn
+      return drawn
     },
     async read() { return overrides.read ?? rawFrom(PLAN) },
     ...overrides.methods,
@@ -831,24 +840,25 @@ test('geometry：没过 drc 时 blocked', async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-test('run：drc 要数据时停下，交回后连着过 drc 和 geometry', async () => {
+test('run：drc 要数据时停下，交回后接着往下走；没有执行器的闸门先问用户', async () => {
   const dir = await project()
   const editor = fakeEditor()
   const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
-  const runners = { budget: pass('budget'), core: pass('core'), selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), module: pass('module'), integration: pass('integration'), review: pass('review'), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
+  const runners = { budget: pass('budget'), core: pass('core'), selection: pass('selection'), erc: pass('erc'), netlist: pass('netlist'), module: pass('module'), integration: pass('integration'), review: pass('review'), drc: createDrcRunner({ editor }) }
   const first = await runWish({ project_dir: dir, runners })
   assert.equal(first.state, 'needs_data')
   assert.equal(first.gate, 'drc')
   const second = await runWish({ project_dir: dir, data: { drc: clone(PLAN) }, runners })
   assert.equal(second.state, 'blocked')
-  assert.equal(second.gate, 'dfm')
+  assert.equal(second.gate, 'geometry')
   // 没自动化的闸门：标明 manual，并要求先问用户。
   assert.equal(second.manual, true)
-  assert.match(second.hint, /问用户要不要由你手工核对 dfm/u)
+  assert.match(second.hint, /问用户要不要由你手工核对 geometry/u)
   assert.equal(second.gates.find(gate => gate.gate === 'drc').manual, undefined, '程序核对的闸门不标手工')
   const gates = Object.fromEntries(second.gates.map(gate => [gate.gate, gate.state]))
   assert.equal(gates.drc, 'pass')
-  assert.equal(gates.geometry, 'pass')
+  const done = await runWish({ project_dir: dir, runners: { ...runners, geometry: createGeometryRunner({ editor }) } })
+  assert.deepEqual([done.state, done.passed.map(item => item.gate)], ['done', ['geometry']])
   await rm(dir, { recursive: true, force: true })
 })
 
@@ -1079,7 +1089,7 @@ test('板型：Agent 先交板型，程序核对后固定；没定板型不收�
 
 test('板型：改版后器件和网络没变就沿用，可以重新交；变了就重新判断', async () => {
   const dir = await project()
-  await runLedger('revise', { project_dir: dir, reason: '改线宽', affects: ['drc', 'geometry', 'dfm', 'bom', 'export'] })
+  await runLedger('revise', { project_dir: dir, reason: '改线宽', affects: ['drc', 'geometry'] })
   const contract = await readContract(dir)
   const kept = await createDrcRunner({ editor: fakeEditor() })({ projectDir: dir, contract })
   assert.equal(kept.needs.stage, 'placement')
@@ -1592,7 +1602,7 @@ test('drc：画完就用读回的图元复查，和计划对不上时在这一�
   // 编辑器少存了一段底层走线：DRC 没报也要拦下。
   const lost = rawFrom(plan)
   lost.copper.lines = lost.copper.lines.filter(l => l.layer !== 2)
-  const failed = await createDrcRunner({ editor: fakeEditor({ drawn: { components: lost.components, copper: lost.copper } }) })({ projectDir: dir, contract, data: clone(plan) })
+  const failed = await createDrcRunner({ editor: fakeEditor({ state: { components: good.components, copper: good.copper }, drawn: { components: lost.components, copper: lost.copper } }) })({ projectDir: dir, contract, data: clone(plan) })
   assert.equal(failed.status, 'fail')
   assert.match(failed.note, /画完读回来的板有 \d+ 项问题.*没有起到换层的作用/)
   const evidence = JSON.parse(await readFile(join(dir, failed.evidence), 'utf8'))
@@ -1738,4 +1748,135 @@ test('drc：摆放固定以后才补的板子尺寸、贴片要求，布线时�
     assert.equal(editor.calls.draw.length, 0)
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+// ---------- 用户手工改过板子 ----------
+
+/** 画好、查过的一块板。editor.board 是编辑器里现在的板，改它就是用户手工改。 */
+async function finished(t) {
+  const dir = await project()
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const editor = fakeEditor({ methods: {
+    board: BLANK,
+    async draw(_dir, plan) { editor.calls.draw.push(plan); editor.board = rawFrom(plan.again ?? PLAN); return { ...clone(editor.board), created: { lines: 4, vias: 0, pours: 2 }, batches: [], saved: true, drc: CLEAN } },
+    async state() { return clone(editor.board) },
+    async read() { return clone(editor.board) },
+    async inspect() { return { ...clone(editor.board), drc: editor.drc ?? CLEAN } },
+    released: 0,
+    async release() { editor.released += 1 },
+  } })
+  const pass = async () => ({ status: 'pass', evidence: 'x' })
+  const runners = { ...Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review'].map(gate => [gate, pass])), drc: createDrcRunner({ editor }), geometry: createGeometryRunner({ editor }) }
+  const run = data => runWish({ project_dir: dir, runners, ...(data ? { data: { drc: data } } : {}) })
+  assert.equal((await run()).gate, 'drc')
+  assert.equal((await run(clone(PLAN))).state, 'done')
+  const json = async name => JSON.parse(await readFile(join(dir, 'wish', name), 'utf8'))
+  const redo = () => agentLedger('gate', { project_dir: dir, gate: 'drc', status: 'fail', evidence: '改一处', note: '改一处' })
+  return { dir, editor, run, json, redo, recheck: args => recheckBoard({ dir, ...args }, { editor }) }
+}
+const CLEAN = { state: 'passed', totalCount: 0, failedItems: 0, groups: [], violations: [] }
+/** 用户把 J1 到 R1 那根线改成先竖后斜，多一个直角。 */
+const reroute = (board) => {
+  board.copper.lines = board.copper.lines.filter(line => line.net !== 'VIN')
+  for (const [x1, y1, x2, y2] of [[189, 330, 189, 260], [189, 260, 120, 260], [120, 260, 120, 200]]) board.copper.lines.push({ id: `u${x1}${y1}`, net: 'VIN', layer: 1, x1, y1, x2, y2, width: 15 })
+}
+
+test('recheck：没改过就说没改过；改过又没有错误的记成新基准，建议照列，板子让出来', async (t) => {
+  const { dir, editor, recheck, json, run } = await finished(t)
+  const same = await recheck()
+  assert.deepEqual([same.state, same.changes, same.errors, same.adopted], ['clean', [], [], false])
+  reroute(editor.board)
+  const before = editor.released
+  const found = await recheck()
+  assert.deepEqual([found.state, found.errors, found.adopted, editor.released], ['clean', [], true, before + 1])
+  assert.match(found.changes.join('；'), /少了 2 段走线：VIN 顶层.*多了 3 段走线：VIN 顶层/u)
+  assert.match(found.suggestions.join('；'), /直角拐弯/u)
+  const { plan, hand } = await json('pcb.json')
+  assert.deepEqual(plan.tracks.filter(track => track.net === 'VIN').map(track => track.points), [['J1.1', [189, 260], [120, 260], 'R1.1']])
+  assert.equal(hand.accepted.length > 0, true)
+  assert.deepEqual((await recheck()).changes, [], '记成基准以后不再算改动')
+  assert.equal((await run()).state, 'done')
+  assert.equal((await readContract(dir)).gates.geometry.status, 'pass')
+})
+
+test('recheck：有错误要说清楚、不记成基准，也不再算做完；改好再查就恢复', async (t) => {
+  const { editor, recheck, run, json } = await finished(t)
+  const good = clone(editor.board)
+  const plan = (await json('pcb.json')).plan
+  editor.board.copper.lines = editor.board.copper.lines.filter(line => line.net !== 'VIN')
+  editor.board.ratlines = { total: 1, items: [{ net: 'VIN' }] }
+  editor.drc = { ...CLEAN, state: 'failed', totalCount: 1, violations: [{ errorType: 'Safe Spacing', position: { x: 1, y: 2 } }] }
+  const bad = await recheck()
+  assert.deepEqual([bad.state, bad.adopted], ['errors', false])
+  assert.match(bad.errors.join('；'), /编辑器 DRC 有 1 项违规：Safe Spacing.*有 1 处没连通：VIN/u)
+  assert.match(bad.hint, /告诉用户.*不改用户的板/u)
+  assert.deepEqual((await json('pcb.json')).plan, plan)
+  const stopped = await run()
+  assert.deepEqual([stopped.state, stopped.gate, /wishproof recheck/u.test(stopped.reason)], ['blocked', 'geometry', true])
+  editor.board = good
+  editor.drc = undefined
+  assert.deepEqual([(await recheck()).state, (await run()).state], ['clean', 'done'])
+})
+
+test('重画之前看板子有没有手工改过：改过就停；接着改从用户的版本起，他画的线不再退回；同意覆盖才盖掉', async (t) => {
+  const { dir, editor, recheck, run, redo, json } = await finished(t)
+  reroute(editor.board)
+  await redo()
+  const drawn = editor.calls.draw.length
+  const stopped = await run(clone(PLAN))
+  assert.equal(stopped.state, 'blocked')
+  assert.match(stopped.reason, /手工改过.*多了 3 段走线.*recheck.*--overwrite/u)
+  assert.equal(editor.calls.draw.length, drawn)
+
+  // 不要手工改动：只对用户看到的那个样子算数
+  assert.equal((await recheck({ overwrite: '不要了，重画' })).state, 'overwrite_agreed')
+  const seen = clone(editor.board)
+  editor.board.components[0].x += 20
+  assert.equal((await run()).state, 'blocked', '同意之后又改过，要重新问')
+  editor.board = seen
+  assert.equal((await run(clone(PLAN))).state, 'done')
+  assert.equal((await recheck({ overwrite: 'x' })).state, 'unchanged')
+  await assert.rejects(recheck({ overwrite: ' ' }), { code: 'BAD_ARGS' })
+
+  // 在用户的版本上接着改：直角是他画的，重交时不再为它退回。停下来以后再查也行
+  reroute(editor.board)
+  await redo()
+  assert.equal((await run()).state, 'blocked')
+  assert.deepEqual((({ state, adopted }) => [state, adopted])(await recheck()), ['clean', true])
+  assert.equal((await readContract(dir)).gates.geometry.redo.gate, 'drc', '正要重画的，不把 geometry 登记成过')
+  const asked = await run()
+  assert.equal(asked.state, 'needs_data')
+  const routing = { tracks: (await json('pcb.json')).plan.tracks, pours: PLAN.pours, currents: PLAN.currents }
+  assert.equal((await run(routing)).state, 'done', '原样交回用户的走线')
+  const right = clone(PLAN)
+  right.tracks[2].points = ['J1.1', [189, 250], [120, 250], 'R1.1']
+  await redo()
+  assert.match((await run({ tracks: right.tracks, pours: PLAN.pours, currents: PLAN.currents })).rejected.join(), /直角拐弯/u, '别处新画的直角照样退回')
+})
+
+test('recheck：圆弧、转了 45° 的器件写不回计划，说明原因；不影响查，也不影响导出', async (t) => {
+  const { editor, recheck, dir } = await finished(t)
+  editor.board.copper.arcs = 1
+  const found = await recheck()
+  assert.deepEqual([found.state, found.adopted, found.not_adopted], ['clean', false, ['有 1 段圆弧走线']])
+  assert.match(found.hint, /重画，这些改动会丢/u)
+  assert.equal((await recheck()).changes.length, 1, '没记成基准，下次还看得出改过')
+  await assert.rejects(exportBoard({ dir }, { editor }), { code: 'NOT_READY', message: /selection\.json/u })
+})
+
+test('重画没画完就断了：这期间用户存的改动照样看得出，不会悄悄盖掉；头一次没画完的直接重画', async (t) => {
+  const { editor, run, redo, json } = await finished(t)
+  const draw = editor.draw
+  const before = editor.released
+  await redo()
+  editor.draw = async () => ({ created: { lines: 0, vias: 0, pours: 0 }, batches: [], error: '编辑器没有响应' })
+  assert.equal((await run(clone(PLAN))).state, 'failed')
+  assert.deepEqual([(await json('pcb-saved.json')).drawing, editor.released], [true, before + 1], '画了一半的窗口关掉')
+  reroute(editor.board)
+  const stopped = await run(clone(PLAN))
+  assert.deepEqual([stopped.state, /手工改过.*上次重画没有画完/u.test(stopped.reason)], ['blocked', true])
+  editor.board = rawFrom(PLAN)
+  editor.draw = draw
+  assert.equal((await run(clone(PLAN))).state, 'done')
+  assert.equal((await json('pcb-saved.json')).drawing, undefined)
 })

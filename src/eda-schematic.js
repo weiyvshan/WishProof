@@ -450,23 +450,38 @@ export function checkBinding(record, { selecting = false } = {}) {
 
 /** 原理图是用户的：程序只读，不画、不改。 */
 async function refuseUserSchematic(projectDir) {
-  if ((await readRecord(projectDir))?.schematic === 'user') throw new EdaError('这个工程的原理图是用户的，程序不改它。要改就由用户在原工程里改')
+  if ((await readRecord(projectDir))?.schematic === 'user') throw new EdaError('这个工程的原理图是用户的，程序不改它。要改就由用户在副本里改')
+}
+
+const showing = (sessions, record) => sessions.filter(s => s.status === 'alive' && record?.projectName && String(s.title ?? '').startsWith(`${record.projectName} |`))
+
+/** 用户自己的窗口里正开着这个工程的那个会话；没有时返回 undefined。ask 问一个窗口现在开的是哪个工程。 */
+export async function usersWindow(record, sessions, ask = sessionId => invoke(PROJECT_CODE, {}, { session: sessionId })) {
+  const mine = showing(sessions, record).filter(s => s.origin === 'user')
+  if (mine.length > 1) throw new EdaError(`工程 ${record.projectName} 同时开在你的 ${mine.length} 个编辑器窗口里，分不清哪个是最新的：留一个，别的关掉再运行`)
+  if (mine.length === 0) return undefined
+  const [{ sessionId }] = mine
+  // 标题只有工程名，重名的不算
+  const current = await ask(sessionId).catch((error) => { throw new EdaError(`工程 ${record.projectName} 开在你的编辑器窗口里，但那个窗口没有回应（${error.message}）：看看是不是有提示框没关，处理完再运行`) })
+  return current?.uuid === record.projectUuid ? sessionId : undefined
 }
 
 /**
- * 找到或建好这个许愿工程对应的编辑器工程，返回 {sessionId, projectUuid, projectName, board?}。
- * 全程只用程序专用的一个窗口（见 programWindow），换工程在这个窗口里切换，不为每个工程新开窗口。
- * 同一个云端工程开在两个窗口里时图页激活不了，所以这个工程开在用户自己的窗口里时不画，报出来请用户关掉。
+ * 找到或建好这个许愿工程对应的编辑器工程，返回 {sessionId, projectUuid, projectName, board?, user?}。
+ * 用户自己的窗口里正开着它的，直接在那个窗口里接着做（user 为 true）：读到的就是他眼前的，没保存的改动也在内，不用他先关掉。
+ * 没有的用程序专用的一个窗口（见 programWindow），换工程在这个窗口里切换，不为每个工程新开窗口。
+ * 同一份文档开在两个窗口里时后开的打不开，所以接手之前先关掉程序自己开着它的窗口。
+ * own 为 true 的只能用程序自己的窗口（要靠关窗口来还原的操作），用户开着时停下来请他关。
  */
-export async function ensureProject(projectDir, { description = '', selecting = false } = {}) {
+export async function ensureProject(projectDir, { description = '', selecting = false, own = false } = {}) {
   const record = await readRecord(projectDir)
   checkBinding(record, { selecting })
-  const showing = sessions => sessions.filter(s => s.status === 'alive' && record?.projectName && String(s.title ?? '').startsWith(`${record.projectName} |`))
-  const mine = showing(await listSessions()).find(s => s.origin === 'user')
-  if (mine) throw new EdaError(`工程 ${record.projectName} 开在你自己的编辑器窗口里，同一个工程开在两个窗口里时程序画不了：请先关掉那个窗口（或在那个窗口里切到别的工程）再运行`)
-  const sessionId = await programWindow()
-  // 工程名是程序起的（wishproof-…），命令行开的其他窗口还停在这个工程上，只能是程序以前漏下的：连窗口一起关掉。
-  for (const stray of showing(await listSessions()).filter(s => s.origin === 'cli' && s.sessionId !== sessionId)) await closeWindow(stray.sessionId)
+  const user = await usersWindow(record, await listSessions())
+  if (user !== undefined && own) throw new EdaError(`工程 ${record.projectName} 开在你自己的编辑器窗口里，这一步要用程序自己的窗口做：请先保存、关掉那个窗口再运行`)
+  const sessionId = user ?? await programWindow()
+  // 工程名是程序起的（wishproof-…），命令行开的别的窗口还停在这个工程上，只能是程序以前开的：连窗口一起关掉。
+  for (const stray of showing(await listSessions(), record).filter(s => s.origin === 'cli' && s.sessionId !== sessionId)) if (!await dropProgramWindow(stray.sessionId)) await closeWindow(stray.sessionId)
+  if (user !== undefined) return { ...record, sessionId, user: true }
   let next
   if (record?.projectUuid) {
     const current = await invoke(PROJECT_CODE, {}, { session: sessionId }).catch(() => null)
@@ -483,12 +498,12 @@ export async function ensureProject(projectDir, { description = '', selecting = 
   return next
 }
 
-/** 编辑器卡住（单次调用超时被 guarded 停下，或整段脚本超时）时关掉程序窗口，下次重开；返回给用户看的说明。 */
+/** 编辑器卡住（单次调用超时被 guarded 停下，或整段脚本超时）时关掉程序窗口，下次重开；用户的窗口不关，请他自己关。返回给用户看的说明。 */
 const STUCK = /没有响应|timed out/u
 export async function recover(project, message) {
   if (!STUCK.test(message)) return message
   const closed = await dropProgramWindow(project.sessionId).catch(() => false)
-  return `${message.replace(/；?关掉这个编辑器窗口后重新运行/u, '')}；${closed ? '已关掉卡住的程序窗口，重新运行会开新窗口' : '程序窗口关不掉，请手动关掉后重新运行'}`
+  return `${message.replace(/；?关掉这个编辑器窗口后重新运行/u, '')}；${closed ? '已关掉卡住的程序窗口，重新运行会开新窗口' : project.user ? '卡在你自己的窗口里，程序不替你关：请关掉那个窗口（没保存的改动会丢）再运行' : '程序窗口关不掉，请手动关掉后重新运行'}`
 }
 
 /** 默认的原理图编辑器接入。测试时换成假的。 */

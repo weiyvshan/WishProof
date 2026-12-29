@@ -92,7 +92,7 @@ test('槽孔：drc 下发位置、退回太近的走线；旧的封装缓存没�
   await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ circuit: CIRCUIT }))
   let reads = 0
   let parts = PARTS
-  const run = createDrcRunner({ editor: { async outline() {}, async footprints() { reads += 1; return JSON.parse(JSON.stringify(parts)) } } })
+  const run = createDrcRunner({ editor: { async outline() {}, async state() { return { components: [], copper: { lines: [], vias: [], polylines: [], pours: [] } } }, async footprints() { reads += 1; return JSON.parse(JSON.stringify(parts)) } } })
   const contract = { revision: 1, items: {} }
   const call = (data, check = false) => run({ projectDir: dir, contract, data, check })
   await call({ profile: { features: [] } })

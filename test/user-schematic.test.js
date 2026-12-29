@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { contractInfoOf } from '../dsh-plugin/client/projects.js'
-import { createBomRunner, createExportRunner } from '../src/gates/manufacture.js'
+import { exportBoard, handover } from '../src/export.js'
 import { createUserErcRunner, createUserNetlistRunner } from '../src/gates/user-schematic.js'
 import { circuitChanges, toCircuit } from '../src/layout-read.js'
 import { GATES, PROVIDED_GATES, readContract, runLedger } from '../src/ledger.js'
@@ -40,7 +40,7 @@ function layout({ components = COMPONENTS(), erc = [], parts = placed } = {}) {
   return { calls, async placed() { calls.push('placed'); return parts }, async netlist() { calls.push('netlist'); return { components, erc } } }
 }
 const pass = async () => ({ status: 'pass', evidence: 'x' })
-const boardRunners = { drc: pass, geometry: pass, dfm: pass, bom: pass, export: pass }
+const boardRunners = { drc: pass, geometry: pass }
 const runnersFor = fake => ({ erc: createUserErcRunner({ layout: fake }), netlist: createUserNetlistRunner({ layout: fake }), ...boardRunners })
 
 test('从头跑到尾：六项登记成用户提供，不算通过；ERC 和网表真的查；汇报时单独列出', async (t) => {
@@ -49,7 +49,7 @@ test('从头跑到尾：六项登记成用户提供，不算通过；ERC 和网�
   assert.equal(done.state, 'done')
   assert.deepEqual(done.provided, PROVIDED_GATES)
   assert.match(done.provided_note, /6 项没有检查：系统预算（budget）.*不要说成通过/u)
-  assert.deepEqual(done.passed.map(item => item.gate), ['erc', 'netlist', 'drc', 'geometry', 'dfm', 'bom', 'export'])
+  assert.deepEqual(done.passed.map(item => item.gate), ['erc', 'netlist', 'drc', 'geometry'])
   const markdown = await read('contract.md')
   assert.match(markdown, /原理图由用户提供，这 6 项没有检查/u)
   assert.match(markdown, /\| budget \| provided（用户提供，没有检查） \|/u)
@@ -74,7 +74,7 @@ test('改版时六项一直带着，不用重新登记；受影响的照常重�
   await runWish({ project_dir: dir, runners: runnersFor(layout()) })
   const { summary } = await runLedger('revise', { project_dir: dir, reason: '板子改大' })
   assert.deepEqual([summary.providedGates, summary.nextGate], [PROVIDED_GATES, 'erc'])
-  const board = await runLedger('revise', { project_dir: dir, reason: '再改大', affects: ['drc', 'geometry', 'dfm', 'bom', 'export'] })
+  const board = await runLedger('revise', { project_dir: dir, reason: '再改大', affects: ['drc', 'geometry'] })
   assert.deepEqual(board.summary.providedGates, PROVIDED_GATES)
 })
 
@@ -119,7 +119,7 @@ test('走完之后又要重新读原理图：不再算可以交付，契约、�
 test('画板前逐脚核对：副本在网表通过之后被改过，drc 停住', async (t) => {
   const { dir } = await setup(t)
   const pads = net => ({ R1: { ref: 'R1', lcsc: 'C1', footprint: 'R0603', bbox: [-40, -20, 40, 20], pads: [['1', 'Vcc'], ['2', net]].map(([number, name], i) => ({ number, net: name, layer: 1, x: i * 60 - 30, y: 0, rot: 0, shape: 'RECT', w: 30, h: 30, hole: false })), slots: [] } })
-  const drc = (net) => { const parts = pads(net); for (const ref of ['R2', 'H1']) parts[ref] = { ...pads('sda').R1, ref }; parts.H1.pads = parts.H1.pads.slice(0, 1); return createDrcRunner({ editor: { outline: async () => undefined, footprints: async () => parts } })({ projectDir: dir, contract: { revision: 1, items: { M1: { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '40x30mm' } } } }) }
+  const drc = (net) => { const parts = pads(net); for (const ref of ['R2', 'H1']) parts[ref] = { ...pads('sda').R1, ref }; parts.H1.pads = parts.H1.pads.slice(0, 1); return createDrcRunner({ editor: { outline: async () => undefined, state: async () => ({ components: [], copper: { lines: [], vias: [], polylines: [], pours: [] } }), footprints: async () => parts } })({ projectDir: dir, contract: { revision: 1, items: { M1: { id: 'M1', kind: 'mechanical', role: 'board', source: 'user', text: '板子尺寸', value: '40x30mm' } } } }) }
   assert.equal((await drc('sda')).needs?.stage, 'profile')
   assert.match((await drc('Vcc')).blocked, /副本里的原理图和读的时候不一样.*R1\.2/u)
 })
@@ -163,29 +163,36 @@ test('网表：网络名有小写不误报；差一个引脚、改了封装都�
 
 const HEAD = 'No.\tQuantity\tComment\tDesignator\tFootprint\tValue\tManufacturer Part\tManufacturer\tSupplier Part\tSupplier'
 const bomFile = rows => Buffer.from([HEAD, ...rows.map(([refs, mpn, part], i) => `${i + 1}\t${refs.split(',').length}\t\t${refs}\t\t\t${mpn}\t\t${part}\tLCSC`)].join('\n')).toString('base64')
+const makeFiles = async (dir, files) => {
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ at: 'x', plan: { board: { width: 787.4, height: 393.7 } } }))
+  return exportBoard({ dir }, { editor: manufacture({ gerber: Buffer.from('x').toString('base64'), ...files }), check: async () => ({ state: 'clean', changes: [], errors: [], suggestions: [], contract: { revision: 1, items: {} } }) })
+}
 const manufacture = files => ({ async manufacture(_dir, want) { return Object.fromEntries(want.map(name => [name, { name, base64: files[name] }])) } })
 
 test('BOM：按用户的 C 编号核对，没有编号的不算错、单独列出；编号变了、设成不进 BOM 的冒出来都报', async (t) => {
   const { dir, put, saved, read } = await setup(t)
-  const bom = rows => createBomRunner({ editor: manufacture({ bom: bomFile(rows) }) })({ projectDir: dir, contract: { revision: 1 } })
+  const bom = async (rows) => {
+    const out = await makeFiles(dir, { bom: bomFile(rows), pickAndPlace: bomFile([]) })
+    return { ...out, bom: (out.problems ?? []).filter(text => !/Gerber|贴片坐标/u.test(text)) }
+  }
   const good = await bom([['R1', 'M', 'C1'], ['R2', '', '']])
-  assert.equal(good.status, 'pass', good.note)
+  assert.deepEqual(good.bom, [])
+  assert.match((await handover(dir, { revision: 1, items: {} })).self_supplied, /R2 没有立创 C 编号/u)
   assert.match(good.note, /R2 没有立创 C 编号，自备或不贴；H1 在原理图里设成不进 BOM，不贴/u)
   assert.doesNotMatch(good.note, /选型表/u)
-  assert.deepEqual(JSON.parse(await read('bom-r1.json')).aside.map(item => item.ref), ['H1', 'R2'])
+  assert.match(await read('self-supplied.csv'), /"H1".*"R2"/su)
   await put('schematic.json', { ...saved, confirmed: [{ kind: 'not_on_board', refs: ['U9'] }] })
   assert.match((await bom([['R1', 'M', 'C1'], ['R2', '', '']])).note, /U9 不在板上，BOM 和贴片坐标里都没有/u)
-  assert.equal((await bom([['R1', 'M', 'C1'], ['R2', '', 'DK-296-1']])).status, 'pass', '别家的料号当作没有 C 编号')
+  assert.deepEqual((await bom([['R1', 'M', 'C1'], ['R2', '', 'DK-296-1']])).bom, [], '别家的料号当作没有 C 编号')
   const wrong = { 'R1 在 BOM 里是 C9': [['R1', 'M', 'C9'], ['R2', '', '']], 'R1 在 BOM 里是 无 C 编号': [['R1', 'M', ''], ['R2', '', '']], 'R2 在 BOM 里是 C1，原理图里是 无 C 编号': [['R1', 'M', 'C1'], ['R2', '', 'C1']], '型号是 X': [['R1', 'X', 'C1'], ['R2', '', '']], '的 R2 不在 BOM': [['R1', 'M', 'C1']], 'H1 不在原理图': [['R1', 'M', 'C1'], ['R2', '', ''], ['H1', 'M', 'C1']] }
-  for (const [text, rows] of Object.entries(wrong)) { const result = await bom(rows); assert.equal(result.status, 'fail', text); assert.ok(result.note.includes(text), `${text} ← ${result.note}`) }
+  for (const [text, rows] of Object.entries(wrong)) { const { bom: found } = await bom(rows); assert.ok(found.join().includes(text), `${text} ← ${found}`) }
   assert.deepEqual(checkBom([], [], undefined).problems, [], '整块板都不进 BOM')
 })
 
 test('导出：坐标文件里要有不进 BOM 的器件；自备的清单另存一份', async (t) => {
   const { dir, put, read } = await setup(t)
-  await put('geometry-r1.json', { board: { width: 787.4, height: 393.7 } })
   const position = refs => Buffer.from(['Designator\tMid X\tMid Y\tLayer\tRotation', ...refs.map((ref, i) => `${ref}\t${i + 1}mm\t1mm\tT\t0`)].join('\n')).toString('base64')
-  const run = refs => createExportRunner({ editor: manufacture({ gerber: Buffer.from('x').toString('base64'), bom: bomFile([['R1', 'M', 'C1'], ['R2', '', '']]), pickAndPlace: position(refs) }) })({ projectDir: dir, contract: { revision: 1, items: {} } })
+  const run = refs => makeFiles(dir, { gerber: Buffer.from('x').toString('base64'), bom: bomFile([['R1', 'M', 'C1'], ['R2', '', '']]), pickAndPlace: position(refs) })
   await run(['R1', 'R2', 'H1'])
   const problems = async () => JSON.parse(await read('export-r1.json')).problems.filter(text => !/Gerber/u.test(text))
   assert.deepEqual(await problems(), [])
@@ -202,7 +209,7 @@ test('工程页：用户提供的不挡进度，也不当成通过；打包产�
   assert.deepEqual([contractInfoOf(await read('contract.json')).passed, contractInfoOf(await read('contract.json')).complete], [null, false])
   await runWish({ project_dir: dir, runners: runnersFor(layout()) })
   const info = contractInfoOf(await read('contract.json'))
-  assert.deepEqual([info.passed, info.complete, info.provided], ['export', true, 6])
+  assert.deepEqual([info.passed, info.complete, info.provided], ['geometry', true, 6])
   const redo = JSON.parse(await read('contract.json')); redo.gates.netlist.redo = { gate: 'erc' }
   assert.equal(contractInfoOf(JSON.stringify(redo)).passed, 'erc', '作废的不算过')
   assert.equal((await readFile(new URL('../dsh-plugin/client.js', import.meta.url), 'utf8')).split('"provided"').length, 3)

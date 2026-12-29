@@ -97,7 +97,7 @@ async function readCopper() {
   const vias = (await eda.pcb_PrimitiveVia.getAll()).map(v => ({ id: v.getState_PrimitiveId(), net: v.getState_Net() || '', x: v.getState_X(), y: v.getState_Y(), hole: v.getState_HoleDiameter(), diameter: v.getState_Diameter() }));
   const polylines = [];
   for (const pl of await eda.pcb_PrimitivePolyline.getAll()) polylines.push({ id: pl.getState_PrimitiveId(), layer: pl.getState_Layer(), bbox: await eda.pcb_Primitive.getPrimitivesBBox([pl.getState_PrimitiveId()]), width: pl.getState_LineWidth(), ...(pl.getState_Layer() === 11 ? { source: pl.getState_Polygon().getSource() } : {}) });
-  const pours = (await eda.pcb_PrimitivePour.getAll()).map(q => ({ id: q.getState_PrimitiveId(), net: q.getState_Net() || '', layer: q.getState_Layer() }));
+  const pours = (await eda.pcb_PrimitivePour.getAll()).map(q => { let shape; try { shape = q.getState_ComplexPolygon().getSource(); } catch (e) {} return { id: q.getState_PrimitiveId(), net: q.getState_Net() || '', layer: q.getState_Layer(), ...(shape ? { shape } : {}) }; });
   // 覆铜重建后的实际填充：fill 为 true 的是铜皮（带洞），其余是热焊盘的辐条。坐标单位是 10 mil。
   let fills;
   try {
@@ -163,6 +163,19 @@ await settle();
 if (!(await eda.pcb_Document.importChanges(undefined, true))) throw new Error('从原理图导入变更失败');
 return { components: await attachLibrary(await readComponents()) };`
 
+// 只读板子现在的样子，不取库里的封装：画板之前看用户有没有手工改过。
+export const STATE_CODE = `${CONTEXT}
+await settle();
+return { components: await readComponents(), copper: await readCopper() };`
+
+// 读回整块板，再跑一遍编辑器自己的 DRC。不改板子，也不保存。
+export const INSPECT_CODE = `${CONTEXT}
+await settle();
+const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
+const drc = await eda.pcb_Drc.checkDetailed({ includeGroups: false });
+return { components: await attachLibrary(await readComponents()), copper: await readCopper(), ratlines: { total: ratlines.total, items: ratlines.items.slice(0, 50).map(r => ({ net: r.net })) },
+  drc: { state: drc.state, totalCount: drc.totalCount, failedItems: drc.failedItems, violations: (drc.violations || []).slice(0, 200).map(v => ({ errorType: v.errorType, ruleName: v.ruleName, position: v.position, explanation: v.explanation, obj1Type: v.obj1Type, obj2Type: v.obj2Type })) } };`
+
 export const READ_CODE = `${CONTEXT}
 await settle();
 const ratlines = await eda.pcb_Document.getRatlines({ limit: 500 });
@@ -220,8 +233,14 @@ export const SIDES_CODE = `async function captureImage(api = eda, tab) {
 }
 // 收起四周的面板，画布大一圈，截图就清楚一些。收不起来不要紧。
 async function widenCanvas(ms = 1500) {
-  for (const name of ['closeLeftPanel', 'closeRightPanel', 'closeBottomPanel']) { try { await __eda.sys_PanelControl[name](); } catch (e) {} }
+  // 用户的窗口里钉住的面板，用完要还原
+  for (const side of ['Left', 'Right', 'Bottom']) { try { if (await __eda.sys_PanelControl['is' + side + 'PanelLocked']()) pinned.add(side); await __eda.sys_PanelControl['close' + side + 'Panel'](); } catch (e) {} }
   await sleep(ms);
+}
+const pinned = new Set();
+async function restorePanels() {
+  for (const side of pinned) { try { await __eda.sys_PanelControl['open' + side + 'Panel'](); if (!(await __eda.sys_PanelControl['is' + side + 'PanelLocked']())) await __eda.sys_PanelControl['toggle' + side + 'PanelLockState'](); } catch (e) {} }
+  pinned.clear();
 }
 // views 是 [名字, 当前层, 要显示的层]，返回 {名字: 图, palette: {层: 颜色}}；没刷新出来的那张不带。whole 是动图层之前的截图。
 async function captureEach(whole, views) {
@@ -532,6 +551,7 @@ try {
     out.png = await captureImage();
     out.sides = await captureSides(out.png);
   } catch (e) {}
+  await restorePanels();
   enter('导出工程文件');
   if (out.saved) Object.assign(out, await projectFile());
   enter('结束');
@@ -677,6 +697,7 @@ export function toBoard({ components, copper }, { overhang = [], keepouts = [], 
   const ox = outline ? outline.bbox.minX + half : 0
   const oy = outline ? outline.bbox.minY + half : 0
   const board = {
+    origin: [ox, oy],
     width: outline ? round(outline.bbox.maxX - outline.bbox.minX - 2 * half) : undefined,
     height: outline ? round(outline.bbox.maxY - outline.bbox.minY - 2 * half) : undefined,
     comps: [],
@@ -806,9 +827,9 @@ export function scriptArgs(args, project) {
 
 export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
   let used
-  const call = async (projectDir, code, args, timeoutMs) => {
-    const project = await ensureProject(projectDir)
-    used = project.sessionId
+  const call = async (projectDir, code, args, timeoutMs, options) => {
+    const project = await ensureProject(projectDir, options)
+    used = project
     const value = await invoke(guarded(code, { op: 60000, slow: 180000 }), scriptArgs(args, project), { session: session ?? project.sessionId, timeoutMs })
     if (value === null || typeof value !== 'object') throw new EdaError('编辑器脚本没有返回结果')
     return { project, ...value }
@@ -831,15 +852,35 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
         drawn = await call(projectDir, DRAW_CODE, plan, plan.film === 'full' ? 3 * drawTimeoutMs : drawTimeoutMs)
       } catch (error) {
         // 整段超时的，脚本可能还在窗口里接着画：关掉窗口
-        if (error instanceof EdaError && used !== undefined) throw new EdaError(await recover({ sessionId: used }, error.message), error.detail)
+        if (error instanceof EdaError && used !== undefined) throw new EdaError(await recover(used, error.message), error.detail)
         throw error
       }
       // 图在窗口里，直接取：再走一遍 ensureProject 会把共用的窗口切回这个工程
-      return collectFilm(drawn, args => invoke(FETCH_CODE, args, { session: session ?? used, timeoutMs: 120000 }))
+      return collectFilm(drawn, args => invoke(FETCH_CODE, args, { session: session ?? used.sessionId, timeoutMs: 120000 }))
     },
     /** 读回板上现有的器件、铜和飞线：{components, copper, ratlines}。 */
     async read(projectDir) {
       return call(projectDir, READ_CODE, {}, 180000)
+    },
+    /** 板子现在的样子：{components, copper}。比 read 快，不取库里的封装。 */
+    async state(projectDir) {
+      return call(projectDir, STATE_CODE, {}, 180000)
+    },
+    /** 读回整块板并跑编辑器的 DRC：{components, copper, ratlines, drc}。 */
+    async inspect(projectDir) {
+      return call(projectDir, INSPECT_CODE, {}, 240000)
+    },
+    /**
+     * 做完了把板子让出来：关掉程序的窗口，下次用时重开。在用户自己的窗口里做的不关，返回 'user'。V4.1.148 实测，两条都要靠它：
+     * - 同一块 PCB 开在一个窗口里时，别的窗口打不开（弹的是“不支持打开 eprj 工程文件”），用户没法看板、改板、导出；
+     * - 只关标签页不够：程序画过、存过的板再打开时用的是窗口里的缓存，看不到用户在别的窗口里存的改动，重画就会盖掉它。
+     */
+    async release() {
+      const project = used
+      used = undefined
+      if (project?.user) return 'user'
+      if (project !== undefined) await dropProgramWindow(project.sessionId).catch(() => false)
+      return undefined
     },
     /** 导出制造文件（只读）。want 取 gerber、bom、pickAndPlace；返回 {名字: {name, size, base64} 或 {error}}。 */
     async manufacture(projectDir, want) {
@@ -847,11 +888,11 @@ export function editorPcb({ session, drawTimeoutMs = 900000 } = {}) {
     },
     /** 补拍素材的脚本（见 board-film.js）。 */
     async shoot(projectDir, code, args) {
-      return call(projectDir, code, args, 240000)
+      return call(projectDir, code, args, 240000, { own: true })
     },
     /** 关掉刚用的程序窗口，还在里面跑的脚本跟着停；下次用时重开。关掉了返回 true。 */
     async close() {
-      return used !== undefined && dropProgramWindow(used)
+      return used !== undefined && dropProgramWindow(used.sessionId)
     },
   }
 }

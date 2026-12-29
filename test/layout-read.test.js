@@ -149,12 +149,12 @@ test('板上的焊盘和连接关系逐脚比', () => {
   assert.deepEqual(boardChanges(circuit, { R1: part('R1', [['1', 'A'], ['2', 'B']]), R9: part('R9', []) }).slice(0, 2), ['板上没有 R2', '板上多了 R9'])
 })
 
-test('流程：要改的问题在副本里改掉了，不算读好；改原工程、重新复制才行', async (t) => {
+test('流程：必须改的问题在副本里改好了，再读一次就往下走；重新复制也行', async (t) => {
   const { state, run, agree } = await setup(t, reading((read) => { read.placed[1].ref = 'R?' }))
   assert.equal((await run()).state, 'must_fix')
   state.read = reading()
-  for (let i = 0; i < 2; i++) await assert.rejects(run(), { code: 'COPY_CHANGED', message: /改的是副本/u })
-  assert.equal((await agree({ fresh: true })).state, 'ready')
+  assert.equal((await agree()).state, 'ready')
+  assert.equal((await run({ fresh: true })).state, 'ready')
 })
 
 test('流程：空的 PCB 上导入偶尔失败、偶尔读不到封装，都不说成用户改过副本', async (t) => {
@@ -171,14 +171,6 @@ test('流程：空的 PCB 上导入偶尔失败、偶尔读不到封装，都不
   assert.equal((await other.run()).state, 'needs_confirm')
 })
 
-test('流程：副本放了一阵才第一次读，提醒用户确认没动过；刚复制的不提醒', async (t) => {
-  const { run } = await setup(t, reading())
-  await run({ board: undefined })
-  const late = await run()
-  assert.deepEqual([late.state, /第一次读/u.test(late.warning), 'copied' in late], ['needs_confirm', true, false])
-  assert.equal((await run({ fresh: true })).warning, undefined)
-})
-
 test('流程：多出的焊盘列不下时，没列出来的那些变了也要重新问', async (t) => {
   const many = last => reading((read) => {
     read.components = Array.from({ length: 9 }, (_, i) => comp(`R${i + 1}`, { 1: 'VCC', 2: 'GND' }))
@@ -192,19 +184,18 @@ test('流程：多出的焊盘列不下时，没列出来的那些变了也要�
   assert.equal((await run({ fresh: true })).state, 'needs_confirm')
 })
 
-test('流程：等用户确认时改了副本的连接也看得出；读好过的副本改坏了又改回来照样能过', async (t) => {
+test('流程：等用户确认时又改了副本，照新的读；改坏了 run 停住，改回来照样能过', async (t) => {
   const { state, run, json } = await setup(t, reading(warned))
   await run()
   const broken = reading((read) => { warned(read); read.components[1].pins[1][2] = 'VCC'; read.board[1].pads[1][1] = 'VCC' })
   state.read = broken
-  await assert.rejects(run({ confirm: '好' }), { code: 'COPY_CHANGED' })
-  state.read = reading(warned)
   assert.equal((await run({ confirm: '好' })).state, 'ready')
-  state.read = broken
-  await assert.rejects(run(), { code: 'COPY_CHANGED' })
-  assert.equal((await json('schematic.json')).pending, true, '没恢复之前 run 要停住')
+  assert.equal((await json('schematic.json')).circuit.nets.find(net => net.name === 'VCC').pins.length, 3)
+  state.read = reading(warned)
+  assert.equal((await run()).state, 'ready')
   state.read = reading((read) => { warned(read); read.placed[0].ref = 'U?' })
   assert.equal((await run()).state, 'must_fix')
+  assert.equal((await json('schematic.json')).pending, true, '没改好之前 run 要停住')
   state.read = reading(warned)
   assert.equal((await run()).state, 'ready', '以前同意过，问题没变')
 })
@@ -237,17 +228,17 @@ test('流程：要确认的问题没列给用户看过，同意不算；同意�
   assert.equal((await run()).state, 'needs_confirm')
   assert.equal((await json('schematic.json')).pending, true, '没确认之前，旧的连接关系不能用，但留着做对比')
   state.read.components[1].bom = false
-  await assert.rejects(run(), { code: 'COPY_CHANGED', message: /R1 的进不进 BOM变了（现在不进）/u })
+  assert.deepEqual((await run()).confirm.map(item => item.kind).includes('no_bom'), true, '又改了别的，一起重新问')
   state.read.components[1].bom = true
+  await run()
   assert.equal((await run({ confirm: '也行' })).state, 'ready')
   assert.equal((await json('schematic.json')).pending, undefined)
 })
 
-test('流程：副本里的原理图被改过就停；从原工程重新复制后照新的来，板子不用再选', async (t) => {
+test('流程：重新复制后照新的来，板子不用再选', async (t) => {
   const { state, run, agree, json } = await setup(t, reading())
   await agree()
   state.read = reading((read) => { read.components[1].pins[1][2] = 'VCC'; read.board[1].pads[1][1] = 'VCC' })
-  await assert.rejects(run(), { code: 'COPY_CHANGED', message: /副本/u })
   assert.equal((await run({ fresh: true, board: undefined })).state, 'ready', '网络的名字和种类没变，上次的同意还算数')
   const again = await run()
   assert.deepEqual([again.state, again.board.name, state.copies], ['ready', 'Board1', 2])

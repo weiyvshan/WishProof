@@ -40,9 +40,9 @@ wishproof contract <操作> --dir <工程目录> --args <参数 JSON 文件>
    | `electrical` | 全部 |
    | `function`、`interface` | 除 `core` 以外的全部；要换芯片时自己加上 `core` |
    | `mechanical`、`manufacturing`，和 `scope` 为 `drc` 的电流 | `drc` 和它后面的 |
-   | `cost` | `selection`、`geometry`、`bom`、`export`。贴片用哪一种、要不要拼板不写在这里，写成 `manufacturing` 约束 |
+   | `cost` | `selection`。贴片用哪一种、要不要拼板不写在这里，写成 `manufacturing` 约束 |
 
-   写窄了会被拒绝，照它给的补全再交。用户明确说哪些不用重做时，才带 `keep_approved_by`（用户原话）。写了 `erc` 只自动带上 `netlist`：连接关系变了的，要自己把 `module` 到 `export` 都写上。
+   写窄了会被拒绝，照它给的补全再交。用户明确说哪些不用重做时，才带 `keep_approved_by`（用户原话）。写了 `erc` 只自动带上 `netlist`：连接关系变了的，要自己把 `module` 到 `geometry` 都写上。
 3. 再 `run`，失效的闸门依次重跑。都在原来的嘉立创工程上改，不重建。返回里的 `previous` 是上一版的结果，只改受影响的部分，但要重交全部。
 4. 每个锁定的约束逐条复核一遍，写进汇报。
 

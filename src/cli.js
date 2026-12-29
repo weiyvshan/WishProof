@@ -9,7 +9,8 @@ import { doctor } from './doctor.js'
 import { importDxf } from './dxf.js'
 import { editorLibrary, queryLibrary } from './eda.js'
 import { importKicad } from './kicad-import.js'
-import { openLayout } from './layout-sync.js'
+import { exportBoard } from './export.js'
+import { openLayout } from './layout-read.js'
 import { ACTIONS, LedgerError } from './ledger.js'
 import { bindModule } from './module-bind.js'
 import { checkFolder } from './module-cut.js'
@@ -18,6 +19,7 @@ import { cutPlanned, planModules } from './module-plan.js'
 import { reviewModules } from './module-review.js'
 import { approveModule, editModule, listModules, retireModule } from './module-store.js'
 import { agentLedger, answerWish, checkWish, defaultRunners, runWish } from './run.js'
+import { recheckBoard } from './recheck.js'
 import { statsMarkdown, statsWish } from './stats.js'
 
 const USAGE = `用法：
@@ -34,9 +36,14 @@ const USAGE = `用法：
   wishproof layout     --dir <工程目录> --project <工程链接或 UUID> [--board <板名>] [--confirm "<用户原话>"] [--args <JSON 文件>] [--fresh]
                        # 原理图是用户现成的，只做布局布线：复制整个工程，读选定的板子，原工程只读。几块板子时先列出来，带 --board 再跑；
                        # 开工前把要确认的列出来问一次，用户同意后带 --confirm 再跑，副本的 PCB 这时清空；用户说网络认错了的，
-                       # 用 --args 交 {"confirm":"<用户原话>","kinds":{"5V_USB":"power"}}；原工程改过、还没开始画板时加 --fresh 重新复制
-  wishproof layout     --dir <工程目录> --sync [--confirm "<用户原话>"]
-                       # 原工程的原理图改过：重新复制，列出改了什么，只重做受影响的部分。旧副本留着
+                       # 用 --args 交 {"confirm":"<用户原话>","kinds":{"5V_USB":"power"}}；复制之后不再看原工程，要改原理图就在副本里改，再不带参数运行一次：
+                       # 列出改了什么，只重做受影响的部分。还没开始画板、想从原工程重新来时加 --fresh
+  wishproof recheck    --dir <工程目录> [--overwrite "<用户原话>"]
+                       # 用户手工改过板子以后再查一遍：只读，错误和建议分开列；没有错误就记成新的基准，以后从它接着改。
+                       # 用户不要手工改动、同意重画盖掉的，带 --overwrite 记下原话，再 run
+  wishproof export     --dir <工程目录> [--anyway "<用户原话>"]
+                       # 用户要程序导出制造文件时才用：先把板子查一遍，再导出 Gerber、BOM、贴片坐标并核对，放在 wish/out-r<版本>/。
+                       # 板子有错误时先停下来，用户说照样导出才带 --anyway
   wishproof module plan  --from <kicad 的结果目录> [--plan <JSON 文件>]                     # 分配整块板的器件：不给 --plan 时返回材料和写法，给了就核对
   wishproof module cut   --from <kicad 的结果目录> --plan <分配表定稿> --id <模块> [--out library-draft]   # 按定稿切出一个模块，写成草稿
   wishproof module bind  --dir <模块目录> [--from <kicad 的结果目录>] [--args <JSON 文件>]     # 给每个器件对上立创的料：不给 --args 时返回要求和候选，给了就到库里核对
@@ -59,7 +66,7 @@ run 不调用模型。新工程第一次 run 返回 needs_items：按其中的 i
 写成 {"wish":"...","items":[...]} 用 --args 交回（wish 也可以用 --wish 给）。run 只在给了 --args 时读文件，不读标准输入。
 闸门要数据时 run 返回 needs_data（guide 是这一步的说明文件，动手前先读），按 instructions 和 schema 产出后写成 {"data":{"<闸门>":{...}}} 用 --args 交回；
 也可以把 {"<闸门>":{...}} 写成工程目录里的文件，用 --data 给出相对路径。坐标多的计划用脚本生成，先 check 到没有问题再 run。
-dfm、bom、export 不用交数据：run 从编辑器导出制造文件并核对，文件在 wish/out-r<版本>/。闸门不能用 contract gate 手工登记通过。
+板子查完就算做完，制造文件默认由用户在编辑器里导出，要对着看的东西在 run 返回的 handover 里。闸门不能用 contract gate 手工登记通过。
 设环境变量 WISHPROOF_HOST、WISHPROOF_MODEL 时，运行记录的每一条都带上宿主和模型的名字，stats 里能看到。
 对话文字和画图过程的截图默认存进 wish/film/，做演示视频用；WISHPROOF_CAPTURE=0 关掉，=full 时从空白画起、每一步一张。照存档数据重画时设 WISHPROOF_REPLAY=1，素材里会标明是重放。
 run、check、lib、datasheet、module bind 可以加 --session <会话ID> 指定编辑器窗口，默认用第一个打开的。
@@ -147,7 +154,7 @@ async function dxf(given) {
 async function layout(given) {
   const args = given['--args'] === undefined ? {} : await readArgs(given)
   if (args.confirm !== undefined && given['--confirm'] !== undefined) throw new LedgerError('BAD_ARGS', '--confirm 和 --args 文件里的 confirm 只给一个')
-  return openLayout({ dir: projectDir(given), project: given['--project'], board: given['--board'], confirm: given['--confirm'] ?? args.confirm, kinds: args.kinds, fresh: given['--fresh'] === true, sync: given['--sync'] === true })
+  return openLayout({ dir: projectDir(given), project: given['--project'], board: given['--board'], confirm: given['--confirm'] ?? args.confirm, kinds: args.kinds, fresh: given['--fresh'] === true })
 }
 
 async function stats(given) {
@@ -170,6 +177,8 @@ const HANDLERS = {
   datasheet: given => fetchDatasheet({ projectDir: projectDir(given), lcsc: given['--lcsc'], mpn: given['--mpn'], out: given['--out'] ?? 'datasheets', library: library(given) }),
   kicad: given => importKicad({ dir: projectDir(given), src: given['--src'], repo: given['--repo'], commit: given['--commit'], path: given['--path'], project: given['--project'], fresh: given['--fresh'] === true }),
   layout,
+  recheck: given => recheckBoard({ dir: projectDir(given), overwrite: given['--overwrite'] }),
+  export: given => exportBoard({ dir: projectDir(given), anyway: given['--anyway'] }),
   'module plan': given => planModules({ from: given['--from'], plan: given['--plan'] }),
   'module cut': given => cutPlanned({ from: given['--from'], plan: given['--plan'], id: given['--id'], out: given['--out'] }),
   'module bind': async given => bindModule({ dir: projectDir(given), from: given['--from'], choices: given['--args'] === undefined ? undefined : await readArgs(given) }, { library: library(given) }),

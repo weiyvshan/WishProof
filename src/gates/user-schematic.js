@@ -2,13 +2,12 @@
 // erc：副本现在的编辑器检查，除了用户看过、同意的那些，不能有别的问题。
 // netlist：副本现在的网表，和读原理图时记下的逐脚一致。
 import { EdaError } from '../eda.js'
-import { readRecord } from '../eda-schematic.js'
-import { readJson, writeWish } from '../json-file.js'
+import { writeWish } from '../json-file.js'
 import { asNetlist, circuitChanges, ercItems, placedProblems, toCircuit } from '../layout-read.js'
 import { userSchematic } from '../user-schematic.js'
 import { netlistDiffNote } from './schematic.js'
 
-const NO_DATA = '原理图由用户提供，这一步不收数据：不带 data 重新运行 run。要改原理图由用户在原工程里改'
+const NO_DATA = '原理图由用户提供，这一步不收数据：不带 data 重新运行 run。要改原理图由用户在副本里改，再运行 wishproof layout 重读'
 
 /** 两个闸门共同的开头：核对原理图读好了、没有交数据，再从编辑器读。 */
 async function start({ projectDir, data, check }, read) {
@@ -47,7 +46,7 @@ export function createUserErcRunner({ layout }) {
     const found = ercItems(got.erc)
     const fresh = unaccepted(found, user.confirmed)
     await writeWish(projectDir, `erc-r${contract.revision}.json`, { revision: contract.revision, source: 'user', project: user.project.name, board: user.board, problems: got.problems, violations: got.erc, unaccepted: fresh, ...(user.accepted ? { accepted: user.accepted } : {}) })
-    if (got.problems.length > 0) return { status: 'fail', evidence, note: `副本里的原理图和读的时候不一样了：${got.problems.map(item => item.message).join('；')}。副本被改过，问用户是谁改的；原理图以原工程为准` }
+    if (got.problems.length > 0) return { status: 'fail', evidence, note: `副本里的原理图和读的时候不一样了：${got.problems.map(item => item.message).join('；')}。告诉用户，改好、保存后运行 wishproof layout 重读` }
     if (fresh.length > 0) return { status: 'fail', evidence, note: `编辑器原理图检查有用户没有同意过的问题：${fresh.map(item => item.message).join('；')}。重新运行 wishproof layout，把它们列给用户` }
     const kept = found.length > 0 ? `有 ${found.length} 类问题，用户看过、同意继续（原话：${user.accepted?.words ?? '没有记录'}）：${found.map(item => item.message).join('；')}` : '没有问题'
     return { status: 'pass', evidence, note: `跑了编辑器自带的原理图检查，${kept}。原理图由用户提供，电路设计得对不对没有检查` }
@@ -79,48 +78,7 @@ export function createUserNetlistRunner({ layout }) {
       ...changes.map(change => `- ${change}`),
       '',
     ].join('\n'))
-    if (changes.length > 0) return { status: 'fail', evidence, note: `副本里的原理图和读的时候不一样了，有 ${changes.length} 处：${changes.slice(0, 5).join('；')}。原理图以原工程为准：问用户是谁改的，要这些改动就在原工程里改` }
+    if (changes.length > 0) return { status: 'fail', evidence, note: `副本里的原理图和读的时候不一样了，有 ${changes.length} 处：${changes.slice(0, 5).join('；')}。告诉用户，由他定：要这些改动，就运行 wishproof layout 重读；不要，就在副本里撤销、保存后再来` }
     return { status: 'pass', evidence, note: `副本的网表和读原理图时记下的逐引脚一致${await netlistDiffNote(projectDir, revision, actual)}` }
-  }
-}
-
-export const UNCHANGED_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['schematic_unchanged'],
-  properties: { schematic_unchanged: { type: 'string', minLength: 1, description: '用户说原理图没有再改过的原话' } },
-}
-const ASKED_JSON = 'wish/export-asked.json'
-
-/**
- * 导出制造文件之前固定问用户一句：原理图复制以后改过没有。程序不去看原工程，改没改只有用户知道。
- * 同一块画好的板只问一次；板子重画过、换过副本就重新问。
- */
-export function askBeforeExport(dfm) {
-  return async function dfmAsked(args) {
-    const { projectDir, contract, data } = args
-    const [user, record, asked] = await Promise.all([userSchematic(projectDir), readRecord(projectDir), readJson(projectDir, ASKED_JSON)])
-    const about = { basis: user.basis, revision: contract.revision, drawn: contract.gates?.drc?.at }
-    const known = asked !== undefined && Object.entries(about).every(([key, value]) => asked[key] === value)
-    if (data === undefined && known) return dfm(args)
-    const words = data?.schematic_unchanged
-    const problems = data === undefined ? [] : [
-      ...Object.keys(data).filter(key => key !== 'schematic_unchanged').map(key => `不认识的字段 ${key}`),
-      ...(typeof words !== 'string' || words.trim() === '' ? ['schematic_unchanged 要写用户的原话；用户还没回答就先停下来问'] : []),
-    ]
-    if (data === undefined || problems.length > 0) {
-      return {
-        needs: {
-          stage: 'schematic_unchanged',
-          instructions: `板子画好、查过了，下一步导出制造文件。先问用户：原工程“${record.source.name}”的原理图在 ${record.source.copiedAt} 复制之后改过没有。程序不看原工程，改过也不会知道，照旧图做出来的板就白做了。`,
-          schema: UNCHANGED_SCHEMA,
-          ...(problems.length > 0 ? { rejected: problems } : {}),
-          hint: '没改过：用 run 交回 {"data":{"dfm":{"schematic_unchanged":"<用户的原话>"}}}，接着导出。改过：请用户保存原工程，运行 wishproof layout --sync，只重做受影响的部分。不要替用户回答',
-        },
-      }
-    }
-    await writeWish(projectDir, 'export-asked.json', { ...about, words: words.trim(), at: new Date().toISOString() })
-    const { data: _, ...rest } = args
-    return dfm(rest)
   }
 }

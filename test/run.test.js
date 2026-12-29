@@ -82,7 +82,7 @@ test('闸门执行器按顺序跑，失败就停下，全过才算完成', async
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
-  const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export'].map(g => [g, pass(g)]))
+  const runners = Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry'].map(g => [g, pass(g)]))
   runners.drc = async () => { order.push('drc'); return { status: 'fail', evidence: 'wish/drc-r1.json', note: '3 处违规' } }
 
   const failed = await runWish({ project_dir: dir, runners })
@@ -94,7 +94,7 @@ test('闸门执行器按顺序跑，失败就停下，全过才算完成', async
   order.length = 0
   const done = await runWish({ project_dir: dir, runners })
   assert.equal(done.state, 'done')
-  assert.deepEqual(order, ['drc', 'geometry', 'dfm', 'bom', 'export'], '已通过的闸门不重跑')
+  assert.deepEqual(order, ['drc', 'geometry'], '已通过的闸门不重跑')
 })
 
 test('已有契约时不能重新许愿或再交约束；参数不全时报错', async (t) => {
@@ -142,7 +142,7 @@ test('needs 有界输出：说明内联，大块数据落盘给路径；小的�
   assert.deepEqual(long.rejected.slice(1), [`【共 400 条，列 3 条】${many[0]}`, many[199], many[399]], '例子从头、中、尾取')
   assert.deepEqual(JSON.parse(await readFile(join(dir, 'wish', 'needs-drc.json'), 'utf8')).rejected, many)
 
-  const small = await boundNeeds(dir, 'bom', { instructions: '列出物料', hint: 'h' })
+  const small = await boundNeeds(dir, 'selection', { instructions: '列出物料', hint: 'h' })
   assert.deepEqual(small, { instructions: '列出物料', hint: 'h' })
 })
 
@@ -245,7 +245,7 @@ test('闸门退回前面的步骤重做时，中间已经通过的闸门一起�
   await answerWish({ project_dir: dir, answers: [{ id: 'M1' }, { id: 'MF1' }], approved_by: '可以' })
   const order = []
   const pass = gate => async () => { order.push(gate); return { status: 'pass', evidence: `wish/${gate}.json` } }
-  const names = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
+  const names = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry']
   const runners = Object.fromEntries(names.map(g => [g, pass(g)]))
   // 模块检查只把 selection 退回：erc、netlist 没有列在 reopen 里，也要跟着重做。
   runners.module = async () => { order.push('module'); return { status: 'fail', evidence: 'wish/module.md', note: '换料', reopen: ['selection'] } }
@@ -266,7 +266,7 @@ test('闸门退回前面的步骤重做时，中间已经通过的闸门一起�
   order.length = 0
   const redone = await runWish({ project_dir: dir, runners })
   assert.equal(redone.state, 'done')
-  assert.deepEqual(order, ['drc', 'geometry', 'dfm', 'bom', 'export'])
+  assert.deepEqual(order, ['drc', 'geometry'])
   const log = (await readFile(join(dir, 'wish', 'run-log.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   assert.ok(log.some(entry => entry.stage === 'module' && entry.reopened))
 })
@@ -282,7 +282,7 @@ test('run：闸门都过了还交数据，要报出来，不能悄悄丢掉', as
 
 test('run：用户豁免的闸门因为前面重做而作废时，停下来说清楚，不接着去做', async (t) => {
   const dir = await project(t)
-  const own = ['drc', 'geometry', 'dfm', 'bom', 'export']
+  const own = ['drc', 'geometry']
   const waive = async () => { for (const gate of own) await runLedger('gate', { project_dir: dir, gate, status: 'waived', evidence: '用户自己画', note: 'PCB 我自己画' }) }
   const called = []
   let erc = 'fail'
@@ -295,7 +295,7 @@ test('run：用户豁免的闸门因为前面重做而作废时，停下来说�
   assert.deepEqual([stopped.gate, stopped.waived], ['drc', own])
   assert.match(stopped.reason, /用户豁免过的（drc 当时的原话：“PCB 我自己画”）。erc 后来重做过/u)
   assert.ok(!own.some(gate => called.includes(gate)), 'PCB 的闸门一个都没跑')
-  assert.match(stopped.passed.find(item => item.gate === 'erc').invalidated_note, /其中 drc、geometry、dfm、bom、export 是用户豁免的/u)
+  assert.match(stopped.passed.find(item => item.gate === 'erc').invalidated_note, /其中 drc、geometry 是用户豁免的/u)
   // 重新登记就能到底。
   await waive()
   assert.equal((await runWish({ project_dir: dir, runners })).state, 'done')

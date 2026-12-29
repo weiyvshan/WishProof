@@ -50,17 +50,17 @@ const ZIP = zip([
 ].map(([name, text]) => [name, Buffer.from(text)]))
 
 /** 一块画好的四层板。 */
-async function project(t, { status = 'pass', layers = '4', dfm = true, carried = false } = {}) {
+async function project(t, { status = 'pass', layers = '4', made = true, carried = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-studio-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   await mkdir(join(dir, 'wish'))
-  await writeFile(join(dir, 'wish', 'contract.json'), JSON.stringify({ schema: 1, wish: 'x', revision: 2, items: { MF1: { id: 'MF1', kind: 'manufacturing', role: 'layers', text: '层数', value: layers, source: 'user' } }, gates: { drc: { status, revision: 2, ...(carried ? { carriedFrom: 1 } : {}) }, ...(dfm ? { dfm: { status: 'pass', revision: 2, ...(carried ? { carriedFrom: 1 } : {}) } } : {}) }, history: [] }))
-  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ revision: carried ? 1 : 2, plan: { board: { width: 2000, height: 1000 }, pours: [{ net: 'GND', layer: 1 }, { net: '3V3', layer: 16 }] } }))
+  await writeFile(join(dir, 'wish', 'contract.json'), JSON.stringify({ schema: 1, wish: 'x', revision: 2, items: { MF1: { id: 'MF1', kind: 'manufacturing', role: 'layers', text: '层数', value: layers, source: 'user' } }, gates: { drc: { status, revision: 2, ...(carried ? { carriedFrom: 1 } : {}) } }, history: [] }))
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ revision: carried ? 1 : 2, at: 'drawn', plan: { board: { width: 2000, height: 1000 }, pours: [{ net: 'GND', layer: 1 }, { net: '3V3', layer: 16 }] } }))
   await writeFile(join(dir, 'wish', 'eda.json'), JSON.stringify({ projectUuid: 'u' }))
-  if (dfm) {
+  if (made) {
     await mkdir(join(dir, 'wish', 'out-r2'))
     await writeFile(join(dir, 'wish', 'out-r2', 'gerber.zip'), ZIP)
-    await writeFile(join(dir, 'wish', `dfm-r${carried ? 1 : 2}.json`), JSON.stringify({ revision: carried ? 1 : 2, issues: [], gerber: { file: 'wish/out-r2/gerber.zip', sha256: createHash('sha256').update(ZIP).digest('hex') } }))
+    await writeFile(join(dir, 'wish', `export-r${carried ? 1 : 2}.json`), JSON.stringify({ revision: carried ? 1 : 2, drawn: 'drawn', gerber: { issues: 0, file: 'wish/out-r2/gerber.zip', sha256: createHash('sha256').update(ZIP).digest('hex') } }))
   }
   return dir
 }
@@ -166,9 +166,9 @@ test('补拍：两层板只拍两层；截错层的不收并写明；还没画�
   assert.equal(two.layers, 2)
   const wrong = await filmBoard({ dir: await project(t), step: 90 }, { editor: fakeEditor({ wrongLayer: 'inner2' }) })
   assert.deepEqual([wrong.state, wrong.layers, wrong.missed], ['partial', 4, ['内层 2的截图']])
-  const early = await filmBoard({ dir: await project(t, { dfm: false }), step: 90 }, { editor: fakeEditor() })
+  const early = await filmBoard({ dir: await project(t, { made: false }), step: 90 }, { editor: fakeEditor() })
   assert.deepEqual([early.state, early.layers, early.missed.length], ['partial', 4, 4])
-  assert.match(early.missed[0], /^顶层的矢量图（dfm 还没有通过/u)
+  assert.match(early.missed[0], /^顶层的矢量图（还没有用 wishproof export 导出过/u)
   await assert.rejects(filmBoard({ dir: await project(t, { status: 'fail' }) }, { editor: fakeEditor() }), { code: 'NOT_READY' })
   for (const step of [0, 7, 1.5, 180]) await assert.rejects(filmBoard({ dir: 'C:/x', step }, { editor: fakeEditor() }), { code: 'BAD_ARGS' })
 })
@@ -182,7 +182,7 @@ test('补拍：横的窗口里长方形板转到斜角才最高，也不出画�
   assert.match(odd.missed.join(), /1 张 3D 图里板子碰到了画面边缘/u)
 })
 
-test('补拍：改版后沿用上一版的 drc、dfm 也能拍；关掉采集时重画照样标过时', async (t) => {
+test('补拍：改版后沿用上一版的 drc 和导出的 Gerber 也能拍；关掉采集时重画照样标过时', async (t) => {
   const dir = await project(t, { carried: true })
   assert.equal((await filmBoard({ dir, step: 90 }, { editor: fakeEditor() })).state, 'filmed')
   process.env.WISHPROOF_CAPTURE = '0'
@@ -191,17 +191,12 @@ test('补拍：改版后沿用上一版的 drc、dfm 也能拍；关掉采集时
   assert.match((await manifestOf(dir)).studio.outdated, /要重拍/u)
 })
 
-test('补拍：编辑器里换过工程、换副本换到一半的不拍，上一次的素材还在', async (t) => {
+test('补拍：编辑器里换过工程的不拍，上一次的素材还在', async (t) => {
   const dir = await project(t)
   await filmBoard({ dir, step: 90 }, { editor: fakeEditor() })
   const pcb = JSON.parse(await readFile(join(dir, 'wish', 'pcb.json'), 'utf8'))
   await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ ...pcb, project: { uuid: '旧副本' } }))
   await assert.rejects(filmBoard({ dir, step: 90 }, { editor: fakeEditor() }), /换过工程/u)
-  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify(pcb))
-  await writeFile(join(dir, 'wish', 'eda.json'), JSON.stringify({ projectUuid: 'u', schematic: 'user', board: { name: 'B' } }))
-  await mkdir(join(dir, 'wish', 'sync', 'wish'), { recursive: true })
-  await writeFile(join(dir, 'wish', 'sync', 'wish', 'swap.json'), '{}')
-  await assert.rejects(filmBoard({ dir, step: 90 }, { editor: fakeEditor() }), /换副本换到一半断了/u)
   assert.ok(existsSync(join(dir, 'wish', 'film', 'r2', 'studio-1', 'spin', '000.png')))
 })
 

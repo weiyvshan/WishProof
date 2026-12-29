@@ -239,10 +239,10 @@ test('改版按约束类别定最小范围，affects 写窄了不收，照提示
   assert.deepEqual(await refused(['drc'], [item('E1', { value: '12V' })]), GATES)
   assert.deepEqual(await refused(['drc'], [item('F2')]), noCore, '加功能：换不换核心器件由 Agent 判断')
   assert.deepEqual(await refused(['drc'], [item('I1', { text: '改接口' })]), noCore)
-  assert.deepEqual(await refused(['bom'], [item('M1', { value: '60x30mm' })]), from('drc'))
-  assert.deepEqual(await refused(['bom'], [item('MF1', { value: '4' })]), from('drc'))
-  assert.deepEqual(await refused([], [item('C1', { value: '20 元' })]), ['selection', 'geometry', 'bom', 'export'])
-  assert.deepEqual(await refused([], [item('C1', { text: '贴片方式', value: '经济型' })]), ['selection', 'geometry', 'bom', 'export'], '贴片方式写成 manufacturing 才管摆放')
+  assert.deepEqual(await refused(['geometry'], [item('M1', { value: '60x30mm' })]), from('drc'))
+  assert.deepEqual(await refused(['geometry'], [item('MF1', { value: '4' })]), from('drc'))
+  assert.deepEqual(await refused([], [item('C1', { value: '20 元' })]), ['selection'])
+  assert.deepEqual(await refused([], [item('C1', { text: '贴片方式', value: '经济型' })]), ['selection'], '贴片方式写成 manufacturing 才管摆放')
   assert.deepEqual(await refused(['drc'], [], { remove: ['E1'] }), GATES, '删约束同样算')
   assert.deepEqual(await refused(['drc'], [{ ...item('E1', { value: '12V' }), kind: 'mechanical', role: 'other' }]), GATES, '换类别按两头算')
   // 没动约束的改版（改走线、改画法）和原样重交的，照 Agent 写的来；往大写的照旧，不写就是全部。
@@ -267,7 +267,7 @@ test('用户同意保留的，范围可以写窄，原话记进版本记录', as
   await assert.rejects(agentLedger('revise', { ...change, items: [item('E1', { text: '改了', value: '3.3V' })], keep_approved_by: ' ' }), { code: 'NARROW_AFFECTS' })
 })
 
-test('两个公开案例的契约：历史上的改版范围都不会被拒绝', async (t) => {
+test('两个公开案例的契约：历史上的改版范围都不会被拒绝（现在没有的闸门不算）', async (t) => {
   for (const name of ['case1-breathing-led', 'case2-esp32-temp-humidity']) {
     const source = JSON.parse(await readFile(new URL(`../examples/${name}/wish/contract.json`, import.meta.url), 'utf8'))
     const dir = await mkdtemp(join(tmpdir(), 'wishproof-guard-'))
@@ -277,7 +277,7 @@ test('两个公开案例的契约：历史上的改版范围都不会被拒绝',
     assert.equal((await runLedger('status', { project_dir: dir })).summary.deliverable, true, name)
     for (const entry of source.history.slice(1)) {
       const items = Object.values(source.items).filter(old => old.changed === entry.revision).map(({ id, kind, role, source: from_, text, value }) => ({ id, kind, role, source: from_, text: `${text}。`, value }))
-      await assert.doesNotReject(runLedger('revise', { project_dir: dir, reason: entry.reason, affects: entry.affects, items, unlock_approved_by: '可以' }), `${name} 第 ${entry.revision} 版`)
+      await assert.doesNotReject(runLedger('revise', { project_dir: dir, reason: entry.reason, affects: entry.affects?.filter(gate => GATES.includes(gate)), items, unlock_approved_by: '可以' }), `${name} 第 ${entry.revision} 版`)
     }
   }
 })

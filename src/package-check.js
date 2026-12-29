@@ -1,6 +1,6 @@
 // 器件库里的封装和符号在选型时就能查出来的问题：选定之后才发现，要等到画图或导出制造文件才报错，返工一整轮。
 // - 符号上几个引脚用了同一个编号：程序按引脚号画图、对网表，分不清它们，正式画图会失败。
-// - 封装丝印的线比板厂下限细：导出 Gerber 后 dfm 过不了，而封装里的丝印在布局布线计划里改不了。
+// - 封装丝印的线比板厂下限细：导出 Gerber 时才报，而封装里的丝印在布局布线计划里改不了。
 // - 封装里的焊盘离自己的槽孔（定位孔这类不带铜的挖空）太近：摆到板上编辑器 DRC 就报，挪器件、改走线都没用。
 // 读数据的脚本在编辑器里跑；判断是纯计算。
 import { PCB_RULES, silkFloorMm } from './pcb-check.js'
@@ -158,7 +158,7 @@ export function footprintFaults(pkg, { rules = PCB_RULES } = {}) {
     }
     if (thin.size > 0) {
       const listed = [...thin].sort((a, b) => a[0] - b[0]).map(([mm, times]) => `${times} 段 ${mm} mm`).join('、')
-      faults.push({ kind: 'silk', thinnest: Math.min(...thin.keys()), listed, what: `封装丝印太细（${listed}，下限 ${round(floor)} mm）`, then: '导出制造文件后 dfm 过不了，封装里的丝印在布局布线时改不了' })
+      faults.push({ kind: 'silk', thinnest: Math.min(...thin.keys()), listed, what: `封装丝印太细（${listed}，下限 ${round(floor)} mm）`, then: '印出来会淡或断线，封装里的丝印在布局布线时改不了' })
     }
   }
   if (Array.isArray(pkg?.pads) && Array.isArray(pkg?.slots)) {

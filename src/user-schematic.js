@@ -12,7 +12,6 @@ import { LedgerError, PROVIDED_GATES, itemCurrents, readContract, runLedger } fr
 export async function userSchematic(projectDir) {
   const record = await readJson(projectDir, 'wish/eda.json')
   if (record?.schematic !== 'user') return undefined
-  if (await readJson(projectDir, SWAP_JSON) !== undefined) return { ready: false, reason: '同步原理图时换副本换到一半断了：运行 wishproof layout --sync，会接着做完' }
   const saved = await readJson(projectDir, 'wish/schematic.json')
   if (record.board === undefined || saved?.source !== 'user' || saved.pending || saved.project?.uuid !== record.projectUuid || saved.board !== record.board.name) {
     return { ready: false, reason: '用户的原理图还没读好：先运行 wishproof layout，按它的提示做到 ready，再继续' }
@@ -21,9 +20,6 @@ export async function userSchematic(projectDir) {
   const basis = createHash('sha256').update(JSON.stringify([project.uuid, board, circuit])).digest('hex').slice(0, 16)
   return { ready: true, project, board, circuit, confirmed, ...(accepted ? { accepted } : {}), basis }
 }
-
-/** 同步时要换上的新副本，换完就删（见 layout-sync.js）。在，就是换到一半。 */
-export const SWAP_JSON = 'wish/sync/wish/swap.json'
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')
 

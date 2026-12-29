@@ -1,16 +1,16 @@
 ---
 name: wishproof
-description: 许愿式硬件开发。用户用一句话描述想要的电路板或硬件产品（“做一块……的板子”“帮我设计一个……”），并希望在嘉立创EDA专业版里得到原理图、PCB、BOM 和制造文件时使用；用户已经有嘉立创EDA 原理图、只要布局布线时，用户对已有的许愿工程追加或变更需求时也使用。
+description: 许愿式硬件开发。用户用一句话描述想要的电路板或硬件产品（“做一块……的板子”“帮我设计一个……”），并希望在嘉立创EDA专业版里得到原理图、PCB 和制造文件时使用；用户已经有嘉立创EDA 原理图、只要布局布线时，用户对已有的许愿工程追加或变更需求时也使用。
 ---
 
 # 许愿式硬件开发
 
-从一句产品构想做到可以下单的制造文件，并且在需求变更时只改受影响的部分。
+从一句产品构想做到查过的、可以导出下单的板子，并且在需求变更时只改受影响的部分。
 
 三条贯穿全程的规矩：
 
 1. **需求只认契约，不认对话。** 每一条功能、电气、接口、结构、成本、工艺约束都写进需求契约，有编号、有来源。后面每一步的依据都引用编号。
-2. **完成要有证据。** 每个闸门通过时登记检查结果文件的路径。没登记就是没做。闸门没全过，不导出制造文件，也不说“完成”。
+2. **完成要有证据。** 每个闸门通过时登记检查结果文件的路径。没登记就是没做。闸门没全过，不说“完成”，也不让用户拿去导出。
 3. **不替用户做决定。** 用户没说的参数先记成 `assumed`，集中问一次；用户确认后改成 `user`。电流、阻抗、安规距离、板厂工艺不知道就问，不猜。
 
 ## 用 run 推进流程
@@ -37,7 +37,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 | `checked` | 只在预检时返回。`ok` 为假就按 `rejected` 改了再查 |
 | `blocked` | 外部条件不满足，原因在 `reason`。先解决再 `run`；解决不了就向用户说明卡在哪，不要绕过去 |
 | `failed` | 闸门没过，原因在 `note`，完整的在 `evidence`。返回里的 `reopened`、`next` 是要退回重做的闸门。向用户说明，改好再 `run` |
-| `done` | 闸门都过了（包括豁免的），按“汇报”一节交付 |
+| `done` | 闸门都过了（包括豁免的），按“汇报”一节交付。制造文件默认由用户在编辑器里导出，`handover` 是要告诉他的 |
 
 其他字段：
 
@@ -58,7 +58,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 | 闸门 `erc`、`netlist` | [guide/schematic.md](guide/schematic.md) |
 | 闸门 `module`、`integration`、`review` | [guide/checks.md](guide/checks.md) |
 | 闸门 `drc`、`geometry` | [guide/pcb.md](guide/pcb.md) |
-| 闸门 `dfm`、`bom`、`export` 跑过之后 | [guide/manufacture.md](guide/manufacture.md) |
+| `run` 返回 `done` 之后；用户手工改过板子；用户要程序导出制造文件 | [guide/manufacture.md](guide/manufacture.md) |
 | 用户追加或变更需求；要用 `contract` 改约束、登记闸门 | [guide/contract.md](guide/contract.md) |
 | 用户已经有嘉立创EDA 的原理图，只要布局布线（先用 `wish_layout`，不是 `run`）；这样的工程原理图改过 | [guide/layout.md](guide/layout.md) |
 | 用户给一个 KiCad 工程，想看、分析或参考 | [guide/kicad.md](guide/kicad.md) |
@@ -99,6 +99,7 @@ wishproof run    --dir <工程目录> --data wish/scratch/draft.json   # 预检�
 ## 汇报
 
 - 契约版本、各闸门状态和证据路径。豁免的（`waived`）、用户提供的（`provided`）单独列出，不要说成通过。改约束的记录在 `contract.md`，每一步的记录在 `wish/run-log.jsonl`。
+- `done` 时 `handover` 里的几项逐条转告，写明制造文件没有导出、没有核对。
 - 各闸门 `note` 里写了程序没有查的项，照着列出来，不要写成都查过了。
 - 没验证的写没验证：库存和价格、未确认的电流、没有手册的器件（清单在 `wish/selection.md` 的“未按手册核对”里）。
 - 剩余问题逐条写原因和处理建议，不用“基本完成”带过。中途停下时也这样汇报。

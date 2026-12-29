@@ -20,7 +20,7 @@ import { CONTEXT, SIDES_CODE, editorPcb } from './eda-pcb.js'
 import { editManifest, openFolder } from './film.js'
 import { modelsBackup } from './film-backup.js'
 import { replaceFile, retryBusy } from './file-lock.js'
-import { checkedGerber } from './gates/manufacture.js'
+import { checkedGerber } from './export.js'
 import { layerCount } from './gates/pcb.js'
 import { readJson } from './json-file.js'
 import { LedgerError, readContract } from './ledger.js'
@@ -255,7 +255,7 @@ export async function filmBoard({ dir, step = 5, scale }, { editor = editorPcb()
   try {
     const missed = []
     const sheets = await editor.shoot(dir, LAYERS_CODE, { layers })
-    const gerber = drawnAt('dfm') && await checkedGerber(dir, drawnAt('dfm'))
+    const gerber = await checkedGerber(dir, revision) ?? await checkedGerber(dir, drawnAt('drc'))
     const pack = gerber && readGerberPackage(unzip(gerber))
     const flat = []
     for (const [index, layer] of layers.entries()) {
@@ -267,7 +267,7 @@ export async function filmBoard({ dir, step = 5, scale }, { editor = editorPcb()
       const vector = `layers/${index + 1}-${layer.key}.svg`
       let drawn = false
       try {
-        if (pack === undefined) throw new Error('dfm 还没有通过，没有核对过的 Gerber')
+        if (pack === undefined) throw new Error('还没有用 wishproof export 导出过这块板，没有核对过的 Gerber')
         await writeFile(join(work, vector), copperView(pack, layer.gerber, sheets.palette[layer.id], layer.name))
         drawn = true
       } catch (error) { missed.push(`${layer.name}的矢量图（${error.message}）`) }

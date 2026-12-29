@@ -153,4 +153,4 @@ node src/cli.js run    --dir $D --args $I/pcb-placement.json
 node src/cli.js run    --dir $D --args $I/pcb-routing.json
 ```
 
-两次布线（`pcb-routing-r3.json`、`pcb-routing.json`）那一步画板、跑 DRC 和几何检查，接着 `run` 自己从编辑器导出制造文件，过 `dfm`、`bom`、`export`，到 `done`。布线计划里自动编号的网络（`$1N…`）每个新工程都会换名字，程序按走线接的焊盘换成现在的，不用手改；报“不在原理图里”时才照 `wish/needs-drc.json` 里 `pads` 的网络名改。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。重放当时有三份下载不到，用的是 2026-12-19 下载的；之后命令修好了，四份都能下载，其中 CH340C 下到的和当时用的不是同一份文件，页码可能对不上。
+两次布线（`pcb-routing-r3.json`、`pcb-routing.json`）那一步画板、跑 DRC 和几何检查，到 `done`。`wish/` 里的成品是制造文件还算闸门时做的，所以有 `dfm`、`bom`、`export` 三项，上面写的闸门个数也是那时的；现在它们不是闸门，要制造文件再运行 `node src/cli.js export --dir $D`。布线计划里自动编号的网络（`$1N…`）每个新工程都会换名字，程序按走线接的焊盘换成现在的，不用手改；报“不在原理图里”时才照 `wish/needs-drc.json` 里 `pads` 的网络名改。数据手册是厂商的版权文件，不随仓库提供，由上面的 `datasheet` 命令下载。重放当时有三份下载不到，用的是 2026-12-19 下载的；之后命令修好了，四份都能下载，其中 CH340C 下到的和当时用的不是同一份文件，页码可能对不上。

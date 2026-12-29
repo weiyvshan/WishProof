@@ -355,6 +355,7 @@ async function project(policy, { items = [], circuit = CIRCUIT } = {}) {
   const calls = []
   const editor = {
     async outline() { return undefined },
+    async state() { return { components: [], copper: { lines: [], vias: [], polylines: [], pours: [] } } },
     async footprints() { return clone(PARTS) },
     async draw(_dir, plan) {
       calls.push(plan)

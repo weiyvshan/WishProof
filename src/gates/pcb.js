@@ -19,7 +19,7 @@ import { SIDE_TEXT, assignPorts, checkFixed, compareHoles, fixedPlaces, holeKeep
 import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
-import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
+import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, issueKey, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
 import { checkPours } from '../pcb-pour.js'
 import { lightRefs } from '../pcb-branch.js'
 import { netPads, priorPlacement, priorRouting, renameAutoNets } from '../pcb-previous.js'
@@ -29,6 +29,7 @@ import { HIDE_FORMAT, readLayersItem } from '../make-value.js'
 import { placeLabels } from '../label-place.js'
 import { LAYER_FACE, LAYER_SIDE, SIDE_LAYER, boardSides, checkSides, missingZones } from '../sides.js'
 import { boardChanges } from '../layout-read.js'
+import { handEdits, boardState, markDrawing, readSaved, saveState, unsafeEdits } from '../board-state.js'
 import { itemCurrents } from '../ledger.js'
 import { assemblyNote, assemblyOf, placedRefs } from '../assembly.js'
 import { moduleNotes, standardOnly } from '../module-use.js'
@@ -496,7 +497,7 @@ export function boardNets(parts, circuit) {
 /** 原理图由用户提供时：板子是从副本现在的原理图导进来的，和读好、核对过的那份不一样就不能画。返回零条或一条说明。 */
 function copyChanged(schematic, parts) {
   const changes = boardChanges(schematic.circuit, parts, schematic.board_footprints)
-  return changes.length > 0 ? [`副本里的原理图和读的时候不一样了，有 ${changes.length} 处：${changes.slice(0, 5).join('；')}。原理图以原工程为准：运行 wishproof layout 核对，问用户是谁改的`] : []
+  return changes.length > 0 ? [`副本里的原理图和读的时候不一样了，有 ${changes.length} 处：${changes.slice(0, 5).join('；')}。告诉用户，由他定：要照新的原理图更新板子，就运行 wishproof layout，只重做受影响的部分；不要这些改动，就在副本里撤销、保存后再来`] : []
 }
 
 /**
@@ -635,7 +636,7 @@ async function saveSides(projectDir, revision, sides, board) {
   return saved
 }
 
-const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
+export const describe = violation => `${violation.errorType}${violation.obj1Type ? `（${violation.obj1Type}${violation.obj2Type ? ` 与 ${violation.obj2Type}` : ''}）` : ''}${violation.position ? ` 在 (${Math.round(violation.position.x)}, ${Math.round(violation.position.y)})` : ''}`
 
 /**
  * 从编辑器读回的板再查一遍（覆铜的填充另查）。drc 画完就查，geometry 重新读一次再查，用的是同一套：
@@ -643,7 +644,7 @@ const describe = violation => `${violation.errorType}${violation.obj1Type ? `（
  * 等 drc 登记通过之后才由 geometry 发现，就只能开新版本了。
  * actual：{components, copper, ratlines}。返回 {board, keepouts, issues}。
  */
-function readBack(actual, { plan, contract, schematic, light, rules, oldTexts = [] }) {
+export function readBack(actual, { plan, contract, schematic, light, rules, oldTexts = [], accepted = [] }) {
   const places = fixedPlaces(contract, rules)
   const keepouts = [...keepoutBoxes(plan), ...holeKeepouts(places.holes, plan.board)]
   const { size, shape } = boardOutline(contract)
@@ -680,7 +681,8 @@ function readBack(actual, { plan, contract, schematic, light, rules, oldTexts = 
     }
   }
   if (actual.copper.arcs > 0) issues.push({ kind: 'arc', message: `板上有 ${actual.copper.arcs} 段圆弧走线，本地检查不认圆弧，改成直线和 45° 倒角` })
-  return { board, keepouts, issues }
+  const known = new Set(accepted)
+  return { board, keepouts, issues: issues.filter(issue => !known.has(issueKey(issue))) }
 }
 
 /**
@@ -711,9 +713,13 @@ async function openBoard({ editor, rules, projectDir, contract, check }) {
   else {
     try {
       // 画板会删掉板上原来的板框和开槽。不是程序画过的、又和契约不一样的先停下，不替用户删；一开始就查，不等计划都交了才说。
+      // 用户在编辑器里手工改过的，重画会盖掉：先停下来问。
+      const saved = await readSaved(projectDir)
+      const edits = unsafeEdits(saved, await editor.state(projectDir))
+      if (edits.length > 0) return { blocked: `板子被手工改过，重画会盖掉这些改动，所以没有动它：${edits.join('；')}。告诉用户，由用户选：在他的版本上接着改，就先运行 wishproof recheck，查过没有错误会记成新的基准，再 run；不要这些改动，就运行 wishproof recheck --overwrite "<用户的原话>"，再 run。不要替用户选${saved?.drawing ? '。上次重画没有画完，这些也可能是那次留下的，请用户在编辑器里看一眼' : ''}` }
       const known = [...(shape ? [shape] : []), ...((await readJson(projectDir, PCB_JSON))?.shapes ?? [])]
       const drawn = await editor.outline(projectDir, known)
-      if (drawn !== undefined) return { blocked: `编辑器里已经有一个板框，和契约的不一样，也不是程序画的：${drawn}。画板会把它删掉重画，所以没有动它。告诉用户，由用户选：不要这个板框，就在编辑器里删掉它和板内的开槽、保存后再运行；想要的就是这个形状，把它写进契约；要保留它，PCB 由用户自己画，用 contract gate 把 drc、geometry、dfm、bom、export 都登记成 waived，note 写用户原话` }
+      if (drawn !== undefined) return { blocked: `编辑器里已经有一个板框，和契约的不一样，也不是程序画的：${drawn}。画板会把它删掉重画，所以没有动它。告诉用户，由用户选：不要这个板框，就在编辑器里删掉它和板内的开槽、保存后再运行；想要的就是这个形状，把它写进契约；要保留它，PCB 由用户自己画，用 contract gate 把 drc、geometry 都登记成 waived，note 写用户原话` }
       parts = await editor.footprints(projectDir)
     } catch (error) {
       if (error instanceof EdaError) return { blocked: `读封装时${error.message}` }
@@ -733,11 +739,11 @@ async function openBoard({ editor, rules, projectDir, contract, check }) {
   if (mounts.problems.length > 0) return { blocked: `${mounts.problems.join('；')}。原理图里有的网络：${Object.entries(nets).map(([name, net]) => net.schematic ?? name).slice(0, 30).join('、')}。告诉用户，用 contract revise 改这条约束，或者改原理图` }
   stack.mounts = mounts.pads
   const previous = await readJson(projectDir, PCB_JSON)
-  return { ctx: { editor, rules, projectDir, contract, check, schematic, layerTotal, stack, size, shape, sides, places, hide, parts, nets, light: await smallLoads(projectDir, schematic), previous, basis: basisOf(parts, nets) } }
+  return { ctx: { editor, rules, projectDir, contract, check, schematic, layerTotal, stack, size, shape, sides, places, hide, parts, nets, light: await smallLoads(projectDir, schematic), previous, accepted: new Set(previous?.hand?.accepted ?? []), basis: basisOf(parts, nets) } }
 }
 
 /** 按计划算出板子，补上契约定的安装孔（连同周围的禁铺区）和连接器，再一起检查。 */
-function resolveBoard({ rules, parts, nets, light, stack, places, shape, sides, hide }, plan) {
+function resolveBoard({ rules, parts, nets, light, stack, places, shape, sides, hide, accepted }, plan) {
   const { board, problems } = resolvePlan(plan, parts, nets, stack)
   const { assigned, problems: unassigned, notes } = assignPorts(plan, places.ports, parts)
   if (shape !== undefined) board.region = regionOf(shape)
@@ -746,7 +752,7 @@ function resolveBoard({ rules, parts, nets, light, stack, places, shape, sides, 
     // 没写坐标的位号在这里放。布线之后再算一次：过孔的位置这时才知道。
     placeLabels(board, parts, { rules, holes: places.holes, hide })
   }
-  return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived, light }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)] }
+  return { board, notes, problems: [...problems, ...unassigned], inspect: () => [...checkBoard(board, { rules, nets, waived: sides.waived, light }), ...checkFixed(board, { holes: places.holes, assigned }), ...checkSides(board, sides, assigned)].filter(issue => !accepted.has(issueKey(issue))) }
 }
 
 /**
@@ -911,13 +917,13 @@ const TIDY_NAME = 'pcb-tidy.json'
 function tidier(ctx, data) {
   const { board } = resolveBoard(ctx, data)
   const { tracks, before, after } = tidyTracks(data.tracks, board, { rules: ctx.rules })
-  if (before - after < Math.max(10, before * 0.1)) return undefined
+  if (before - after - (ctx.previous?.hand?.excess ?? 0) < Math.max(10, before * 0.1)) return undefined // 用户手工画的那些弯不算
   const again = resolveBoard(ctx, { ...data, tracks })
   return again.problems.length === 0 && again.inspect().length === 0 ? { data: { tracks }, before, after } : undefined
 }
 
 /** 只流过很小电流的电阻的位号。取值在原理图里，自己画图的工程在选型表里。 */
-async function smallLoads(projectDir, schematic) {
+export async function smallLoads(projectDir, schematic) {
   const chosen = new Map(((await readJson(projectDir, 'wish/selection.json'))?.parts ?? []).map(part => [part.lcsc, part.value]))
   return lightRefs((schematic?.circuit?.components ?? []).map(item => ({ ref: item.ref, value: item.value ?? chosen.get(item.lcsc) })))
 }
@@ -969,6 +975,9 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
   const ordered = board.comps.map(comp => ({ comp, at: blocks.findIndex(({ refs }) => refs.includes(comp.ref)) })).map(({ comp, at }) => ({ comp, at, block: blocks[at]?.name })).sort((a, b) => a.at - b.at)
   // 板上有原理图功能块里没有的器件：逐步拍要清掉器件重新导入，会把它丢了，退回平时的拍法
   if (film === 'full' && ordered.some(({ at }) => at < 0)) film = true
+  // 画了一半的不要：程序的窗口关掉就行，板上还是以前存好的那一版；用户的窗口要他自己关
+  const leave = async () => (await editor.release?.() === 'user' ? '。画了一半的板还在用户的窗口里，没有保存：请他关掉那个窗口、选不保存，再运行' : '')
+  await markDrawing(projectDir)
   let drawn
   try {
     drawn = await editor.draw(projectDir, {
@@ -995,7 +1004,8 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
       ...(film ? { film } : {}),
     })
   } catch (error) {
-    if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}` }
+    // 画了一半的不要：关掉窗口，板上还是以前存好的那一版
+    if (error instanceof EdaError) return { blocked: `画 PCB 时${error.message}${await leave()}` }
     throw error
   }
   await writeWish(projectDir, 'pcb.json', {
@@ -1005,6 +1015,7 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
     profile: { name: profile.name, features: profile.features },
     plan: data,
     nets: netPads(board),
+    ...(previous?.hand ? { hand: previous.hand } : {}),
     // 程序画过的异形板框和开槽都记着：下次重画时认得出是自己画的，可以删。
     ...(shape || previous?.shapes ? { shapes: [...(shape ? [{ outer: shape.outer, cutouts: shape.cutouts }] : []), ...(previous?.shapes ?? []).filter(old => !shape || !sameJson(old, { outer: shape.outer, cutouts: shape.cutouts }))] } : {}),
     ...(oldTexts.length + planned.length > 0 ? { drawnTexts: drawn.error === undefined && drawn.saved === true ? planned : mergeTexts(oldTexts, planned) } : {}),
@@ -1012,19 +1023,21 @@ async function drawBoard(ctx, { data: plan, board, notes }) {
     ...(drawn.timings ? { timings: drawn.timings } : {}),
   })
   const record = extra => recordTake(projectDir, { revision, subject: 'pcb', gate: 'drc', film: drawn.film, ...extra })
+  const left = drawn.error !== undefined || drawn.saved !== true ? await leave() : ''
   if (drawn.error !== undefined) {
     await record({ error: drawn.error })
-    return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存；重跑 run 会删掉板上的铜重画` }
+    return { status: 'fail', evidence: PCB_JSON, note: `画 PCB 中途出错：${drawn.error}${drawn.rolledBack ? '（出错的那一批已回滚）' : ''}。没有保存${left || '；重跑 run 会删掉板上的铜重画'}` }
   }
   if (drawn.saved !== true) {
     await record({ error: '保存失败' })
-    return { status: 'fail', evidence: PCB_JSON, note: '板画好了，但保存失败；关掉窗口后会丢，重跑 run 再画一次' }
+    return { status: 'fail', evidence: PCB_JSON, note: `板画好了，但保存失败${left || '；重跑 run 再画一次'}` }
   }
+  if (drawn.components && drawn.copper) await saveState(projectDir, revision, drawn)
   return judgeBoard(ctx, { data, board, notes, drawn, oldTexts, record })
 }
 
 /** 画好、存好之后：留下截图和位号图，核对编辑器 DRC、飞线、覆铜和读回来的板。 */
-async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide, light }, { data, board, notes, drawn, oldTexts, record }) {
+async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides, places, hide, light, previous }, { data, board, notes, drawn, oldTexts, record }) {
   const revision = contract.revision
   if (drawn.png) await writeFile(join(projectDir, 'wish', `pcb-r${revision}.png`), Buffer.from(drawn.png, 'base64'))
   const shots = await saveSides(projectDir, revision, drawn.sides, board)
@@ -1039,7 +1052,7 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
   const mapText = maps.length > 0 ? `。${board.labelsHidden.size} 个位号放不下，按契约 ${hide?.id} 没有印：${[...board.labelsHidden].join('、')}${viaNote(board)}。位号图在 ${maps.map(({ name }) => `wish/label-map-r${revision}-${name}.svg`).join('、')}，每个器件都标了位号，焊接、维修时对着看，告诉用户` : ''
 
   // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
-  const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, light, rules, oldTexts }) : undefined
+  const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, light, rules, oldTexts, accepted: previous?.hand?.accepted }) : undefined
   const filled = back?.board
   const poured = filled ? checkPours(filled, { rules }) : []
   // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
@@ -1141,7 +1154,7 @@ export function createDrcRunner({ editor, rules = PCB_RULES }) {
  * @param {{editor: {read: Function}, rules?: object}} options
  */
 export function createGeometryRunner({ editor, rules = PCB_RULES }) {
-  return async function geometry({ projectDir, contract }) {
+  return Object.assign(async function geometry({ projectDir, contract }) {
     const record = await readJson(projectDir, PCB_JSON)
     if (record?.plan === undefined) return { blocked: `缺 ${PCB_JSON}，先过 drc 闸门画出 PCB` }
     const schematic = await readJson(projectDir, SCHEMATIC_JSON)
@@ -1152,7 +1165,11 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       if (error instanceof EdaError) return { blocked: `读 PCB 时${error.message}` }
       throw error
     }
-    const { board, keepouts, issues } = readBack(actual, { plan: record.plan, contract, schematic, light: await smallLoads(projectDir, schematic), rules })
+    // 刚画完就查的不会有改动；用户改过的板不能拿原来的计划去对。
+    const saved = await readSaved(projectDir)
+    const edits = saved?.state === undefined || saved.drawing ? [] : handEdits(saved.state, boardState(actual))
+    if (edits.length > 0) return { blocked: `板子画完以后被手工改过：${edits.join('；')}。运行 wishproof recheck 把现在的板查一遍，没有错误就算过` }
+    const { board, keepouts, issues } = readBack(actual, { accepted: record.hand?.accepted, plan: record.plan, contract, schematic, light: await smallLoads(projectDir, schematic), rules })
     if (board.width !== undefined) issues.push(...checkPours(board, { rules }))
     if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
 
@@ -1172,5 +1189,5 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
       return { status: 'fail', evidence, note: `读回的板有 ${issues.length} 项问题：${issues.slice(0, 5).map(issue => issue.message).join('；')}。drc 已在这一版通过，要改板子先用 contract revise 开新版本（affects 从 drc 起），再重交计划` }
     }
     return { status: 'pass', evidence, note: `读回 ${board.tracks.length} 段走线、${board.vias.length} 个过孔，断头线、锐角、直角拐弯、间距和连通都无问题，飞线 0 条${fixedSummary(fixedPlaces(contract, rules), record.plan) ? `；契约固定的位置都对得上：${fixedSummary(fixedPlaces(contract, rules), record.plan).slice(1)}` : ''}${unknownSlots(board)}` }
-  }
+  }, { release: () => editor.release?.() })
 }

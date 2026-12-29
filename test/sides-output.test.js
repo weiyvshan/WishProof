@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { deflateSync } from 'node:zlib'
 import { SIDES_CODE, toBoard } from '../src/eda-pcb.js'
 import { createDrcRunner } from '../src/gates/pcb.js'
-import { createDfmRunner, createExportRunner } from '../src/gates/manufacture.js'
+import { exportBoard, handover } from '../src/export.js'
 import { crc32, zip } from '../src/kicad-source.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { checkGerber, checkPlacement, parseGerber } from '../src/manufacture.js'
@@ -220,7 +220,7 @@ test('drc：禁放区交给编辑器画；两张截图分开存，底面的镜�
   const plans = []
   let sides
   const whole = png(4, 2, () => RED)
-  const editor = { async outline() {}, async footprints() { return structuredClone(PARTS) }, async draw(_dir, plan) { plans.push(plan); return { created: { lines: 4, vias: 2, pours: 0, keepouts: 0 }, batches: [], saved: true, drc: { state: 'passed', totalCount: 0, failedItems: 0, groups: [], violations: [] }, ratlines: { total: 0, items: [] }, png: whole.toString('base64'), sides } } }
+  const editor = { async outline() {}, async state() { return { components: [], copper: { lines: [], vias: [], polylines: [], pours: [] } } }, async footprints() { return structuredClone(PARTS) }, async draw(_dir, plan) { plans.push(plan); return { created: { lines: 4, vias: 2, pours: 0, keepouts: 0 }, batches: [], saved: true, drc: { state: 'passed', totalCount: 0, failedItems: 0, groups: [], violations: [] }, ratlines: { total: 0, items: [] }, png: whole.toString('base64'), sides } } }
   const run = async data => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data })
   await run({ profile: { features: [] } })
   const bottom = png(4, 2, x => (x < 3 ? BLUE : BLACK))
@@ -241,11 +241,10 @@ test('drc：禁放区交给编辑器画；两张截图分开存，底面的镜�
   await rm(dir, { recursive: true, force: true })
 })
 
-test('dfm、export：按画板时的摆放核对每一面；交付说明写两面各几个、限高、标准型和角度', async () => {
+test('export：按板上的摆放核对每一面；交付说明写两面各几个、限高、标准型和角度', async () => {
   const { dir, put } = await project()
   await put('pcb.json', { revision: 1, plan: PLAN })
   await put('pcb-parts.json', { parts: PARTS })
-  await put('geometry-r1.json', { revision: 1, board: { width: 787.4, height: 393.7 }, checked: { vias: 2 } })
   const at = [170, 230].map(x => [x * 0.0254 + 1, 200 * 0.0254 + 1])
   const files = { ...LAYERS, GTP: mask(...at), GTS: mask(...at), GBP: mask(...at), GBS: mask(...at) }
   const table = rows => Buffer.from(rows.map(row => row.join('\t')).join('\r\n'), 'utf8')
@@ -260,25 +259,24 @@ test('dfm、export：按画板时的摆放核对每一面；交付说明写两�
     return Object.fromEntries(want.map(name => [name, wrap(all[name]())]))
   } })
   const contract = await readContract(dir)
-  const missing = await createDfmRunner({ editor: make({ layers: { ...files, GBP: undefined } }) })({ projectDir: dir, contract })
-  assert.equal(missing.status, 'fail')
-  assert.match(missing.note, /底面有贴片焊盘，Gerber 包里却没有底层锡膏/u)
-  const wrong = await createExportRunner({ editor: make({ side: 'T' }) })({ projectDir: dir, contract })
-  assert.equal(wrong.status, 'fail')
-  assert.match(wrong.note, /R2 在贴片坐标里是顶面，板上放在底面/u)
-  const good = await createExportRunner({ editor: make() })({ projectDir: dir, contract })
-  assert.equal(good.status, 'pass', good.note)
-  assert.match(good.note, /画板时每个器件的面、位置和角度一致/u)
+  const make2 = editor => exportBoard({ dir }, { editor, check: async () => ({ state: 'clean', changes: [], errors: [], suggestions: [], board: { width: 787.4, height: 393.7, vias: [1, 2] }, contract }) })
+  assert.match((await make2(make({ layers: { ...files, GBP: undefined } }))).problems.join(), /底面有贴片焊盘，Gerber 包里却没有底层锡膏/u)
+  assert.match((await make2(make({ side: 'T' }))).problems.join(), /R2 在贴片坐标里是顶面，板上放在底面/u)
+  const good = await make2(make())
+  assert.equal(good.problems, undefined, JSON.stringify(good.problems))
+  assert.match(good.note, /板上每个器件的面、位置和角度一致/u)
   assert.match(good.note, /顶面 1 个器件、底面 1 个。要贴片的话，嘉立创要选标准型 PCBA（两面都要贴）.*不到最小的 70 × 70 mm，要拼板或加工艺边.*贴片预览/u)
-  assert.match(good.note, /契约限制了元件高度（M4 底面元件限高：2mm）.*没有核对/u)
-  assert.ok(!good.note.includes('位号图'))
+  const given = await handover(dir, contract)
+  assert.match(given.height, /契约限制了元件高度（M4 底面元件限高：2mm）.*没有核对/u)
+  assert.match(given.order, /^顶面 1 个器件、底面 1 个/u)
+  assert.equal(given.label_maps, undefined)
   await assert.rejects(readFile(join(dir, 'wish', 'out-r1', 'label-map-top.svg')))
 
   // 有位号不印的，两面各一张位号图跟着制造文件一起交，校验和记进证据。
   await put('pcb.json', { revision: 1, plan: { ...PLAN, components: PLAN.components.map(item => (item.ref === 'R1' ? { ...item, label: { hidden: true, auto: true } } : item)) } })
-  const mapped = await createExportRunner({ editor: make() })({ projectDir: dir, contract })
-  assert.equal(mapped.status, 'pass', mapped.note)
-  assert.match(mapped.note, /label-map-top\.svg、label-map-bottom\.svg。板上有 1 个器件没有印位号/u)
+  const mapped = await make2(make())
+  assert.equal(mapped.problems, undefined, JSON.stringify(mapped.problems))
+  assert.match((await handover(dir, contract)).label_maps_note, /有 1 个器件没有印位号/u)
   assert.match(await readFile(join(dir, 'wish', 'out-r1', 'label-map-top.svg'), 'utf8'), /黄底的 1 个/u)
   assert.match(await readFile(join(dir, 'wish', 'out-r1', 'label-map-bottom.svg'), 'utf8'), />R2</u)
   assert.equal(JSON.parse(await readFile(join(dir, mapped.evidence), 'utf8')).files.label_map_top.sha256.length, 64)

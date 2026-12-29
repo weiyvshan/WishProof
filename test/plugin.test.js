@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createInfoTool, createKicadTool, createLayoutTool, dxfTool, createLibTool, createRunTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
+import { TOOLS, apply, callerOf, contractTool, createDatasheetTool, createInfoTool, createKicadTool, createBoardTool, createLayoutTool, dxfTool, createLibTool, createRunTool, createSkillProvider, runTool } from '../dsh-plugin/index.js'
 import { EdaError } from '../src/eda.js'
 import { CODE_VERSION, versionStatus } from '../src/version.js'
 
@@ -73,17 +73,29 @@ test('wish_kicad：参数原样交给导入流程，路径不是绝对路径、�
   assert.equal(seen.length, 2)
 })
 
-test('wish_layout：参数原样交给绑定和同步，网络种类换成按名字查的；路径不对、编辑器没连上都作为结果返回', async () => {
+test('wish_layout：参数原样交给读原理图，网络种类换成按名字查的；路径不对、编辑器没连上都作为结果返回', async () => {
   const calls = []
   const tool = createLayoutTool({ run: async (args) => { calls.push(args); return { state: 'ready' } } })
   const dir = join(tmpdir(), 'board')
   assert.deepEqual(JSON.parse(await tool.execute({ project_dir: dir, project: 'x', confirm: '好', kinds: [{ net: '5V_USB', kind: 'power' }] })), { state: 'ready' })
-  assert.deepEqual(calls[0], { dir, project: 'x', board: undefined, confirm: '好', kinds: { '5V_USB': 'power' }, fresh: false, sync: false })
-  await tool.execute({ project_dir: dir, sync: true, kinds: [] })
-  assert.deepEqual([calls[1].sync, calls[1].kinds], [true, undefined])
+  assert.deepEqual(calls[0], { dir, project: 'x', board: undefined, confirm: '好', kinds: { '5V_USB': 'power' }, fresh: false })
+  await tool.execute({ project_dir: dir, fresh: true, kinds: [] })
+  assert.deepEqual([calls[1].fresh, calls[1].kinds], [true, undefined])
   assert.equal(JSON.parse(await tool.execute({ project_dir: 'board' })).rejected, 'BAD_ARGS')
   const offline = createLayoutTool({ run: async () => { throw new EdaError('没连上') } })
   assert.deepEqual(JSON.parse(await offline.execute({ project_dir: dir })), { rejected: 'EDITOR', reason: '没连上' })
+})
+
+test('wish_board：再查一遍、同意覆盖、导出，用户的原话交到该去的地方；缺原话由程序退回', async () => {
+  const calls = []
+  const tool = createBoardTool({ recheck: async (args) => { calls.push(['recheck', args]); return { state: 'clean' } }, make: async (args) => { calls.push(['export', args]); return { state: 'exported' } } })
+  const dir = join(tmpdir(), 'board')
+  await tool.execute({ action: 'recheck', project_dir: dir })
+  await tool.execute({ action: 'overwrite', project_dir: dir, words: '不要了' })
+  await tool.execute({ action: 'overwrite', project_dir: dir })
+  await tool.execute({ action: 'export', project_dir: dir, words: '照样导出' })
+  assert.deepEqual(calls, [['recheck', { dir }], ['recheck', { dir, overwrite: '不要了' }], ['recheck', { dir, overwrite: '' }], ['export', { dir, anyway: '照样导出' }]])
+  assert.equal(JSON.parse(await tool.execute({ action: 'recheck', project_dir: 'board' })).rejected, 'BAD_ARGS')
 })
 
 test('wish_dxf：读图转成约束，路径不对、图里没写单位都作为结果返回', async (t) => {
@@ -119,15 +131,15 @@ test('wish_contract 把规则拒绝作为结果返回', async (t) => {
   t.after(() => rm(dir, { recursive: true, force: true }))
   const created = JSON.parse(await contractTool.execute({ action: 'init', project_dir: dir, wish: '做一块呼吸灯板' }))
   assert.equal(created.summary.revision, 1)
-  const rejected = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'fail' }))
+  const rejected = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'geometry', status: 'fail' }))
   assert.equal(rejected.rejected, 'BAD_ARGS')
   // 闸门都有执行器：不能手工登记通过，冒充程序登记也不行；没过或豁免可以登记。
-  for (const gate of ['drc', 'dfm', 'export']) {
+  for (const gate of ['drc', 'geometry']) {
     const skipped = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate, status: 'pass', evidence: 'x', approved_by: '可以', by: 'program' }))
     assert.equal(skipped.rejected, 'NOT_MANUAL')
   }
-  const failed = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'dfm', status: 'fail', evidence: '丝印压焊盘' }))
-  assert.equal(failed.summary.gates.find(gate => gate.gate === 'dfm').state, 'fail')
+  const failed = JSON.parse(await contractTool.execute({ action: 'gate', project_dir: dir, gate: 'geometry', status: 'fail', evidence: '丝印压焊盘' }))
+  assert.equal(failed.summary.gates.find(gate => gate.gate === 'geometry').state, 'fail')
 })
 
 test('wish_run 推进流程，并把规则拒绝作为结果返回', async (t) => {
@@ -259,7 +271,7 @@ test('一个工具的定义被宿主拒绝时，其余工具照常注册', async
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_kicad', 'wish_dxf'])
+  assert.deepEqual(registered, ['wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_board', 'wish_kicad', 'wish_dxf'])
   assert.equal(warnings.length, 1)
   assert.match(warnings[0], /wish_run（unsupported JSON schema）/)
   // 原因也写进系统提示，Agent 和用户都看得到。
@@ -292,7 +304,7 @@ test('apply 注册五个工具', async () => {
     else process.env.DSH_INSTALL_DIR = previous
     await rm(install, { recursive: true, force: true })
   }
-  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_kicad', 'wish_dxf'])
+  assert.deepEqual(registered, ['wish_run', 'wish_contract', 'wish_lib', 'wish_datasheet', 'wish_info', 'wish_layout', 'wish_board', 'wish_kicad', 'wish_dxf'])
 })
 
 test('apply 在没有 tools 和 systemPrompt 服务时仍注册技能', async () => {
@@ -321,5 +333,5 @@ test('apply 在 defineTool 解析不到时给出警告而不是抛错', async ()
   apply(ctx)
   await Promise.all(pending)
   assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet、wish_info、wish_layout、wish_kicad、wish_dxf（找不到宿主的 defineTool/)
+  assert.match(warnings[0], /没注册上：wish_run、wish_contract、wish_lib、wish_datasheet、wish_info、wish_layout、wish_board、wish_kicad、wish_dxf（找不到宿主的 defineTool/)
 })

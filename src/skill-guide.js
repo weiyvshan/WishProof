@@ -15,8 +15,7 @@ const FILES = {
   review: 'checks.md',
   drc: 'pcb.md',
   geometry: 'pcb.md',
-  dfm: 'manufacture.md',
-  bom: 'manufacture.md',
+  recheck: 'manufacture.md',
   export: 'manufacture.md',
 }
 

@@ -9,7 +9,7 @@ import { CANVAS_CODE, DRAW_CODE } from '../src/eda-pcb.js'
 import { TURN_CODE, guarded } from '../src/eda-schematic.js'
 import { FETCH_CODE, FILM_CODE, collectFilm, filmMode, filmed, recordRejection, recordTake, recordVerdict, stepOrder } from '../src/film.js'
 import { modelsBackup } from '../src/film-backup.js'
-import { openLayout } from '../src/layout-sync.js'
+import { openLayout } from '../src/layout-read.js'
 import { readContract, runLedger } from '../src/ledger.js'
 import { agentLedger, answerWish, checkWish, runWish } from '../src/run.js'
 
@@ -396,8 +396,8 @@ test('只做布局布线的工程：layout 的来回也记下，命令行和 DSH
   await assert.rejects(openLayout({ dir, project: 'https://x', confirm: ' ', fresh: false }), { code: 'BAD_ARGS' })
   const [entry] = await talk(dir, 1)
   assert.deepEqual([entry.action, entry.given, entry.error.code], ['layout', { project: 'https://x', confirm: ' ' }, 'BAD_ARGS'])
-  // 拍空板没还原好：换副本之前先要还原，备份不动
+  // 拍空板没还原好：先要还原，备份不动
   await writeFile(modelsBackup(dir), '{}')
-  await assert.rejects(openLayout({ dir, sync: true }), /先跑一次 wishproof film/u)
+  await assert.rejects(openLayout({ dir }), /先跑一次 wishproof film/u)
   assert.ok(existsSync(modelsBackup(dir)))
 })

@@ -1,7 +1,7 @@
 // 在工程里用模块库：按需求筛模块、把选中的模块展开进选型和连接关系、记下用了哪一版、停用后提醒。
 //
 // 展开由程序做，Agent 只写端口接到工程的哪个网络、可调的器件取什么值：模块里的连接没有机会被抄错。
-// 要改模块里的电路，就不用这个模块，自己画。十三个闸门照跑：模块只是预填，不免检。
+// 要改模块里的电路，就不用这个模块，自己画。十个闸门照跑：模块只是预填，不免检。
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inferNetKind, NET_NAME } from './circuit-schema.js'

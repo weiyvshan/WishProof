@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { deflateRawSync } from 'node:zlib'
 import { EdaError } from '../src/eda.js'
-import { createBomRunner, createDfmRunner, createExportRunner } from '../src/gates/manufacture.js'
-import { readContract, runLedger } from '../src/ledger.js'
+import { checkedGerber, exportBoard, handover } from '../src/export.js'
+import { GATES, readContract, runLedger } from '../src/ledger.js'
 import { checkBom, checkGerber, checkPlacement, decodeText, parseDrill, parseGerber, parseTable, readGerberPackage, unzip } from '../src/manufacture.js'
 import { runWish } from '../src/run.js'
 
@@ -208,14 +207,14 @@ test('贴片坐标核对：每个器件都在、坐标带单位、落在 Gerber 
 
 // ---------- 闸门 ----------
 
-async function project({ geometry = true } = {}) {
+async function project() {
   const dir = await mkdtemp(join(tmpdir(), 'wishproof-mfg-'))
   await runLedger('init', { project_dir: dir, wish: '定时器', items: [{ id: 'F1', kind: 'function', source: 'user', text: '定时' }] })
   await mkdir(join(dir, 'wish'), { recursive: true })
   await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: { components: COMPONENTS } }), 'utf8')
   await writeFile(join(dir, 'wish', 'selection.json'), JSON.stringify({ revision: 1, parts: [{ lcsc: 'C1', mpn: 'RES-10K', qty: 2 }, { lcsc: 'C7', mpn: 'x', qty: 1, library: { mpn: 'NE555' } }] }), 'utf8')
   // 20 × 10 mm = 787.4 × 393.7 mil
-  if (geometry) await writeFile(join(dir, 'wish', 'geometry-r1.json'), JSON.stringify({ revision: 1, board: { width: 787.4, height: 393.7 }, checked: { vias: 2 } }), 'utf8')
+  await writeFile(join(dir, 'wish', 'pcb.json'), JSON.stringify({ revision: 1, at: 'drawn-1', plan: { board: { width: 787.4, height: 393.7 } } }), 'utf8')
   return dir
 }
 
@@ -232,153 +231,113 @@ function fakeEditor({ gerber = gerberFiles(), bom = BOM_ROWS, pnp = PNP_ROWS, dr
   }
 }
 const offline = { async manufacture() { throw new EdaError('没有打开的窗口') } }
+// 板子本身的检查（recheck）另有测试，这里只看导出和核对文件。
+const board = { width: 787.4, height: 393.7, vias: [1, 2] }
+const make = (dir, editor, { found = {}, ...args } = {}) => exportBoard({ dir, ...args }, { editor, check: async () => ({ state: 'clean', changes: [], errors: [], suggestions: [], board, contract: await readContract(dir), ...found }) })
 
-test('dfm：导出 Gerber 读一遍，过了落盘证据；有问题不过；没过 geometry、编辑器连不上时 blocked', async () => {
+test('export：三样文件导出到 out 目录，互相对得上；校验和记进证据；对不上的照样给文件、列出来', async () => {
   const dir = await project()
-  const contract = await readContract(dir)
   const editor = fakeEditor()
-  const passed = await createDfmRunner({ editor })({ projectDir: dir, contract })
-  assert.equal(passed.status, 'pass')
-  assert.match(passed.note, /20 × 10 mm.*3 个孔.*铜层最细线 0\.203 mm，丝印最细线 0\.15 mm/u)
-  assert.deepEqual(editor.calls, [['gerber']])
-  const saved = JSON.parse(await readFile(join(dir, passed.evidence), 'utf8'))
-  assert.equal(saved.gerber.file, 'wish/out-r1/gerber.zip')
-  assert.equal(saved.gerber.bytes, (await readFile(join(dir, 'wish', 'out-r1', 'gerber.zip'))).length)
-  assert.deepEqual(saved.issues, [])
+  const good = await make(dir, editor)
+  assert.deepEqual([good.state, good.dir, good.problems], ['exported', 'wish/out-r1', undefined])
+  assert.match(good.note, /20 × 10 mm，3 个孔.*BOM（2 行）.*3 个器件.*互相对得上.*不要替用户下单/u)
+  assert.deepEqual(editor.calls, [['gerber', 'bom', 'pickAndPlace']])
+  const saved = JSON.parse(await readFile(join(dir, good.evidence), 'utf8'))
+  assert.deepEqual(Object.values(saved.files).map(file => file.file), ['wish/out-r1/gerber.zip', 'wish/out-r1/bom.csv', 'wish/out-r1/pick-and-place.csv'])
+  for (const file of Object.values(saved.files)) assert.deepEqual([(await readFile(join(dir, file.file))).length, file.sha256.length], [file.bytes, 64])
+  assert.ok(saved.gerber.contents.includes('Drill_PTH_Through.DRL'))
+  assert.equal((await checkedGerber(dir, 1)).length, saved.files.gerber.bytes)
 
-  const thin = await createDfmRunner({ editor: fakeEditor({ gerber: gerberFiles({ 'Gerber_BottomLayer.GBL': layer([[10, 'C,0.1016']], `G54D10*\n${line(2, 5, 8, 5)}`) }) }) })({ projectDir: dir, contract })
-  assert.equal(thin.status, 'fail')
-  assert.match(thin.note, /底层铜上有 1 段线宽只有 0\.102 mm/u)
-  // 用户自己的原理图，封装丝印细、用户同意过：放宽到他同意的线宽，更细的照样不过；没同意过的不放宽
+  const wrong = BOM_ROWS.map((row, index) => (index === 1 ? row.map((cell, c) => (c === 7 ? 'C8' : cell)) : row))
+  const bad = await make(dir, fakeEditor({
+    gerber: gerberFiles({ 'Gerber_BottomLayer.GBL': layer([[10, 'C,0.1016']], `G54D10*\n${line(2, 5, 8, 5)}`) }), bom: wrong, pnp: [['R1', 'RES', '30mm', '2mm', 'T', '0'], ...PNP_ROWS.slice(1)],
+  }))
+  assert.equal(bad.state, 'exported', '文件照样给')
+  assert.match(bad.problems.join(), /底层铜上有 1 段线宽只有 0\.102 mm.*U1 在 BOM 里是 C8，原理图里是 C7.*R1 的中心.*板框外面/u)
+  assert.match(bad.problems_note, /可能是真问题，也可能是程序误报/u)
+  assert.equal(await checkedGerber(dir, 1), undefined, '核对出问题的 Gerber 不拿去画图')
+  const broken = await make(dir, { async manufacture(_dir, want) { return Object.fromEntries(want.map(name => [name, { name, size: 5, base64: Buffer.from('hello').toString('base64') }])) } })
+  assert.match(broken.problems.join(), /Gerber 包打不开/u)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('export：板子有错误先停下来不导出，用户说照样导出才导；取不到文件时报错', async () => {
+  const dir = await project()
+  const found = { state: 'errors', errors: ['有 1 处没连通：GND'] }
+  const editor = fakeEditor()
+  let released = 0
+  editor.release = async () => { released += 1 }
+  const stopped = await make(dir, editor, { found })
+  assert.deepEqual([stopped.state, stopped.errors, editor.calls.length], ['board_errors', found.errors, 0])
+  await assert.rejects(readFile(join(dir, 'wish', 'out-r1', 'gerber.zip')))
+  await assert.rejects(make(dir, editor, { found, anyway: ' ' }), { code: 'BAD_ARGS' })
+  const forced = await make(dir, editor, { found, anyway: '知道，照样导出' })
+  assert.deepEqual([forced.state, forced.board_errors], ['exported', found.errors])
+  assert.equal(JSON.parse(await readFile(join(dir, forced.evidence), 'utf8')).anyway, '知道，照样导出')
+  assert.equal(released, 2, '每次做完都把板子让出来')
+  await assert.rejects(make(dir, fakeEditor({ drop: ['gerber'] })), { code: 'EXPORT_FAILED', message: /没有导出 gerber/u })
+  await assert.rejects(make(dir, offline), { code: 'EXPORT_FAILED', message: /没有打开的窗口/u })
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('export：核对过的 Gerber 只在板子没再动过、文件没被改过时才算数', async () => {
+  const dir = await project()
+  await make(dir, fakeEditor())
+  assert.ok(await checkedGerber(dir, 1))
+  const drawn = join(dir, 'wish', 'pcb.json')
+  const before = await readFile(drawn, 'utf8')
+  await writeFile(drawn, before.replace('drawn-1', 'drawn-2'))
+  assert.equal(await checkedGerber(dir, 1), undefined)
+  await writeFile(drawn, before)
+  await writeFile(join(dir, 'wish', 'out-r1', 'gerber.zip'), 'changed')
+  assert.equal(await checkedGerber(dir, 1), undefined)
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('export：用户自己的原理图，封装丝印细、用户同意过，放宽到他同意的线宽；更细的、没同意过的照样列出来', async () => {
+  const dir = await project()
   const user = confirmed => Promise.all([
     writeFile(join(dir, 'wish', 'eda.json'), JSON.stringify({ projectUuid: 'copy', schematic: 'user', source: { uuid: 'src' }, board: { name: 'B' } })),
     writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ source: 'user', project: { uuid: 'copy', name: 'x' }, board: 'B', circuit: { components: [], nets: [], no_connect: [] }, confirmed })),
   ])
-  const silk = width => createDfmRunner({ editor: fakeEditor({ gerber: gerberFiles({ 'Gerber_TopSilkscreenLayer.GTO': layer([[10, `C,${width}`]], `G54D10*\n${line(3, 7, 6, 7)}`) }) }) })({ projectDir: dir, contract })
-  const [before, record] = await Promise.all(['schematic.json', 'eda.json'].map(name => readFile(join(dir, 'wish', name), 'utf8').catch(() => undefined)))
-  assert.equal((await silk('0.1')).status, 'fail')
+  const silk = async (width) => {
+    const result = await make(dir, fakeEditor({ gerber: gerberFiles({ 'Gerber_TopSilkscreenLayer.GTO': layer([[10, `C,${width}`]], `G54D10*\n${line(3, 7, 6, 7)}`) }) }))
+    return [(result.problems ?? []).some(text => /丝印上/u.test(text)), result.note]
+  }
   await user([{ kind: 'thin_silk', refs: ['D3'], thinnest: 0.1 }])
-  const faint = await silk('0.1')
-  assert.deepEqual([faint.status, /D3 的封装丝印比 0\.15 mm 的下限细，用户同意过/u.test(faint.note)], ['pass', true])
-  assert.equal((await silk('0.08')).status, 'fail')
+  const [flagged, note] = await silk('0.1')
+  assert.deepEqual([flagged, /D3 的封装丝印比 0\.15 mm 的下限细，用户同意过/u.test(note)], [false, true])
+  assert.equal((await silk('0.08'))[0], true)
   await user([])
-  assert.equal((await silk('0.1')).status, 'fail')
-  for (const [name, text] of [['schematic.json', before], ['eda.json', record]]) await (text === undefined ? rm(join(dir, 'wish', name)) : writeFile(join(dir, 'wish', name), text))
-  const broken = await createDfmRunner({ editor: { async manufacture() { return { gerber: { name: 'x', size: 5, base64: Buffer.from('hello').toString('base64') } } } } })({ projectDir: dir, contract })
-  assert.match(broken.note, /Gerber 包打不开/u)
-  const missing = await createDfmRunner({ editor: fakeEditor({ drop: ['gerber'] }) })({ projectDir: dir, contract })
-  assert.equal(missing.status, 'fail')
-  assert.match(missing.note, /没有导出 gerber/u)
-
-  assert.match((await createDfmRunner({ editor: offline })({ projectDir: dir, contract })).blocked, /没有打开的窗口/u)
-  const early = await project({ geometry: false })
-  assert.match((await createDfmRunner({ editor })({ projectDir: early, contract: await readContract(early) })).blocked, /先过 geometry/u)
-  await rm(dir, { recursive: true, force: true })
-  await rm(early, { recursive: true, force: true })
-})
-
-test('bom：导出 BOM 对照原理图和选型表', async () => {
-  const dir = await project()
-  const contract = await readContract(dir)
-  const passed = await createBomRunner({ editor: fakeEditor() })({ projectDir: dir, contract })
-  assert.equal(passed.status, 'pass')
-  assert.match(passed.note, /2 行、3 个器件/u)
-  assert.match(await readFile(join(dir, 'wish', 'bom-r1.csv'), 'utf8'), /RES-10K/u)
-  const wrong = BOM_ROWS.map((row, index) => (index === 1 ? row.map((cell, c) => (c === 7 ? 'C8' : cell)) : row))
-  const failed = await createBomRunner({ editor: fakeEditor({ bom: wrong }) })({ projectDir: dir, contract })
-  assert.equal(failed.status, 'fail')
-  assert.match(failed.note, /U1 在 BOM 里是 C8，原理图里是 C7/u)
-  assert.equal(JSON.parse(await readFile(join(dir, failed.evidence), 'utf8')).problems.length, 3)
-  assert.match((await createBomRunner({ editor: offline })({ projectDir: dir, contract })).blocked, /没有打开的窗口/u)
+  assert.equal((await silk('0.1'))[0], true)
   await rm(dir, { recursive: true, force: true })
 })
 
-test('bom、export：预留不贴的器件不进 BOM，也不算缺；另存一份清单', async () => {
+test('预留不贴的器件：不进 BOM，也不算缺；板子做完时就给出清单，导出时另存一份', async () => {
   const dir = await project()
   // R9 预留不贴：图上有、选型表的数量算了它、贴片坐标里仍有它的位置，导出的 BOM 里没有它。
   await writeFile(join(dir, 'wish', 'schematic.json'), JSON.stringify({ revision: 1, circuit: { components: [...COMPONENTS, { ref: 'R9', lcsc: 'C1', dnp: true }] } }), 'utf8')
   await writeFile(join(dir, 'wish', 'selection.json'), JSON.stringify({ revision: 1, parts: [{ lcsc: 'C1', mpn: 'RES-10K', qty: 3, value: '10kΩ' }, { lcsc: 'C7', mpn: 'x', qty: 1, library: { mpn: 'NE555' } }] }), 'utf8')
-  const contract = await readContract(dir)
-  const editor = fakeEditor({ pnp: [...PNP_ROWS, ['R9', 'RES', '10mm', '5mm', 'T', '0']] })
-  const bom = await createBomRunner({ editor })({ projectDir: dir, contract })
-  assert.equal(bom.status, 'pass', bom.note)
-  assert.match(bom.note, /3 个器件.*R9 是预留的，不进 BOM、不贴/u)
-  const out = await createExportRunner({ editor })({ projectDir: dir, contract })
-  assert.equal(out.status, 'pass', out.note)
-  assert.match(await readFile(join(dir, 'wish', 'out-r1', 'self-supplied.csv'), 'utf8'), /"R9","10kΩ","RES-10K","","预留，不贴"/u)
+  const given = await handover(dir, await readContract(dir))
+  assert.match(given.self_supplied, /^R9 是预留的，不进 BOM、不贴/u)
+  assert.match(await readFile(join(dir, given.self_supplied_file), 'utf8'), /"R9","10kΩ","RES-10K","","预留，不贴"/u)
+  assert.match(given.note, /没有导出，也没有核对/u)
+  assert.match(given.remind, /查一下/u)
+  const out = await make(dir, fakeEditor({ pnp: [...PNP_ROWS, ['R9', 'RES', '10mm', '5mm', 'T', '0']] }))
+  assert.equal(out.problems, undefined, JSON.stringify(out.problems))
+  assert.match(await readFile(join(dir, 'wish', 'out-r1', 'self-supplied.csv'), 'utf8'), /"R9"/u)
   await rm(dir, { recursive: true, force: true })
 })
 
-test('export：三样文件导出到 out 目录，互相对得上才过，校验和记进证据', async () => {
-  const dir = await project()
-  const contract = await readContract(dir)
-  const passed = await createExportRunner({ editor: fakeEditor() })({ projectDir: dir, contract })
-  assert.equal(passed.status, 'pass')
-  assert.match(passed.note, /gerber\.zip、bom\.csv、pick-and-place\.csv.*不要替用户下单/u)
-  const saved = JSON.parse(await readFile(join(dir, passed.evidence), 'utf8'))
-  assert.deepEqual(Object.values(saved.files).map(file => file.file), ['wish/out-r1/gerber.zip', 'wish/out-r1/bom.csv', 'wish/out-r1/pick-and-place.csv'])
-  assert.match(saved.files.gerber.sha256, /^[0-9a-f]{64}$/u)
-  assert.equal(saved.placement.components.length, 3)
-  assert.ok(saved.gerber.contents.includes('Drill_PTH_Through.DRL'))
-  for (const file of Object.values(saved.files)) assert.equal((await readFile(join(dir, file.file))).length, file.bytes)
-
-  const moved = await createExportRunner({ editor: fakeEditor({ pnp: [['R1', 'RES', '30mm', '2mm', 'T', '0'], ...PNP_ROWS.slice(1)] }) })({ projectDir: dir, contract })
-  assert.equal(moved.status, 'fail')
-  assert.match(moved.note, /R1 的中心.*板框外面/u)
-  await rm(dir, { recursive: true, force: true })
-})
-
-test('run：三个制造闸门连着过，到 done 时没有手工闸门', async () => {
+test('run：geometry 过了就算做完，不导出；带上交给用户的东西，把板子让出来', async () => {
   const dir = await project()
   const pass = gate => async () => ({ status: 'pass', evidence: `${gate} ok` })
-  const editor = fakeEditor()
-  const runners = {
-    ...Object.fromEntries(['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry'].map(gate => [gate, pass(gate)])),
-    dfm: createDfmRunner({ editor }),
-    bom: createBomRunner({ editor }),
-    export: createExportRunner({ editor }),
-  }
+  let released = 0
+  const runners = Object.fromEntries(GATES.map(gate => [gate, pass(gate)]))
+  runners.geometry.release = async () => { released += 1 }
   const result = await runWish({ project_dir: dir, runners })
-  assert.equal(result.state, 'done')
-  assert.equal(result.manual, undefined)
-  assert.deepEqual(result.passed.slice(-3).map(gate => gate.gate), ['dfm', 'bom', 'export'])
-  assert.deepEqual(editor.calls, [['gerber'], ['bom'], ['bom', 'pickAndPlace']])
-  await rm(dir, { recursive: true, force: true })
-})
-
-test('export：Gerber 复用 dfm 查过的那一份，两份证据的校验和一致；那份被改过就重新导出', async () => {
-  const dir = await project()
-  const contract = await readContract(dir)
-  // 编辑器每次导出的包都不一样：第二次的包多一个文件。
-  let exports = 0
-  const editor = {
-    calls: [],
-    async manufacture(projectDir, want) {
-      this.calls.push(want)
-      const inner = fakeEditor({ gerber: gerberFiles(want.includes('gerber') && exports++ > 0 ? { 'PCB下单必读.txt': '说明（第二次导出）' } : {}) })
-      return inner.manufacture(projectDir, want)
-    },
-  }
-  const dfm = await createDfmRunner({ editor })({ projectDir: dir, contract })
-  const checked = JSON.parse(await readFile(join(dir, dfm.evidence), 'utf8')).gerber
-  const passed = await createExportRunner({ editor })({ projectDir: dir, contract })
-  assert.equal(passed.status, 'pass')
-  assert.match(passed.note, /Gerber 就是 dfm 查过的那一份/u)
-  assert.deepEqual(editor.calls, [['gerber'], ['bom', 'pickAndPlace']])
-  const saved = JSON.parse(await readFile(join(dir, passed.evidence), 'utf8'))
-  assert.equal(saved.files.gerber.sha256, checked.sha256)
-  assert.equal(saved.files.gerber.bytes, checked.bytes)
-  assert.match(saved.gerber.from, /dfm-r1\.json/u)
-  assert.equal(createHash('sha256').update(await readFile(join(dir, 'wish', 'out-r1', 'gerber.zip'))).digest('hex'), checked.sha256)
-
-  // dfm 查过的文件被改过：不拿它当成品，重新导出并整包核对。
-  await writeFile(join(dir, 'wish', 'out-r1', 'gerber.zip'), Buffer.from('changed'))
-  const again = await createExportRunner({ editor })({ projectDir: dir, contract })
-  assert.equal(again.status, 'pass')
-  assert.doesNotMatch(again.note, /dfm 查过的那一份/u)
-  assert.deepEqual(editor.calls.at(-1), ['gerber', 'bom', 'pickAndPlace'])
-  const fresh = JSON.parse(await readFile(join(dir, again.evidence), 'utf8'))
-  assert.notEqual(fresh.files.gerber.sha256, checked.sha256)
-  assert.equal(fresh.gerber.from, '这一步重新导出的')
+  assert.deepEqual([result.state, result.passed.at(-1).gate, released], ['done', 'geometry', 1])
+  assert.match(result.handover.open, /导出 Gerber、BOM 和坐标文件/u)
+  await assert.rejects(readFile(join(dir, 'wish', 'out-r1', 'gerber.zip')))
   await rm(dir, { recursive: true, force: true })
 })

@@ -139,7 +139,7 @@ export async function programWindow({ headless = process.env.WISHPROOF_HEADLESS 
   return opened.value.sessionId
 }
 
-/** 程序专用窗口卡住时关掉它，下次用时重开。 */
+/** 关掉程序专用窗口：卡住时，或者做完了要让出来时，下次用时重开。不是程序开的（用户的窗口）不关，返回 false。 */
 export async function dropProgramWindow(sessionId, { run = cli } = {}) {
   const registry = await readRegistry()
   if (registry.current !== sessionId && !registry.opened.includes(sessionId)) return false

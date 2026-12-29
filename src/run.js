@@ -13,7 +13,7 @@ import { createBudgetRunner } from './gates/budget.js'
 import { createCoreRunner } from './gates/core.js'
 import { createIntegrationRunner } from './gates/integration.js'
 import { createModuleRunner } from './gates/module.js'
-import { createBomRunner, createDfmRunner, createExportRunner } from './gates/manufacture.js'
+import { handover } from './export.js'
 import { createDrcRunner, createGeometryRunner } from './gates/pcb.js'
 import { createReviewRunner } from './gates/review.js'
 import { createErcRunner, createNetlistRunner } from './gates/schematic.js'
@@ -24,7 +24,7 @@ import { filmed, filming, recordRejection, recordVerdict } from './film.js'
 import { modelsBackup } from './film-backup.js'
 import { mechanicalBlock } from './fixed.js'
 import { ROLES, ROLES_OF, ROLE_HELP } from './roles.js'
-import { askBeforeExport, createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
+import { createUserErcRunner, createUserNetlistRunner } from './gates/user-schematic.js'
 import { editorLayout } from './eda-layout.js'
 import { ACTIONS, GATES, KINDS, LedgerError, PROVIDED_GATES, SOURCES, providedNote, readContract, runLedger, summarize } from './ledger.js'
 import { scanLibrary } from './module-store.js'
@@ -97,7 +97,6 @@ export function defaultRunners({ session } = {}) {
   const schematic = editorSchematic({ session })
   const pcb = editorPcb({ session })
   const library = editorLibrary({ session })
-  const dfm = createDfmRunner({ editor: pcb })
   return {
     budget: createBudgetRunner(),
     core: createCoreRunner({ library, modules: scanLibrary }),
@@ -109,14 +108,11 @@ export function defaultRunners({ session } = {}) {
     review: createReviewRunner(),
     drc: createDrcRunner({ editor: pcb }),
     geometry: createGeometryRunner({ editor: pcb }),
-    dfm: bySource(askBeforeExport(dfm), dfm),
-    bom: createBomRunner({ editor: pcb }),
-    export: createExportRunner({ editor: pcb }),
   }
 }
 
 /** 有执行器的闸门：由 run 核对并登记。 */
-export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry', 'dfm', 'bom', 'export']
+export const AUTOMATED_GATES = ['budget', 'core', 'selection', 'erc', 'netlist', 'module', 'integration', 'review', 'drc', 'geometry']
 
 /** 动了结构、制造约束，或别的类别里说到贴片方式、放宽而程序不认的，把现在认成的板子念回去。 */
 function boardFor(contract, touched, event) {
@@ -483,7 +479,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
       reason: block.reason,
       unsupported: block.unsupported,
       guide: skillGuide('intake'),
-      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），缺的尺寸、坐标和孔径由用户给，画不出的形状写成顶点或改成矩形；或者只让程序做原理图、PCB 由用户自己画，用 contract gate 把 drc、geometry、dfm、bom、export 都登记成 waived，note 写用户原话。用户没决定之前不要自己改',
+      hint: '告诉用户，由用户选：改要求，用 contract revise 改这几条约束（带 unlock_approved_by 写用户原话），缺的尺寸、坐标和孔径由用户给，画不出的形状写成顶点或改成矩形；或者只让程序做原理图、PCB 由用户自己画，用 contract gate 把 drc、geometry 都登记成 waived，note 写用户原话。用户没决定之前不要自己改',
       gates: summary.gates,
     }
   }
@@ -499,10 +495,14 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     if (summary.deliverable) {
       // 都过了还交数据，多半是看了截图想改：不能悄悄丢掉。
       if (Object.keys(pending ?? {}).length > 0) throw new LedgerError('BAD_ARGS', `闸门都过了，不收 ${Object.keys(pending).join('、')} 的数据。要改，先用 contract gate 把那一步登记为 fail（evidence 写原因），它后面的闸门会作废重跑，再用 run 交；需求变了用 contract revise 开新版本`)
+      // 做完了就把板子让出来，不然用户在自己的窗口里打不开它（在他的窗口里做的不关）。
+      await runners.geometry?.release?.()
+      const given = await handover(projectDir, against)
       return done({
         state: 'done',
         revision: summary.revision,
         gates: summary.gates,
+        ...(given !== undefined ? { handover: given } : {}),
         ...(summary.manualGates.length > 0 ? { manual: summary.manualGates, note: `${summary.manualGates.join('、')} 是手工核对后登记的，程序没有查过：向用户汇报时单独列出，写明各自核对了什么、没核对什么` } : {}),
         ...(user !== undefined ? { copy: user.project.name, copy_note: '成品在这个副本里，原工程没有改动，也没有写回去' } : {}),
         ...(summary.providedGates.length > 0 ? { provided: summary.providedGates, provided_note: `${providedNote(summary.providedGates)}。向用户汇报时单独列出，不要说成通过；电路设计得对不对由用户自己负责` } : {}),
@@ -549,6 +549,7 @@ async function advance({ project_dir: projectDir, wish, items, data: given, data
     }
     if (result.blocked !== undefined) {
       await log(projectDir, { stage: gate, blocked: result.blocked })
+      await runners.geometry?.release?.() // 多半要用户到编辑器里看，把板子让出来
       return done({ state: 'blocked', revision: summary.revision, gate, reason: result.blocked, gates: summary.gates })
     }
     const { image, project_file: projectFile, reopen, ...verdict } = result
