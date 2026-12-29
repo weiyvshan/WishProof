@@ -1,9 +1,9 @@
 // 覆铜填充的检查：孤岛和细颈。纯计算，不碰编辑器。
-// 覆铜实际铺成什么样只有编辑器重建之后才知道，所以这两项查的是读回的填充，不在写入前的预检里。
+// 画完以后查的是读回的填充（checkPours）；画之前照编辑器的规则在本地铺一遍（predictPours），多半能提前看出来，少画几趟。
 // 做法：把一层上同一网络的铜（填充、热焊盘辐条、同网络的走线、焊盘、过孔）画到 1 mil 的格子上，
 // 再看连成几块、每块有没有过孔接到另一层、块与块之间是不是只靠一条细铜条连着。
 // 格子有 1 mil 的取整误差，细颈的门槛是“约 pourNeck mil”，不是精确值。
-import { PCB_RULES, inPolygon, padPolygon, padToSegment, segmentSegment } from './pcb-check.js'
+import { PCB_RULES, inPolygon, padPolygon, padToSegment, segmentSegment, slotToSegment } from './pcb-check.js'
 
 const round = value => Math.round(value * 10) / 10
 
@@ -294,73 +294,159 @@ export function checkPours(board, { rules = PCB_RULES } = {}) {
       if (inside > 0) issues.push({ kind: 'pour_in_keepout', message: `${name}铺进了禁铺区 ${keepout.id} [${keepout.box.map(round).join(', ')}]（约 ${inside} 平方 mil）：编辑器里的禁止区域没有生效` })
     }
 
-    const whole = label(mask)
-    const padsIn = new Map()
-    const stitched = new Set()
-    for (const pad of pads) {
-      const id = whole.labels[cellOf(mask, pad.x, pad.y)] ?? 0
-      if (id === 0) continue
-      padsIn.set(id, [...(padsIn.get(id) ?? []), pad.id])
-      if (pad.layer === 12) stitched.add(id)
-    }
-    for (const via of vias) {
-      const id = whole.labels[cellOf(mask, via.x, via.y)] ?? 0
-      if (id !== 0) stitched.add(id)
-    }
-    const twoSided = board.pours.some(other => other.layer !== pour.layer && other.net === pour.net)
-    if (twoSided) {
-      for (let id = 1; id < whole.regions.length; id++) {
-        const region = whole.regions[id]
-        if (region.area < rules.pourIsland || stitched.has(id)) continue
-        const hung = padsIn.get(id) ?? []
-        issues.push({ kind: 'pour_island', message: `${name}有一块（${span(region.box)}，约 ${Math.round(region.area / 100) / 10} 千平方 mil）没有过孔接到另一层的 ${pour.net}，只靠${hung.length > 0 ? `焊盘 ${hung.slice(0, 4).join('、')}` : '走线'}挂着：在这块铜里打一个 ${pour.net} 过孔缝合` })
-      }
-    }
+    issues.push(...pieceIssues(board, pour, { mask, poured, pads, vias }, rules))
+  }
+  return issues
+}
 
-    let cells = mask.cells
-    for (let k = 0; k < Math.floor(rules.pourNeck / 2); k++) cells = erode(mask, cells)
-    const cores = label(mask, cells)
-    // 大块只算覆铜自己的铜皮：大焊盘靠辐条接进覆铜是正常的热焊盘，不算细颈。
-    const own = new Int32Array(cores.regions.length)
-    for (let c = 0; c < cells.length; c++) if (cores.labels[c] !== 0 && poured[c] !== 0) own[cores.labels[c]] += 1
-    const bodies = new Set()
-    for (let id = 1; id < cores.regions.length; id++) if (own[id] >= rules.pourIsland) bodies.add(id)
-    if (bodies.size < 2) continue
-    // 从各个大块同时往外长回原来的铜，两块长到碰头的地方就是细颈。
-    const owner = new Int32Array(mask.cells.length)
-    const queue = new Int32Array(mask.cells.length)
-    let head = 0
-    let tail = 0
-    for (let c = 0; c < owner.length; c++) if (bodies.has(cores.labels[c])) { owner[c] = cores.labels[c]; queue[tail++] = c }
-    const met = new Set()
-    while (head < tail) {
-      const cell = queue[head++]
-      const i = cell % mask.w
-      const j = (cell - i) / mask.w
-      const next = [i > 0 ? cell - 1 : -1, i < mask.w - 1 ? cell + 1 : -1, j > 0 ? cell - mask.w : -1, j < mask.h - 1 ? cell + mask.w : -1]
-      for (const other of next) {
-        if (other < 0 || mask.cells[other] === 0) continue
-        if (owner[other] === 0) { owner[other] = owner[cell]; queue[tail++] = other; continue }
-        if (owner[other] === owner[cell]) continue
-        const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
-        if (met.has(pair)) continue
-        // 改不了的地方不算，也不记成“这两块已经报过”：它们可能在别处还有一条真要改的细颈。
-        if (betweenFixed(board, i + 0.5, j + 0.5, rules)) continue
-        const sides = neckSides(board, pour, i + 0.5, j + 0.5)
-        // 夹在同一个器件的两个焊盘中间：宽度由封装定死，改不了（排针的脚之间、0805 的两个焊盘之间都是这样）。
-        if (sides.length === 2 && sides[0].ref !== undefined && sides[0].ref === sides[1].ref) continue
-        met.add(pair)
-        const between = sides.length === 2
-          ? `夹着它的是 ${sides[0].what} 和 ${sides[1].what}。`
-          : sides.length === 1 ? `它旁边是 ${sides[0].what}，另一侧 ${NECK_REACH} mil 内没有别的网络的铜。` : ''
-        issues.push({
-          kind: 'pour_neck',
-          at: [round(i + 0.5), round(j + 0.5)],
-          between: sides.map(({ what, gap }) => ({ what, gap })),
-          message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块。${between}把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层`,
-        })
-      }
+/** 一块覆铜的孤岛和细颈。mask 是这一层上和它同网络的全部铜，poured 只有覆铜自己的铜皮。 */
+function pieceIssues(board, pour, { mask, poured, pads, vias }, rules) {
+  const issues = []
+  const name = `第 ${pour.layer} 层的 ${pour.net} 覆铜`
+  const whole = label(mask)
+  const padsIn = new Map()
+  const stitched = new Set()
+  for (const pad of pads) {
+    const id = whole.labels[cellOf(mask, pad.x, pad.y)] ?? 0
+    if (id === 0) continue
+    padsIn.set(id, [...(padsIn.get(id) ?? []), pad.id])
+    if (pad.layer === 12) stitched.add(id)
+  }
+  for (const via of vias) {
+    const id = whole.labels[cellOf(mask, via.x, via.y)] ?? 0
+    if (id !== 0) stitched.add(id)
+  }
+  const twoSided = board.pours.some(other => other.layer !== pour.layer && other.net === pour.net)
+  if (twoSided) {
+    for (let id = 1; id < whole.regions.length; id++) {
+      const region = whole.regions[id]
+      if (region.area < rules.pourIsland || stitched.has(id)) continue
+      const hung = padsIn.get(id) ?? []
+      issues.push({ kind: 'pour_island', message: `${name}有一块（${span(region.box)}，约 ${Math.round(region.area / 100) / 10} 千平方 mil）没有过孔接到另一层的 ${pour.net}，只靠${hung.length > 0 ? `焊盘 ${hung.slice(0, 4).join('、')}` : '走线'}挂着：在这块铜里打一个 ${pour.net} 过孔缝合` })
+    }
+  }
+
+  let cells = mask.cells
+  for (let k = 0; k < Math.floor(rules.pourNeck / 2); k++) cells = erode(mask, cells)
+  const cores = label(mask, cells)
+  // 大块只算覆铜自己的铜皮：大焊盘靠辐条接进覆铜是正常的热焊盘，不算细颈。
+  const own = new Int32Array(cores.regions.length)
+  for (let c = 0; c < cells.length; c++) if (cores.labels[c] !== 0 && poured[c] !== 0) own[cores.labels[c]] += 1
+  const bodies = new Set()
+  for (let id = 1; id < cores.regions.length; id++) if (own[id] >= rules.pourIsland) bodies.add(id)
+  if (bodies.size < 2) return issues
+  // 从各个大块同时往外长回原来的铜，两块长到碰头的地方就是细颈。
+  const owner = new Int32Array(mask.cells.length)
+  const queue = new Int32Array(mask.cells.length)
+  let head = 0
+  let tail = 0
+  for (let c = 0; c < owner.length; c++) if (bodies.has(cores.labels[c])) { owner[c] = cores.labels[c]; queue[tail++] = c }
+  const met = new Set()
+  while (head < tail) {
+    const cell = queue[head++]
+    const i = cell % mask.w
+    const j = (cell - i) / mask.w
+    const next = [i > 0 ? cell - 1 : -1, i < mask.w - 1 ? cell + 1 : -1, j > 0 ? cell - mask.w : -1, j < mask.h - 1 ? cell + mask.w : -1]
+    for (const other of next) {
+      if (other < 0 || mask.cells[other] === 0) continue
+      if (owner[other] === 0) { owner[other] = owner[cell]; queue[tail++] = other; continue }
+      if (owner[other] === owner[cell]) continue
+      const pair = owner[cell] < owner[other] ? `${owner[cell]}|${owner[other]}` : `${owner[other]}|${owner[cell]}`
+      if (met.has(pair)) continue
+      // 改不了的地方不算，也不记成“这两块已经报过”：它们可能在别处还有一条真要改的细颈。
+      if (betweenFixed(board, i + 0.5, j + 0.5, rules)) continue
+      const sides = neckSides(board, pour, i + 0.5, j + 0.5)
+      // 夹在同一个器件的两个焊盘中间：宽度由封装定死，改不了（排针的脚之间、0805 的两个焊盘之间都是这样）。
+      if (sides.length === 2 && sides[0].ref !== undefined && sides[0].ref === sides[1].ref) continue
+      met.add(pair)
+      const between = sides.length === 2
+        ? `夹着它的是 ${sides[0].what} 和 ${sides[1].what}。`
+        : sides.length === 1 ? `它旁边是 ${sides[0].what}，另一侧 ${NECK_REACH} mil 内没有别的网络的铜。` : ''
+      issues.push({
+        kind: 'pour_neck',
+        at: [round(i + 0.5), round(j + 0.5)],
+        between: sides.map(({ what, gap }) => ({ what, gap })),
+        message: `${name}在 (${round(i + 0.5)}, ${round(j + 0.5)}) 附近只靠一条不到约 ${rules.pourNeck} mil 宽的铜条连着两大块。${between}把两侧的走线或器件挪开让它变宽，或者挪近把它堵死，再各自打过孔接到另一层`,
+      })
     }
   }
   return issues
+}
+
+// ---------- 画之前先在本地铺一遍 ----------
+
+// 编辑器铺出来的铜离别的东西多远（mil）。V4.1.148 在 6 块板上量的：离别的网络的走线、过孔、焊盘都是 13.8～14.1，
+// 自己网络的焊盘四周也空这么多、用四根 10 mil 宽的辐条接上（过孔直接连，不空）；离板边 16。
+const POUR_GAP = 14
+const POUR_EDGE = 16
+const SPOKE = 10
+
+function stampAround(mask, pad, gap) {
+  const polygon = padPolygon(pad)
+  const [xs, ys] = [0, 1].map(k => polygon.map(point => point[k]))
+  stampWhere(mask, [Math.min(...xs) - gap, Math.min(...ys) - gap, Math.max(...xs) + gap, Math.max(...ys) + gap], (x, y) => padToSegment(pad, [x, y], [x, y]) <= gap)
+}
+
+/** 照编辑器的规则把一块覆铜在本地铺出来，返回的样子和 pourMask 一样。 */
+export function predictMask(board, pour) {
+  const mask = grid(board.width, board.height)
+  const bare = grid(board.width, board.height) // 不铺铜的地方
+  const here = pad => pad.layer === 12 || pad.layer === pour.layer
+  for (const track of board.tracks) if (track.layer === pour.layer && track.net !== pour.net) stampSegment(bare, track.x1, track.y1, track.x2, track.y2, track.width / 2 + POUR_GAP)
+  for (const via of board.vias) if (via.net !== pour.net) stampSegment(bare, via.x, via.y, via.x, via.y, via.diameter / 2 + POUR_GAP)
+  for (const pad of board.pads) if (here(pad)) stampAround(bare, pad, POUR_GAP)
+  for (const keepout of board.keepouts ?? []) stampWhere(bare, keepout.box, (x, y) => !keepout.circle || Math.hypot(x - keepout.circle.x, y - keepout.circle.y) <= keepout.circle.r)
+  for (const slot of board.slots ?? []) {
+    const points = slot.points ?? [[slot.x - slot.r, slot.y - slot.r], [slot.x + slot.r, slot.y + slot.r]]
+    const [xs, ys] = [0, 1].map(k => points.map(point => point[k]))
+    stampWhere(bare, [Math.min(...xs) - POUR_EDGE, Math.min(...ys) - POUR_EDGE, Math.max(...xs) + POUR_EDGE, Math.max(...ys) + POUR_EDGE], (x, y) => slotToSegment(slot, [x, y], [x, y]) <= POUR_EDGE)
+  }
+  if (board.region) {
+    const outside = grid(board.width, board.height)
+    stampPolygon(outside, [board.region.outer])
+    for (let c = 0; c < bare.cells.length; c++) if (outside.cells[c] === 0) bare.cells[c] = 1
+    for (const { points } of board.region.cutouts) stampPolygon(bare, [points])
+    for (const contour of [board.region.outer, ...board.region.cutouts.map(cutout => cutout.points)]) contour.forEach(([x, y], i) => { const [bx, by] = contour[(i + 1) % contour.length]; stampSegment(bare, x, y, bx, by, POUR_EDGE) })
+  }
+  const poured = new Uint8Array(mask.cells.length)
+  for (let j = 0; j < mask.h; j++) {
+    for (let i = 0; i < mask.w; i++) {
+      const edge = board.region ? Infinity : Math.min(i + 0.5, j + 0.5, board.width - i - 0.5, board.height - j - 0.5)
+      if (edge >= POUR_EDGE && bare.cells[j * mask.w + i] === 0) poured[j * mask.w + i] = 1
+    }
+  }
+  mask.cells.set(poured)
+  const pads = board.pads.filter(pad => pad.net === pour.net && here(pad))
+  for (const pad of pads) {
+    stampPad(mask, pad)
+    // 辐条从焊盘中心往上下左右伸出去，碰到铜皮才算数
+    const polygon = padPolygon(pad)
+    for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const half = Math.max(...polygon.map(([x, y]) => (x - pad.x) * ux + (y - pad.y) * uy))
+      // 对面的铜皮可能只有一两 mil 宽，落点在一小段里找
+      const reach = [0, 1, 2, 3].map(more => half + POUR_GAP + more).find(at => poured[cellOf(mask, pad.x + ux * at, pad.y + uy * at)] === 1)
+      if (reach !== undefined) stampSegment(mask, pad.x, pad.y, pad.x + ux * (reach + 2), pad.y + uy * (reach + 2), SPOKE / 2)
+    }
+  }
+  for (const track of board.tracks) if (track.net === pour.net && track.layer === pour.layer) stampSegment(mask, track.x1, track.y1, track.x2, track.y2, track.width / 2)
+  const vias = board.vias.filter(via => via.net === pour.net)
+  for (const via of vias) stampSegment(mask, via.x, via.y, via.x, via.y, via.diameter / 2)
+  // 什么都没接上的碎铜编辑器会自己去掉
+  const pieces = label(mask)
+  const joined = new Set([...pads, ...vias].map(({ x, y }) => pieces.labels[cellOf(mask, x, y)]))
+  for (let c = 0; c < mask.cells.length; c++) if (mask.cells[c] !== 0 && !joined.has(pieces.labels[c])) { mask.cells[c] = 0; poured[c] = 0 }
+  return { mask, poured, pads, vias }
+}
+
+/** 画之前估计覆铜会不会有孤岛、细颈。估的，画完还会照真实的铜再查一遍。 */
+export function predictPours(board, { rules = PCB_RULES } = {}) {
+  if (board.width === undefined) return []
+  return board.pours.flatMap(pour => pieceIssues(board, pour, predictMask(board, pour), rules))
+}
+
+/** 用户手工画的板查过、认了的细颈不再报：accepted 是当时记下的（见 recheck.js），同一层、位置差几 mil 以内算同一处。 */
+export function forgivePours(issues, accepted = []) {
+  const spots = [...accepted].flatMap((key) => { const found = /^pour_neck\|第 (\d+) 层.*?在 \(([\d.-]+), ([\d.-]+)\)/u.exec(key); return found ? [found.slice(1).map(Number)] : [] })
+  const same = ({ message, at }) => { const layer = Number(/第 (\d+) 层/u.exec(message)?.[1]); return spots.some(([l, x, y]) => l === layer && Math.hypot(x - at[0], y - at[1]) <= 5) }
+  return issues.filter(issue => !(issue.kind === 'pour_neck' && same(issue)))
 }

@@ -7,7 +7,7 @@ import { EdaError } from '../src/eda.js'
 import { existingOutlineProblem, toBoard, toParts } from '../src/eda-pcb.js'
 import { PCB_SCHEMA, PLACEMENT_SCHEMA, ROUTING_SCHEMA, boardNets, boardProfile, boardSize, createDrcRunner, createGeometryRunner, currentProblems, guideFor, layerCount, loadPcbGuide, pcbInstructions, steady } from '../src/gates/pcb.js'
 import { PCB_RULES, PLACEMENT_KINDS, batches, checkBoard, componentRows, copperLayers, labelLength, placePart, printedHeight, resolvePlan, rotate, widthForCurrent } from '../src/pcb-check.js'
-import { checkPours, contourPoints, neckSides } from '../src/pcb-pour.js'
+import { checkPours, contourPoints, forgivePours, neckSides, predictMask, predictPours } from '../src/pcb-pour.js'
 import { itemCurrents, readContract, runLedger } from '../src/ledger.js'
 import { agentLedger, checkWish, runWish } from '../src/run.js'
 import { exportBoard } from '../src/export.js'
@@ -1879,4 +1879,73 @@ test('重画没画完就断了：这期间用户存的改动照样看得出，�
   editor.draw = draw
   assert.equal((await run(clone(PLAN))).state, 'done')
   assert.equal((await json('pcb-saved.json')).drawing, undefined)
+})
+
+// ---------- 画之前就看出来的 ----------
+
+test('短宽走线：和更宽的走线在一条直线上、整段被盖住、一头又伸在外面的，编辑器会删掉，画之前就退回', () => {
+  // 每一组都是 V4.1.148 里实画过的：宽线从 (100, 200) 到 (300, 200)，宽 45。
+  const swallowed = (...lines) => checkBoard({
+    width: 600, height: 500, comps: [], pads: [], vias: [], pours: [], keepouts: [], labels: [],
+    tracks: [[100, 200, 300, 200, 45], ...lines].map(([x1, y1, x2, y2, width], i) => ({ net: 'VSC', layer: 1, x1, y1, x2, y2, width, id: `tracks[${i}]` })),
+  }, {}).filter(issue => issue.kind === 'swallowed')
+  const [found] = swallowed([94, 204.7, 98.7, 200, 31.8], [98.7, 200, 100, 200, 31.8])
+  assert.match(found.message, /^tracks\[2\].*宽 45 mil，端点 \(100, 200\).*直接接到 \(100, 200\)/u)
+  assert.equal(swallowed([300, 200, 306.5, 200, 31.8]).length, 1, '另一头也一样')
+  assert.equal(swallowed([93.2, 200, 100, 200, 31.8]).length, 0, '露出来一点的不删')
+  assert.equal(swallowed([150, 200, 200, 200, 20]).length, 0, '两头都在宽线端点之间，删了也不断')
+  assert.equal(swallowed([200, 200, 200, 205, 10], [200, 205, 230, 235, 10]).length, 0, '垂直接上去的不删')
+  assert.equal(swallowed([98.7, 200, 100, 200, 45]).length, 0, '一样宽的会合并，不丢')
+})
+
+test('覆铜在本地先铺一遍：离别的铜 14、离板边 16，焊盘用辐条接上，什么都没接上的碎铜去掉', () => {
+  const pad = (id, net, x, y) => ({ id, ref: id.split('.')[0], net, layer: 1, x, y, rot: 0, shape: 'RECT', w: 40, h: 40 })
+  const board = {
+    width: 400, height: 300, comps: [], keepouts: [], slots: [],
+    pads: [pad('R1.1', 'GND', 100, 150), pad('R2.1', 'SIG', 200, 150)],
+    // 一圈信号线围住右上角，里面没有接地的东西
+    tracks: [[280, 200, 280, 300], [280, 200, 400, 200]].map(([x1, y1, x2, y2], i) => ({ net: 'SIG', layer: 1, width: 10, x1, y1, x2, y2, id: `t${i}` })),
+    vias: [{ net: 'GND', x: 50, y: 50, hole: 12, diameter: 24, id: 'v0' }],
+    pours: [{ net: 'GND', layer: 1 }],
+  }
+  const { mask, poured } = predictMask(board, board.pours[0])
+  const at = (cells, x, y) => cells[y * mask.w + x]
+  assert.deepEqual([at(poured, 14, 100), at(poured, 17, 100)], [0, 1], '板边')
+  assert.deepEqual([at(poured, 232, 150), at(poured, 235, 150)], [0, 1], '别的网络的焊盘：边上 14')
+  assert.deepEqual([at(poured, 127, 150), at(mask.cells, 127, 150), at(mask.cells, 127, 160)], [0, 1, 0], '自己的焊盘四周空着，只有辐条')
+  assert.equal(at(mask.cells, 350, 250), 0, '围起来的碎铜没接到任何地方')
+  assert.deepEqual(predictPours(board), [])
+})
+
+test('drc：画之前估出细颈就退回；改好照走，原样重交照画；用户手工画的、认了的不再报', async () => {
+  // 一根信号线从上边几乎通到下边，只在中间留一条缝：两边的地铜靠缝里的铜连着。gap 是两截线头之间的距离。
+  const split = gap => ({
+    width: 600, height: 500, comps: [], pads: [], keepouts: [], slots: [], vias: [100, 500].map((x, i) => ({ net: 'GND', x, y: 100, hole: 12, diameter: 24, id: `v${i}` })),
+    tracks: [[300, 12, 300, 250 - gap / 2], [300, 250 + gap / 2, 300, 488]].map(([x1, y1, x2, y2], i) => ({ net: 'SIG', layer: 1, width: 10, x1, y1, x2, y2, id: `t${i}` })),
+    pours: [{ net: 'GND', layer: 1 }],
+  })
+  const [neck] = predictPours(split(42)) // 42 - 10 - 28，剩 4 mil
+  assert.equal(neck.kind, 'pour_neck')
+  assert.ok(Math.abs(neck.at[1] - 250) <= 2)
+  assert.deepEqual(predictPours(split(60)), [])
+  const known = [`pour_neck|第 1 层的 GND 覆铜在 (${neck.at[0] + 2}, ${neck.at[1] - 1}) 附近只靠一条`]
+  assert.deepEqual([forgivePours([neck], known).length, forgivePours([neck], [known[0].replace('第 1 层', '第 2 层')]).length], [0, 1])
+
+  const dir = await project()
+  const editor = fakeEditor()
+  const run = async (data, check = false) => createDrcRunner({ editor })({ projectDir: dir, contract: await readContract(dir), data, check })
+  // 一根线从上到下把两面的地铜都劈成左右两半，两头离板边 edge：46 时只剩 4 mil 的铜，60 时够宽
+  const divided = (edge) => {
+    const plan = clone(PLAN)
+    plan.vias = [{ net: 'MID', x: 270, y: edge }, { net: 'MID', x: 270, y: 500 - edge }, { net: 'GND', x: 540, y: 60 }, { net: 'GND', x: 540, y: 440 }]
+    plan.tracks.push(...[edge, 500 - edge].map(y => ({ net: 'MID', layer: 1, width: 10, points: ['R2.1', [270, y]] })), { net: 'MID', layer: 2, width: 10, points: [[270, edge], [270, 500 - edge]] })
+    return plan
+  }
+  assert.match((await run(divided(46), true)).needs.rejected.join(), /第 1 层.*只靠一条.*第 2 层.*只靠一条.*原样再交一次/u)
+  assert.ok((await run(divided(46))).needs.rejected, '预检过一次不算交过')
+  assert.equal(editor.calls.draw.length, 0)
+  assert.equal((await run(divided(46))).needs, undefined, '原样重交就照画')
+  assert.equal((await run(divided(60), true)).checked.stage, 'routing')
+  assert.equal(editor.calls.draw.length, 1)
+  await rm(dir, { recursive: true, force: true })
 })

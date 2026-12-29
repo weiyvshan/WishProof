@@ -58,15 +58,17 @@ test('槽孔：编辑器脚本语法都对；读库的脚本取出焊盘位置�
     '{"type":"FILL","id":"e3"}||{"layerId":50,"path":[["CIRCLE",1,1,1]]}|',
     '坏的一行||{',
   ].join('\n')
+  const reads = []
   const eda = {
-    lib_Device: { async getByLcscIds() { return [{ supplierId: 'C3020560', footprint: { uuid: 'ok' } }, { supplierId: 'C2', footprint: { uuid: 'bad' } }] } },
-    lib_Footprint: { async getDocumentSource(uuid) { return uuid === 'ok' ? source : undefined } },
+    lib_Footprint: { async getDocumentSource(uuid, library) { reads.push(uuid); return uuid === 'ok' && library === 'project' ? source : undefined } },
   }
   const attach = new AsyncFunction('eda', 'components', '__aborted', `${LIBRARY_CODE}\nreturn attachLibrary(components);`)
-  const [good, bad, absent] = await attach(eda, [{ lcsc: 'C3020560' }, { lcsc: 'C2' }, { lcsc: '' }], false)
+  const from = uuid => ({ uuid, libraryUuid: 'project' })
+  const [good, bare, bad, absent] = await attach(eda, [{ lcsc: 'C3020560', source: from('ok') }, { lcsc: '', source: from('ok') }, { lcsc: 'C2', source: from('bad') }, { lcsc: 'C4' }], false)
   assert.deepEqual(good.library, { pads: [['1', -40, 0]], slots: [[['CIRCLE', 100, 0, 12.8]]] })
+  assert.deepEqual([bare.library, reads], [good.library, ['ok', 'bad']], '没有 C 编号的照样读得到，同一个封装只读一次')
   assert.match(bad.library.error, /读不到封装源码/)
-  assert.match(absent.library.error, /器件库里没有/)
+  assert.match(absent.library.error, /没有带封装的编号/)
 })
 
 test('槽孔：库里的焊盘和板上对不上、形状读不懂时不敢用；读回的板按器件位置换算', () => {

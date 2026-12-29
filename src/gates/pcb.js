@@ -20,7 +20,7 @@ import { boardOutline } from '../outline.js'
 import { regionOf } from '../shape.js'
 import { MM_PER_MIL } from '../manufacture.js'
 import { LABEL_DEFAULT, PCB_RULES, PLACEMENT_KINDS, VIA_DEFAULT, labelLength, printedHeight, batches, checkBoard, copperLayers, issueKey, keepoutBoxes, planCurrents, resolvePlan, slotText, widthForCurrent } from '../pcb-check.js'
-import { checkPours } from '../pcb-pour.js'
+import { checkPours, forgivePours, predictPours } from '../pcb-pour.js'
 import { lightRefs } from '../pcb-branch.js'
 import { netPads, priorPlacement, priorRouting, renameAutoNets } from '../pcb-previous.js'
 import { tidyTracks } from '../pcb-tidy.js'
@@ -913,6 +913,7 @@ async function settlePlacement(ctx, data, before) {
 }
 
 const TIDY_NAME = 'pcb-tidy.json'
+const GUESS_JSON = 'wish/pcb-pour-guess.json'
 /** 走线能拉直很多时返回拉直后的 {data, before, after}，差不多直了的返回 undefined。拉直的结果过不了检查也当没有。 */
 function tidier(ctx, data) {
   const { board } = resolveBoard(ctx, data)
@@ -946,7 +947,17 @@ async function settleRouting(ctx, placement, given) {
     await writeWish(ctx.projectDir, TIDY_NAME, { drc: { ...pick(given, ROUTING_KEYS), ...tidied.data } })
     return askRouting(ctx, placement, [`走线太碎：${tidied.before} 段里有 ${tidied.before - tidied.after} 段是多余的小弯，拉直以后只要 ${tidied.after} 段，头尾和过孔都不用动。多半是寻路脚本按格点走、焊盘中心又不在格点上留下的。拉直好的走线在 wish/${TIDY_NAME}（drc 这一项就能直接交），放大看过没问题就交它；也可以改自己的脚本`])
   }
-  if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。编辑器 DRC 和覆铜的孤岛、细颈要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
+  // 覆铜在本地先铺一遍。估出来的毛病退回一次；原样重交就照画，画完按真实的铜再查，估错了也不会卡住。
+  const guessed = forgivePours(predictPours(board, { rules }), ctx.accepted)
+  if (guessed.length > 0) {
+    const digest = JSON.stringify(data)
+    const told = (await readJson(ctx.projectDir, GUESS_JSON))?.digest
+    if (check || told !== digest) {
+      if (!check) await writeWish(ctx.projectDir, GUESS_JSON.slice('wish/'.length), { digest })
+      return askRouting(ctx, placement, [...guessed.map(issue => issue.message), '上面几条覆铜的问题是画之前在本地估的，和编辑器实际铺出来的一般差不到 1 mil。改好再交；确信不是问题，用 run 把同一份原样再交一次，就会照画，画完按真实的铜再查'])
+    }
+  }
+  if (check) return { checked: { stage: 'routing', note: `本地预检没有问题：${board.comps.length} 个器件、${board.tracks.length} 段走线、${board.vias.length} 个过孔、${board.pours.length} 块覆铜。覆铜的孤岛、细颈在本地估过；编辑器 DRC 要正式交了才查${unknownSlots(board)}${autoLabelNote(board, rules, hide) ? `。${autoLabelNote(board, rules, hide)}` : ''}` } }
   return { data, board, notes }
 }
 
@@ -1054,7 +1065,7 @@ async function judgeBoard({ rules, projectDir, contract, schematic, shape, sides
   // 覆铜实际铺成什么样只有重建之后才知道，孤岛和细颈在这里查。
   const back = drawn.components && drawn.copper ? readBack(drawn, { plan: data, contract, schematic, light, rules, oldTexts, accepted: previous?.hand?.accepted }) : undefined
   const filled = back?.board
-  const poured = filled ? checkPours(filled, { rules }) : []
+  const poured = filled ? forgivePours(checkPours(filled, { rules }), previous?.hand?.accepted) : []
   // 覆铜有问题时把读回的填充留下来：离线就能看细颈、孤岛在哪，不用改一次画一次。
   const pourFile = poured.length > 0 && filled.fills !== undefined ? `wish/pour-r${revision}.json` : undefined
   if (pourFile !== undefined) {
@@ -1170,7 +1181,7 @@ export function createGeometryRunner({ editor, rules = PCB_RULES }) {
     const edits = saved?.state === undefined || saved.drawing ? [] : handEdits(saved.state, boardState(actual))
     if (edits.length > 0) return { blocked: `板子画完以后被手工改过：${edits.join('；')}。运行 wishproof recheck 把现在的板查一遍，没有错误就算过` }
     const { board, keepouts, issues } = readBack(actual, { accepted: record.hand?.accepted, plan: record.plan, contract, schematic, light: await smallLoads(projectDir, schematic), rules })
-    if (board.width !== undefined) issues.push(...checkPours(board, { rules }))
+    if (board.width !== undefined) issues.push(...forgivePours(checkPours(board, { rules }), record.hand?.accepted))
     if (actual.ratlines.total > 0) issues.push({ kind: 'ratline', message: `编辑器里还有 ${actual.ratlines.total} 条飞线没布通：${[...new Set(actual.ratlines.items.map(item => item.net))].slice(0, 8).join('、')}` })
 
     const revision = contract.revision

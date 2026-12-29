@@ -257,7 +257,7 @@ export function placeSlots(part, { x, y, rotation = 0, layer = 1 }) {
 }
 
 /** 线段到槽孔边缘的距离；穿过槽孔或在里面时不大于 0。 */
-const slotToSegment = (slot, a, b) => (slot.points ? segmentPolygon(a, b, slot.points) : pointSegment(slot.x, slot.y, a[0], a[1], b[0], b[1]) - slot.r)
+export const slotToSegment = (slot, a, b) => (slot.points ? segmentPolygon(a, b, slot.points) : pointSegment(slot.x, slot.y, a[0], a[1], b[0], b[1]) - slot.r)
 
 /** 焊盘铜皮到槽孔边缘的距离。 */
 function slotToPad(slot, pad) {
@@ -692,6 +692,29 @@ function wrongPin(text, board, nets) {
 const sameSpot = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= TOL && Math.abs(y1 - y2) <= TOL
 
 /**
+ * 会被编辑器删掉、又因此断线的走线：和一根更宽的同网络走线在同一条直线上，整段铜都在它里面（圆头也算），
+ * 一头却伸在它的端点外面。V4.1.148 实测；垂直、斜着接上去的不删，两头都在宽线端点之间的删了也不断。
+ * 返回那根宽线和靠近这一头的端点，不会删的返回 undefined。
+ */
+function swallowed(track, tracks) {
+  const length = Math.hypot(track.x2 - track.x1, track.y2 - track.y1)
+  for (const wide of tracks) {
+    if (wide === track || wide.layer !== track.layer || wide.net !== track.net || wide.width <= track.width) continue
+    const span = Math.hypot(wide.x2 - wide.x1, wide.y2 - wide.y1)
+    if (length > span + wide.width) continue
+    const [ux, uy] = [(wide.x2 - wide.x1) / span, (wide.y2 - wide.y1) / span]
+    const ends = [[track.x1, track.y1], [track.x2, track.y2]].map(([x, y]) => ({ along: (x - wide.x1) * ux + (y - wide.y1) * uy, off: Math.abs((x - wide.x1) * uy - (y - wide.y1) * ux) }))
+    if (ends.some(({ off }) => off > TOL)) continue
+    const [from, to] = [Math.min(ends[0].along, ends[1].along), Math.max(ends[0].along, ends[1].along)]
+    const spare = (wide.width - track.width) / 2 + TOL
+    if (from < -spare || to > span + spare) continue
+    if (from < -TOL) return { track: wide, end: [wide.x1, wide.y1] }
+    if (to > span + TOL) return { track: wide, end: [wide.x2, wide.y2] }
+  }
+  return undefined
+}
+
+/**
  * 检查一块板。board：{width, height, region?, comps, pads, slots?, tracks, vias, pours, keepouts?, currents?}（resolvePlan 的结果，或从编辑器读回的图元）。
  * nets：网络名 → {kind}，用来认电源网络；省略时不查电源线宽。
  * waived：契约里用户同意输入电容放另一面的开关电源芯片，{位号: 约束编号}。
@@ -766,6 +789,10 @@ export function checkBoard(board, { rules = PCB_RULES, nets, waived, light = new
       const need = Math.ceil(widthForCurrent(board.currents[track.net]))
       if (track.width < need - TOL && !necked(track, need) && !branch(track)) add('power_width', `${track.id}（${track.net}，${board.currents[track.net]} A）线宽 ${track.width} mil，这个电流至少要 ${need} mil`, `power_width|${lineOf(track.id)}`, track.width)
     }
+  }
+  for (const track of board.tracks) {
+    const wide = swallowed(track, board.tracks)
+    if (wide !== undefined) add('swallowed', `${track.id}（${track.net}）${at(track.x1, track.y1)} → ${at(track.x2, track.y2)} 整段落在同一条直线上更宽的走线里（宽 ${wide.track.width} mil，端点 ${at(...wide.end)}），编辑器会把它当成多余的删掉，接在它外面那头的线就断了：去掉这一小段，让前一段直接接到 ${at(...wide.end)}`)
   }
   if (nets !== undefined) {
     const routed = new Set(board.tracks.map(track => track.net))

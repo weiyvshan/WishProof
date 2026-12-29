@@ -14,17 +14,17 @@ import { regionOf } from './shape.js'
 const FILL_UNIT = 10
 
 // 给读回的器件带上库里封装的焊盘位置和槽孔（library）。单独成段，测试里拿假的 eda 真跑一遍。
-export const LIBRARY_CODE = `// 封装里的槽孔（定位孔这类不带铜的挖空）不是焊盘，器件接口读不到，要从库里的封装源码取：多层（12）上的实心区域。
-// 焊盘中心一起带回来，本地用它核对库里的封装和板上的是同一个、坐标对得上。读不到时记原因，不影响别的。
+export const LIBRARY_CODE = `// 封装里的槽孔（定位孔这类不带铜的挖空）不是焊盘，器件接口读不到，要从封装源码取：多层（12）上的实心区域。
+// 照板上每个器件自己带的封装编号到工程库里读，没有 C 编号的也有，读到的就是板上用的那一份（V4.1.148 实测，每个几毫秒）。
+// 焊盘中心一起带回来，本地核对坐标对得上。读不到时记原因，不影响别的。
 async function attachLibrary(components) {
-  const ids = [...new Set(components.map(c => c.lcsc).filter(Boolean))];
   const found = {};
-  let failed = '';
-  try {
-    for (const d of [].concat((ids.length && await eda.lib_Device.getByLcscIds(ids)) || [])) {
-      const lcsc = (d.otherProperty && d.otherProperty['Supplier Part']) || d.supplierId;
+  for (const c of components) {
+    const { uuid, libraryUuid } = c.source || {};
+    if (!uuid) { c.library = { error: '器件没有带封装的编号' }; continue; }
+    if (found[uuid] === undefined) {
       try {
-        const source = await eda.lib_Footprint.getDocumentSource(d.footprint.uuid, d.footprint.libraryUuid);
+        const source = await eda.lib_Footprint.getDocumentSource(uuid, libraryUuid);
         if (typeof source !== 'string') throw new Error('读不到封装源码');
         const item = { pads: [], slots: [] };
         for (const line of source.split('\\n')) {
@@ -35,11 +35,11 @@ async function attachLibrary(components) {
           if (head.type === 'PAD') item.pads.push([String(body.num), body.centerX, body.centerY]);
           else if (head.type === 'FILL' && body.layerId === 12) item.slots.push(body.path);
         }
-        found[lcsc] = item;
-      } catch (e) { if (__aborted) throw e; found[lcsc] = { error: String((e && e.message) || e) }; }
+        found[uuid] = item;
+      } catch (e) { if (__aborted) throw e; found[uuid] = { error: String((e && e.message) || e) }; }
     }
-  } catch (e) { if (__aborted) throw e; failed = String((e && e.message) || e); }
-  for (const c of components) c.library = found[c.lcsc] || { error: failed || '器件库里没有 ' + (c.lcsc || '这个器件') };
+    c.library = found[uuid];
+  }
   return components;
 }
 `
@@ -83,7 +83,7 @@ async function readComponents() {
     for (const pad of await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id)) {
       pads.push({ number: String(pad.getState_PadNumber()), net: pad.getState_Net() || '', layer: pad.getState_Layer(), x: pad.getState_X(), y: pad.getState_Y(), rotation: pad.getState_Rotation() || 0, pad: pad.getState_Pad(), hole: pad.getState_Hole() });
     }
-    out.push({ id, ref: c.getState_Designator(), lcsc: other['Supplier Part'] || c.getState_SupplierId() || '', footprint: (c.getState_Footprint() || {}).name || '', layer: c.getState_Layer(), x: c.getState_X(), y: c.getState_Y(), rotation: c.getState_Rotation() || 0, bbox: await eda.pcb_Primitive.getPrimitivesBBox([id]), pads, ...(labels && labels[id] ? { label: labels[id] } : {}) });
+    out.push({ id, ref: c.getState_Designator(), lcsc: other['Supplier Part'] || c.getState_SupplierId() || '', footprint: (c.getState_Footprint() || {}).name || '', source: c.getState_Footprint(), layer: c.getState_Layer(), x: c.getState_X(), y: c.getState_Y(), rotation: c.getState_Rotation() || 0, bbox: await eda.pcb_Primitive.getPrimitivesBBox([id]), pads, ...(labels && labels[id] ? { label: labels[id] } : {}) });
   }
   return out;
 }
